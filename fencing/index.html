@@ -31,6 +31,8 @@
   #session { min-height: 90dvh; display: flex; flex-direction: column; gap: 1rem; user-select: none; -webkit-user-select: none; }
   #call { flex: 1; display: grid; place-content: center; text-align: center;
     font-size: clamp(3rem, 17vw, 8rem); font-weight: 800; line-height: 1.05; }
+  #call .name { font-size: .5em; }
+  #call .detail { font-size: 1.25rem; font-weight: 400; line-height: 1.4; margin-top: 1rem; }
   #tap { flex: 1; display: flex; flex-direction: column; gap: .75rem; }
   #target { display: block; margin: auto; width: min(100%, 36dvh); }
   #target rect { fill: transparent; stroke: GrayText; }
@@ -71,6 +73,10 @@
     <svg id="target" viewBox="0 0 200 200" role="img" aria-label="Target"></svg>
     <p id="feedback" role="status"></p>
     <div id="answers"></div>
+  </div>
+  <div id="workoutButtons" class="row">
+    <button id="pause">Pause</button>
+    <button id="skip">Skip</button>
   </div>
   <button id="stop" class="big">Stop</button>
 </main>
@@ -119,6 +125,34 @@ const ATTACKS = {
   'low-outside':  { label: 'Low outside',  top: false, inside: false },
 };
 
+// Each exercise lasts a number of minutes or a number of reps.
+// every: seconds per rep, when it differs from the "Seconds per hit" setting.
+// go: call "Go" at random, this many seconds apart [shortest, longest].
+const WORKOUTS = {
+  bag: [
+    { name: 'Warm-up and footwork', minutes: 3, note: 'Advance and retreat. Loosen shoulders and wrists.' },
+    { name: 'On guard check', minutes: 2, note: 'Hold 20 seconds, relax, reset. Four times.' },
+    { name: 'Extension', minutes: 4, note: '15 slow extensions, hand first. Then 15 extend and lunge.' },
+    { name: 'Lunge distance', minutes: 4, note: '5 lunges each from short, medium and full distance.' },
+    { name: 'Disengage and attack', minutes: 3, note: '12 reps. Alternate from sixte and quarte.' },
+    { name: 'Remise after a lunge', minutes: 3, note: '10 reps. Keep the arm out and hit again.' },
+    { name: 'Accuracy with wrist weights', minutes: 3, note: '12 slow extensions on a small target. Hold each for 2 seconds.' },
+    { name: 'Protected hand with band', minutes: 3, note: '12 advance lunges. Keep the hand in line.' },
+    { name: 'Retreat, then parry riposte', minutes: 4, go: [15, 25], note: 'On go, take 2 fast steps back, then parry and riposte with a lunge.' },
+    { name: 'Cooldown', minutes: 1, note: 'Shake out the arm. Stretch shoulder and wrist.' },
+  ],
+  hits: [
+    ...[4, 8, 7].flatMap(n => [
+      { name: `From ${n}, in place`, reps: 50 },
+      { name: `From ${n}, with an advance`, reps: 50 },
+      { name: `From ${n}, with a lunge`, reps: 50 },
+    ]),
+    { name: 'Disengage and hit', reps: 50 },
+    ...[4, 6, 7, 8].map(n => ({ name: `Parry ${n}, riposte`, reps: 50 })),
+    { name: 'Flèche', reps: 100, every: 8 },
+  ],
+};
+
 const DIFFICULTY = {
   Easy:   { gapMin: 3.5, gapMax: 4.5, combos: false },
   Medium: { gapMin: 2,   gapMax: 4,   combos: true },
@@ -129,34 +163,43 @@ const DIFFICULTY = {
 
 const soloMoves = Object.keys(MOVES).filter(id => !MOVES[id].comboOnly);
 const SETTINGS = {
-  game: { group: 'Practice', label: 'Game', type: 'choice', value: 'calls',
-    options: { calls: 'Spoken calls', tap: 'Tap the counter' },
-    help: 'calls = the app says a move and the fencer does it. tap = the app shows an attack and the fencer taps the counter.' },
-  names: { group: 'Practice', label: 'Move names', type: 'choice', value: 'english',
+  game: { group: 'Practice', label: 'Practice', type: 'choice', value: 'workout',
+    options: { workout: 'Guided workout', calls: 'Spoken calls', tap: 'Tap the counter' },
+    help: 'workout = the app talks the fencer through a list of exercises and rests. calls = the app says a move and the fencer does it. tap = the app shows an attack and the fencer taps the counter.' },
+  workout: { group: 'Practice', games: ['workout'], label: 'Workout', type: 'choice', value: 'bag',
+    options: { bag: '30-minute bag', hits: 'Hit count', custom: 'My own' },
+    help: 'Which workout to run. custom runs customWorkout.' },
+  rest: { group: 'Practice', games: ['workout'], label: 'Rest between exercises (seconds)', type: 'number', value: 30, min: 0, max: 300, step: 5,
+    help: 'Rest after each exercise. The app announces the next one during the rest.' },
+  repSeconds: { group: 'Practice', games: ['workout'], label: 'Seconds per hit', type: 'number', value: 3, min: 1.5, max: 60, step: 0.5,
+    help: 'Pace for exercises measured in reps. The app counts each rep aloud.' },
+  names: { group: 'Practice', games: ['calls', 'tap'], label: 'Move names', type: 'choice', value: 'english',
     options: { numbers: 'Numbers (Four)', english: 'English (Parry four)', french: 'French (Quarte)' },
     help: 'How built-in moves are named and spoken.' },
-  moves: { group: 'Moves', game: 'calls', type: 'list', value: soloMoves.filter(id => id !== 'fleche'),
+  moves: { group: 'Moves', games: ['calls'], type: 'list', value: soloMoves.filter(id => id !== 'fleche'),
     help: 'Moves that can be called in the calls game. Use built-in ids or names from customMoves. Do not list riposte or recover: they work only inside combinations.' },
-  attacks: { group: 'Attacks', game: 'tap', type: 'list', value: Object.keys(ATTACKS),
+  attacks: { group: 'Attacks', games: ['tap'], type: 'list', value: Object.keys(ATTACKS),
     help: 'Attacks that can appear in the tap game.' },
-  hand: { group: 'Attacks', game: 'tap', label: 'Weapon hand', type: 'choice', value: 'right',
+  hand: { group: 'Attacks', games: ['tap'], label: 'Weapon hand', type: 'choice', value: 'right',
     options: { right: 'Right', left: 'Left' }, help: 'Mirrors the target in the tap game.' },
-  showAttack: { group: 'Attacks', game: 'tap', label: 'Show the attack name', type: 'toggle', value: true,
+  showAttack: { group: 'Attacks', games: ['tap'], label: 'Show the attack name', type: 'toggle', value: true,
     help: 'Tap game: write the attack name as well as highlighting it.' },
-  reveal: { group: 'Attacks', game: 'tap', label: 'Show the right counter after a mistake', type: 'toggle', value: true,
+  reveal: { group: 'Attacks', games: ['tap'], label: 'Show the right counter after a mistake', type: 'toggle', value: true,
     help: 'Tap game: show the right counter after a wrong tap.' },
-  gapMin: { group: 'Difficulty', label: 'Shortest gap (seconds)', type: 'number', value: 3.5, min: 0.5, max: 30, step: 0.5,
+  gapMin: { group: 'Difficulty', games: ['calls', 'tap'], label: 'Shortest gap (seconds)', type: 'number', value: 3.5, min: 0.5, max: 30, step: 0.5,
     help: 'Shortest random wait before the next call or attack.' },
-  gapMax: { group: 'Difficulty', label: 'Longest gap (seconds)', type: 'number', value: 4.5, min: 0.5, max: 30, step: 0.5,
+  gapMax: { group: 'Difficulty', games: ['calls', 'tap'], label: 'Longest gap (seconds)', type: 'number', value: 4.5, min: 0.5, max: 30, step: 0.5,
     help: 'Longest random wait. A wider range is less predictable. Must not be less than gapMin.' },
-  combos: { group: 'Difficulty', game: 'calls', label: 'Include combinations', type: 'toggle', value: false,
+  combos: { group: 'Difficulty', games: ['calls'], label: 'Include combinations', type: 'toggle', value: false,
     help: 'Calls game: also call two or three moves in a row. A combination is used only if its moves are switched on.' },
-  endBy: { group: 'Session', label: 'End after', type: 'choice', value: 'time',
+  endBy: { group: 'Session', games: ['calls', 'tap'], label: 'End after', type: 'choice', value: 'time',
     options: { time: 'Set time', count: 'Number of moves' }, help: 'What ends the session.' },
-  minutes: { group: 'Session', label: 'Minutes', type: 'number', value: 2, min: 0.5, max: 60, step: 0.5, help: 'Used when endBy is time.' },
-  count: { group: 'Session', label: 'Moves', type: 'number', value: 20, min: 1, max: 500, step: 1, help: 'Used when endBy is count. Whole number.' },
+  minutes: { group: 'Session', games: ['calls', 'tap'], label: 'Minutes', type: 'number', value: 2, min: 0.5, max: 60, step: 0.5, help: 'Used when endBy is time.' },
+  count: { group: 'Session', games: ['calls', 'tap'], label: 'Moves', type: 'number', value: 20, min: 1, max: 500, step: 1, help: 'Used when endBy is count. Whole number.' },
   countdown: { group: 'Session', label: 'Get-ready time (seconds)', type: 'number', value: 5, min: 0, max: 60, step: 1, help: 'Time to get on guard before the first call.' },
-  rate: { group: 'Voice', game: 'calls', label: 'Speaking speed', type: 'number', value: 1, min: 0.5, max: 2, step: 0.1, help: '1 is normal speed.' },
+  rate: { group: 'Voice', games: ['calls', 'workout'], label: 'Speaking speed', type: 'number', value: 1, min: 0.5, max: 2, step: 0.1, help: '1 is normal speed.' },
+  customWorkout: { type: 'custom', value: [],
+    help: 'The exercises for workout = custom, in order, at most 40. Each is an object with name (at most 60 characters), an optional note (at most 200 characters, read aloud before the exercise), and either minutes (0.5 to 60) or reps (1 to 500). With reps, every is optional and sets the seconds per rep (1.5 to 60). With minutes, go is optional: [shortest, longest] seconds between random "Go" calls (1 to 120). Example: [{"name": "Lunges", "reps": 20, "every": 5}, {"name": "Reaction", "minutes": 3, "go": [5, 15], "note": "Lunge on go."}]' },
   customMoves: { type: 'custom', value: [],
     help: 'Extra moves as an array of names, spoken exactly as written, for example ["Beat attack"]. At most 20 names of 40 characters. Add a name to "moves" as well to have it called.' },
   customCombos: { type: 'custom', value: [],
@@ -169,6 +212,19 @@ const defaults = () => structuredClone(Object.fromEntries(Object.entries(SETTING
 const isObject = x => x !== null && typeof x === 'object' && !Array.isArray(x);
 const has = (object, key) => typeof key === 'string' && Object.hasOwn(object, key);
 
+const inRange = (v, min, max) => Number.isFinite(v) && v >= min && v <= max;
+function validExercise(e) {
+  if (!isObject(e) || Object.keys(e).some(k => !['name', 'note', 'minutes', 'reps', 'every', 'go'].includes(k))) return false;
+  if (typeof e.name !== 'string' || !e.name.trim() || e.name.length > 60) return false;
+  if (e.note !== undefined && (typeof e.note !== 'string' || e.note.length > 200)) return false;
+  if (e.reps !== undefined) {
+    return e.minutes === undefined && e.go === undefined && Number.isInteger(e.reps) && inRange(e.reps, 1, 500) &&
+      (e.every === undefined || inRange(e.every, 1.5, 60));
+  }
+  return inRange(e.minutes, 0.5, 60) && e.every === undefined &&
+    (e.go === undefined || (Array.isArray(e.go) && e.go.length === 2 && e.go.every(v => inRange(v, 1, 120)) && e.go[0] <= e.go[1]));
+}
+
 function validate(s) {
   const errors = [];
   for (const key of Object.keys(s)) if (!has(SETTINGS, key)) errors.push(`Unknown setting "${key}".`);
@@ -177,7 +233,7 @@ function validate(s) {
     const v = s[key], name = d.label || key;
     if (d.type === 'choice' && !has(d.options, v)) errors.push(`${name}: use one of ${Object.keys(d.options).join(', ')}.`);
     if (d.type === 'toggle' && typeof v !== 'boolean') errors.push(`${name}: use true or false.`);
-    if (d.type === 'number' && !(Number.isFinite(v) && v >= d.min && v <= d.max)) errors.push(`${name}: use a number from ${d.min} to ${d.max}.`);
+    if (d.type === 'number' && !inRange(v, d.min, d.max)) errors.push(`${name}: use a number from ${d.min} to ${d.max}.`);
   }
   if (!Number.isInteger(s.count)) errors.push('Moves: use a whole number.');
   if (s.gapMin > s.gapMax) errors.push('The shortest gap is longer than the longest gap.');
@@ -202,6 +258,12 @@ function validate(s) {
       !s.customCombos.every(c => Array.isArray(c) && c.length >= 2 && c.length <= 3)) {
     errors.push('customCombos: use at most 20 lists of 2 or 3 moves.');
   } else s.customCombos.forEach(c => checkMoves(c, 'customCombos'));
+
+  if (!Array.isArray(s.customWorkout) || s.customWorkout.length > 40) errors.push('customWorkout: use a list of at most 40 exercises.');
+  else {
+    if (s.workout === 'custom' && !s.customWorkout.length) errors.push('You have no workout of your own yet. Create one with "Set up with a chat agent" below.');
+    s.customWorkout.forEach((e, i) => { if (!validExercise(e)) errors.push(`customWorkout: exercise ${i + 1} is not in the right format.`); });
+  }
 
   if (!isObject(s.counters)) errors.push('counters: list the counters for each attack.');
   else {
@@ -232,10 +294,11 @@ function chatPrompt() {
   };
   return `Help me set up an epee fencing practice app. Ask me a few short questions about what I want to practice, one at a time. Then output my settings as one JSON object in a code block, which I will paste into the app. The JSON must use only the settings below. Any setting you leave out stays as it is now. If I ask for something the app cannot do, say so.
 
-The app has two games:
+The app has three kinds of practice:
+- workout: the app announces each exercise and rest, keeps time and counts reps aloud.
 - calls: the app speaks random moves and I do them with my epee.
 - tap: the app shows the opponent's attack on my phone and I tap the right counter. It measures my response time.
-It cannot watch me, listen to me, or run several rounds with rests.
+It cannot watch me or listen to me.
 
 Settings:
 ${Object.entries(SETTINGS).map(describe).join('\n')}
@@ -243,6 +306,7 @@ ${Object.entries(SETTINGS).map(describe).join('\n')}
 Built-in moves: ${Object.entries(MOVES).map(([id, m]) => `${id} (${m.french})`).join(', ')}
 Built-in combinations: ${COMBOS.map(c => c.join(' + ')).join('; ')}
 Attacks: ${Object.keys(ATTACKS).join(', ')}
+Built-in workouts, which you can copy into customWorkout and change: ${JSON.stringify(WORKOUTS)}
 Suggested difficulty: ${Object.entries(DIFFICULTY).map(([n, d]) => `${n} = ${JSON.stringify(d)}`).join('; ')}
 
 My current settings:
@@ -306,13 +370,14 @@ function render() {
   const focused = document.activeElement?.id;
   const groups = {};
   for (const [key, d] of Object.entries(SETTINGS)) {
-    if (!d.group || (d.game && d.game !== settings.game)) continue;
+    if (!d.group || (d.games && !d.games.includes(settings.game))) continue;
     if (key === 'minutes' && settings.endBy !== 'time') continue;
     if (key === 'count' && settings.endBy !== 'count') continue;
     groups[d.group] ??= el('fieldset', {}, el('legend', { textContent: d.group }));
     if (key === 'gapMin') groups[d.group].append(difficultyButtons());
     groups[d.group].append(...control(key, d));
   }
+  if (settings.game === 'workout' && !validate(settings).length) groups.Exercises = workoutPreview();
   $('controls').replaceChildren(...Object.values(groups));
   if (focused) $(focused)?.focus({ preventScroll: true });
 
@@ -323,6 +388,17 @@ function render() {
     try { localStorage.setItem(STORE, JSON.stringify(settings)); } catch { /* private browsing: settings last for this visit */ }
     $('prompt').value = chatPrompt();
   }
+}
+
+const exercises = () => settings.workout === 'custom' ? settings.customWorkout : WORKOUTS[settings.workout];
+const secondsPerRep = e => e.every ?? settings.repSeconds;
+const lengthOf = e => e.reps ? `${e.reps} reps` : `${e.minutes} min`;
+
+function workoutPreview() {
+  const list = exercises();
+  const total = list.reduce((sum, e) => sum + (e.reps ? e.reps * secondsPerRep(e) : e.minutes * 60), 0) + settings.rest * (list.length - 1);
+  return el('fieldset', {}, el('legend', { textContent: `Exercises: about ${Math.round(total / 60)} min with rests` }),
+    el('ol', {}, ...list.map(e => el('li', { textContent: `${e.name}, ${lengthOf(e)}` }))));
 }
 
 function difficultyButtons() {
@@ -350,9 +426,9 @@ $('load').onclick = () => {
 // ---------- Voice ----------
 
 let utterance; // kept here because some browsers drop the end event of a collected utterance
-function speak(text) {
+function speak(text, french = settings.names === 'french') {
   if (!window.speechSynthesis) return Promise.resolve();
-  const lang = settings.names === 'french' ? 'fr' : 'en';
+  const lang = french ? 'fr' : 'en';
   utterance = new SpeechSynthesisUtterance(text);
   utterance.lang = lang === 'fr' ? 'fr-FR' : 'en-US';
   const voices = speechSynthesis.getVoices().filter(v => v.lang.startsWith(lang));
@@ -370,7 +446,8 @@ function speak(text) {
 // ---------- Session ----------
 
 const pick = list => list[Math.floor(Math.random() * list.length)];
-const randomGap = () => 1000 * (settings.gapMin + Math.random() * (settings.gapMax - settings.gapMin));
+const between = (min, max) => 1000 * (min + Math.random() * (max - min));
+const randomGap = () => between(settings.gapMin, settings.gapMax);
 const stepOf = call => call.reduce((sum, id) => sum + (has(MOVES, id) && MOVES[id].step || 0), 0);
 
 function callList() {
@@ -419,15 +496,21 @@ async function keepAwake(session) {
 async function start() {
   if (run) return;
   const session = run = { over: false, waiting: new Set(), done: 0, results: [], early: 0 };
-  const tap = settings.game === 'tap';
+  const tap = settings.game === 'tap', workout = settings.game === 'workout';
   $('call').hidden = tap;
   $('tap').hidden = !tap;
+  $('workoutButtons').hidden = !workout;
   $('call').textContent = $('feedback').textContent = $('progress').textContent = '';
   if (tap) { drawTarget(); drawAnswers(session); }
   show('session');
   keepAwake(session);
 
-  // iPhones allow speech only if the first words are spoken directly from the tap on Start.
+  // iPhones allow speech only if the first words are spoken directly from the tap on Start,
+  // so nothing may be awaited before this point.
+  if (workout) {
+    await playWorkout(session);
+    return end(session, 'Workout complete');
+  }
   if (!tap) speak(settings.names === 'french' ? 'En garde' : 'On guard');
   for (let n = settings.countdown; n > 0 && !session.over; n--) {
     $(tap ? 'feedback' : 'call').textContent = n;
@@ -441,7 +524,7 @@ async function start() {
       const end = Date.now() + settings.minutes * 60000;
       const tick = () => {
         const left = Math.max(0, Math.ceil((end - Date.now()) / 1000));
-        $('progress').textContent = `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`;
+        $('progress').textContent = clock(left * 1000);
         if (!left) finish(session);
       };
       tick();
@@ -451,15 +534,16 @@ async function start() {
   }
 
   clearInterval(ticker);
-  const completed = !session.stopped;
+  end(session, tap ? '' : settings.names === 'french' ? 'Halte' : 'Halt');
+}
+
+function end(session, lastWords) {
   finish(session);
   session.lock?.release();
-  if (!tap) {
-    if (completed) speak(settings.names === 'french' ? 'Halte' : 'Halt');
-    else window.speechSynthesis?.cancel();
-  }
+  if (session.stopped) window.speechSynthesis?.cancel();
+  else if (lastWords) speak(lastWords, settings.game === 'calls' && settings.names === 'french');
   run = null;
-  showResults(session, tap);
+  showResults(session);
 }
 
 function countDone(session) {
@@ -484,6 +568,78 @@ async function playCalls(session) {
     await wait(session, randomGap() + 800 * (call.length - 1));
     if (session.last) return;
   }
+}
+
+// Counts down only while the workout is not paused. Ends early on Skip or Stop.
+async function hold(session, ms, onTick) {
+  let left = ms, last = performance.now();
+  while (left > 0 && !session.over && !session.skip) {
+    if (!session.paused) onTick(left);
+    await wait(session, session.paused ? 200 : Math.min(left, 200));
+    const now = performance.now();
+    if (!session.paused) left -= now - last;
+    last = now;
+  }
+}
+
+const clock = ms => {
+  const s = Math.ceil(ms / 1000);
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+};
+
+async function playWorkout(session) {
+  const list = exercises();
+  session.total = list.length;
+  setPaused(session, false);
+  const display = (name, big, detail = '') => $('call').replaceChildren(
+    el('div', { className: 'name', textContent: name }), el('div', { textContent: big }), el('div', { className: 'detail', textContent: detail }));
+
+  for (const [i, e] of list.entries()) {
+    $('progress').textContent = `Exercise ${i + 1} of ${list.length}`;
+    session.skip = false;
+    const words = [i ? 'Rest. Next:' : 'First:', `${e.name}, ${e.reps ? `${e.reps} reps` : `${e.minutes} ${e.minutes === 1 ? 'minute' : 'minutes'}`}.`, e.note || ''].join(' ');
+    // The exercise waits for the announcement to finish, even when the rest is shorter.
+    const announced = Promise.race([speak(words, false), new Promise(r => { session.onSkip = r; session.waiting.add(r); })]);
+    await hold(session, 1000 * (i ? settings.rest : settings.countdown), left => display(i ? 'Rest' : 'Get ready', clock(left), `Next: ${e.name}. ${e.note || ''}`));
+    if (!session.over) await announced;
+    await hold(session, 1, () => {}); // a pause pressed during the announcement still applies
+    if (session.over) return;
+
+    session.skip = false;
+    speak('Start', false);
+    await (e.reps ? playReps(session, e, display) : playTimed(session, e, display));
+    if (session.over) return;
+    if (!session.skip) session.done++;
+  }
+}
+
+async function playReps(session, e, display) {
+  await hold(session, 1500, () => display(e.name, `0 / ${e.reps}`, e.note));
+  for (let n = 1; n <= e.reps && !session.over && !session.skip; n++) {
+    let counted = false;
+    await hold(session, 1000 * secondsPerRep(e), () => {
+      if (counted) return;
+      counted = true;
+      display(e.name, `${n} / ${e.reps}`, e.note);
+      speak(String(n), false);
+    });
+  }
+}
+
+async function playTimed(session, e, display) {
+  const total = e.minutes * 60000;
+  let nextGo = e.go ? total - between(...e.go) : -1, warned = false;
+  await hold(session, total, left => {
+    display(e.name, clock(left), e.note);
+    if (!warned && left <= 10000) { warned = true; speak('Ten seconds', false); }
+    // No "Go" this close to the end, where there is no time to finish the move.
+    if (left <= nextGo && left > 12000) { nextGo = left - between(...e.go); speak('Go', false); }
+  });
+}
+
+function setPaused(session, paused) {
+  session.paused = paused;
+  $('pause').textContent = paused ? 'Resume' : 'Pause';
 }
 
 function drawTarget() {
@@ -561,8 +717,10 @@ async function playTap(session) {
 const seconds = ms => `${(ms / 1000).toFixed(2)} s`;
 const average = list => list.length ? seconds(list.reduce((a, b) => a + b, 0) / list.length) : '–';
 
-function showResults(session, tap) {
-  if (!tap) {
+function showResults(session) {
+  if (settings.game === 'workout') {
+    $('summary').replaceChildren(el('p', { textContent: `Exercises finished: ${session.done} of ${session.total}` }));
+  } else if (settings.game === 'calls') {
     $('summary').replaceChildren(el('p', { textContent: `Calls: ${session.done}` }));
   } else {
     const row = (label, list) => {
@@ -589,9 +747,22 @@ function stop() {
 
 document.querySelectorAll('.start').forEach(b => b.onclick = start);
 $('stop').onclick = stop;
+$('pause').onclick = () => { if (run) setPaused(run, !run.paused); };
+$('skip').onclick = () => {
+  if (!run) return;
+  run.skip = true;
+  window.speechSynthesis?.cancel();
+  run.onSkip?.();
+  setPaused(run, false);
+};
 $('back').onclick = () => show('setup');
-// Phones freeze timers in the background, which would spoil the timing.
-document.addEventListener('visibilitychange', () => { if (document.hidden) stop(); });
+// Phones freeze timers in the background. A workout can resume; the timed drills would give wrong times.
+document.addEventListener('visibilitychange', () => {
+  if (!run) return;
+  if (!document.hidden) keepAwake(run);
+  else if (settings.game === 'workout') setPaused(run, true);
+  else stop();
+});
 
 render();
 </script>
