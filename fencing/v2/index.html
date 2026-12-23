@@ -1,0 +1,1045 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Epee Trainer v2</title>
+<script defer src="https://umami-taupe-gamma.vercel.app/script.js" data-website-id="a1be0c78-139e-413a-bb3c-e28b3b9dbe5c"></script>
+<style>
+  :root { color-scheme: light dark; --hit: #d33; --error: #b3261e; }
+  @media (prefers-color-scheme: dark) { :root { --error: #ff9b93; } }
+  :root[data-state=work] { background: #0b5d2a; color: #fff; }
+  :root[data-state=rest], :root[data-state=ready] { background: #0b4a8f; color: #fff; }
+  :root[data-state=paused] { background: #6b4100; color: #fff; }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body { font: 17px/1.4 system-ui, sans-serif; margin: 0 auto; max-width: 36rem;
+    padding: 1rem 1rem calc(1rem + env(safe-area-inset-bottom)); }
+  h1 { font-size: 1.5rem; margin: 0 0 1rem; outline: none; }
+  h2 { font-size: 1.1rem; margin: 1.5rem 0 .5rem; }
+  fieldset { border: 1px solid GrayText; border-radius: 4px; margin: 0 0 1rem; padding: .5rem 1rem; min-width: 0; }
+  legend { font-weight: 600; }
+  label, .field { display: flex; gap: .75rem; align-items: center; justify-content: space-between; min-height: 48px; }
+  label.check { justify-content: flex-start; }
+  input, select, textarea, button { font: inherit; }
+  input[type=checkbox] { width: 1.6rem; height: 1.6rem; flex: none; }
+  input[type=number] { width: 4.5rem; min-height: 48px; text-align: center; }
+  select { max-width: 60%; min-height: 48px; }
+  textarea { width: 100%; height: 9rem; }
+  button { min-height: 48px; padding: .5rem 1rem; touch-action: manipulation; color: CanvasText; background: Canvas;
+    border: 1px solid GrayText; border-radius: 6px; }
+  button.big { width: 100%; min-height: 64px; font-size: 1.25rem; font-weight: 700; }
+  button.primary { background: #0b5d2a; border-color: #0b5d2a; color: #fff; }
+  button:disabled { opacity: .5; }
+  button[aria-pressed=true] { background: #0b4a8f; border-color: #0b4a8f; color: #fff; }
+  #picker [aria-pressed=true] strong::before { content: '\2713  '; }
+  summary { min-height: 48px; padding: .75rem 0; font-weight: 600; }
+  .row { display: flex; gap: .5rem; margin: .5rem 0; }
+  .row button { flex: 1; }
+  .row .reserved { visibility: hidden; }
+  .stepper { display: flex; gap: .25rem; flex: none; }
+  .note { font-size: .875rem; }
+  .error { color: var(--error); white-space: pre-line; overflow-wrap: anywhere; }
+  #picker { display: grid; grid-template-columns: 1fr 1fr; gap: .75rem; margin-bottom: 1rem; }
+  #picker button { text-align: left; }
+  #picker .wide { grid-column: 1 / -1; }
+  #picker strong, #picker span { display: block; }
+  #exercises ol { list-style: none; margin: 0; padding: 0; }
+  #exercises button { width: 100%; display: flex; justify-content: space-between; gap: 1rem; text-align: left; margin-bottom: .25rem; }
+  #exercises span:last-child { white-space: nowrap; }
+
+  #session { min-height: calc(100dvh - 2rem - env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: .75rem;
+    user-select: none; -webkit-user-select: none; }
+  #call { flex: 1; display: grid; place-content: center; justify-items: center; text-align: center;
+    font-size: clamp(3rem, 17vw, 8rem); font-weight: 800; line-height: 1.05; overflow-wrap: anywhere; }
+  #call .word { font-size: min(9vw, 6dvh); text-transform: uppercase; letter-spacing: .08em; }
+  #call .name { font-size: min(12vw, 6.5dvh); margin-top: .25em; }
+  #call .clock { font-size: min(32vw, 26dvh); font-variant-numeric: tabular-nums; }
+  #call .sub { font-size: min(12vw, 6.5dvh); }
+  #call .name.long { font-size: min(7.5vw, 4dvh); }
+  #call .detail { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; font-size: 1.125rem; font-weight: 400; line-height: 1.35; margin-top: .75rem; }
+  #sessionButtons { display: flex; flex-direction: column; gap: .5rem; }
+  #tap { flex: 1; display: flex; flex-direction: column; gap: .5rem; }
+  #target { display: block; margin: auto; width: min(100%, 30dvh); }
+  #target rect { fill: transparent; stroke: GrayText; }
+  #target rect.on { fill: var(--hit); }
+  #target circle { fill: Canvas; stroke: CanvasText; stroke-width: 2; }
+  #feedback { min-height: 3em; text-align: center; font-weight: 600; margin: 0; }
+  #answers { display: grid; gap: .5rem; }
+  #answers button { font-size: 1.25rem; }
+  table { width: 100%; border-collapse: collapse; margin: 1rem 0; }
+  th, td { text-align: left; padding: .4rem; border-bottom: 1px solid GrayText; }
+
+  @media (max-height: 600px) {
+    #session { gap: .4rem; }
+    button.big { min-height: 52px; }
+    #target { width: min(100%, 26dvh); }
+    #call .clock { font-size: min(32vw, 22dvh); }
+  }
+  @media (orientation: landscape) and (max-height: 500px) {
+    body:has(#session:not([hidden])) { max-width: none; padding: .5rem max(1rem, env(safe-area-inset-left)); }
+    #session { min-height: calc(100dvh - 1rem); display: grid; grid-template: auto 1fr / 1fr 12rem; }
+    #progress { grid-column: 1; }
+    #call, #tap { grid-column: 1; grid-row: 2; }
+    #sessionButtons { grid-column: 2; grid-row: 1 / 3; justify-content: center; }
+    #call .word { font-size: 8dvh; }
+    #call .name, #call .sub { font-size: 10dvh; }
+    #call .clock { font-size: 34dvh; }
+    #call .detail { font-size: 1rem; margin-top: .25rem; }
+    #tap { display: grid; grid-template-columns: 1fr 1fr; align-items: center; }
+    #target { width: min(100%, 60dvh); }
+    #answers { grid-column: 2; grid-row: 1 / 3; }
+  }
+</style>
+</head>
+<body>
+
+<main id="setup">
+  <h1 tabindex="-1">Epee Trainer</h1>
+  <p id="notice" role="status" hidden></p>
+  <div id="picker"></div>
+  <button id="start" class="big primary">Start</button>
+  <button id="continue" class="big" style="margin-top:.5rem" hidden></button>
+  <p id="setupError" class="error" role="alert"></p>
+  <div class="row" style="align-items: center">
+    <button id="testVoice" style="flex: none">Test voice</button>
+    <span class="note">No sound? Check the volume and the silent switch.</span>
+  </div>
+  <section id="exercises"></section>
+
+  <details id="settings">
+    <summary>Settings</summary>
+    <form id="controls"></form>
+    <button id="reset">Reset all settings</button>
+  </details>
+
+  <details id="chat">
+    <summary>Set up with a chat agent</summary>
+    <p class="note">1. Copy this prompt into Claude, ChatGPT or another chat agent.</p>
+    <button id="copy">Copy prompt</button>
+    <textarea id="prompt" readonly aria-label="Prompt for your chat agent"></textarea>
+    <p class="note">2. Tell the agent what you want to practice, or give it your program.</p>
+    <p class="note">3. Paste its answer here.</p>
+    <textarea id="payload" aria-label="Settings from your chat agent"></textarea>
+    <button id="load">Load settings</button>
+    <p id="payloadMessage" class="error" role="alert"></p>
+    <button id="copyProblem" hidden>Copy this problem for your agent</button>
+  </details>
+</main>
+
+<main id="session" hidden>
+  <div id="progress"></div>
+  <div id="call"></div>
+  <div id="tap">
+    <svg id="target" viewBox="0 0 200 200" role="img" aria-label="Target"></svg>
+    <p id="feedback" role="status"></p>
+    <div id="answers"></div>
+  </div>
+  <div id="sessionButtons">
+    <p id="awake" class="note" hidden>The screen may turn off and pause the workout. Turn off Low Power Mode, or set Auto-Lock to Never.</p>
+    <button id="pause" class="big">Pause</button>
+    <div id="workoutRow" class="row">
+      <button id="skip">Skip</button>
+      <button id="endWorkout">End workout</button>
+    </div>
+    <button id="stop" class="big">Stop</button>
+  </div>
+</main>
+
+<main id="results" hidden>
+  <h1 id="resultTitle" tabindex="-1">Done</h1>
+  <div id="summary"></div>
+  <button id="again" class="big primary"></button>
+  <p><button id="back">Back to start</button></p>
+</main>
+
+<script>
+// ---------- Fencing data: correct the moves and counters here ----------
+
+// step: how far the move carries you forward. It keeps the calls from walking you into a wall.
+// comboOnly: makes sense only after another move, so it is never called alone.
+const MOVES = {
+  'advance':  { numbers: 'Advance', english: 'Advance',      french: 'Marchez',     step: 1 },
+  'retreat':  { numbers: 'Retreat', english: 'Retreat',      french: 'Rompez',      step: -1 },
+  'lunge':    { numbers: 'Lunge',   english: 'Lunge',        french: 'Fendez-vous' },
+  'fleche':   { numbers: 'Flèche',  english: 'Flèche',       french: 'Flèche',      step: 2 },
+  'parry-4':  { numbers: 'Four',    english: 'Parry four',   french: 'Quarte' },
+  'parry-6':  { numbers: 'Six',     english: 'Parry six',    french: 'Sixte' },
+  'parry-7':  { numbers: 'Seven',   english: 'Parry seven',  french: 'Septime' },
+  'parry-8':  { numbers: 'Eight',   english: 'Parry eight',  french: 'Octave' },
+  'riposte':  { numbers: 'Riposte', english: 'Riposte',      french: 'Riposte', comboOnly: true },
+  'recover':  { numbers: 'Recover', english: 'Recover',      french: 'En garde', comboOnly: true },
+};
+
+const COMBOS = [
+  ['advance', 'lunge'],
+  ['lunge', 'recover', 'retreat'],
+  ['parry-4', 'riposte'],
+  ['parry-6', 'riposte'],
+  ['parry-7', 'riposte'],
+  ['parry-8', 'riposte'],
+  ['retreat', 'parry-4', 'riposte'],
+  ['retreat', 'parry-6', 'riposte'],
+];
+
+// Inside is the chest side of the weapon arm, outside is the back side.
+const ATTACKS = {
+  'high-inside':  { label: 'High inside',  top: true,  inside: true },
+  'high-outside': { label: 'High outside', top: true,  inside: false },
+  'low-inside':   { label: 'Low inside',   top: false, inside: true },
+  'low-outside':  { label: 'Low outside',  top: false, inside: false },
+};
+
+// Each exercise lasts a number of minutes or a number of reps.
+// every: seconds per rep, when it differs from the "Seconds per hit" setting.
+// go: call "Go" at random, this many seconds apart [shortest, longest].
+// cues: words to say in a repeating cycle, each with its length in seconds.
+const WORKOUTS = {
+  bag: [
+    { name: 'Warm-up and footwork', minutes: 3, note: 'Advance and retreat. Loosen shoulders and wrists.' },
+    { name: 'On guard check', minutes: 2, cues: [['Hold', 20], ['Relax', 10]], note: 'Check knees, weight, back arm and shoulders.' },
+    { name: 'Extension', minutes: 4, note: '15 slow extensions, hand first. Then 15 extend and lunge.' },
+    { name: 'Lunge distance', minutes: 4, note: '5 lunges each from short, medium and full distance.' },
+    { name: 'Disengage and attack', minutes: 3, note: '12 reps. Alternate from sixte and quarte.' },
+    { name: 'Remise after a lunge', minutes: 3, note: '10 reps. Keep the arm out and hit again.' },
+    { name: 'Accuracy with wrist weights', minutes: 3, note: '12 slow extensions on a small target. Hold each for 2 seconds.' },
+    { name: 'Protected hand with band', minutes: 3, note: '12 advance lunges. Keep the hand in line.' },
+    { name: 'Retreat, then parry riposte', minutes: 4, go: [15, 25], note: 'On go, take 2 fast steps back, then parry and riposte with a lunge.' },
+    { name: 'Cooldown', minutes: 1, note: 'Shake out the arm. Stretch shoulder and wrist.' },
+  ],
+  hits: [
+    ...[4, 8, 7].flatMap(n => [
+      { name: `From ${n}, in place`, reps: 50 },
+      { name: `From ${n}, with an advance`, reps: 50 },
+      { name: `From ${n}, with a lunge`, reps: 50 },
+    ]),
+    { name: 'Disengage and hit', reps: 50 },
+    ...[4, 6, 7, 8].map(n => ({ name: `Parry ${n}, riposte`, reps: 50 })),
+    { name: 'Flèche', reps: 100, every: 8 },
+  ],
+};
+
+const DIFFICULTY = {
+  Easy:   { gapMin: 3.5, gapMax: 4.5, combos: false },
+  Medium: { gapMin: 2,   gapMax: 4,   combos: true },
+  Hard:   { gapMin: 1,   gapMax: 3.5, combos: true },
+};
+
+// ---------- Settings: one definition drives the controls, the checks and the chat prompt ----------
+
+const soloMoves = Object.keys(MOVES).filter(id => !MOVES[id].comboOnly);
+const SETTINGS = {
+  game: { label: 'Practice', type: 'choice', value: 'workout',
+    options: { workout: 'Guided workout', calls: 'Spoken calls', tap: 'Tap the counter' },
+    help: 'workout = the app talks the fencer through a list of exercises and rests. calls = the app says a move and the fencer does it. tap = the app shows an attack and the fencer taps the counter.' },
+  workout: { label: 'Workout', type: 'choice', value: 'bag',
+    options: { bag: '30-minute bag', hits: 'Hit count', custom: 'My own' },
+    help: 'Which workout to run. custom runs customWorkout.' },
+  rest: { group: 'Workout', games: ['workout'], label: 'Rest (seconds)', type: 'number', value: 30, min: 0, max: 300, step: 5,
+    help: 'Rest after each exercise. The app announces the next one during the rest.' },
+  repSeconds: { group: 'Workout', games: ['workout'], label: 'Seconds per hit', type: 'number', value: 3, min: 1.5, max: 60, step: 0.5,
+    help: 'Pace for exercises measured in reps. The app counts each rep aloud.' },
+  names: { group: 'Names', games: ['calls', 'tap'], label: 'Move names', type: 'choice', value: 'english',
+    options: { numbers: 'Numbers (Four)', english: 'English (Parry four)', french: 'French (Quarte)' },
+    help: 'How built-in moves are named and spoken.' },
+  moves: { group: 'Moves', games: ['calls'], type: 'list', value: soloMoves.filter(id => id !== 'fleche'),
+    help: 'Moves that can be called in the calls game. Use built-in ids or names from customMoves. Do not list riposte or recover: they work only inside combinations.' },
+  attacks: { group: 'Attacks', games: ['tap'], type: 'list', value: Object.keys(ATTACKS),
+    help: 'Attacks that can appear in the tap game.' },
+  hand: { group: 'Attacks', games: ['tap'], label: 'Weapon hand', type: 'choice', value: 'right',
+    options: { right: 'Right', left: 'Left' }, help: 'Mirrors the target in the tap game.' },
+  showAttack: { group: 'Attacks', games: ['tap'], label: 'Show the attack name', type: 'toggle', value: true,
+    help: 'Tap game: write the attack name as well as highlighting it.' },
+  reveal: { group: 'Attacks', games: ['tap'], label: 'Show the right counter after a mistake', type: 'toggle', value: true,
+    help: 'Tap game: show the right counter after a wrong tap.' },
+  gapMin: { group: 'Difficulty', games: ['calls', 'tap'], label: 'Shortest gap (sec)', type: 'number', value: 3.5, min: 0.5, max: 30, step: 0.5,
+    help: 'Shortest random wait before the next call or attack.' },
+  gapMax: { group: 'Difficulty', games: ['calls', 'tap'], label: 'Longest gap (sec)', type: 'number', value: 4.5, min: 0.5, max: 30, step: 0.5,
+    help: 'Longest random wait. A wider range is less predictable. Must not be less than gapMin.' },
+  combos: { group: 'Difficulty', games: ['calls'], label: 'Include combinations', type: 'toggle', value: false,
+    help: 'Calls game: also call two or three moves in a row. A combination is used only if its moves are switched on.' },
+  endBy: { group: 'Session', games: ['calls', 'tap'], label: 'End after', type: 'choice', value: 'time',
+    options: { time: 'Set time', count: 'Number of moves' }, help: 'What ends the session.' },
+  minutes: { group: 'Session', games: ['calls', 'tap'], label: 'Minutes', type: 'number', value: 2, min: 0.5, max: 60, step: 0.5, help: 'Used when endBy is time.' },
+  count: { group: 'Session', games: ['calls', 'tap'], label: 'Moves', type: 'number', value: 20, min: 1, max: 500, step: 1, help: 'Used when endBy is count. Whole number.' },
+  countdown: { group: 'Session', label: 'Get ready (seconds)', type: 'number', value: 10, min: 0, max: 60, step: 1, help: 'Time to get on guard before the first call.' },
+  rate: { group: 'Voice', games: ['calls', 'workout'], label: 'Speaking speed', type: 'number', value: 1, min: 0.5, max: 2, step: 0.1, help: '1 is normal speed.' },
+  customWorkout: { type: 'custom', value: [],
+    help: 'The exercises for workout = custom, in order, at most 40. Each is an object with name (at most 60 characters), an optional note (at most 200 characters, read aloud before the exercise), and either minutes (0.5 to 60) or reps (1 to 500). With reps, every is optional and sets the seconds per rep (1.5 to 60). With minutes, you can add one of these: go, as [shortest, longest] seconds between random "Go" calls (1 to 120); or cues, a repeating cycle of 1 to 6 spoken words with their length in seconds (2 to 300), such as [["Hold", 20], ["Relax", 10]]. Example: [{"name": "Lunges", "reps": 20, "every": 5}, {"name": "Reaction", "minutes": 3, "go": [5, 15], "note": "Lunge on go."}]' },
+  customMoves: { type: 'custom', value: [],
+    help: 'Extra moves as an array of names, spoken exactly as written, for example ["Beat attack"]. At most 20 names of 40 characters. Add a name to "moves" as well to have it called.' },
+  customCombos: { type: 'custom', value: [],
+    help: 'Extra combinations, each an array of 2 or 3 moves, for example [["advance", "Beat attack"]]. At most 20.' },
+  counters: { type: 'custom', value: { 'high-inside': ['parry-4'], 'high-outside': ['parry-6'], 'low-inside': ['parry-7'], 'low-outside': ['parry-8'] },
+    help: 'Tap game: the accepted counters for each attack. All four attacks are required, each with at least one built-in id or customMoves name.' },
+};
+
+const defaults = () => structuredClone(Object.fromEntries(Object.entries(SETTINGS).map(([k, d]) => [k, d.value])));
+const isObject = x => x !== null && typeof x === 'object' && !Array.isArray(x);
+const has = (object, key) => typeof key === 'string' && Object.hasOwn(object, key);
+
+const inRange = (v, min, max) => Number.isFinite(v) && v >= min && v <= max;
+const EXERCISE_FIELDS = ['name', 'note', 'minutes', 'reps', 'every', 'go', 'cues'];
+function exerciseProblem(e) {
+  if (!isObject(e)) return 'it must be an object with a name';
+  const extra = Object.keys(e).find(k => !EXERCISE_FIELDS.includes(k));
+  if (extra) return `"${extra}" is not a known field`;
+  if (typeof e.name !== 'string' || !e.name.trim() || e.name.length > 60) return 'name must be text of 1 to 60 characters';
+  if (e.note !== undefined && (typeof e.note !== 'string' || e.note.length > 200)) return 'note must be text of at most 200 characters';
+  if ((e.minutes === undefined) === (e.reps === undefined)) return 'give either minutes or reps, not both';
+  if (e.reps !== undefined) {
+    if (!Number.isInteger(e.reps) || !inRange(e.reps, 1, 500)) return 'reps must be a whole number from 1 to 500';
+    if (e.every !== undefined && !inRange(e.every, 1.5, 60)) return 'every must be from 1.5 to 60 seconds';
+    return e.go !== undefined || e.cues !== undefined ? 'go and cues work only with minutes' : '';
+  }
+  if (!inRange(e.minutes, 0.5, 60)) return 'minutes must be from 0.5 to 60';
+  if (e.every !== undefined) return 'every works only with reps';
+  if (e.go !== undefined && e.cues !== undefined) return 'use go or cues, not both';
+  if (e.go !== undefined && !(Array.isArray(e.go) && e.go.length === 2 && e.go.every(v => inRange(v, 1, 120)) && e.go[0] <= e.go[1])) {
+    return 'go must be [shortest, longest], each from 1 to 120 seconds';
+  }
+  if (e.cues !== undefined && !(Array.isArray(e.cues) && inRange(e.cues.length, 1, 6) && e.cues.every(c =>
+    Array.isArray(c) && c.length === 2 && typeof c[0] === 'string' && c[0].trim() && c[0].length <= 30 && inRange(c[1], 2, 300)))) {
+    return 'cues must be 1 to 6 pairs such as ["Hold", 20], each from 2 to 300 seconds';
+  }
+  return '';
+}
+
+function validate(s) {
+  const errors = [];
+  for (const key of Object.keys(s)) if (!has(SETTINGS, key)) errors.push(`Unknown setting "${key}".`);
+
+  for (const [key, d] of Object.entries(SETTINGS)) {
+    const v = s[key], name = d.label || key;
+    if (d.type === 'choice' && !has(d.options, v)) errors.push(`${name}: use one of ${Object.keys(d.options).join(', ')}.`);
+    if (d.type === 'toggle' && typeof v !== 'boolean') errors.push(`${name}: use true or false.`);
+    if (d.type === 'number' && !inRange(v, d.min, d.max)) errors.push(`${name}: use a number from ${d.min} to ${d.max}.`);
+  }
+  if (!Number.isInteger(s.count)) errors.push('Moves: use a whole number.');
+  if (s.gapMin > s.gapMax) errors.push('The shortest gap is longer than the longest gap.');
+
+  const customOk = Array.isArray(s.customMoves) && s.customMoves.length <= 20 &&
+    s.customMoves.every(n => typeof n === 'string' && n.trim() && n.length <= 40 && !has(MOVES, n));
+  if (!customOk) errors.push('customMoves: use at most 20 names of up to 40 characters that are not built-in ids.');
+  const known = id => has(MOVES, id) || (customOk && s.customMoves.includes(id));
+  const checkMoves = (list, where) => {
+    for (const id of list) if (!known(id)) errors.push(`${where}: unknown move "${id}".`);
+  };
+
+  if (!Array.isArray(s.moves) || !s.moves.length) errors.push('Choose at least one move.');
+  else {
+    checkMoves(s.moves, 'moves');
+    for (const id of s.moves) if (has(MOVES, id) && MOVES[id].comboOnly) errors.push(`moves: "${id}" works only inside a combination.`);
+  }
+  if (!Array.isArray(s.attacks) || !s.attacks.length) errors.push('Choose at least one attack.');
+  else for (const id of s.attacks) if (!has(ATTACKS, id)) errors.push(`attacks: unknown attack "${id}".`);
+
+  if (!Array.isArray(s.customCombos) || s.customCombos.length > 20 ||
+      !s.customCombos.every(c => Array.isArray(c) && c.length >= 2 && c.length <= 3)) {
+    errors.push('customCombos: use at most 20 lists of 2 or 3 moves.');
+  } else s.customCombos.forEach(c => checkMoves(c, 'customCombos'));
+
+  if (!Array.isArray(s.customWorkout) || s.customWorkout.length > 40) errors.push('customWorkout: use a list of at most 40 exercises.');
+  else {
+    if (s.workout === 'custom' && !s.customWorkout.length) errors.push('You have no workout of your own yet. Create one with "Set up with a chat agent" below.');
+    s.customWorkout.forEach((e, i) => {
+      const problem = exerciseProblem(e);
+      if (problem) errors.push(`Exercise ${i + 1}${typeof e?.name === 'string' ? ` (${e.name.slice(0, 60)})` : ''}: ${problem}.`);
+    });
+  }
+
+  if (!isObject(s.counters)) errors.push('counters: list the counters for each attack.');
+  else {
+    for (const id of Object.keys(s.counters)) if (!has(ATTACKS, id)) errors.push(`counters: unknown attack "${id}".`);
+    for (const id of Object.keys(ATTACKS)) {
+      const list = s.counters[id];
+      if (!Array.isArray(list) || !list.length) errors.push(`counters: "${id}" needs at least one counter.`);
+      else checkMoves(list, 'counters');
+    }
+  }
+  return errors;
+}
+
+// Finds JSON inside chat text: in a code block if there is one, otherwise from the first bracket on.
+// It never reads a list from inside a broken object, because that would load only part of the settings.
+// Tries the text untouched first, then with the quotes and spaces that phones substitute.
+function findJson(text) {
+  const body = text.match(/```\w*([\s\S]*?)```/)?.[1] ?? text;
+  const at = body.search(/[{[]/);
+  if (at < 0) return;
+  const json = body.slice(at, body.lastIndexOf(body[at] === '{' ? '}' : ']') + 1);
+  for (const attempt of [json, json.replace(/[\u201c\u201d]/g, '"').replace(/\u00a0/g, ' ')]) {
+    try { return JSON.parse(attempt); } catch { /* try the next reading */ }
+  }
+}
+
+function parsePayload(text) {
+  let data = findJson(text);
+  if (data === undefined) return { errors: ['The settings are incomplete or not valid JSON. Copy the whole code block from the agent.'] };
+  if (Array.isArray(data)) data = { customWorkout: data };
+  // A new workout that names no selection is meant to be used.
+  if (Array.isArray(data.customWorkout) && data.customWorkout.length) data = { game: 'workout', workout: 'custom', ...data };
+  const merged = { ...settings, ...data };
+  return { merged, errors: validate(merged) };
+}
+
+function chatPrompt() {
+  const describe = ([key, d]) => {
+    const allowed = d.options ? ` One of: ${Object.keys(d.options).join(', ')}.`
+      : d.type === 'number' ? ` Number from ${d.min} to ${d.max}.` : d.type === 'toggle' ? ' true or false.' : '';
+    return `- ${key}: ${d.help}${allowed}`;
+  };
+  return `Help me set up an epee fencing practice app. Ask me a few short questions about what I want to practice, one at a time. Then output my settings as one JSON object in a code block, which I will paste into the app. The JSON must use only the settings below. Any setting you leave out stays as it is now. If I ask for something the app cannot do, say so.
+
+The app has three kinds of practice:
+- workout: the app announces each exercise and rest, keeps time, counts reps aloud and warns before each start and finish.
+- calls: the app speaks random moves and I do them with my epee.
+- tap: the app shows the opponent's attack on my phone and I tap the right counter. It measures my response time.
+It cannot watch me or listen to me.
+
+Settings:
+${Object.entries(SETTINGS).map(describe).join('\n')}
+
+Built-in moves: ${Object.entries(MOVES).map(([id, m]) => `${id} (${m.french})`).join(', ')}
+Built-in combinations: ${COMBOS.map(c => c.join(' + ')).join('; ')}
+Attacks: ${Object.keys(ATTACKS).join(', ')}
+Built-in workouts, which you can copy into customWorkout and change: ${JSON.stringify(WORKOUTS)}
+Suggested difficulty: ${Object.entries(DIFFICULTY).map(([n, d]) => `${n} = ${JSON.stringify(d)}`).join('; ')}
+
+My current settings:
+${JSON.stringify(settings, null, 2)}`;
+}
+
+// ---------- Setup screen ----------
+
+const STORE = 'epee-trainer-v2', POSITION = 'epee-trainer-v2-position';
+const $ = id => document.getElementById(id);
+const el = (tag, props = {}, ...children) => {
+  const node = Object.assign(document.createElement(tag), props);
+  node.append(...children);
+  return node;
+};
+const nameOf = id => has(MOVES, id) ? MOVES[id][settings.names] : id;
+
+function loadSaved() {
+  try {
+    const merged = { ...defaults(), ...JSON.parse(localStorage.getItem(STORE)) };
+    if (!validate(merged).length) return merged;
+  } catch { /* unreadable or blocked storage: use the defaults */ }
+  return defaults();
+}
+let settings = loadSaved();
+
+function update(changes) {
+  settings = { ...settings, ...changes };
+  render();
+}
+
+function control(key, d) {
+  if (d.type === 'list') {
+    const ids = key === 'moves' ? [...soloMoves, ...settings.customMoves] : Object.keys(ATTACKS);
+    return ids.map(id => {
+      const text = key === 'moves' ? nameOf(id)
+        : `${ATTACKS[id].label} → ${settings.counters[id].map(nameOf).join(' or ')}`;
+      const box = el('input', { type: 'checkbox', id: `${key}-${id}`, checked: settings[key].includes(id) });
+      box.onchange = () => update({ [key]: ids.filter(x => x === id ? box.checked : settings[key].includes(x)) });
+      return el('label', { className: 'check' }, box, text);
+    });
+  }
+  let input;
+  if (d.type === 'choice') {
+    input = el('select', {}, ...Object.entries(d.options).map(([value, text]) => el('option', { value, textContent: text })));
+    input.value = settings[key];
+    input.onchange = () => update({ [key]: input.value });
+  } else if (d.type === 'toggle') {
+    input = el('input', { type: 'checkbox', checked: settings[key] });
+    input.onchange = () => update({ [key]: input.checked });
+  } else {
+    input = el('input', { type: 'number', inputMode: 'decimal', min: d.min, max: d.max, step: d.step });
+    if (Number.isFinite(settings[key])) input.value = settings[key];
+    input.onchange = () => update({ [key]: input.valueAsNumber });
+    input.id = `set-${key}`;
+    const step = (sign, text) => {
+      const button = el('button', { type: 'button', id: `${text}-${key}`, textContent: sign > 0 ? '+' : '\u2212', onclick: () => {
+        const from = Number.isFinite(settings[key]) ? settings[key] : d.value;
+        update({ [key]: Math.min(d.max, Math.max(d.min, Number((from + sign * d.step).toFixed(2)))) });
+      } });
+      button.setAttribute('aria-label', `${text} ${d.label}`);
+      return button;
+    };
+    input.setAttribute('aria-label', d.label);
+    return [el('div', { className: 'field' }, el('span', { textContent: d.label }), el('div', { className: 'stepper' }, step(-1, 'Less'), input, step(1, 'More')))];
+  }
+  input.id = `set-${key}`;
+  return [el('label', {}, d.label, input)];
+}
+
+function render() {
+  const focused = document.activeElement?.id;
+  renderPicker();
+  const groups = {};
+  for (const [key, d] of Object.entries(SETTINGS)) {
+    if (!d.group || (d.games && !d.games.includes(settings.game))) continue;
+    if (key === 'minutes' && settings.endBy !== 'time') continue;
+    if (key === 'count' && settings.endBy !== 'count') continue;
+    if (key === 'repSeconds' && !exercises().some(e => e.reps)) continue;
+    groups[d.group] ??= el('fieldset', {}, el('legend', { textContent: d.group }));
+    if (key === 'gapMin') groups[d.group].append(difficultyButtons());
+    groups[d.group].append(...control(key, d));
+  }
+  $('controls').replaceChildren(...Object.values(groups));
+  if (focused) $(focused)?.focus({ preventScroll: true });
+
+  const errors = validate(settings);
+  $('setupError').textContent = errors.join('\n');
+  $('start').disabled = errors.length > 0;
+  renderWorkout(errors.length === 0);
+  if (!errors.length) {
+    try { localStorage.setItem(STORE, JSON.stringify(settings)); } catch { /* private browsing: settings last for this visit */ }
+    $('prompt').value = chatPrompt();
+  }
+}
+
+const exercises = () => settings.workout === 'custom' ? settings.customWorkout : WORKOUTS[settings.workout];
+const secondsPerRep = e => e.every ?? settings.repSeconds;
+const lengthOf = e => e.reps ? `${e.reps} hits` : `${e.minutes} min`;
+
+function describeWorkout(list) {
+  const total = list.reduce((sum, e) => sum + (e.reps ? e.reps * secondsPerRep(e) : e.minutes * 60), 0) + settings.rest * (list.length - 1);
+  const hits = list.reduce((sum, e) => sum + (e.reps || 0), 0);
+  return `${list.length} ${list.length === 1 ? 'exercise' : 'exercises'}${hits ? `, ${hits} hits` : ''}, about ${Math.max(1, Math.round(total / 60))} min`;
+}
+
+const PICKS = [
+  { game: 'workout', workout: 'bag', title: '30-minute bag', wide: true },
+  { game: 'workout', workout: 'hits', title: 'Hit count', wide: true },
+  { game: 'workout', workout: 'custom', title: 'My own workout', wide: true },
+  { game: 'calls', title: 'Spoken calls', text: 'Random moves' },
+  { game: 'tap', title: 'Tap the counter', text: 'Phone in hand' },
+];
+function renderPicker() {
+  $('picker').replaceChildren(...PICKS.map(({ title, text, wide, ...choice }) => {
+    const list = choice.workout === 'custom' ? settings.customWorkout : WORKOUTS[choice.workout];
+    const detail = text || (list.length ? describeWorkout(list) : 'Make one with a chat agent');
+    const button = el('button', { type: 'button', id: `pick-${choice.workout || choice.game}`, className: wide ? 'wide' : '' },
+      el('strong', { textContent: title }), el('span', { className: 'note', textContent: detail }));
+    button.setAttribute('aria-pressed', Object.entries(choice).every(([k, v]) => settings[k] === v));
+    button.onclick = () => {
+      if (choice.workout === 'custom' && !list.length) {
+        $('chat').open = true;
+        $('chat').scrollIntoView();
+        return;
+      }
+      $('notice').hidden = true;
+      $('settings').open = choice.game !== 'workout';
+      update(choice);
+    };
+    return button;
+  }));
+}
+
+function savedPosition() {
+  try {
+    const { workout, index, name } = JSON.parse(localStorage.getItem(POSITION)) || {};
+    if (settings.game === 'workout' && workout === settings.workout && index > 0 && exercises()[index]?.name === name) return index;
+  } catch { /* unreadable or blocked storage: offer a normal start only */ }
+  return 0;
+}
+function savePosition(index) {
+  try {
+    if (index === null) localStorage.removeItem(POSITION);
+    else localStorage.setItem(POSITION, JSON.stringify({ workout: settings.workout, index, name: exercises()[index].name }));
+  } catch { /* private browsing: the position is lost on reload */ }
+}
+
+function renderWorkout(valid) {
+  const show = valid && settings.game === 'workout';
+  const index = show ? savedPosition() : 0;
+  $('continue').hidden = !index;
+  if (index) {
+    $('continue').textContent = `Continue from ${index + 1}. ${exercises()[index].name}`;
+    $('continue').onclick = () => start(index);
+  }
+  $('exercises').replaceChildren(...(show ? [
+    el('h2', { textContent: 'Exercises' }),
+    el('p', { className: 'note', textContent: 'Tap an exercise to start from there.' }),
+    el('ol', {}, ...exercises().map((e, i) => el('li', {},
+      el('button', { type: 'button', onclick: () => start(i) },
+        el('span', { textContent: `${i + 1}. ${e.name}` }), el('span', { textContent: lengthOf(e) }))))),
+  ] : []));
+}
+
+function difficultyButtons() {
+  return el('div', { className: 'row' }, ...Object.entries(DIFFICULTY).map(([name, preset]) => {
+    const button = el('button', { type: 'button', id: `level-${name}`, textContent: name, onclick: () => update(preset) });
+    button.setAttribute('aria-pressed', Object.entries(preset).every(([k, v]) => settings[k] === v));
+    return button;
+  }));
+}
+
+$('controls').onsubmit = e => e.preventDefault();
+$('reset').onclick = () => { if (confirm('Reset all settings, including custom moves?')) update(defaults()); };
+async function copyText(button, text, fallback) {
+  const label = button.textContent;
+  try { await navigator.clipboard.writeText(text); button.textContent = 'Copied'; }
+  catch { fallback.select(); button.textContent = 'Now press Copy'; }
+  setTimeout(() => button.textContent = label, 2000);
+}
+$('copy').onclick = () => copyText($('copy'), $('prompt').value, $('prompt'));
+$('copyProblem').onclick = () => {
+  const text = `The app rejected your settings:\n${$('payloadMessage').textContent}\nPlease output the corrected JSON.`;
+  copyText($('copyProblem'), text, $('payload'));
+};
+$('load').onclick = () => {
+  const { merged, errors } = parsePayload($('payload').value);
+  $('payloadMessage').textContent = errors.length ? `Nothing changed.\n${errors.join('\n')}` : '';
+  $('copyProblem').hidden = !errors.length;
+  $('notice').hidden = true;
+  if (errors.length) return;
+  $('payload').value = '';
+  $('chat').open = false;
+  update(merged);
+  $('notice').textContent = settings.game === 'workout' ? `Loaded: ${describeWorkout(exercises())}.` : 'Settings loaded.';
+  $('notice').hidden = false;
+  show('setup');
+};
+$('testVoice').onclick = () => { window.speechSynthesis?.cancel(); speak('This is the voice. Get ready.', false); };
+
+// ---------- Voice ----------
+
+let utterance; // kept here because some browsers drop the end event of a collected utterance
+function speak(text, french = settings.names === 'french') {
+  if (!window.speechSynthesis) return Promise.resolve();
+  const lang = french ? 'fr' : 'en';
+  utterance = new SpeechSynthesisUtterance(text);
+  utterance.lang = lang === 'fr' ? 'fr-FR' : 'en-US';
+  const voices = speechSynthesis.getVoices().filter(v => v.lang.startsWith(lang));
+  const voice = voices.find(v => v.default) || voices.find(v => v.lang.replace('_', '-') === utterance.lang) || voices[0];
+  if (voice) utterance.voice = voice;
+  utterance.rate = settings.rate;
+  return new Promise(resolve => {
+    // The end event is not reliable on every phone, so a silent voice cannot stall the session.
+    const limit = setTimeout(resolve, (1500 + text.length * 120) / settings.rate);
+    utterance.onend = utterance.onerror = () => { clearTimeout(limit); resolve(); };
+    speechSynthesis.speak(utterance);
+  });
+}
+
+// ---------- Session ----------
+
+const pick = list => list[Math.floor(Math.random() * list.length)];
+const between = (min, max) => 1000 * (min + Math.random() * (max - min));
+const randomGap = () => between(settings.gapMin, settings.gapMax);
+const stepOf = call => call.reduce((sum, id) => sum + (has(MOVES, id) && MOVES[id].step || 0), 0);
+
+function callList() {
+  const on = id => settings.moves.includes(id) || (has(MOVES, id) && MOVES[id].comboOnly);
+  const combos = settings.combos ? [...COMBOS, ...settings.customCombos].filter(c => c.every(on)) : [];
+  return [...settings.moves.map(id => [id]), ...combos];
+}
+
+// Keeps the fencer within two steps of the start, or as close to it as the chosen moves allow.
+function nextCall(calls, position) {
+  const distance = c => Math.abs(position + stepOf(c));
+  const near = calls.filter(c => distance(c) <= 2);
+  if (near.length) return pick(near);
+  const closest = Math.min(...calls.map(distance));
+  return pick(calls.filter(c => distance(c) === closest));
+}
+
+let run = null;
+
+// Resolves early when the session stops, so every wait ends at once.
+function wait(session, ms) {
+  return new Promise(resolve => {
+    const timer = setTimeout(done, ms);
+    function done() { clearTimeout(timer); session.waiting.delete(done); resolve(); }
+    session.waiting.add(done);
+    if (session.over) done();
+  });
+}
+function finish(session) {
+  session.over = true;
+  [...session.waiting].forEach(done => done());
+}
+
+function show(screen) {
+  for (const id of ['setup', 'session', 'results']) $(id).hidden = id !== screen;
+  if (screen !== 'session') delete document.documentElement.dataset.state;
+  scrollTo(0, 0);
+  const focus = screen === 'session' ? $(settings.game === 'workout' ? 'pause' : 'stop') : $(screen).querySelector('h1');
+  focus.focus({ preventScroll: true });
+}
+
+async function keepAwake(session) {
+  try {
+    const lock = await navigator.wakeLock.request('screen');
+    if (session.over) lock.release(); else session.lock = lock;
+    session.maySleep = false;
+  } catch { session.maySleep = true; }
+  if (session.view) draw(session);
+}
+
+async function start(from = 0) {
+  if (run) return;
+  const session = run = { over: false, waiting: new Set(), done: 0, results: [], early: 0 };
+  const tap = settings.game === 'tap', workout = settings.game === 'workout';
+  $('call').hidden = tap;
+  $('tap').hidden = !tap;
+  $('awake').hidden = true;
+  for (const id of ['pause', 'workoutRow']) $(id).hidden = !workout;
+  $('stop').hidden = workout;
+  $('call').textContent = $('feedback').textContent = $('progress').textContent = '';
+  if (tap) { drawTarget(); drawAnswers(session); }
+  show('session');
+  keepAwake(session);
+
+  // iPhones allow speech only if the first words are spoken directly from the tap on Start,
+  // so nothing may be awaited before this point.
+  if (workout) {
+    await playWorkout(session, from);
+    if (!session.stopped) savePosition(null);
+    return end(session, session.done === session.total ? 'Stop. Workout complete.' : 'End of workout');
+  }
+  if (!tap) speak(settings.names === 'french' ? 'En garde' : 'On guard');
+  for (let n = settings.countdown; n > 0 && !session.over; n--) {
+    $(tap ? 'feedback' : 'call').textContent = n;
+    await wait(session, 1000);
+  }
+  $('call').textContent = $('feedback').textContent = '';
+
+  let ticker;
+  if (!session.over) {
+    if (settings.endBy === 'time') {
+      const end = Date.now() + settings.minutes * 60000;
+      const tick = () => {
+        const left = Math.max(0, Math.ceil((end - Date.now()) / 1000));
+        $('progress').textContent = clock(left * 1000);
+        if (!left) finish(session);
+      };
+      tick();
+      ticker = setInterval(tick, 250);
+    }
+    await (tap ? playTap(session) : playCalls(session));
+  }
+
+  clearInterval(ticker);
+  end(session, tap ? '' : settings.names === 'french' ? 'Halte' : 'Halt');
+}
+
+function end(session, lastWords) {
+  finish(session);
+  session.lock?.release();
+  if (session.stopped) window.speechSynthesis?.cancel();
+  else if (lastWords) speak(lastWords, settings.game === 'calls' && settings.names === 'french');
+  run = null;
+  showResults(session);
+}
+
+function countDone(session) {
+  session.done++;
+  if (settings.endBy !== 'count') return;
+  $('progress').textContent = `${session.done} / ${settings.count}`;
+  if (session.done >= settings.count) session.last = true;
+}
+
+async function playCalls(session) {
+  const calls = callList();
+  let position = 0;
+  await wait(session, randomGap());
+  while (!session.over) {
+    const call = nextCall(calls, position);
+    position += stepOf(call);
+    const names = call.map(nameOf);
+    $('call').replaceChildren(...names.map(n => el('div', { textContent: n })));
+    countDone(session);
+    await Promise.race([speak(names.join(', ')), new Promise(r => session.waiting.add(r))]);
+    // A combination gets extra time for each added move.
+    await wait(session, randomGap() + 800 * (call.length - 1));
+    if (session.last) return;
+  }
+}
+
+// Counts down only while the workout is not paused. Ends early on Skip or Stop.
+async function hold(session, ms, onTick) {
+  let left = ms, last = performance.now();
+  while (left > 0 && !session.over && !session.skip) {
+    if (session.mode === 'running') onTick(left);
+    await wait(session, session.mode === 'running' ? Math.min(left, 200) : 200);
+    const now = performance.now();
+    if (session.mode === 'running') left -= now - last;
+    last = now;
+  }
+}
+
+const clock = ms => {
+  const s = Math.ceil(ms / 1000);
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+};
+
+// view: what the workout is doing. mode: running, paused, or leadIn (the count back into work after a pause).
+function draw(session) {
+  const { state, name, big, sub = '', note = '' } = session.view;
+  const shown = session.mode === 'running' ? state : session.mode === 'leadIn' ? 'ready' : 'paused';
+  document.documentElement.dataset.state = shown;
+  const line = (className, textContent) => el('div', { className, textContent });
+  $('call').replaceChildren(
+    line('word', { work: 'Work', rest: 'Rest', ready: 'Get ready', paused: 'Paused' }[shown]),
+    line('clock', session.mode === 'leadIn' ? session.leadLeft : big),
+    line('sub', sub), line(name.length > 30 ? 'name long' : 'name', name), line('detail', note));
+  $('pause').textContent = session.mode === 'paused' ? 'Resume' : 'Pause';
+  $('skip').textContent = state === 'work' ? 'Next exercise' : 'Start now';
+  // Its space stays reserved, so that no other button moves under a second tap.
+  $('endWorkout').classList.toggle('reserved', session.mode !== 'paused');
+  $('awake').hidden = !(session.maySleep && shown === 'ready');
+}
+function setView(session, view) { session.view = view; draw(session); }
+function setMode(session, mode) {
+  session.mode = mode;
+  session.lead = null;
+  if (session.view) draw(session);
+}
+function pause(session) {
+  window.speechSynthesis?.cancel();
+  setMode(session, 'paused');
+}
+async function resume(session) {
+  if (session.view.state !== 'work') return setMode(session, 'running');
+  setMode(session, 'leadIn');
+  const lead = session.lead = {};
+  speak('Get ready', false);
+  for (session.leadLeft = 5; session.leadLeft > 0; session.leadLeft--) {
+    draw(session);
+    await wait(session, 1000);
+    if (session.over || session.lead !== lead) return;
+  }
+  setMode(session, 'running');
+  speak(session.cue || 'Start', false);
+}
+
+async function playWorkout(session, from) {
+  const list = exercises();
+  session.mode = 'running';
+  session.total = list.length - from;
+  for (let i = from; i < list.length; i++) {
+    const e = list[i], first = i === from;
+    $('progress').textContent = `Exercise ${i + 1} of ${list.length}`;
+    session.index = i;
+    savePosition(i);
+    const length = e.reps ? `${e.reps} hits` : e.minutes === 1 ? '1 minute' : `${e.minutes} minutes`;
+    const opening = [!first && !session.skip && 'Stop.', !first && settings.rest > 0 && 'Rest.', first ? 'First:' : 'Next:'].filter(Boolean).join(' ');
+    session.skip = false;
+    // The exercise waits for the announcement to finish, even when the rest is shorter.
+    let announcing = true, warned = false;
+    const announced = Promise.race([speak(`${opening} ${e.name}, ${length}. ${e.note || ''}`, false),
+      new Promise(done => { session.onSkip = done; session.waiting.add(done); })]).then(() => announcing = false);
+    const seconds = first ? settings.countdown : settings.rest;
+    setView(session, { state: first ? 'ready' : 'rest', name: e.name, big: clock(seconds * 1000), note: e.note });
+    await hold(session, 1000 * seconds, left => {
+      setView(session, { ...session.view, big: clock(left) });
+      if (seconds >= 15 && !warned && !announcing && left <= 8000 && left > 3000) {
+        warned = true;
+        speak(`Get ready: ${e.name}`, false);
+      }
+    });
+    if (!session.over) await announced;
+    await hold(session, 1, () => {}); // a pause pressed during the announcement still applies
+    if (session.over) return;
+
+    session.skip = false;
+    session.cue = '';
+    speak('Start', false);
+    await (e.reps ? playReps(session, e) : playTimed(session, e));
+    if (session.over) return;
+    if (!session.skip) session.done++;
+  }
+}
+
+async function playReps(session, e) {
+  const view = n => ({ state: 'work', name: e.name, big: n, sub: `of ${e.reps}`, note: e.note });
+  setView(session, view(0));
+  await hold(session, 1500, () => {});
+  for (let n = 1; n <= e.reps && !session.over && !session.skip; n++) {
+    let counted = false;
+    await hold(session, 1000 * secondsPerRep(e), () => {
+      if (counted) return;
+      counted = true;
+      setView(session, view(n));
+      speak(e.reps >= 20 && n === e.reps - 10 ? `${n}. Ten to go` : String(n), false);
+    });
+  }
+}
+
+// Which cue of the repeating cycle is active after this many milliseconds.
+function cueAt(cues, elapsed) {
+  const cycle = cues.reduce((sum, [, seconds]) => sum + seconds * 1000, 0);
+  let rest = elapsed % cycle, index = 0;
+  while (rest >= cues[index][1] * 1000) rest -= cues[index++][1] * 1000;
+  return { word: cues[index][0], left: cues[index][1] * 1000 - rest, turn: Math.floor(elapsed / cycle) * cues.length + index };
+}
+
+async function playTimed(session, e) {
+  const total = e.minutes * 60000;
+  let nextGo = e.go ? total - between(...e.go) : -1, goUntil = Infinity, turn = -1;
+  let halfway = e.minutes < 2 || !!e.go, warned = false;
+  await hold(session, total, left => {
+    let sub = e.go ? '\u00a0' : ''; // keeps the line free, so "GO" does not move the clock
+    if (e.cues) {
+      const cue = cueAt(e.cues, total - left);
+      sub = `${cue.word} ${Math.ceil(cue.left / 1000)}`;
+      if (cue.turn !== turn) { turn = cue.turn; session.cue = cue.word; speak(cue.word, false); }
+    } else {
+      if (!halfway && left <= total / 2) { halfway = true; speak('Halfway', false); }
+      if (!warned && left <= 10000) { warned = true; speak('Ten seconds', false); }
+      // No "Go" this close to the end, where there is no time to finish the move.
+      if (left <= nextGo && left > 12000) { nextGo = left - between(...e.go); goUntil = left - 1500; speak('Go', false); }
+      if (left > goUntil && goUntil !== Infinity) sub = 'GO';
+    }
+    setView(session, { state: 'work', name: e.name, big: clock(left), sub, note: e.note });
+  });
+}
+
+function drawTarget() {
+  const NS = 'http://www.w3.org/2000/svg';
+  const make = (tag, attrs) => {
+    const node = document.createElementNS(NS, tag);
+    for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, v);
+    return node;
+  };
+  // Seen from behind your own guard: a right-hander's inside line is on the left.
+  const zones = Object.entries(ATTACKS).map(([id, a]) => make('rect', {
+    id: `zone-${id}`, width: 98, height: 98, y: a.top ? 1 : 101,
+    x: a.inside === (settings.hand === 'right') ? 1 : 101,
+  }));
+  $('target').replaceChildren(...zones, make('circle', { cx: 100, cy: 100, r: 26 }));
+}
+
+function drawAnswers(session) {
+  const used = new Set(Object.values(settings.counters).flat());
+  const ids = [...Object.keys(MOVES), ...settings.customMoves].filter(id => used.has(id));
+  // One column, so that a button's place does not give away the matching target zone.
+  $('answers').replaceChildren(...ids.map(id => {
+    const button = el('button', { type: 'button', textContent: nameOf(id) });
+    button.onpointerdown = e => session.onAnswer?.(id, e.timeStamp);
+    button.onclick = e => { if (e.detail === 0) session.onAnswer?.(id, e.timeStamp); }; // keyboard and VoiceOver
+    return button;
+  }));
+}
+
+async function waitWithoutTap(session) {
+  let early;
+  do {
+    early = false;
+    const pause = wait(session, randomGap());
+    await Promise.race([pause, new Promise(resolve => {
+      session.onAnswer = () => { early = true; resolve(); };
+    })]);
+    session.onAnswer = null;
+    if (early && !session.over) {
+      session.early++;
+      $('feedback').textContent = 'Too early. Wait for the attack.';
+    }
+  } while (early && !session.over);
+}
+
+async function playTap(session) {
+  while (!session.over && !session.last) {
+    await waitWithoutTap(session);
+    if (session.over) return;
+
+    const attack = pick(settings.attacks), zone = $(`zone-${attack}`);
+    zone.classList.add('on');
+    $('feedback').textContent = settings.showAttack ? ATTACKS[attack].label : '';
+    // The clock starts at the frame that draws the attack.
+    const shownAt = await new Promise(requestAnimationFrame);
+    const answer = await new Promise(resolve => {
+      session.waiting.add(() => resolve(null));
+      if (session.over) resolve(null);
+      session.onAnswer = (id, at) => resolve({ id, ms: Math.max(0, at - shownAt) });
+    });
+    session.onAnswer = null;
+    zone.classList.remove('on');
+    if (!answer) return;
+
+    const right = settings.counters[attack];
+    const correct = right.includes(answer.id);
+    session.results.push({ attack, correct, ms: answer.ms });
+    $('feedback').textContent = correct ? `Right: ${seconds(answer.ms)}`
+      : settings.reveal ? `Wrong. ${ATTACKS[attack].label}: ${right.map(nameOf).join(' or ')}` : 'Wrong';
+    countDone(session);
+  }
+  if (!session.over) await wait(session, 1200); // time to read the last answer
+}
+
+const seconds = ms => `${(ms / 1000).toFixed(2)} s`;
+const average = list => list.length ? seconds(list.reduce((a, b) => a + b, 0) / list.length) : '–';
+
+function showResults(session) {
+  $('resultTitle').textContent = 'Done';
+  $('again').textContent = 'Go again';
+  $('again').onclick = () => start();
+  if (settings.game === 'workout') {
+    if (session.stopped) {
+      const name = `${session.index + 1}. ${exercises()[session.index].name}`;
+      $('resultTitle').textContent = `Stopped at ${name}`;
+      $('again').textContent = `Continue from ${name}`;
+      $('again').onclick = () => start(session.index);
+    } else if (session.done === session.total) $('resultTitle').textContent = 'Workout complete';
+    else $('resultTitle').textContent = 'End of workout';
+    $('summary').replaceChildren(el('p', { textContent: `Exercises finished: ${session.done} of ${session.total}` }));
+  } else if (settings.game === 'calls') {
+    $('summary').replaceChildren(el('p', { textContent: `Calls: ${session.done}` }));
+  } else {
+    const row = (label, list) => {
+      const right = list.filter(r => r.correct);
+      return el('tr', {}, ...[label, `${right.length} / ${list.length}`, average(right.map(r => r.ms))]
+        .map(textContent => el('td', { textContent })));
+    };
+    const rows = Object.keys(ATTACKS).map(id => [ATTACKS[id].label, session.results.filter(r => r.attack === id)])
+      .filter(([, list]) => list.length).map(([label, list]) => row(label, list));
+    $('summary').replaceChildren(
+      el('table', {},
+        el('tr', {}, ...['Attack', 'Right', 'Average time'].map(textContent => el('th', { textContent }))),
+        ...rows, row('All', session.results)),
+      el('p', { className: 'note', textContent: `Average time counts right answers only. Early taps: ${session.early}.` }));
+  }
+  show('results');
+}
+
+function stop() {
+  if (!run) return;
+  run.stopped = true;
+  finish(run);
+}
+
+$('start').onclick = () => start();
+$('stop').onclick = stop;
+$('pause').onclick = () => {
+  if (!run) return;
+  if (run.mode !== 'paused') { run.pausedAt = performance.now(); pause(run); }
+  else if (performance.now() - run.pausedAt > 700) resume(run); // ignore the second half of a double tap
+};
+$('skip').onclick = () => {
+  if (!run) return;
+  run.skip = true;
+  window.speechSynthesis?.cancel();
+  run.onSkip?.();
+  setMode(run, 'running');
+};
+$('endWorkout').onclick = stop;
+$('back').onclick = () => { render(); show('setup'); };
+// Phones freeze timers in the background. A workout can resume; the timed drills would give wrong times.
+document.addEventListener('visibilitychange', () => {
+  if (!run) return;
+  if (!document.hidden) {
+    keepAwake(run);
+    if (settings.game === 'workout') speak('Paused', false);
+  } else if (settings.game === 'workout') { run.pausedAt = 0; pause(run); }
+  else stop();
+});
+
+render();
+$('settings').open = settings.game !== 'workout';
+</script>
+</body>
+</html>
