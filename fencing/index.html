@@ -1,0 +1,599 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Epee Trainer</title>
+<script defer src="https://umami-taupe-gamma.vercel.app/script.js" data-website-id="a1be0c78-139e-413a-bb3c-e28b3b9dbe5c"></script>
+<style>
+  :root { color-scheme: light dark; --hit: #d33; }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body { font: 17px/1.4 system-ui, sans-serif; margin: 0 auto; max-width: 36rem;
+    padding: 1rem 1rem calc(1rem + env(safe-area-inset-bottom)); }
+  h1 { font-size: 1.5rem; margin: 0 0 1rem; }
+  fieldset { border: 1px solid GrayText; border-radius: 4px; margin: 0 0 1rem; padding: .5rem 1rem; }
+  legend { font-weight: 600; }
+  label { display: flex; gap: .75rem; align-items: center; justify-content: space-between; min-height: 44px; }
+  label.check { justify-content: flex-start; }
+  input, select, textarea, button { font: inherit; }
+  input[type=checkbox] { width: 1.4rem; height: 1.4rem; flex: none; }
+  input[type=number] { width: 5.5rem; }
+  select { max-width: 60%; }
+  textarea { width: 100%; height: 9rem; }
+  button { min-height: 48px; padding: .5rem 1rem; touch-action: manipulation; }
+  button.big { width: 100%; font-size: 1.25rem; font-weight: 600; }
+  .row { display: flex; gap: .5rem; margin: .5rem 0; }
+  .row button { flex: 1; }
+  button[aria-pressed=true] { outline: 3px solid Highlight; }
+  .note { font-size: .875rem; }
+  .error { color: var(--hit); white-space: pre-line; }
+  #session { min-height: 90dvh; display: flex; flex-direction: column; gap: 1rem; user-select: none; -webkit-user-select: none; }
+  #call { flex: 1; display: grid; place-content: center; text-align: center;
+    font-size: clamp(3rem, 17vw, 8rem); font-weight: 800; line-height: 1.05; }
+  #tap { flex: 1; display: flex; flex-direction: column; gap: .75rem; }
+  #target { display: block; margin: auto; width: min(100%, 36dvh); }
+  #target rect { fill: transparent; stroke: GrayText; }
+  #target rect.on { fill: var(--hit); }
+  #target circle { fill: Canvas; stroke: CanvasText; stroke-width: 2; }
+  #feedback { min-height: 3em; text-align: center; font-weight: 600; margin: 0; }
+  #answers { display: grid; gap: .5rem; }
+  #answers button { font-size: 1.25rem; }
+  table { width: 100%; border-collapse: collapse; margin: 1rem 0; }
+  th, td { text-align: left; padding: .4rem; border-bottom: 1px solid GrayText; }
+</style>
+</head>
+<body>
+
+<main id="setup">
+  <h1>Epee Trainer</h1>
+  <button class="big start">Start</button>
+  <p id="setupError" class="error" role="alert"></p>
+  <form id="controls"></form>
+
+  <details>
+    <summary>Set up with a chat agent</summary>
+    <p class="note">1. Copy this prompt into ChatGPT, Claude or another chat agent.</p>
+    <textarea id="prompt" readonly aria-label="Prompt for your chat agent"></textarea>
+    <button id="copy">Copy prompt</button>
+    <p class="note">2. Tell the agent what you want to practice. 3. Paste its answer here.</p>
+    <textarea id="payload" aria-label="Settings from your chat agent"></textarea>
+    <button id="load">Load settings</button>
+    <p id="payloadMessage" role="status"></p>
+  </details>
+  <p><button id="reset">Reset all settings</button></p>
+</main>
+
+<main id="session" hidden>
+  <div id="progress"></div>
+  <div id="call" aria-live="off"></div>
+  <div id="tap">
+    <svg id="target" viewBox="0 0 200 200" role="img" aria-label="Target"></svg>
+    <p id="feedback" role="status"></p>
+    <div id="answers"></div>
+  </div>
+  <button id="stop" class="big">Stop</button>
+</main>
+
+<main id="results" hidden>
+  <h1>Done</h1>
+  <div id="summary"></div>
+  <button class="big start">Go again</button>
+  <p><button id="back">Settings</button></p>
+</main>
+
+<script>
+// ---------- Fencing data: correct the moves and counters here ----------
+
+// step: how far the move carries you forward. It keeps the calls from walking you into a wall.
+// comboOnly: makes sense only after another move, so it is never called alone.
+const MOVES = {
+  'advance':  { numbers: 'Advance', english: 'Advance',      french: 'Marchez',     step: 1 },
+  'retreat':  { numbers: 'Retreat', english: 'Retreat',      french: 'Rompez',      step: -1 },
+  'lunge':    { numbers: 'Lunge',   english: 'Lunge',        french: 'Fendez-vous' },
+  'fleche':   { numbers: 'Flèche',  english: 'Flèche',       french: 'Flèche',      step: 2 },
+  'parry-4':  { numbers: 'Four',    english: 'Parry four',   french: 'Quarte' },
+  'parry-6':  { numbers: 'Six',     english: 'Parry six',    french: 'Sixte' },
+  'parry-7':  { numbers: 'Seven',   english: 'Parry seven',  french: 'Septime' },
+  'parry-8':  { numbers: 'Eight',   english: 'Parry eight',  french: 'Octave' },
+  'riposte':  { numbers: 'Riposte', english: 'Riposte',      french: 'Riposte', comboOnly: true },
+  'recover':  { numbers: 'Recover', english: 'Recover',      french: 'En garde', comboOnly: true },
+};
+
+const COMBOS = [
+  ['advance', 'lunge'],
+  ['lunge', 'recover', 'retreat'],
+  ['parry-4', 'riposte'],
+  ['parry-6', 'riposte'],
+  ['parry-7', 'riposte'],
+  ['parry-8', 'riposte'],
+  ['retreat', 'parry-4', 'riposte'],
+  ['retreat', 'parry-6', 'riposte'],
+];
+
+// Inside is the chest side of the weapon arm, outside is the back side.
+const ATTACKS = {
+  'high-inside':  { label: 'High inside',  top: true,  inside: true },
+  'high-outside': { label: 'High outside', top: true,  inside: false },
+  'low-inside':   { label: 'Low inside',   top: false, inside: true },
+  'low-outside':  { label: 'Low outside',  top: false, inside: false },
+};
+
+const DIFFICULTY = {
+  Easy:   { gapMin: 3.5, gapMax: 4.5, combos: false },
+  Medium: { gapMin: 2,   gapMax: 4,   combos: true },
+  Hard:   { gapMin: 1,   gapMax: 3.5, combos: true },
+};
+
+// ---------- Settings: one definition drives the controls, the checks and the chat prompt ----------
+
+const soloMoves = Object.keys(MOVES).filter(id => !MOVES[id].comboOnly);
+const SETTINGS = {
+  game: { group: 'Practice', label: 'Game', type: 'choice', value: 'calls',
+    options: { calls: 'Spoken calls', tap: 'Tap the counter' },
+    help: 'calls = the app says a move and the fencer does it. tap = the app shows an attack and the fencer taps the counter.' },
+  names: { group: 'Practice', label: 'Move names', type: 'choice', value: 'english',
+    options: { numbers: 'Numbers (Four)', english: 'English (Parry four)', french: 'French (Quarte)' },
+    help: 'How built-in moves are named and spoken.' },
+  moves: { group: 'Moves', game: 'calls', type: 'list', value: soloMoves.filter(id => id !== 'fleche'),
+    help: 'Moves that can be called in the calls game. Use built-in ids or names from customMoves. Do not list riposte or recover: they work only inside combinations.' },
+  attacks: { group: 'Attacks', game: 'tap', type: 'list', value: Object.keys(ATTACKS),
+    help: 'Attacks that can appear in the tap game.' },
+  hand: { group: 'Attacks', game: 'tap', label: 'Weapon hand', type: 'choice', value: 'right',
+    options: { right: 'Right', left: 'Left' }, help: 'Mirrors the target in the tap game.' },
+  showAttack: { group: 'Attacks', game: 'tap', label: 'Show the attack name', type: 'toggle', value: true,
+    help: 'Tap game: write the attack name as well as highlighting it.' },
+  reveal: { group: 'Attacks', game: 'tap', label: 'Show the right counter after a mistake', type: 'toggle', value: true,
+    help: 'Tap game: show the right counter after a wrong tap.' },
+  gapMin: { group: 'Difficulty', label: 'Shortest gap (seconds)', type: 'number', value: 3.5, min: 0.5, max: 30, step: 0.5,
+    help: 'Shortest random wait before the next call or attack.' },
+  gapMax: { group: 'Difficulty', label: 'Longest gap (seconds)', type: 'number', value: 4.5, min: 0.5, max: 30, step: 0.5,
+    help: 'Longest random wait. A wider range is less predictable. Must not be less than gapMin.' },
+  combos: { group: 'Difficulty', game: 'calls', label: 'Include combinations', type: 'toggle', value: false,
+    help: 'Calls game: also call two or three moves in a row. A combination is used only if its moves are switched on.' },
+  endBy: { group: 'Session', label: 'End after', type: 'choice', value: 'time',
+    options: { time: 'Set time', count: 'Number of moves' }, help: 'What ends the session.' },
+  minutes: { group: 'Session', label: 'Minutes', type: 'number', value: 2, min: 0.5, max: 60, step: 0.5, help: 'Used when endBy is time.' },
+  count: { group: 'Session', label: 'Moves', type: 'number', value: 20, min: 1, max: 500, step: 1, help: 'Used when endBy is count. Whole number.' },
+  countdown: { group: 'Session', label: 'Get-ready time (seconds)', type: 'number', value: 5, min: 0, max: 60, step: 1, help: 'Time to get on guard before the first call.' },
+  rate: { group: 'Voice', game: 'calls', label: 'Speaking speed', type: 'number', value: 1, min: 0.5, max: 2, step: 0.1, help: '1 is normal speed.' },
+  customMoves: { type: 'custom', value: [],
+    help: 'Extra moves as an array of names, spoken exactly as written, for example ["Beat attack"]. At most 20 names of 40 characters. Add a name to "moves" as well to have it called.' },
+  customCombos: { type: 'custom', value: [],
+    help: 'Extra combinations, each an array of 2 or 3 moves, for example [["advance", "Beat attack"]]. At most 20.' },
+  counters: { type: 'custom', value: { 'high-inside': ['parry-4'], 'high-outside': ['parry-6'], 'low-inside': ['parry-7'], 'low-outside': ['parry-8'] },
+    help: 'Tap game: the accepted counters for each attack. All four attacks are required, each with at least one built-in id or customMoves name.' },
+};
+
+const defaults = () => structuredClone(Object.fromEntries(Object.entries(SETTINGS).map(([k, d]) => [k, d.value])));
+const isObject = x => x !== null && typeof x === 'object' && !Array.isArray(x);
+const has = (object, key) => typeof key === 'string' && Object.hasOwn(object, key);
+
+function validate(s) {
+  const errors = [];
+  for (const key of Object.keys(s)) if (!has(SETTINGS, key)) errors.push(`Unknown setting "${key}".`);
+
+  for (const [key, d] of Object.entries(SETTINGS)) {
+    const v = s[key], name = d.label || key;
+    if (d.type === 'choice' && !has(d.options, v)) errors.push(`${name}: use one of ${Object.keys(d.options).join(', ')}.`);
+    if (d.type === 'toggle' && typeof v !== 'boolean') errors.push(`${name}: use true or false.`);
+    if (d.type === 'number' && !(Number.isFinite(v) && v >= d.min && v <= d.max)) errors.push(`${name}: use a number from ${d.min} to ${d.max}.`);
+  }
+  if (!Number.isInteger(s.count)) errors.push('Moves: use a whole number.');
+  if (s.gapMin > s.gapMax) errors.push('The shortest gap is longer than the longest gap.');
+
+  const customOk = Array.isArray(s.customMoves) && s.customMoves.length <= 20 &&
+    s.customMoves.every(n => typeof n === 'string' && n.trim() && n.length <= 40 && !has(MOVES, n));
+  if (!customOk) errors.push('customMoves: use at most 20 names of up to 40 characters that are not built-in ids.');
+  const known = id => has(MOVES, id) || (customOk && s.customMoves.includes(id));
+  const checkMoves = (list, where) => {
+    for (const id of list) if (!known(id)) errors.push(`${where}: unknown move "${id}".`);
+  };
+
+  if (!Array.isArray(s.moves) || !s.moves.length) errors.push('Choose at least one move.');
+  else {
+    checkMoves(s.moves, 'moves');
+    for (const id of s.moves) if (has(MOVES, id) && MOVES[id].comboOnly) errors.push(`moves: "${id}" works only inside a combination.`);
+  }
+  if (!Array.isArray(s.attacks) || !s.attacks.length) errors.push('Choose at least one attack.');
+  else for (const id of s.attacks) if (!has(ATTACKS, id)) errors.push(`attacks: unknown attack "${id}".`);
+
+  if (!Array.isArray(s.customCombos) || s.customCombos.length > 20 ||
+      !s.customCombos.every(c => Array.isArray(c) && c.length >= 2 && c.length <= 3)) {
+    errors.push('customCombos: use at most 20 lists of 2 or 3 moves.');
+  } else s.customCombos.forEach(c => checkMoves(c, 'customCombos'));
+
+  if (!isObject(s.counters)) errors.push('counters: list the counters for each attack.');
+  else {
+    for (const id of Object.keys(s.counters)) if (!has(ATTACKS, id)) errors.push(`counters: unknown attack "${id}".`);
+    for (const id of Object.keys(ATTACKS)) {
+      const list = s.counters[id];
+      if (!Array.isArray(list) || !list.length) errors.push(`counters: "${id}" needs at least one counter.`);
+      else checkMoves(list, 'counters');
+    }
+  }
+  return errors;
+}
+
+// Accepts the JSON with chat text or a code fence around it, and the curly quotes phones insert.
+function parsePayload(text) {
+  const json = text.slice(text.indexOf('{'), text.lastIndexOf('}') + 1).replace(/[\u201c\u201d]/g, '"');
+  let data;
+  try { data = JSON.parse(json); } catch { return { errors: ['This is not complete JSON. Copy the whole code block from the agent.'] }; }
+  const merged = { ...settings, ...data };
+  return { merged, errors: validate(merged) };
+}
+
+function chatPrompt() {
+  const describe = ([key, d]) => {
+    const allowed = d.options ? ` One of: ${Object.keys(d.options).join(', ')}.`
+      : d.type === 'number' ? ` Number from ${d.min} to ${d.max}.` : d.type === 'toggle' ? ' true or false.' : '';
+    return `- ${key}: ${d.help}${allowed}`;
+  };
+  return `Help me set up an epee fencing practice app. Ask me a few short questions about what I want to practice, one at a time. Then output my settings as one JSON object in a code block, which I will paste into the app. The JSON must use only the settings below. Any setting you leave out stays as it is now. If I ask for something the app cannot do, say so.
+
+The app has two games:
+- calls: the app speaks random moves and I do them with my epee.
+- tap: the app shows the opponent's attack on my phone and I tap the right counter. It measures my response time.
+It cannot watch me, listen to me, or run several rounds with rests.
+
+Settings:
+${Object.entries(SETTINGS).map(describe).join('\n')}
+
+Built-in moves: ${Object.entries(MOVES).map(([id, m]) => `${id} (${m.french})`).join(', ')}
+Built-in combinations: ${COMBOS.map(c => c.join(' + ')).join('; ')}
+Attacks: ${Object.keys(ATTACKS).join(', ')}
+Suggested difficulty: ${Object.entries(DIFFICULTY).map(([n, d]) => `${n} = ${JSON.stringify(d)}`).join('; ')}
+
+My current settings:
+${JSON.stringify(settings, null, 2)}`;
+}
+
+// ---------- Setup screen ----------
+
+const STORE = 'epee-trainer';
+const $ = id => document.getElementById(id);
+const el = (tag, props = {}, ...children) => {
+  const node = Object.assign(document.createElement(tag), props);
+  node.append(...children);
+  return node;
+};
+const nameOf = id => has(MOVES, id) ? MOVES[id][settings.names] : id;
+
+function loadSaved() {
+  try {
+    const merged = { ...defaults(), ...JSON.parse(localStorage.getItem(STORE)) };
+    if (!validate(merged).length) return merged;
+  } catch { /* unreadable or blocked storage: use the defaults */ }
+  return defaults();
+}
+let settings = loadSaved();
+
+function update(changes) {
+  settings = { ...settings, ...changes };
+  render();
+}
+
+function control(key, d) {
+  if (d.type === 'list') {
+    const ids = key === 'moves' ? [...soloMoves, ...settings.customMoves] : Object.keys(ATTACKS);
+    return ids.map(id => {
+      const text = key === 'moves' ? nameOf(id)
+        : `${ATTACKS[id].label} → ${settings.counters[id].map(nameOf).join(' or ')}`;
+      const box = el('input', { type: 'checkbox', id: `${key}-${id}`, checked: settings[key].includes(id) });
+      box.onchange = () => update({ [key]: ids.filter(x => x === id ? box.checked : settings[key].includes(x)) });
+      return el('label', { className: 'check' }, box, text);
+    });
+  }
+  let input;
+  if (d.type === 'choice') {
+    input = el('select', {}, ...Object.entries(d.options).map(([value, text]) => el('option', { value, textContent: text })));
+    input.value = settings[key];
+    input.onchange = () => update({ [key]: input.value });
+  } else if (d.type === 'toggle') {
+    input = el('input', { type: 'checkbox', checked: settings[key] });
+    input.onchange = () => update({ [key]: input.checked });
+  } else {
+    input = el('input', { type: 'number', inputMode: 'decimal', min: d.min, max: d.max, step: d.step });
+    if (Number.isFinite(settings[key])) input.value = settings[key];
+    input.onchange = () => update({ [key]: input.valueAsNumber });
+  }
+  input.id = `set-${key}`;
+  return [el('label', {}, d.label, input)];
+}
+
+function render() {
+  const focused = document.activeElement?.id;
+  const groups = {};
+  for (const [key, d] of Object.entries(SETTINGS)) {
+    if (!d.group || (d.game && d.game !== settings.game)) continue;
+    if (key === 'minutes' && settings.endBy !== 'time') continue;
+    if (key === 'count' && settings.endBy !== 'count') continue;
+    groups[d.group] ??= el('fieldset', {}, el('legend', { textContent: d.group }));
+    if (key === 'gapMin') groups[d.group].append(difficultyButtons());
+    groups[d.group].append(...control(key, d));
+  }
+  $('controls').replaceChildren(...Object.values(groups));
+  if (focused) $(focused)?.focus({ preventScroll: true });
+
+  const errors = validate(settings);
+  $('setupError').textContent = errors.join('\n');
+  document.querySelectorAll('.start').forEach(b => b.disabled = errors.length > 0);
+  if (!errors.length) {
+    try { localStorage.setItem(STORE, JSON.stringify(settings)); } catch { /* private browsing: settings last for this visit */ }
+    $('prompt').value = chatPrompt();
+  }
+}
+
+function difficultyButtons() {
+  return el('div', { className: 'row' }, ...Object.entries(DIFFICULTY).map(([name, preset]) => {
+    const button = el('button', { type: 'button', id: `level-${name}`, textContent: name, onclick: () => update(preset) });
+    button.setAttribute('aria-pressed', Object.entries(preset).every(([k, v]) => settings[k] === v));
+    return button;
+  }));
+}
+
+$('controls').onsubmit = e => e.preventDefault();
+$('reset').onclick = () => { if (confirm('Reset all settings, including custom moves?')) update(defaults()); };
+$('copy').onclick = async () => {
+  try { await navigator.clipboard.writeText($('prompt').value); $('copy').textContent = 'Copied'; }
+  catch { $('prompt').select(); $('copy').textContent = 'Now press Copy'; }
+  setTimeout(() => $('copy').textContent = 'Copy prompt', 2000);
+};
+$('load').onclick = () => {
+  const { merged, errors } = parsePayload($('payload').value);
+  $('payloadMessage').className = errors.length ? 'error' : '';
+  $('payloadMessage').textContent = errors.length ? `Nothing changed.\n${errors.join('\n')}` : 'Settings loaded.';
+  if (!errors.length) { $('payload').value = ''; update(merged); }
+};
+
+// ---------- Voice ----------
+
+let utterance; // kept here because some browsers drop the end event of a collected utterance
+function speak(text) {
+  if (!window.speechSynthesis) return Promise.resolve();
+  const lang = settings.names === 'french' ? 'fr' : 'en';
+  utterance = new SpeechSynthesisUtterance(text);
+  utterance.lang = lang === 'fr' ? 'fr-FR' : 'en-US';
+  const voices = speechSynthesis.getVoices().filter(v => v.lang.startsWith(lang));
+  const voice = voices.find(v => v.default) || voices.find(v => v.lang.replace('_', '-') === utterance.lang) || voices[0];
+  if (voice) utterance.voice = voice;
+  utterance.rate = settings.rate;
+  return new Promise(resolve => {
+    // The end event is not reliable on every phone, so a silent voice cannot stall the session.
+    const limit = setTimeout(resolve, (1500 + text.length * 120) / settings.rate);
+    utterance.onend = utterance.onerror = () => { clearTimeout(limit); resolve(); };
+    speechSynthesis.speak(utterance);
+  });
+}
+
+// ---------- Session ----------
+
+const pick = list => list[Math.floor(Math.random() * list.length)];
+const randomGap = () => 1000 * (settings.gapMin + Math.random() * (settings.gapMax - settings.gapMin));
+const stepOf = call => call.reduce((sum, id) => sum + (has(MOVES, id) && MOVES[id].step || 0), 0);
+
+function callList() {
+  const on = id => settings.moves.includes(id) || (has(MOVES, id) && MOVES[id].comboOnly);
+  const combos = settings.combos ? [...COMBOS, ...settings.customCombos].filter(c => c.every(on)) : [];
+  return [...settings.moves.map(id => [id]), ...combos];
+}
+
+// Keeps the fencer within two steps of the start, or as close to it as the chosen moves allow.
+function nextCall(calls, position) {
+  const distance = c => Math.abs(position + stepOf(c));
+  const near = calls.filter(c => distance(c) <= 2);
+  if (near.length) return pick(near);
+  const closest = Math.min(...calls.map(distance));
+  return pick(calls.filter(c => distance(c) === closest));
+}
+
+let run = null;
+
+// Resolves early when the session stops, so every wait ends at once.
+function wait(session, ms) {
+  return new Promise(resolve => {
+    const timer = setTimeout(done, ms);
+    function done() { clearTimeout(timer); session.waiting.delete(done); resolve(); }
+    session.waiting.add(done);
+    if (session.over) done();
+  });
+}
+function finish(session) {
+  session.over = true;
+  [...session.waiting].forEach(done => done());
+}
+
+function show(screen) {
+  for (const id of ['setup', 'session', 'results']) $(id).hidden = id !== screen;
+  scrollTo(0, 0);
+}
+
+async function keepAwake(session) {
+  try {
+    const lock = await navigator.wakeLock?.request('screen');
+    if (session.over) lock?.release(); else session.lock = lock;
+  } catch { /* low battery or unsupported: the phone's own screen timeout applies */ }
+}
+
+async function start() {
+  if (run) return;
+  const session = run = { over: false, waiting: new Set(), done: 0, results: [], early: 0 };
+  const tap = settings.game === 'tap';
+  $('call').hidden = tap;
+  $('tap').hidden = !tap;
+  $('call').textContent = $('feedback').textContent = $('progress').textContent = '';
+  if (tap) { drawTarget(); drawAnswers(session); }
+  show('session');
+  keepAwake(session);
+
+  // iPhones allow speech only if the first words are spoken directly from the tap on Start.
+  if (!tap) speak(settings.names === 'french' ? 'En garde' : 'On guard');
+  for (let n = settings.countdown; n > 0 && !session.over; n--) {
+    $(tap ? 'feedback' : 'call').textContent = n;
+    await wait(session, 1000);
+  }
+  $('call').textContent = $('feedback').textContent = '';
+
+  let ticker;
+  if (!session.over) {
+    if (settings.endBy === 'time') {
+      const end = Date.now() + settings.minutes * 60000;
+      const tick = () => {
+        const left = Math.max(0, Math.ceil((end - Date.now()) / 1000));
+        $('progress').textContent = `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`;
+        if (!left) finish(session);
+      };
+      tick();
+      ticker = setInterval(tick, 250);
+    }
+    await (tap ? playTap(session) : playCalls(session));
+  }
+
+  clearInterval(ticker);
+  const completed = !session.stopped;
+  finish(session);
+  session.lock?.release();
+  if (!tap) {
+    if (completed) speak(settings.names === 'french' ? 'Halte' : 'Halt');
+    else window.speechSynthesis?.cancel();
+  }
+  run = null;
+  showResults(session, tap);
+}
+
+function countDone(session) {
+  session.done++;
+  if (settings.endBy !== 'count') return;
+  $('progress').textContent = `${session.done} / ${settings.count}`;
+  if (session.done >= settings.count) session.last = true;
+}
+
+async function playCalls(session) {
+  const calls = callList();
+  let position = 0;
+  await wait(session, randomGap());
+  while (!session.over) {
+    const call = nextCall(calls, position);
+    position += stepOf(call);
+    const names = call.map(nameOf);
+    $('call').replaceChildren(...names.map(n => el('div', { textContent: n })));
+    countDone(session);
+    await Promise.race([speak(names.join(', ')), new Promise(r => session.waiting.add(r))]);
+    // A combination gets extra time for each added move.
+    await wait(session, randomGap() + 800 * (call.length - 1));
+    if (session.last) return;
+  }
+}
+
+function drawTarget() {
+  const NS = 'http://www.w3.org/2000/svg';
+  const make = (tag, attrs) => {
+    const node = document.createElementNS(NS, tag);
+    for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, v);
+    return node;
+  };
+  // Seen from behind your own guard: a right-hander's inside line is on the left.
+  const zones = Object.entries(ATTACKS).map(([id, a]) => make('rect', {
+    id: `zone-${id}`, width: 98, height: 98, y: a.top ? 1 : 101,
+    x: a.inside === (settings.hand === 'right') ? 1 : 101,
+  }));
+  $('target').replaceChildren(...zones, make('circle', { cx: 100, cy: 100, r: 26 }));
+}
+
+function drawAnswers(session) {
+  const used = new Set(Object.values(settings.counters).flat());
+  const ids = [...Object.keys(MOVES), ...settings.customMoves].filter(id => used.has(id));
+  // One column, so that a button's place does not give away the matching target zone.
+  $('answers').replaceChildren(...ids.map(id => {
+    const button = el('button', { type: 'button', textContent: nameOf(id) });
+    button.onpointerdown = e => session.onAnswer?.(id, e.timeStamp);
+    button.onclick = e => { if (e.detail === 0) session.onAnswer?.(id, e.timeStamp); }; // keyboard and VoiceOver
+    return button;
+  }));
+}
+
+async function waitWithoutTap(session) {
+  let early;
+  do {
+    early = false;
+    const pause = wait(session, randomGap());
+    await Promise.race([pause, new Promise(resolve => {
+      session.onAnswer = () => { early = true; resolve(); };
+    })]);
+    session.onAnswer = null;
+    if (early && !session.over) {
+      session.early++;
+      $('feedback').textContent = 'Too early. Wait for the attack.';
+    }
+  } while (early && !session.over);
+}
+
+async function playTap(session) {
+  while (!session.over && !session.last) {
+    await waitWithoutTap(session);
+    if (session.over) return;
+
+    const attack = pick(settings.attacks), zone = $(`zone-${attack}`);
+    zone.classList.add('on');
+    $('feedback').textContent = settings.showAttack ? ATTACKS[attack].label : '';
+    // The clock starts at the frame that draws the attack.
+    const shownAt = await new Promise(requestAnimationFrame);
+    const answer = await new Promise(resolve => {
+      session.waiting.add(() => resolve(null));
+      if (session.over) resolve(null);
+      session.onAnswer = (id, at) => resolve({ id, ms: Math.max(0, at - shownAt) });
+    });
+    session.onAnswer = null;
+    zone.classList.remove('on');
+    if (!answer) return;
+
+    const right = settings.counters[attack];
+    const correct = right.includes(answer.id);
+    session.results.push({ attack, correct, ms: answer.ms });
+    $('feedback').textContent = correct ? `Right: ${seconds(answer.ms)}`
+      : settings.reveal ? `Wrong. ${ATTACKS[attack].label}: ${right.map(nameOf).join(' or ')}` : 'Wrong';
+    countDone(session);
+  }
+  if (!session.over) await wait(session, 1200); // time to read the last answer
+}
+
+const seconds = ms => `${(ms / 1000).toFixed(2)} s`;
+const average = list => list.length ? seconds(list.reduce((a, b) => a + b, 0) / list.length) : '–';
+
+function showResults(session, tap) {
+  if (!tap) {
+    $('summary').replaceChildren(el('p', { textContent: `Calls: ${session.done}` }));
+  } else {
+    const row = (label, list) => {
+      const right = list.filter(r => r.correct);
+      return el('tr', {}, ...[label, `${right.length} / ${list.length}`, average(right.map(r => r.ms))]
+        .map(textContent => el('td', { textContent })));
+    };
+    const rows = Object.keys(ATTACKS).map(id => [ATTACKS[id].label, session.results.filter(r => r.attack === id)])
+      .filter(([, list]) => list.length).map(([label, list]) => row(label, list));
+    $('summary').replaceChildren(
+      el('table', {},
+        el('tr', {}, ...['Attack', 'Right', 'Average time'].map(textContent => el('th', { textContent }))),
+        ...rows, row('All', session.results)),
+      el('p', { className: 'note', textContent: `Average time counts right answers only. Early taps: ${session.early}.` }));
+  }
+  show('results');
+}
+
+function stop() {
+  if (!run) return;
+  run.stopped = true;
+  finish(run);
+}
+
+document.querySelectorAll('.start').forEach(b => b.onclick = start);
+$('stop').onclick = stop;
+$('back').onclick = () => show('setup');
+// Phones freeze timers in the background, which would spoil the timing.
+document.addEventListener('visibilitychange', () => { if (document.hidden) stop(); });
+
+render();
+</script>
+</body>
+</html>
