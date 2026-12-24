@@ -132,6 +132,7 @@
   <div id="call"></div>
   <div id="tap">
     <svg id="target" viewBox="0 0 200 200" role="img" aria-label="Target"></svg>
+    <button id="tapStart" class="big primary">Tap to start</button>
     <p id="feedback" role="status"></p>
     <div id="answers"></div>
   </div>
@@ -151,6 +152,7 @@
   <div id="summary"></div>
   <button id="again" class="big primary"></button>
   <p><button id="back">Back to start</button></p>
+  <div id="history"></div>
 </main>
 
 <script>
@@ -257,11 +259,13 @@ const SETTINGS = {
     help: 'Longest random wait. A wider range is less predictable. Must not be less than gapMin.' },
   combos: { group: 'Difficulty', games: ['calls'], label: 'Include combinations', type: 'toggle', value: false,
     help: 'Calls game: also call two or three moves in a row. A combination is used only if its moves are switched on.' },
-  endBy: { group: 'Session', games: ['calls', 'tap'], label: 'End after', type: 'choice', value: 'time',
-    options: { time: 'Set time', count: 'Number of moves' }, help: 'What ends the session.' },
-  minutes: { group: 'Session', games: ['calls', 'tap'], label: 'Minutes', type: 'number', value: 2, min: 0.5, max: 60, step: 0.5, help: 'Used when endBy is time.' },
-  count: { group: 'Session', games: ['calls', 'tap'], label: 'Moves', type: 'number', value: 20, min: 1, max: 500, step: 1, help: 'Used when endBy is count. Whole number.' },
-  countdown: { group: 'Session', label: 'Get ready (seconds)', type: 'number', value: 10, min: 0, max: 60, step: 1, help: 'Time to get on guard before the first call.' },
+  attackCount: { group: 'Session', games: ['tap'], label: 'Attacks per round', type: 'number', value: 10, min: 1, max: 100, step: 1,
+    help: 'Tap game: the round ends and shows the results after this many attacks. Whole number. Each chosen attack appears at least twice if the round is long enough.' },
+  endBy: { group: 'Session', games: ['calls'], label: 'End after', type: 'choice', value: 'time',
+    options: { time: 'Set time', count: 'Number of moves' }, help: 'Calls game: what ends the session.' },
+  minutes: { group: 'Session', games: ['calls'], label: 'Minutes', type: 'number', value: 2, min: 0.5, max: 60, step: 0.5, help: 'Used when endBy is time.' },
+  count: { group: 'Session', games: ['calls'], label: 'Moves', type: 'number', value: 20, min: 1, max: 500, step: 1, help: 'Used when endBy is count. Whole number.' },
+  countdown: { group: 'Session', games: ['calls', 'workout'], label: 'Get ready (seconds)', type: 'number', value: 10, min: 0, max: 60, step: 1, help: 'Time to get on guard before the first call or exercise.' },
   rate: { group: 'Voice', games: ['calls', 'workout'], label: 'Speaking speed', type: 'number', value: 1, min: 0.5, max: 2, step: 0.1, help: '1 is normal speed.' },
   customWorkouts: { type: 'custom', value: [],
     help: 'Named workouts to save in the app, at most 20. Each is an object with name (at most 60 characters, not bag or hits) and exercises. List only new or changed workouts: one with the name of a saved workout replaces it, and all others stay saved. exercises is a list in order, at most 40. Each exercise is an object with name (at most 60 characters), an optional note (at most 200 characters, read aloud before the exercise), and either minutes (0.5 to 60) or reps (1 to 500). With reps, every is optional and sets the seconds per rep (1.5 to 60). With minutes, you can add one of these: go, as [shortest, longest] seconds between random "Go" calls (1 to 120); or cues, a repeating cycle of 1 to 6 spoken words with their length in seconds (2 to 300), such as [["Hold", 20], ["Relax", 10]]. Example: [{"name": "Lunge day", "exercises": [{"name": "Lunges", "reps": 20, "every": 5}, {"name": "Reaction", "minutes": 3, "go": [5, 15], "note": "Lunge on go."}]}]' },
@@ -340,6 +344,7 @@ function validate(s) {
     if (d.type === 'number' && !inRange(v, d.min, d.max)) errors.push(`${name}: use a number from ${d.min} to ${d.max}.`);
   }
   if (!Number.isInteger(s.count)) errors.push('Moves: use a whole number.');
+  if (!Number.isInteger(s.attackCount)) errors.push('Attacks per round: use a whole number.');
   if (s.gapMin > s.gapMax) errors.push('The shortest gap is longer than the longest gap.');
 
   const customOk = Array.isArray(s.customMoves) && s.customMoves.length <= 20 &&
@@ -452,7 +457,7 @@ ${JSON.stringify(settings, null, 2)}`;
 // ---------- Setup screen ----------
 
 // The keys keep "v2" so that workouts saved at the old /fencing/v2/ address still load.
-const STORE = 'epee-trainer-v2', POSITION = 'epee-trainer-v2-position';
+const STORE = 'epee-trainer-v2', POSITION = 'epee-trainer-v2-position', HISTORY = 'epee-trainer-v2-history';
 const $ = id => document.getElementById(id);
 const el = (tag, props = {}, ...children) => {
   const node = Object.assign(document.createElement(tag), props);
@@ -614,6 +619,36 @@ function savePosition(index) {
   } catch { /* private browsing: the position is lost on reload */ }
 }
 
+// Finished rounds of the tap game, oldest first. Only the latest ones are kept, so the comparison follows recent form.
+const ROUNDS_KEPT = 10;
+function loadRounds() {
+  const validResult = r => isObject(r) && has(ATTACKS, r.attack) && typeof r.correct === 'boolean' && Number.isFinite(r.ms);
+  try {
+    return JSON.parse(localStorage.getItem(HISTORY)).filter(round =>
+      isObject(round) && Number.isFinite(round.at) && Array.isArray(round.results) && round.results.length && round.results.every(validResult));
+  } catch { return []; } // nothing saved yet, or unreadable or blocked storage
+}
+function saveRounds(rounds) {
+  try { localStorage.setItem(HISTORY, JSON.stringify(rounds)); } catch { /* private browsing: rounds are not kept */ }
+}
+
+function table(headings, rows) {
+  const line = tag => cells => el('tr', {}, ...cells.map(textContent => el(tag, { textContent })));
+  return el('table', {}, line('th')(headings), ...rows.map(line('td')));
+}
+const when = at => new Date(at).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+function roundsView(rounds) {
+  if (!rounds.length) return [];
+  const view = el('section', { className: 'rounds' }, el('h2', { textContent: 'Your latest rounds' }),
+    table(['Date', 'Right', 'Average time'], rounds.toReversed().map(({ at, results }) => [when(at), score(results), averageTime(results)])),
+    el('button', { type: 'button', textContent: 'Clear history', onclick: () => {
+      if (!confirm('Delete your saved rounds?')) return;
+      saveRounds([]);
+      view.remove();
+    } }));
+  return [view];
+}
+
 function renderWorkout(valid) {
   const show = valid && settings.game === 'workout';
   const index = show ? savedPosition() : 0;
@@ -631,7 +666,7 @@ function renderWorkout(valid) {
     ...(has(WORKOUTS, settings.workout) ? [] : [el('div', { className: 'row' },
       el('button', { type: 'button', id: 'renameWorkout', textContent: 'Rename workout', onclick: renameWorkout }),
       el('button', { type: 'button', id: 'deleteWorkout', textContent: 'Delete workout', onclick: deleteWorkout }))]),
-  ] : []));
+  ] : settings.game === 'tap' ? roundsView(loadRounds()) : []));
 }
 
 function difficultyButtons() {
@@ -644,7 +679,7 @@ function difficultyButtons() {
 
 $('controls').onsubmit = e => e.preventDefault();
 $('reset').onclick = () => {
-  if (confirm('Reset all settings, including custom moves? Your saved workouts stay.')) update({ ...defaults(), customWorkouts: settings.customWorkouts });
+  if (confirm('Reset all settings, including custom moves? Your saved workouts and rounds stay.')) update({ ...defaults(), customWorkouts: settings.customWorkouts });
 };
 async function copyText(button, text, fallback) {
   const label = button.textContent;
@@ -738,7 +773,7 @@ function show(screen) {
   for (const id of ['setup', 'session', 'results']) $(id).hidden = id !== screen;
   if (screen !== 'session') delete document.documentElement.dataset.state;
   scrollTo(0, 0);
-  const focus = screen === 'session' ? $(settings.game === 'workout' ? 'pause' : 'stop') : $(screen).querySelector('h1');
+  const focus = screen === 'session' ? $({ workout: 'pause', calls: 'stop', tap: 'tapStart' }[settings.game]) : $(screen).querySelector('h1');
   focus.focus({ preventScroll: true });
 }
 
@@ -761,7 +796,7 @@ async function start(from = 0) {
   for (const id of ['pause', 'workoutRow']) $(id).hidden = !workout;
   $('stop').hidden = workout;
   $('call').textContent = $('feedback').textContent = $('progress').textContent = '';
-  if (tap) { drawTarget(); drawAnswers(session); }
+  if (tap) { drawTarget(); drawAnswers(session); showReady(true); }
   show('session');
   keepAwake(session);
 
@@ -772,16 +807,19 @@ async function start(from = 0) {
     if (!session.stopped) savePosition(null);
     return end(session, session.done === session.total ? 'Stop. Workout complete.' : 'End of workout');
   }
-  if (!tap) speak(settings.names === 'french' ? 'En garde' : 'On guard');
-  for (let n = settings.countdown; n > 0 && !session.over; n--) {
-    $(tap ? 'feedback' : 'call').textContent = n;
-    await wait(session, 1000);
+  if (tap) await tapToStart(session);
+  else {
+    speak(settings.names === 'french' ? 'En garde' : 'On guard');
+    for (let n = settings.countdown; n > 0 && !session.over; n--) {
+      $('call').textContent = n;
+      await wait(session, 1000);
+    }
+    $('call').textContent = '';
   }
-  $('call').textContent = $('feedback').textContent = '';
 
   let ticker;
   if (!session.over) {
-    if (settings.endBy === 'time') {
+    if (!tap && settings.endBy === 'time') {
       const end = Date.now() + settings.minutes * 60000;
       const tick = () => {
         const left = Math.max(0, Math.ceil((end - Date.now()) / 1000));
@@ -997,6 +1035,21 @@ function drawAnswers(session) {
   }));
 }
 
+function showReady(ready) {
+  $('tapStart').hidden = !ready;
+  $('feedback').hidden = ready;
+  $('progress').textContent = ready ? `${settings.attackCount} ${settings.attackCount === 1 ? 'attack' : 'attacks'}` : '';
+}
+// A tap anywhere in the game starts it, not only one on the button.
+async function tapToStart(session) {
+  await new Promise(resolve => {
+    session.waiting.add(resolve);
+    $('tap').onclick = resolve;
+  });
+  $('tap').onclick = null;
+  showReady(false);
+}
+
 async function waitWithoutTap(session) {
   let early;
   do {
@@ -1013,12 +1066,28 @@ async function waitWithoutTap(session) {
   } while (early && !session.over);
 }
 
+function shuffle(list) {
+  const mixed = [...list];
+  for (let i = mixed.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [mixed[i], mixed[j]] = [mixed[j], mixed[i]];
+  }
+  return mixed;
+}
+// Each attack appears twice, if the round is long enough. The rest are random.
+function attackOrder(attacks, count) {
+  const extra = Array.from({ length: count }, () => pick(attacks));
+  return shuffle([...shuffle(attacks), ...shuffle(attacks), ...extra].slice(0, count));
+}
+
 async function playTap(session) {
-  while (!session.over && !session.last) {
+  const order = attackOrder(settings.attacks, settings.attackCount);
+  while (!session.over && session.done < settings.attackCount) {
+    $('progress').textContent = `Attack ${session.done + 1} of ${settings.attackCount}`;
     await waitWithoutTap(session);
     if (session.over) return;
 
-    const attack = pick(settings.attacks), zone = $(`zone-${attack}`);
+    const attack = order[session.done], zone = $(`zone-${attack}`);
     zone.classList.add('on');
     $('feedback').textContent = settings.showAttack ? ATTACKS[attack].label : '';
     // The clock starts at the frame that draws the attack.
@@ -1037,7 +1106,7 @@ async function playTap(session) {
     session.results.push({ attack, correct, ms: answer.ms });
     $('feedback').textContent = correct ? `Right: ${seconds(answer.ms)}`
       : settings.reveal ? `Wrong. ${ATTACKS[attack].label}: ${right.map(nameOf).join(' or ')}` : 'Wrong';
-    countDone(session);
+    session.done++;
   }
   if (!session.over) await wait(session, 1200); // time to read the last answer
 }
@@ -1045,10 +1114,37 @@ async function playTap(session) {
 const seconds = ms => `${(ms / 1000).toFixed(2)} s`;
 const average = list => list.length ? seconds(list.reduce((a, b) => a + b, 0) / list.length) : '–';
 
+const averageTime = results => average(results.filter(r => r.correct).map(r => r.ms));
+const score = results => `${results.filter(r => r.correct).length} / ${results.length}`;
+const percent = results => `${Math.round(100 * results.filter(r => r.correct).length / results.length)}%`;
+
+function tapSummary(results, early) {
+  const previous = loadRounds(), usual = previous.flatMap(round => round.results);
+  const finished = results.length >= settings.attackCount;
+  const rounds = finished ? [...previous, { at: Date.now(), results }].slice(-ROUNDS_KEPT) : previous;
+  if (finished) saveRounds(rounds);
+  $('history').replaceChildren(...roundsView(rounds));
+
+  const row = (label, matches) => {
+    const now = results.filter(matches);
+    return [label, score(now), averageTime(now), ...(usual.length ? [averageTime(usual.filter(matches))] : [])];
+  };
+  const shown = Object.keys(ATTACKS).filter(id => results.some(r => r.attack === id));
+  const comparison = !results.length || !usual.length ? [] : [
+    el('p', { id: 'comparison', textContent: `Right: ${percent(results)}, usually ${percent(usual)}. Average time: ${averageTime(results)}, usually ${averageTime(usual)}.` }),
+    el('p', { className: 'note', textContent: previous.length === 1 ? '"Usually" is your previous round.' : `"Usually" is the average of your previous ${previous.length} rounds.` })];
+  return [
+    ...comparison,
+    table(['Attack', 'Right', 'Average time', ...(usual.length ? ['Usual time'] : [])],
+      [...shown.map(id => row(ATTACKS[id].label, r => r.attack === id)), row('All', () => true)]),
+    el('p', { className: 'note', textContent: `Average time counts right answers only. Early taps: ${early}.${finished ? '' : ' This round was not finished, so it is not saved.'}` })];
+}
+
 function showResults(session) {
   $('resultTitle').textContent = 'Done';
   $('again').textContent = 'Go again';
   $('again').onclick = () => start();
+  $('history').replaceChildren();
   if (settings.game === 'workout') {
     if (session.stopped) {
       const name = `${session.index + 1}. ${exercises()[session.index].name}`;
@@ -1061,18 +1157,7 @@ function showResults(session) {
   } else if (settings.game === 'calls') {
     $('summary').replaceChildren(el('p', { textContent: `Calls: ${session.done}` }));
   } else {
-    const row = (label, list) => {
-      const right = list.filter(r => r.correct);
-      return el('tr', {}, ...[label, `${right.length} / ${list.length}`, average(right.map(r => r.ms))]
-        .map(textContent => el('td', { textContent })));
-    };
-    const rows = Object.keys(ATTACKS).map(id => [ATTACKS[id].label, session.results.filter(r => r.attack === id)])
-      .filter(([, list]) => list.length).map(([label, list]) => row(label, list));
-    $('summary').replaceChildren(
-      el('table', {},
-        el('tr', {}, ...['Attack', 'Right', 'Average time'].map(textContent => el('th', { textContent }))),
-        ...rows, row('All', session.results)),
-      el('p', { className: 'note', textContent: `Average time counts right answers only. Early taps: ${session.early}.` }));
+    $('summary').replaceChildren(...tapSummary(session.results, session.early));
   }
   show('results');
 }
