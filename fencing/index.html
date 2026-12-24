@@ -25,6 +25,7 @@
   input[type=checkbox] { width: 1.6rem; height: 1.6rem; flex: none; }
   input[type=number] { width: 4.5rem; min-height: 48px; text-align: center; }
   select { max-width: 60%; min-height: 48px; }
+  #introStart { position: sticky; bottom: calc(.5rem + env(safe-area-inset-bottom)); }
   textarea { width: 100%; height: 9rem; }
   button { min-height: 48px; padding: .5rem 1rem; touch-action: manipulation; color: CanvasText; background: Canvas;
     border: 1px solid GrayText; border-radius: 6px; }
@@ -127,12 +128,21 @@
   </details>
 </main>
 
+<main id="intro" hidden>
+  <h1 tabindex="-1">Tap the counter</h1>
+  <p>One part of the target turns red. That is your opponent's attack, seen from behind your own guard.</p>
+  <p>Tap the counter you would use, as fast as you can. Wait for the red: a tap before it is too early.</p>
+  <form id="roundControls"></form>
+  <p id="introError" class="error" role="alert"></p>
+  <button id="introStart" class="big primary">Start</button>
+  <p><button id="introBack">Back</button></p>
+</main>
+
 <main id="session" hidden>
   <div id="progress"></div>
   <div id="call"></div>
   <div id="tap">
     <svg id="target" viewBox="0 0 200 200" role="img" aria-label="Target"></svg>
-    <button id="tapStart" class="big primary">Tap to start</button>
     <p id="feedback" role="status"></p>
     <div id="answers"></div>
   </div>
@@ -230,6 +240,7 @@ const DIFFICULTY = {
 // ---------- Settings: one definition drives the controls, the checks and the chat prompt ----------
 
 const soloMoves = Object.keys(MOVES).filter(id => !MOVES[id].comboOnly);
+const ROUND = 'This round'; // this group is shown on the page before the tap game, not under Settings
 const SETTINGS = {
   game: { label: 'Practice', type: 'choice', value: 'workout',
     options: { workout: 'Guided workout', calls: 'Spoken calls', tap: 'Tap the counter' },
@@ -245,7 +256,7 @@ const SETTINGS = {
     help: 'How built-in moves are named and spoken.' },
   moves: { group: 'Moves', games: ['calls'], type: 'list', value: soloMoves.filter(id => id !== 'fleche'),
     help: 'Moves that can be called in the calls game. Use built-in ids or names from customMoves. Do not list riposte or recover: they work only inside combinations.' },
-  attacks: { group: 'Attacks', games: ['tap'], type: 'list', value: Object.keys(ATTACKS),
+  attacks: { group: ROUND, games: ['tap'], type: 'list', value: Object.keys(ATTACKS),
     help: 'Attacks that can appear in the tap game.' },
   hand: { group: 'Attacks', games: ['tap'], label: 'Weapon hand', type: 'choice', value: 'right',
     options: { right: 'Right', left: 'Left' }, help: 'Mirrors the target in the tap game.' },
@@ -259,8 +270,8 @@ const SETTINGS = {
     help: 'Longest random wait. A wider range is less predictable. Must not be less than gapMin.' },
   combos: { group: 'Difficulty', games: ['calls'], label: 'Include combinations', type: 'toggle', value: false,
     help: 'Calls game: also call two or three moves in a row. A combination is used only if its moves are switched on.' },
-  attackCount: { group: 'Session', games: ['tap'], label: 'Attacks per round', type: 'number', value: 12, min: 12, max: 60, step: 4,
-    help: 'Tap game: the round ends and shows the results after this many attacks. A multiple of 4. The chosen attacks are split evenly and come in random order.' },
+  repeats: { group: ROUND, games: ['tap'], label: 'Times each attack appears', type: 'number', value: 3, min: 3, max: 15, step: 1,
+    help: 'Tap game: how often each chosen attack comes up in a round. Whole number. The round has this many times the number of attacks, in random order.' },
   endBy: { group: 'Session', games: ['calls'], label: 'End after', type: 'choice', value: 'time',
     options: { time: 'Set time', count: 'Number of moves' }, help: 'Calls game: what ends the session.' },
   minutes: { group: 'Session', games: ['calls'], label: 'Minutes', type: 'number', value: 2, min: 0.5, max: 60, step: 0.5, help: 'Used when endBy is time.' },
@@ -344,7 +355,7 @@ function validate(s) {
     if (d.type === 'number' && !inRange(v, d.min, d.max)) errors.push(`${name}: use a number from ${d.min} to ${d.max}.`);
   }
   if (!Number.isInteger(s.count)) errors.push('Moves: use a whole number.');
-  if (s.attackCount % 4) errors.push('Attacks per round: use a multiple of 4.');
+  if (!Number.isInteger(s.repeats)) errors.push('Times each attack appears: use a whole number.');
   if (s.gapMin > s.gapMax) errors.push('The shortest gap is longer than the longest gap.');
 
   const customOk = Array.isArray(s.customMoves) && s.customMoves.length <= 20 &&
@@ -469,8 +480,8 @@ const nameOf = id => has(MOVES, id) ? MOVES[id][settings.names] : id;
 function loadSaved() {
   try {
     const saved = nameLegacyWorkout(JSON.parse(localStorage.getItem(STORE)) ?? {});
-    // Rounds had 10 attacks at first. Without this, the old number would fail the check and discard every setting.
-    if (saved.attackCount % 4 || saved.attackCount < SETTINGS.attackCount.min) delete saved.attackCount;
+    // A setting that no longer exists would fail the check and discard everything saved, including workouts.
+    for (const key of Object.keys(saved)) if (!has(SETTINGS, key)) delete saved[key];
     const merged = { ...defaults(), ...saved };
     if (!validate(merged).length) return merged;
   } catch { /* unreadable or blocked storage: use the defaults */ }
@@ -534,13 +545,20 @@ function render() {
     groups[d.group] ??= el('fieldset', {}, el('legend', { textContent: d.group }));
     if (key === 'gapMin') groups[d.group].append(difficultyButtons());
     groups[d.group].append(...control(key, d));
+    if (key === 'repeats' && Number.isInteger(settings.repeats)) {
+      groups[d.group].append(el('p', { id: 'roundSize', className: 'note', textContent: `${roundSize()} attacks in total, in random order` }));
+    }
   }
-  $('controls').replaceChildren(...Object.values(groups));
+  const { [ROUND]: round, ...others } = groups;
+  $('controls').replaceChildren(...Object.values(others));
+  $('roundControls').replaceChildren(...(round ? [round] : []));
   if (focused) $(focused)?.focus({ preventScroll: true });
 
   const errors = validate(settings);
-  $('setupError').textContent = errors.join('\n');
-  $('start').disabled = errors.length > 0;
+  $('setupError').textContent = $('introError').textContent = errors.join('\n');
+  // The tap game's next page has controls of its own, so it must stay reachable to correct them.
+  $('start').disabled = errors.length > 0 && settings.game !== 'tap';
+  $('introStart').disabled = errors.length > 0;
   renderWorkout(errors.length === 0);
   if (!errors.length) {
     try { localStorage.setItem(STORE, JSON.stringify(settings)); } catch { /* private browsing: settings last for this visit */ }
@@ -680,7 +698,7 @@ function difficultyButtons() {
   }));
 }
 
-$('controls').onsubmit = e => e.preventDefault();
+$('controls').onsubmit = $('roundControls').onsubmit = e => e.preventDefault();
 $('reset').onclick = () => {
   if (confirm('Reset all settings, including custom moves? Your saved workouts and rounds stay.')) update({ ...defaults(), customWorkouts: settings.customWorkouts });
 };
@@ -773,10 +791,10 @@ function finish(session) {
 }
 
 function show(screen) {
-  for (const id of ['setup', 'session', 'results']) $(id).hidden = id !== screen;
+  for (const id of ['setup', 'intro', 'session', 'results']) $(id).hidden = id !== screen;
   if (screen !== 'session') delete document.documentElement.dataset.state;
   scrollTo(0, 0);
-  const focus = screen === 'session' ? $({ workout: 'pause', calls: 'stop', tap: 'tapStart' }[settings.game]) : $(screen).querySelector('h1');
+  const focus = screen === 'session' ? $(settings.game === 'workout' ? 'pause' : 'stop') : $(screen).querySelector('h1');
   focus.focus({ preventScroll: true });
 }
 
@@ -799,7 +817,7 @@ async function start(from = 0) {
   for (const id of ['pause', 'workoutRow']) $(id).hidden = !workout;
   $('stop').hidden = workout;
   $('call').textContent = $('feedback').textContent = $('progress').textContent = '';
-  if (tap) { drawTarget(); drawAnswers(session); showReady(true); }
+  if (tap) { drawTarget(); drawAnswers(session); }
   show('session');
   keepAwake(session);
 
@@ -810,8 +828,7 @@ async function start(from = 0) {
     if (!session.stopped) savePosition(null);
     return end(session, session.done === session.total ? 'Stop. Workout complete.' : 'End of workout');
   }
-  if (tap) await tapToStart(session);
-  else {
+  if (!tap) {
     speak(settings.names === 'french' ? 'En garde' : 'On guard');
     for (let n = settings.countdown; n > 0 && !session.over; n--) {
       $('call').textContent = n;
@@ -1038,21 +1055,6 @@ function drawAnswers(session) {
   }));
 }
 
-function showReady(ready) {
-  $('tapStart').hidden = !ready;
-  $('feedback').hidden = ready;
-  $('progress').textContent = ready ? `${settings.attackCount} ${settings.attackCount === 1 ? 'attack' : 'attacks'}` : '';
-}
-// A tap anywhere in the game starts it, not only one on the button.
-async function tapToStart(session) {
-  await new Promise(resolve => {
-    session.waiting.add(resolve);
-    $('tap').onclick = resolve;
-  });
-  $('tap').onclick = null;
-  showReady(false);
-}
-
 async function waitWithoutTap(session) {
   let early;
   do {
@@ -1077,16 +1079,14 @@ function shuffle(list) {
   }
   return mixed;
 }
-// Splits the round evenly between the attacks. If it does not divide evenly, some attacks appear once more.
-function attackOrder(attacks, count) {
-  const mixed = shuffle(attacks);
-  return shuffle(Array.from({ length: count }, (_, i) => mixed[i % mixed.length]));
-}
+const roundSize = () => settings.attacks.length * settings.repeats;
+const attackOrder = (attacks, repeats) => shuffle(attacks.flatMap(id => Array(repeats).fill(id)));
 
 async function playTap(session) {
-  const order = attackOrder(settings.attacks, settings.attackCount);
-  while (!session.over && session.done < settings.attackCount) {
-    $('progress').textContent = `Attack ${session.done + 1} of ${settings.attackCount}`;
+  const order = attackOrder(settings.attacks, settings.repeats);
+  $('feedback').textContent = 'Wait for the attack.';
+  while (!session.over && session.done < order.length) {
+    $('progress').textContent = `Attack ${session.done + 1} of ${order.length}`;
     await waitWithoutTap(session);
     if (session.over) return;
 
@@ -1123,7 +1123,7 @@ const percent = results => `${Math.round(100 * results.filter(r => r.correct).le
 
 function tapSummary(results, early) {
   const previous = loadRounds(), usual = previous.flatMap(round => round.results);
-  const finished = results.length >= settings.attackCount;
+  const finished = results.length >= roundSize();
   const rounds = finished ? [...previous, { at: Date.now(), results }].slice(-ROUNDS_KEPT) : previous;
   if (finished) saveRounds(rounds);
   $('history').replaceChildren(...roundsView(rounds));
@@ -1171,7 +1171,9 @@ function stop() {
   finish(run);
 }
 
-$('start').onclick = () => start();
+$('start').onclick = () => settings.game === 'tap' ? show('intro') : start();
+$('introStart').onclick = () => start();
+$('introBack').onclick = () => show('setup');
 $('stop').onclick = stop;
 $('pause').onclick = () => {
   if (!run) return;
