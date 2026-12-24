@@ -11,6 +11,7 @@
   :root[data-state=work] { background: #0b5d2a; color: #fff; }
   :root[data-state=rest], :root[data-state=ready] { background: #0b4a8f; color: #fff; }
   :root[data-state=paused] { background: #6b4100; color: #fff; }
+  html { scroll-padding-bottom: 13rem; } /* keeps a focused control above the start bar, even when the bar shows an error */
   * { box-sizing: border-box; }
   [hidden] { display: none !important; }
   body { font: 17px/1.4 system-ui, sans-serif; margin: 0 auto; max-width: 36rem;
@@ -25,7 +26,6 @@
   input[type=checkbox] { width: 1.6rem; height: 1.6rem; flex: none; }
   input[type=number] { width: 4.5rem; min-height: 48px; text-align: center; }
   select { max-width: 60%; min-height: 48px; }
-  #introStart { position: sticky; bottom: calc(.5rem + env(safe-area-inset-bottom)); }
   textarea { width: 100%; height: 9rem; }
   button { min-height: 48px; padding: .5rem 1rem; touch-action: manipulation; color: CanvasText; background: Canvas;
     border: 1px solid GrayText; border-radius: 6px; }
@@ -38,6 +38,14 @@
   .row { display: flex; gap: .5rem; margin: .5rem 0; }
   .row button { flex: 1; }
   .row .reserved { visibility: hidden; }
+  .startBar { position: sticky; bottom: 0; z-index: 1; margin: 0 -1rem .5rem; padding: .5rem 1rem calc(.5rem + env(safe-area-inset-bottom));
+    background: Canvas; border-top: 1px solid GrayText; }
+  .startBar .error { margin: 0 0 .5rem; }
+  .startBar .error:empty { display: none; }
+  .startBar .row { margin: 0; }
+  #introVoice { margin-bottom: 1rem; }
+  #introBack { flex: none; }
+  #introStart { min-height: 64px; font-size: 1.25rem; font-weight: 700; }
   .stepper { display: flex; gap: .25rem; flex: none; }
   .note { font-size: .875rem; }
   .error { color: var(--error); white-space: pre-line; overflow-wrap: anywhere; }
@@ -64,6 +72,7 @@
   #target { display: block; margin: auto; width: min(100%, 30dvh); }
   #target rect { fill: transparent; stroke: GrayText; }
   #target rect.on { fill: var(--hit); }
+  #target rect.missed { stroke: var(--hit); stroke-width: 6; }
   #target circle { fill: Canvas; stroke: CanvasText; stroke-width: 2; }
   #feedback { min-height: 3em; text-align: center; font-weight: 600; margin: 0; }
   #answers { display: grid; gap: .5rem; }
@@ -99,20 +108,20 @@
   <h1 tabindex="-1">Epee Trainer</h1>
   <p id="notice" role="status" hidden></p>
   <div id="picker"></div>
-  <button id="start" class="big primary">Start</button>
-  <button id="continue" class="big" style="margin-top:.5rem" hidden></button>
-  <p id="setupError" class="error" role="alert"></p>
+  <div class="startBar">
+    <p id="setupError" class="error" role="alert"></p>
+    <button id="start" class="big primary">Start</button>
+  </div>
+  <button id="continue" class="big" hidden></button>
   <div class="row" style="align-items: center">
     <button id="testVoice" style="flex: none">Test voice</button>
     <span class="note">No sound? Check the volume and the silent switch.</span>
   </div>
-  <section id="exercises"></section>
-
   <details id="settings">
     <summary>Settings</summary>
     <form id="controls"></form>
-    <button id="reset">Reset all settings</button>
   </details>
+  <section id="exercises"></section>
 
   <details id="chat">
     <summary>Set up with a chat agent</summary>
@@ -126,16 +135,27 @@
     <p id="payloadMessage" class="error" role="alert"></p>
     <button id="copyProblem" hidden>Copy this problem for your agent</button>
   </details>
+  <button id="reset">Reset all settings</button>
 </main>
 
 <main id="intro" hidden>
-  <h1 tabindex="-1">Tap the counter</h1>
-  <p>One part of the target turns red. That is your opponent's attack, seen from behind your own guard.</p>
-  <p>Tap the counter you would use, as fast as you can. Wait for the red: a tap before it is too early.</p>
-  <form id="roundControls"></form>
-  <p id="introError" class="error" role="alert"></p>
-  <button id="introStart" class="big primary">Start</button>
-  <p><button id="introBack">Back</button></p>
+  <h1 id="introTitle" tabindex="-1"></h1>
+  <div id="introText"></div>
+  <button id="introVoice">Test voice</button>
+  <form id="introForm">
+    <div id="introControls"></div>
+    <details id="moreSettings">
+      <summary>More settings</summary>
+      <div id="moreControls"></div>
+    </details>
+  </form>
+  <div class="startBar">
+    <p id="introError" class="error" role="alert"></p>
+    <div class="row">
+      <button id="introBack">Back</button>
+      <button id="introStart" class="primary">Start</button>
+    </div>
+  </div>
 </main>
 
 <main id="session" hidden>
@@ -161,7 +181,10 @@
   <h1 id="resultTitle" tabindex="-1">Done</h1>
   <div id="summary"></div>
   <button id="again" class="big primary"></button>
-  <p><button id="back">Back to start</button></p>
+  <div class="row">
+    <button id="changeRound">Change round</button>
+    <button id="back">Back to start</button>
+  </div>
   <div id="history"></div>
 </main>
 
@@ -203,7 +226,7 @@ const ATTACKS = {
 };
 
 // Each exercise lasts a number of minutes or a number of reps.
-// every: seconds per rep, when it differs from the "Seconds per hit" setting.
+// every: seconds per rep, when it differs from the "Seconds per rep" setting.
 // go: call "Go" at random, this many seconds apart [shortest, longest].
 // cues: words to say in a repeating cycle, each with its length in seconds.
 const WORKOUTS = {
@@ -240,7 +263,7 @@ const DIFFICULTY = {
 // ---------- Settings: one definition drives the controls, the checks and the chat prompt ----------
 
 const soloMoves = Object.keys(MOVES).filter(id => !MOVES[id].comboOnly);
-const ROUND = 'This round'; // this group is shown on the page before the tap game, not under Settings
+// more: true puts a control under "More settings" on the page before a game.
 const SETTINGS = {
   game: { label: 'Practice', type: 'choice', value: 'workout',
     options: { workout: 'Guided workout', calls: 'Spoken calls', tap: 'Tap the counter' },
@@ -249,35 +272,35 @@ const SETTINGS = {
     help: 'Which workout to run: bag, hits, or the name of one of customWorkouts, exactly as written there.' },
   rest: { group: 'Workout', games: ['workout'], label: 'Rest (seconds)', type: 'number', value: 30, min: 0, max: 300, step: 5,
     help: 'Rest after each exercise. The app announces the next one during the rest.' },
-  repSeconds: { group: 'Workout', games: ['workout'], label: 'Seconds per hit', type: 'number', value: 3, min: 1.5, max: 60, step: 0.5,
+  repSeconds: { group: 'Workout', games: ['workout'], label: 'Seconds per rep', type: 'number', value: 3, min: 1.5, max: 60, step: 0.5,
     help: 'Pace for exercises measured in reps. The app counts each rep aloud.' },
-  names: { group: 'Names', games: ['calls', 'tap'], label: 'Move names', type: 'choice', value: 'english',
-    options: { numbers: 'Numbers (Four)', english: 'English (Parry four)', french: 'French (Quarte)' },
-    help: 'How built-in moves are named and spoken.' },
+  repeats: { group: 'This round', games: ['tap'], label: 'Times each attack appears', type: 'number', value: 3, min: 3, max: 15, step: 1,
+    help: 'Tap game: how often each chosen attack comes up in a round. Whole number. The round has this many times the number of attacks, in random order.' },
+  attacks: { group: 'This round', games: ['tap'], type: 'list', value: Object.keys(ATTACKS),
+    help: 'Attacks that can appear in the tap game.' },
+  hand: { group: 'This round', games: ['tap'], label: 'Weapon hand', type: 'choice', value: 'right',
+    options: { right: 'Right', left: 'Left' }, help: 'Mirrors the target in the tap game.' },
+  endBy: { group: 'This round', games: ['calls'], label: 'End after', type: 'choice', value: 'time',
+    options: { time: 'Set time', count: 'Number of moves' }, help: 'Calls game: what ends the session.' },
+  minutes: { group: 'This round', games: ['calls'], label: 'Minutes', type: 'number', value: 2, min: 0.5, max: 60, step: 0.5, help: 'Used when endBy is time.' },
+  count: { group: 'This round', games: ['calls'], label: 'Moves', type: 'number', value: 20, min: 1, max: 500, step: 1, help: 'Used when endBy is count. Whole number.' },
+  gapMin: { more: true, group: 'Random gap', games: ['calls', 'tap'], label: 'Shortest gap (sec)', type: 'number', value: 3.5, min: 0.5, max: 30, step: 0.5,
+    help: 'Shortest random wait before the next call or attack.' },
+  gapMax: { more: true, group: 'Random gap', games: ['calls', 'tap'], label: 'Longest gap (sec)', type: 'number', value: 4.5, min: 0.5, max: 30, step: 0.5,
+    help: 'Longest random wait. A wider range is less predictable. Must not be less than gapMin.' },
   moves: { group: 'Moves', games: ['calls'], type: 'list', value: soloMoves.filter(id => id !== 'fleche'),
     help: 'Moves that can be called in the calls game. Use built-in ids or names from customMoves. Do not list riposte or recover: they work only inside combinations.' },
-  attacks: { group: ROUND, games: ['tap'], type: 'list', value: Object.keys(ATTACKS),
-    help: 'Attacks that can appear in the tap game.' },
-  hand: { group: 'Attacks', games: ['tap'], label: 'Weapon hand', type: 'choice', value: 'right',
-    options: { right: 'Right', left: 'Left' }, help: 'Mirrors the target in the tap game.' },
-  showAttack: { group: 'Attacks', games: ['tap'], label: 'Show the attack name', type: 'toggle', value: true,
-    help: 'Tap game: write the attack name as well as highlighting it.' },
-  reveal: { group: 'Attacks', games: ['tap'], label: 'Show the right counter after a mistake', type: 'toggle', value: true,
-    help: 'Tap game: show the right counter after a wrong tap.' },
-  gapMin: { group: 'Difficulty', games: ['calls', 'tap'], label: 'Shortest gap (sec)', type: 'number', value: 3.5, min: 0.5, max: 30, step: 0.5,
-    help: 'Shortest random wait before the next call or attack.' },
-  gapMax: { group: 'Difficulty', games: ['calls', 'tap'], label: 'Longest gap (sec)', type: 'number', value: 4.5, min: 0.5, max: 30, step: 0.5,
-    help: 'Longest random wait. A wider range is less predictable. Must not be less than gapMin.' },
-  combos: { group: 'Difficulty', games: ['calls'], label: 'Include combinations', type: 'toggle', value: false,
+  combos: { group: 'Moves', games: ['calls'], label: 'Include combinations', type: 'toggle', value: false,
     help: 'Calls game: also call two or three moves in a row. A combination is used only if its moves are switched on.' },
-  repeats: { group: ROUND, games: ['tap'], label: 'Times each attack appears', type: 'number', value: 3, min: 3, max: 15, step: 1,
-    help: 'Tap game: how often each chosen attack comes up in a round. Whole number. The round has this many times the number of attacks, in random order.' },
-  endBy: { group: 'Session', games: ['calls'], label: 'End after', type: 'choice', value: 'time',
-    options: { time: 'Set time', count: 'Number of moves' }, help: 'Calls game: what ends the session.' },
-  minutes: { group: 'Session', games: ['calls'], label: 'Minutes', type: 'number', value: 2, min: 0.5, max: 60, step: 0.5, help: 'Used when endBy is time.' },
-  count: { group: 'Session', games: ['calls'], label: 'Moves', type: 'number', value: 20, min: 1, max: 500, step: 1, help: 'Used when endBy is count. Whole number.' },
-  countdown: { group: 'Session', games: ['calls', 'workout'], label: 'Get ready (seconds)', type: 'number', value: 10, min: 0, max: 60, step: 1, help: 'Time to get on guard before the first call or exercise.' },
-  rate: { group: 'Voice', games: ['calls', 'workout'], label: 'Speaking speed', type: 'number', value: 1, min: 0.5, max: 2, step: 0.1, help: '1 is normal speed.' },
+  showAttack: { more: true, group: 'Attacks', games: ['tap'], label: 'Show the attack name', type: 'toggle', value: true,
+    help: 'Tap game: write the attack name as well as highlighting it.' },
+  reveal: { more: true, group: 'Attacks', games: ['tap'], label: 'Show the right counter after a mistake', type: 'toggle', value: true,
+    help: 'Tap game: show the right counter after a wrong tap.' },
+  names: { more: true, group: 'Names', games: ['calls', 'tap'], label: 'Move names', type: 'choice', value: 'english',
+    options: { numbers: 'Numbers (Four)', english: 'English (Parry four)', french: 'French (Quarte)' },
+    help: 'How built-in moves are named and spoken.' },
+  countdown: { more: true, group: 'Session', games: ['calls', 'workout'], label: 'Get ready (seconds)', type: 'number', value: 10, min: 0, max: 60, step: 1, help: 'Time to get on guard before the first call or exercise.' },
+  rate: { more: true, group: 'Voice', games: ['calls', 'workout'], label: 'Speaking speed', type: 'number', value: 1, min: 0.5, max: 2, step: 0.1, help: '1 is normal speed.' },
   customWorkouts: { type: 'custom', value: [],
     help: 'Named workouts to save in the app, at most 20. Each is an object with name (at most 60 characters, not bag or hits) and exercises. List only new or changed workouts: one with the name of a saved workout replaces it, and all others stay saved. exercises is a list in order, at most 40. Each exercise is an object with name (at most 60 characters), an optional note (at most 200 characters, read aloud before the exercise), and either minutes (0.5 to 60) or reps (1 to 500). With reps, every is optional and sets the seconds per rep (1.5 to 60). With minutes, you can add one of these: go, as [shortest, longest] seconds between random "Go" calls (1 to 120); or cues, a repeating cycle of 1 to 6 spoken words with their length in seconds (2 to 300), such as [["Hold", 20], ["Relax", 10]]. Example: [{"name": "Lunge day", "exercises": [{"name": "Lunges", "reps": 20, "every": 5}, {"name": "Reaction", "minutes": 3, "go": [5, 15], "note": "Lunge on go."}]}]' },
   customMoves: { type: 'custom', value: [],
@@ -488,6 +511,7 @@ function loadSaved() {
   return defaults();
 }
 let settings = loadSaved();
+let validSettings = settings; // restored on leaving a page, so that a mistake there cannot block another practice
 
 function update(changes) {
   settings = { ...settings, ...changes };
@@ -501,7 +525,12 @@ function control(key, d) {
       const text = key === 'moves' ? nameOf(id)
         : `${ATTACKS[id].label} → ${settings.counters[id].map(nameOf).join(' or ')}`;
       const box = el('input', { type: 'checkbox', id: `${key}-${id}`, checked: settings[key].includes(id) });
-      box.onchange = () => update({ [key]: ids.filter(x => x === id ? box.checked : settings[key].includes(x)) });
+      box.onchange = () => {
+        const chosen = ids.filter(x => x === id ? box.checked : settings[key].includes(x));
+        if (chosen.length) return update({ [key]: chosen });
+        box.checked = true;
+        $('introError').textContent = [...validate(settings), `Keep at least one ${key === 'moves' ? 'move' : 'attack'} selected.`].join('\n');
+      };
       return el('label', { className: 'check' }, box, text);
     });
   }
@@ -536,49 +565,68 @@ function control(key, d) {
 function render() {
   const focused = document.activeElement?.id;
   renderPicker();
-  const groups = {};
+  const isGame = settings.game !== 'workout';
+  const main = {}, more = {};
   for (const [key, d] of Object.entries(SETTINGS)) {
     if (!d.group || (d.games && !d.games.includes(settings.game))) continue;
     if (key === 'minutes' && settings.endBy !== 'time') continue;
     if (key === 'count' && settings.endBy !== 'count') continue;
     if (key === 'repSeconds' && !exercises().some(e => e.reps)) continue;
+    if (key === 'gapMin') main.Difficulty = el('fieldset', {}, el('legend', { textContent: 'Difficulty' }), difficultyButtons());
+    const groups = isGame && d.more ? more : main;
     groups[d.group] ??= el('fieldset', {}, el('legend', { textContent: d.group }));
-    if (key === 'gapMin') groups[d.group].append(difficultyButtons());
     groups[d.group].append(...control(key, d));
-    if (key === 'repeats' && Number.isInteger(settings.repeats)) {
-      groups[d.group].append(el('p', { id: 'roundSize', className: 'note', textContent: `${roundSize()} attacks in total, in random order` }));
-    }
   }
-  const { [ROUND]: round, ...others } = groups;
-  $('controls').replaceChildren(...Object.values(others));
-  $('roundControls').replaceChildren(...(round ? [round] : []));
+  $('controls').replaceChildren(...(isGame ? [] : Object.values(main)));
+  $('introControls').replaceChildren(...(isGame ? Object.values(main) : []));
+  $('moreControls').replaceChildren(...Object.values(more));
+  $('settings').hidden = isGame;
   if (focused) $(focused)?.focus({ preventScroll: true });
 
   const errors = validate(settings);
   $('setupError').textContent = $('introError').textContent = errors.join('\n');
-  // The tap game's next page has controls of its own, so it must stay reachable to correct them.
-  $('start').disabled = errors.length > 0 && settings.game !== 'tap';
-  $('introStart').disabled = errors.length > 0;
+  $('start').disabled = $('introStart').disabled = errors.length > 0;
+  if (isGame) renderIntro(errors.length === 0);
   renderWorkout(errors.length === 0);
   if (!errors.length) {
+    validSettings = settings;
     try { localStorage.setItem(STORE, JSON.stringify(settings)); } catch { /* private browsing: settings last for this visit */ }
     $('prompt').value = chatPrompt();
   }
 }
 
+const INTROS = {
+  tap: { title: 'Tap the counter', text: [
+    "One part of the target turns red. That is your opponent's attack, seen from behind your own guard.",
+    'Tap the counter you would use, as fast as you can. Do not tap before you see red.'] },
+  calls: { title: 'Spoken calls', text: [
+    'The app says a move at random moments. Do it as fast as you can.',
+    'Put the phone where you can hear it.'] },
+};
+function renderIntro(valid) {
+  const { title, text } = INTROS[settings.game];
+  $('introTitle').textContent = title;
+  $('introText').replaceChildren(...text.map(textContent => el('p', { textContent })));
+  $('introVoice').hidden = settings.game !== 'calls';
+  const length = settings.game === 'tap' ? `${roundSize()} attacks`
+    : settings.endBy === 'time' ? `${settings.minutes} min` : countOf(settings.count, 'move');
+  $('introStart').textContent = valid ? `Start: ${length}` : 'Start';
+}
+
+const countOf = (n, unit) => `${n} ${unit}${n === 1 ? '' : 's'}`;
 const savedWorkout = (name, from = settings) => from.customWorkouts.find(w => w.name === name);
 const exercises = () => has(WORKOUTS, settings.workout) ? WORKOUTS[settings.workout] : savedWorkout(settings.workout).exercises;
 const secondsPerRep = e => e.every ?? settings.repSeconds;
-const lengthOf = e => e.reps ? `${e.reps} hits` : `${e.minutes} min`;
+const unitOf = list => list === WORKOUTS.hits ? 'hit' : 'rep';
 
 function describeWorkout(list) {
   const total = list.reduce((sum, e) => sum + (e.reps ? e.reps * secondsPerRep(e) : e.minutes * 60), 0) + settings.rest * (list.length - 1);
-  const hits = list.reduce((sum, e) => sum + (e.reps || 0), 0);
-  return `${list.length} ${list.length === 1 ? 'exercise' : 'exercises'}${hits ? `, ${hits} hits` : ''}, about ${Math.max(1, Math.round(total / 60))} min`;
+  const reps = list.reduce((sum, e) => sum + (e.reps || 0), 0);
+  return `${countOf(list.length, 'exercise')}${reps ? `, ${countOf(reps, unitOf(list))}` : ''}, about ${Math.max(1, Math.round(total / 60))} min`;
 }
 
 const BUILT_IN_PICKS = [
-  { game: 'workout', workout: 'bag', title: '30-minute bag' },
+  { game: 'workout', workout: 'bag', title: 'Bag workout' },
   { game: 'workout', workout: 'hits', title: 'Hit count' },
 ];
 const GAME_PICKS = [
@@ -593,7 +641,7 @@ function renderPicker() {
   const choose = (id, { title, text, ...choice }, list) => {
     const button = pickButton(id, title, text || describeWorkout(list), !!list, () => {
       $('notice').hidden = true;
-      $('settings').open = choice.game !== 'workout';
+      settings = validSettings;
       update(choice);
     });
     button.setAttribute('aria-pressed', Object.entries(choice).every(([k, v]) => settings[k] === v));
@@ -683,7 +731,7 @@ function renderWorkout(valid) {
     el('p', { className: 'note', textContent: 'Tap an exercise to start from there.' }),
     el('ol', {}, ...exercises().map((e, i) => el('li', {},
       el('button', { type: 'button', onclick: () => start(i) },
-        el('span', { textContent: `${i + 1}. ${e.name}` }), el('span', { textContent: lengthOf(e) }))))),
+        el('span', { textContent: `${i + 1}. ${e.name}` }), el('span', { textContent: e.reps ? countOf(e.reps, unitOf(exercises())) : `${e.minutes} min` }))))),
     ...(has(WORKOUTS, settings.workout) ? [] : [el('div', { className: 'row' },
       el('button', { type: 'button', id: 'renameWorkout', textContent: 'Rename workout', onclick: renameWorkout }),
       el('button', { type: 'button', id: 'deleteWorkout', textContent: 'Delete workout', onclick: deleteWorkout }))]),
@@ -698,7 +746,7 @@ function difficultyButtons() {
   }));
 }
 
-$('controls').onsubmit = $('roundControls').onsubmit = e => e.preventDefault();
+$('controls').onsubmit = $('introForm').onsubmit = e => e.preventDefault();
 $('reset').onclick = () => {
   if (confirm('Reset all settings, including custom moves? Your saved workouts and rounds stay.')) update({ ...defaults(), customWorkouts: settings.customWorkouts });
 };
@@ -730,7 +778,7 @@ $('load').onclick = () => {
   $('notice').hidden = false;
   show('setup');
 };
-$('testVoice').onclick = () => { window.speechSynthesis?.cancel(); speak('This is the voice. Get ready.', false); };
+$('testVoice').onclick = $('introVoice').onclick = () => { window.speechSynthesis?.cancel(); speak('This is the voice. Get ready.', false); };
 
 // ---------- Voice ----------
 
@@ -955,7 +1003,7 @@ async function playWorkout(session, from) {
     $('progress').textContent = `Exercise ${i + 1} of ${list.length}`;
     session.index = i;
     savePosition(i);
-    const length = e.reps ? `${e.reps} hits` : e.minutes === 1 ? '1 minute' : `${e.minutes} minutes`;
+    const length = e.reps ? countOf(e.reps, unitOf(list)) : countOf(e.minutes, 'minute');
     const opening = [!first && !session.skip && 'Stop.', !first && settings.rest > 0 && 'Rest.', first ? 'First:' : 'Next:'].filter(Boolean).join(' ');
     session.skip = false;
     // The exercise waits for the announcement to finish, even when the rest is shorter.
@@ -1048,7 +1096,7 @@ function drawAnswers(session) {
   const ids = [...Object.keys(MOVES), ...settings.customMoves].filter(id => used.has(id));
   // One column, so that a button's place does not give away the matching target zone.
   $('answers').replaceChildren(...ids.map(id => {
-    const button = el('button', { type: 'button', textContent: nameOf(id) });
+    const button = el('button', { type: 'button', id: `answer-${id}`, textContent: nameOf(id) });
     button.onpointerdown = e => session.onAnswer?.(id, e.timeStamp);
     button.onclick = e => { if (e.detail === 0) session.onAnswer?.(id, e.timeStamp); }; // keyboard and VoiceOver
     return button;
@@ -1079,6 +1127,17 @@ function shuffle(list) {
   }
   return mixed;
 }
+// Outlines the missed attack and marks its counters for a second, or until the next attack.
+function showMissed(session, zone, counters) {
+  const mark = on => {
+    zone.classList.toggle('missed', on);
+    for (const id of counters) $(`answer-${id}`).classList.toggle('primary', on);
+  };
+  mark(true);
+  const clear = session.clearMissed = () => mark(false);
+  wait(session, 1000).then(() => { if (session.clearMissed === clear) clear(); }); // a newer mistake has its own second
+}
+
 const roundSize = () => settings.attacks.length * settings.repeats;
 const attackOrder = (attacks, repeats) => shuffle(attacks.flatMap(id => Array(repeats).fill(id)));
 
@@ -1091,6 +1150,7 @@ async function playTap(session) {
     if (session.over) return;
 
     const attack = order[session.done], zone = $(`zone-${attack}`);
+    session.clearMissed?.();
     zone.classList.add('on');
     $('feedback').textContent = settings.showAttack ? ATTACKS[attack].label : '';
     // The clock starts at the frame that draws the attack.
@@ -1107,6 +1167,7 @@ async function playTap(session) {
     const right = settings.counters[attack];
     const correct = right.includes(answer.id);
     session.results.push({ attack, correct, ms: answer.ms });
+    if (!correct) showMissed(session, zone, settings.reveal ? right : []);
     $('feedback').textContent = correct ? `Right: ${seconds(answer.ms)}`
       : settings.reveal ? `Wrong. ${ATTACKS[attack].label}: ${right.map(nameOf).join(' or ')}` : 'Wrong';
     session.done++;
@@ -1122,7 +1183,10 @@ const score = results => `${results.filter(r => r.correct).length} / ${results.l
 const percent = results => `${Math.round(100 * results.filter(r => r.correct).length / results.length)}%`;
 
 function tapSummary(results, early) {
-  const previous = loadRounds(), usual = previous.flatMap(round => round.results);
+  const previous = loadRounds();
+  // Compares only with earlier answers to the attacks in this round.
+  const compared = previous.map(round => round.results.filter(r => results.some(now => now.attack === r.attack))).filter(list => list.length);
+  const usual = compared.flat();
   const finished = results.length >= roundSize();
   const rounds = finished ? [...previous, { at: Date.now(), results }].slice(-ROUNDS_KEPT) : previous;
   if (finished) saveRounds(rounds);
@@ -1135,7 +1199,7 @@ function tapSummary(results, early) {
   const shown = Object.keys(ATTACKS).filter(id => results.some(r => r.attack === id));
   const comparison = !results.length || !usual.length ? [] : [
     el('p', { id: 'comparison', textContent: `Right: ${percent(results)}, usually ${percent(usual)}. Average time: ${averageTime(results)}, usually ${averageTime(usual)}.` }),
-    el('p', { className: 'note', textContent: previous.length === 1 ? '"Usually" is your previous round.' : `"Usually" is the average of your previous ${previous.length} rounds.` })];
+    el('p', { className: 'note', textContent: compared.length === 1 ? '"Usually" is your previous round with these attacks.' : `"Usually" is the average of your previous ${compared.length} rounds with these attacks.` })];
   return [
     ...comparison,
     table(['Attack', 'Right', 'Average time', ...(usual.length ? ['Usual time'] : [])],
@@ -1148,6 +1212,7 @@ function showResults(session) {
   $('again').textContent = 'Go again';
   $('again').onclick = () => start();
   $('history').replaceChildren();
+  $('changeRound').hidden = settings.game === 'workout';
   if (settings.game === 'workout') {
     if (session.stopped) {
       const name = `${session.index + 1}. ${exercises()[session.index].name}`;
@@ -1171,9 +1236,14 @@ function stop() {
   finish(run);
 }
 
-$('start').onclick = () => settings.game === 'tap' ? show('intro') : start();
+$('start').onclick = () => settings.game === 'workout' ? start() : show('intro');
 $('introStart').onclick = () => start();
-$('introBack').onclick = () => show('setup');
+$('introBack').onclick = () => {
+  settings = validSettings;
+  render();
+  show('setup');
+};
+$('changeRound').onclick = () => { render(); show('intro'); };
 $('stop').onclick = stop;
 $('pause').onclick = () => {
   if (!run) return;
@@ -1200,7 +1270,6 @@ document.addEventListener('visibilitychange', () => {
 });
 
 render();
-$('settings').open = settings.game !== 'workout';
 </script>
 </body>
 </html>
