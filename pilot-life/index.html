@@ -647,9 +647,13 @@ function printSlip(paper, lines, pace, onDone) {
   let following = true;
   const manual = (e) => { if (e.type !== "keydown" || SCROLL_KEYS.test(e.key)) following = false; };
   const listen = (on) => ["wheel", "touchmove", "keydown"].forEach((t) => (on ? addEventListener(t, manual, { passive: true }) : removeEventListener(t, manual)));
+  // How tall the feed must be to show `el` in full.
+  const reach = (el) => Math.max(feed.offsetHeight, el.getBoundingClientRect().bottom - feed.getBoundingClientRect().top + 4);
   const land = (l, animate) => {
     if (landed.has(l)) return;
     landed.add(l); l.stamp(animate);
+    // A landed stamp can be taller than its CHECKING... placeholder (a verdict wraps at 375px), so a feeding slip grows to keep it in view.
+    if (feed.style.height) { feed.style.transition = "none"; feed.style.height = reach(l.el) + "px"; }
     if (animate) { feed.classList.remove("shake"); void feed.offsetWidth; feed.classList.add("shake"); }
   };
   stopPrint = () => { timers.forEach(clearTimeout); listen(false); finishPrint = () => {}; };
@@ -664,7 +668,7 @@ function printSlip(paper, lines, pace, onDone) {
   steps.forEach((s, i) => {
     const l = lines[i];
     timers.push(setTimeout(() => {
-      const y = Math.max(feed.offsetHeight, l.el.getBoundingClientRect().bottom - feed.getBoundingClientRect().top + 4);
+      const y = reach(l.el);
       feed.style.transition = `height ${s.feed}ms steps(${Math.max(1, Math.round((y - feed.offsetHeight) / 7))})`;
       feed.style.height = y + "px";
     }, s.at), setTimeout(follow, s.at + s.feed));

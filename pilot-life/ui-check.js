@@ -614,6 +614,12 @@ async function checkPrinter(browser, { screens, problems, consoleErrors }) {
       if (!printing) problems.push(`printer(${what}): the result did not print`);
       await page.screenshot({ path: path.join(OUT, `printer-${what}-mid-375.png`) });
       const t0 = Date.now();
+      if (what === "event") {
+        // the verdict stamp lands inside the fed paper, not clipped below its edge
+        await page.waitForFunction(() => document.querySelector("#screen .stampbox .stamp"), null, { polling: "raf", timeout: 4000 });
+        const cut = await page.evaluate(() => document.querySelector("#screen .stampbox").getBoundingClientRect().bottom - document.querySelector("#screen .feed").getBoundingClientRect().bottom);
+        if (cut > 0) problems.push(`printer(event): the landed stamp is cut off ${Math.round(cut)}px below the paper`);
+      }
       await finished(page);
       if (Date.now() - t0 > 3500) problems.push(`printer(${what}): took over 3 s`);
     }
