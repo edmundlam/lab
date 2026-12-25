@@ -35,11 +35,11 @@
   // Commentary: one flavour line per resolved choice. Every key an action can say must exist in C.commentary and vice versa (test.js).
   const HOOKS = ["bid.won", "bid.fallback", "bid.reserve", "bid.reserveChosen", "roster.end", "pay.debt", "cross.stay", "cross.move", "cross.quit", "flash.coast", "flash.grind", "flash.home"]
     .concat(C.picks.map((p) => "off." + p.id), C.items.map((i) => "shop." + i.id), C.reports.styles.map((r) => "report." + r.id), C.skipSettings.map((x) => "skip." + x.id));
+  const COMMENTARY = Object.fromEntries(Object.entries(C.commentary).map(([k, ls]) => [k, ls.map((l, i) => ({ i, text: l.text || l, when: l.when || {} }))]));
   // Picks from the lines whose condition holds now, skipping lines already said until all of them have been. Hashed from the seed, not the game rng, so it never shifts a roll.
   function say(s, key) {
-    if (!HOOKS.includes(key) || !C.commentary[key]) throw new Error("no commentary pool: " + key);
-    const lines = C.commentary[key].map((l, i) => ({ i, text: l.text || l, when: l.when })).filter((l) => holds(s, l.when || {}, {}));
-    s.said = s.said || {};
+    if (!HOOKS.includes(key) || !COMMENTARY[key]) throw new Error("no commentary pool: " + key);
+    const lines = COMMENTARY[key].filter((l) => holds(s, l.when, {}));
     let used = (s.said[key] || []).slice();
     let fresh = lines.filter((l) => !used.includes(l.i));
     if (!fresh.length) { used = used.filter((i) => !lines.some((l) => l.i === i)); fresh = lines; }
@@ -117,7 +117,7 @@
       stage: 1, turnInStage: 1, turn: 1, month: 2, age: 25, startAge: 25,
       position: "X-SH-FO", yearsOnScale: 0, cash: 0, debt: 0,
       fatigue: 20, health: 80, home: 60, morale: 65, file: 50,
-      prof: 50, goodwill: 1, karma: 0, coSen: 5, hours: 0, yearHours: 0, hist: [],
+      prof: 50, goodwill: 1, karma: 0, said: {}, story: [], coSen: 5, hours: 0, yearHours: 0, hist: [],
       partner: "single", kids: 0, skel: 0, published: 0, reportsFiled: 0, prep: 0,
       simDue: 6, medDue: 12, simFails: 0, cast: [], ambition: null, ambChanged: false,
       items: [], traits: [], flags: {}, mods: [], eventLog: {}, pending: [], queue: [], event: null,
@@ -244,7 +244,7 @@
     const k0karma = s.karma;
     if (won < 0) {
       s.award = makeAward(s, reserveLine(s));
-      s.karma = Math.min(3, k0karma + 1);
+      s.karma = Math.min(C.pacing.fairnessMax, k0karma + 1);
       s.log.push(C.strings.awardReserve);
     } else {
       const line = sheetLine(s, a.prefs[won]);
@@ -332,7 +332,7 @@
   // ---------------------------------------------------------------- choices
   function bossChoices(s) {
     const tpl = JSON.stringify(eventById("boss").choices[0]);
-    return CROSS.filter((r) => r.from.includes(s.position)).map((r) => JSON.parse(tpl.split("{toName}").join(posInfo(r.to).name).split("{to}").join(r.to)));
+    return CROSS.filter((r) => r.from.includes(s.position)).map((r) => Object.assign(JSON.parse(tpl.split("{toName}").join(posInfo(r.to).name).split("{to}").join(r.to)), { to: r.to }));
   }
   // Choices as displayed: shuffled deterministically per seed and showing, so position carries no signal. `k` is the content index.
   function effectiveChoices(s, e) {
@@ -882,7 +882,7 @@
       month: MONTHS[s.month], year: 1 + Math.floor(monthsElapsed(s) / 12), weekday: weekdayShown(s),
       position: s.position, positionName: info.name, airline: info.airline === "X" ? "Ptarmigan Shuttle" : "Ptarmigan Airways", type: info.type,
       bars: { fatigue: s.fatigue, health: s.health, home: s.home, morale: s.morale, file: s.file },
-      cash: s.cash, debt: s.debt, goodwill: s.goodwill, fairness: s.karma, fairnessMax: 3, seniority: { n: seniorityN(s), of: info.size, label: "SENIORITY", text: C.strings.seniorityLine },
+      cash: s.cash, debt: s.debt, goodwill: s.goodwill, fairness: s.karma, fairnessMax: C.pacing.fairnessMax, seniority: { n: seniorityN(s), of: info.size, label: "SENIORITY", text: C.strings.seniorityLine },
       rattle: rattle(s), ambition: amb ? { id: amb.id, name: amb.name, needs: ambitionNeeds(s, amb) } : null,
     };
   }
@@ -898,7 +898,7 @@
     if (ctx.member) out.cast = { name: ctx.member.name, slot: ctx.member.slot, type: ctx.member.type, att: ctx.member.att };
     if (!ev.resolved) {
       out.choices = effectiveChoices(s, e).map((c, i) => {
-        const o = { i, k: c.k, label: fillTpl(s, c.label, ctx) + (e.id === "boss" && i === effectiveChoices(s, e).length - 1 ? " (NO BOARD: next career step stays locked until a later board)" : "") };
+        const o = { i, k: c.k, to: c.to, label: fillTpl(s, c.label, ctx) + (e.id === "boss" && i === effectiveChoices(s, e).length - 1 ? " (NO BOARD: next career step stays locked until a later board)" : "") };
         const lock = choiceLock(s, c, ctx);
         if (lock) o.locked = lock;
         const b = rollBadge(s, c, ctx);
@@ -938,7 +938,7 @@
     return {
       lines, maxPrefs: 3, favourMax: Math.min(2, s.goodwill), karma: s.karma,
       favour: { gwPerStep: 1, boost: FAVOUR_BOOST, text: `FAVOUR: each step costs 1 goodwill and adds +${Math.round(FAVOUR_BOOST * 100)}% to your 1st choice (up to ${Math.min(2, s.goodwill)} now).` },
-      legend: `ODDS: 1st choice, then fallbacks 2nd (-20%) and 3rd (-40%). FAIRNESS: each lost bid adds +10% next time (${s.karma}/3). ${s.goodwill} goodwill in hand. ${C.strings.seniorityLine}`,
+      legend: `ODDS: 1st choice, then fallbacks 2nd (-20%) and 3rd (-40%). FAIRNESS: each month in which none of your choices comes up adds +10% next time (${s.karma}/${C.pacing.fairnessMax}). ${s.goodwill} goodwill in hand. ${C.strings.seniorityLine}`,
     };
   }
   const priceText = (i) => (i.price ? money(i.price) : i.monthly ? "" : "FREE") + (i.monthly ? (i.price ? " + " : "") + money(i.monthly) + "/MONTH" : "");
@@ -1024,7 +1024,7 @@
   function getView(s) {
     return Object.assign({
       v: 1, phase: s.phase, seed: s.seed, absurdity: s.absurdity, turn: Math.min(s.turn, 23), stage: s.stage,
-      turnInStage: s.turnInStage, rostersInStage: ROSTERS[s.stage], header: headerOf(s), prep: prepView(s), warnings: s.phase === "END" ? [] : warningsOf(s), log: s.log.slice(), story: (s.story || []).slice(), actions: actionsOf(s),
+      turnInStage: s.turnInStage, rostersInStage: ROSTERS[s.stage], header: headerOf(s), prep: prepView(s), warnings: s.phase === "END" ? [] : warningsOf(s), log: s.log.slice(), story: s.story.slice(), actions: actionsOf(s),
     }, viewBody(s));
   }
 
