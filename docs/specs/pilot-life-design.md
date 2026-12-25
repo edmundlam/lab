@@ -246,7 +246,7 @@ Choice  = { label, req?: Cond, fx?: Fx, rk?: 0|1|2|3, kind?: "m"|"e", own?: true
             roll?: { stat?: string, mod?: int, p?: number }, ok?: Outcome, fail?: Outcome }
 Outcome = { fx?: Fx, rk?, kind?, own?, log?: string }
 Event   = { id, title, tier: 1|2|3, tags: string[], when?: Cond, cast?: { slot, type? }, weight?: number,
-            once?: boolean, cooldown?: number, scheduled?: boolean, text, choices: Choice[] }
+            once?: boolean, cooldown?: number, cooldownKey?: string, scheduled?: boolean, text, choices: Choice[] }
 ```
 **Resolution.** Apply the choice's `fx`. With a `roll`, draw once and apply `ok` on success or `fail` otherwise. Then
 `state.rk = max(rk, choice.rk, outcome.rk)` (kind `m` beats `e`; `own` sticks if any part sets it). "25% something
@@ -289,9 +289,10 @@ Y` maps to `cast: {slot: X, type: Y}`.
 1. **Queue order.** Scheduled events come first: `boss` on the last roster of stages 1–4; `sim_check` when
    `turn ≥ simDue` (then simDue += 6; a boss in the same roster replaces it and counts as it); `medical` when
    `turn ≥ medDue` (then += 12, or 6 at age ≥ 60). Stage 5 adds `medical` on rosters 1 and 4 and `last_line_check`
-   on roster 5. Follow-ups with `due ≤ turn` come next, then exactly one drawn event.
+   on roster 5. Follow-ups with `due ≤ turn` come next, dropped if their event's `when` fails, then exactly one drawn event.
 2. **Pool.** Eligible events are not scheduled, not tagged `follow` or `skip`, satisfy `when`, share a tag with the
-   award (or carry `any`), are off cooldown and unspent if `once`, and can bind their cast slot.
+   award (or carry `any`), are off cooldown and unspent if `once`, and can bind their cast slot. Events with the same
+   `cooldownKey` share one cooldown.
 3. **Weight.** `weight × A[absurdity][tier] × (1.5 if tags ≠ ["any"])`.
 
 | Absurdity | Tier 1 | Tier 2 | Tier 3 |
