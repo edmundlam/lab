@@ -395,7 +395,7 @@ const scoreBucket = (n) => (n < 250 ? "<250" : n < 500 ? "250-500" : n < 1000 ? 
 // Called once per live action, after the state moves on. Replays and resumed runs never reach doAct.
 function trackAction(a, pv, pev) {
   const v = G.view;
-  if (a.t === "bg") track("run_start", { family: G.state.family, background: a.id });
+  if (a.t === "bg") track("run_start", { family: v.brand.id, background: a.id });
   if (a.t === "trait" || (a.t !== "bg" && v.stage > pv.stage)) track("stage", { stage: v.stage, roster: v.turn });
   if (a.t === "choose" && pev) track("event_choice", { event: pev.id, choice: (pev.choices.find((c) => c.i === a.i) || {}).k });
   if (v.phase === "END") track("run_end", { ending: v.end.ending.id, rosters: v.turn, failed: v.end.ending.kind === "fail", score: scoreBucket(v.end.score) });
@@ -462,15 +462,9 @@ const live = (t) => { $("#live").textContent = ""; setTimeout(() => { $("#live")
 // ------------------------------------------------------------ tap-to-explain terms
 // One table: C.glossary. An entry's optional `match` lists the case-sensitive surface forms that link in text; position codes link via C.positions.
 // Names of the airline family are placeholders in content; text read straight from content is resolved here for the run's family.
-const nm = (t, fam) => E.fillNames(fam || (G.state && G.state.family) || C.families[0].id, t);
-// The family a saved run belongs to (no fam move means the default), or null with no usable save. The title screen shows it; before any pick it is neutral.
-function savedFamily() {
-  const sv = store.get("save", null);
-  if (!sv || sv.v !== SAVE_V || !Array.isArray(sv.moves)) return null;
-  const m = sv.moves.find((x) => /^fam /.test(x));
-  return m ? m.slice(4) : C.families[0].id;
-}
-const GL = new Proxy(C.glossary, { get: (t, k) => t[k] && { ...t[k], title: nm(t[k].title), text: nm(t[k].text) } }), FORM = {}, POSBY = Object.fromEntries(C.positions.map((p) => [p.id, p]));
+const nm = (t) => E.fillNames(G.view && G.view.brand ? G.view.brand.id : C.families[0].id, t);
+const resolved = (e) => ({ ...e, title: nm(e.title), text: nm(e.text) });
+const FORM = {}, POSBY = Object.fromEntries(C.positions.map((p) => [p.id, p]));
 for (const [k, e] of Object.entries(C.glossary)) for (const m of e.match || []) FORM[m] = k;
 const TERM_RE = new RegExp("\\b(?:" + Object.keys(POSBY).concat(Object.keys(FORM)).sort((a, b) => b.length - a.length).map((x) => x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|") + ")\\b", "g");
 const termKey = (m) => (POSBY[m] ? m : FORM[m]);
@@ -483,7 +477,7 @@ function castEntry(name) {
 function glossEntry(term) {
   if (term.startsWith("cast:")) return castEntry(term.slice(5));
   const p = POSBY[term];
-  return p ? { title: term, text: `${nm(p.name)}. ${GL.poscode.text}` } : GL[term];
+  return p ? { title: term, text: `${nm(p.name)}. ${resolved(C.glossary.poscode).text}` } : resolved(C.glossary[term]);
 }
 let glossFrom = null;
 // Refocus the term only for Escape and GOT IT; an outside tap has already moved the focus to what was tapped.
@@ -511,7 +505,7 @@ function rich(text, plain) {
 function glossaryDialog() {
   const d = $("#dlg");
   d.replaceChildren(h("h2", { id: "dlgT", text: "GLOSSARY" }), h("p", { class: "faint", text: "Tap any dotted term in the game for the same note." }),
-    ...Object.values(GL).map((e) => h("p", {}, h("b", { class: "hi", text: e.title }), h("br"), e.text)),
+    ...Object.values(C.glossary).map(resolved).map((e) => h("p", {}, h("b", { class: "hi", text: e.title }), h("br"), e.text)),
     h("div", { class: "row" }, h("button", { class: "go", type: "button", text: "CLOSE [ESC]", onclick: () => d.close() })));
 }
 // Notes under option buttons: a locked option shows its reason with tappable terms; a selected one explains the terms it names.
@@ -545,7 +539,7 @@ function delta(d, goodUp, fmt) {
 function renderHeader() {
   const v = G.view, hd = v.header, box = $("#hdr"), dl = G.deltas || {};
   box.hidden = false; box.replaceChildren();
-  const en = v.end, pos = h("span", { class: "pos", text: en ? `${en.positionName} (retired age ${Math.round(en.finalAge)})` : v.setup && v.setup.step === "family" ? "" : `${hd.airline} ${hd.positionName.slice(hd.airline.length + 1)}` });
+  const en = v.end, pos = h("span", { class: "pos", text: en ? `${en.positionName} (retired age ${Math.round(en.finalAge)})` : v.setup && v.setup.step === "family" ? "" : hd.positionName });
   box.append(h("div", { class: "hl1" },
     h("span", { text: `ROSTER ${String(v.turn).padStart(2, "0")}/23` }),
     h("span", { text: `${hd.month} Y${hd.year} ${hd.weekday}` , "aria-label": "Date: " + hd.month + " year " + hd.year + ", " + hd.weekday }),
@@ -635,20 +629,25 @@ const PAY_KEYS = "zxv";
 const SHOP_KEYS = "abcdefghijklopqrstuwy"; // no m (menu), n, v, x, z (pay)
 
 // ------------------------------------------------------------ screens
-let titleFam = null; // the family of the save the title is offering to continue, set once that save has replayed
-function title() {
+// The saved run with its replayed view, or null when there is none or it no longer plays (which drops it).
+function savedRun() {
   const sv = store.get("save", null);
-  let cont = null, fam = null;
-  if (sv) {
-    try {
-      if (sv.v !== SAVE_V || !Array.isArray(sv.moves)) throw new Error("old save");
-      const s = E.replay(sv.seed, { absurdity: sv.abs, unlocked: sv.sandbox ? ALL_BACKGROUNDS : unlockedNow() }, sv.moves), v = E.getView(s);
-      fam = savedFamily();
-      const where = v.phase === "END" ? "FINISHED: " + v.end.ending.name : `ROSTER ${v.turn}/23`;
-      cont = opt({ key: "c", title: "CONTINUE RUN", sub: `${where}, seed ${sv.seed}`, onclick: () => { startRun(sv.seed, sv.abs, sv.moves, sv.sandbox, sv.story); render(); } });
-    } catch (e) { store.del("save"); }
+  if (!sv) return null;
+  try {
+    if (sv.v !== SAVE_V || !Array.isArray(sv.moves)) throw new Error("old save");
+    return { sv, view: E.getView(E.replay(sv.seed, { absurdity: sv.abs, unlocked: sv.sandbox ? ALL_BACKGROUNDS : unlockedNow() }, sv.moves)) };
+  } catch (e) { store.del("save"); return null; }
+}
+// The one place the airline shows in the page's own chrome. It is neutral until a family is picked.
+const brandLine = (brand) => (brand ? brand.main + " crew scheduling" : "Crew scheduling");
+function title(saved) {
+  let cont = null;
+  if (saved) {
+    const { sv, view: v } = saved;
+    const where = v.phase === "END" ? "FINISHED: " + v.end.ending.name : `ROSTER ${v.turn}/23`;
+    cont = opt({ key: "c", title: "CONTINUE RUN", sub: `${where}, seed ${sv.seed}`, onclick: () => { startRun(sv.seed, sv.abs, sv.moves, sv.sandbox, sv.story); render(); } });
   }
-  titleFam = fam;
+  const brand = saved && saved.view.brand;
   const seedIn = h("input", { type: "text", id: "seedIn", value: String(Math.floor(Math.random() * 90000) + 10000), "aria-label": "Seed", autocomplete: "off", spellcheck: "false" });
   let abs = S.abs;
   const seg = h("div", { class: "seg", role: "group", "aria-label": "Absurdity" });
@@ -658,13 +657,13 @@ function title() {
   const go = () => { startRun(seedIn.value.trim() || "1", abs); render(); if (!meta.briefed) briefing(); };
   seedIn.addEventListener("keydown", (e) => { if (e.key === "Enter") go(); });
   const W = 46, row = (s) => "| " + s.padEnd(W - 4) + " |";
-  const art = ["+" + "-".repeat(W - 2) + "+", row(fam ? nm("CREWTRAK/87    {MAIN} CREW SCHEDULING", fam) : "CREWTRAK/87    CREW SCHEDULING"), "|" + "-".repeat(W - 2) + "|",
+  const art = ["+" + "-".repeat(W - 2) + "+", row("CREWTRAK/87    " + brandLine(brand).toUpperCase()), "|" + "-".repeat(W - 2) + "|",
     row("USER: PILOT       TERMINAL: 04    LINE: 1"), row("STATUS: AWAITING BID     CURSOR: BLINKING"), "+" + "-".repeat(W - 2) + "+"].join("\n");
   return [
     h("div", { class: "title" },
       h("pre", { "aria-hidden": "true", text: art }),
       h("h1", { class: "scr big", text: "PILOT LIFE" }),
-      h("p", { class: "sub", text: (fam ? nm("{main} crew scheduling system", fam) : "Crew scheduling system") + ", release 87.4. You bid, file, sleep and sign. The mainframe is mildly disappointed in you." + (fam ? nm(" {bye}", fam) : "") }),
+      h("p", { class: "sub", text: brandLine(brand) + " system, release 87.4. You bid, file, sleep and sign. The mainframe is mildly disappointed in you." + (brand ? " " + brand.bye : "") }),
       cont ? h("div", { class: "opts" }, cont) : null,
       h("div", { class: "box" }, h("span", { class: "cap", text: "NEW RUN" }),
         h("div", { class: "field" }, h("label", { for: "seedIn", text: "SEED" }), seedIn, h("span", { class: "faint", text: "same seed, same career" })),
@@ -1020,10 +1019,10 @@ const HINT = {
 let lastPhase = null;
 function render() {
   const scr = $("#screen"); stopTyping(); stopReveal();
-  const sysFam = G.state ? (G.state.famPicked || G.state.background ? G.state.family : null) : null;
-  $("#sys").textContent = sysFam ? nm("{MAIN} CREW SCHEDULING", sysFam) : "CREW SCHEDULING";
+  const saved = G.view ? null : savedRun(), shown = G.view || (saved && saved.view);
+  $("#sys").textContent = brandLine(shown && shown.brand).toUpperCase();
   scr.replaceChildren();
-  if (!G.view) { $("#hdr").hidden = true; $("#alerts").replaceChildren(); scr.append(...title()); $("#sys").textContent = titleFam ? nm("{MAIN} CREW SCHEDULING", titleFam) : "CREW SCHEDULING"; $("#keys").textContent = "N boots a new run. C continues."; $("#filed").textContent = ""; lastPhase = "TITLE"; return; }
+  if (!G.view) { $("#hdr").hidden = true; $("#alerts").replaceChildren(); scr.append(...title(saved)); $("#keys").textContent = "N boots a new run. C continues."; $("#filed").textContent = ""; lastPhase = "TITLE"; return; }
   const v = G.view;
   if (G.beat) $("#hdr").hidden = $("#alerts").hidden = true;
   else { $("#alerts").hidden = false; renderHeader(); renderAlerts(v); }

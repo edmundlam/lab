@@ -1100,7 +1100,7 @@
   }
   function getView(s) {
     return fillNamesDeep(s.family, Object.assign({
-      v: 1, phase: s.phase, seed: s.seed, absurdity: s.absurdity, turn: Math.min(s.turn, 23), stage: s.stage,
+      v: 1, brand: s.famPicked || s.background ? familyOf(s.family) : null, phase: s.phase, seed: s.seed, absurdity: s.absurdity, turn: Math.min(s.turn, 23), stage: s.stage,
       turnInStage: s.turnInStage, rostersInStage: ROSTERS[s.stage], header: headerOf(s), prep: prepView(s), warnings: s.phase === "END" ? [] : warningsOf(s), log: s.log.slice(), story: s.story.slice(), monthEnd: s.monthEnd || null, actions: actionsOf(s),
     }, viewBody(s)));
   }

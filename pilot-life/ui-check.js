@@ -459,6 +459,15 @@ function plan() {
     await page.waitForSelector("#screen .title");
     const neutral = await page.evaluate(() => ({ body: document.body.innerText, sys: document.querySelector("#sys").textContent }));
     if (/frousse|lufthastig|errways|courage/i.test(neutral.body) || neutral.sys !== "CREW SCHEDULING") problems.push(`title: airline branding before a pick (${neutral.sys})`);
+    // a save made at the family step has no airline yet, so its title stays neutral; one with a pick shows that airline
+    for (const [moves, branded] of [[[], false], [["fam lufthastig"], true]]) {
+      await page.evaluate((m) => localStorage.setItem("pilotlife.save", JSON.stringify({ v: 4, seed: "1", abs: 2, moves: m, sandbox: false })), moves);
+      await page.goto(PAGE);
+      await page.waitForSelector("#screen .title");
+      const t = await page.evaluate(() => ({ body: document.body.innerText, sys: document.querySelector("#sys").textContent }));
+      if (/frousse|lufthastig|errways|courage/i.test(t.body + t.sys) !== branded) problems.push(`title: a save with moves [${moves}] ${branded ? "lost" : "showed"} its airline (${t.sys})`);
+    }
+    await page.evaluate(() => localStorage.removeItem("pilotlife.save"));
     for (const kind of ["end", "fail"]) {
       if (!screens[kind]) continue;
       await page.goto(`${PAGE}?seed=${screens.kindSeed[kind]}&abs=2&moves=${encodeURIComponent(screens[kind].join(";"))}`);

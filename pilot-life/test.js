@@ -1209,3 +1209,12 @@ test("the hotel bar is one event to the player: once served in any version, no v
     assert.ok(back, partner + ": the bar comes back after its cooldown");
   }
 });
+
+test("the view has no brand until the airline family or a background is picked", () => {
+  const fresh = E.newGame("brand1", { absurdity: 2 });
+  assert.equal(E.getView(fresh).brand, null);
+  const picked = E.act(fresh, { t: "fam", id: "errways" }).state;
+  assert.equal(E.getView(picked).brand.main, "British Errways");
+  const skipped = E.act(fresh, { t: "bg", id: "selfsponsored" }).state;
+  assert.equal(E.getView(skipped).brand.id, C.families[0].id);
+});
