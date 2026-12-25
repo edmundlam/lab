@@ -148,6 +148,20 @@ function plan() {
       if ((await movesNow()) !== n0) problems.push(`payslip: tapping a shop item bought it at once on ${sizeName}`);
     }
     await page.screenshot({ path: path.join(OUT, `payslip-order-${sizeName}.png`), fullPage: true });
+    // no fixed/sticky element may cover a visible button or story text
+    {
+      const hit = await page.evaluate(() => {
+        const fx = [...document.querySelectorAll("body *")].filter((e) => { const p = getComputedStyle(e).position; return (p === "fixed" || p === "sticky") && getComputedStyle(e).pointerEvents !== "none" && !e.hidden && e.getClientRects().length; });
+        const over = [];
+        for (const y of [0, document.documentElement.scrollHeight]) {
+          window.scrollTo(0, y);
+          for (const f of fx) { const a = f.getBoundingClientRect(); for (const b of document.querySelectorAll("#screen button,#screen .story")) { const r = b.getBoundingClientRect(); if (r.width && r.right > a.left && r.left < a.right && r.bottom > a.top && r.top < a.bottom) over.push(f.className || f.id || f.tagName); } }
+        }
+        window.scrollTo(0, 0);
+        return over.length;
+      });
+      if (hit) problems.push(`overlap: a fixed or sticky element covers content on ${sizeName}`);
+    }
     await page.keyboard.press("Enter");
     await page.waitForTimeout(150);
     if ((await movesNow()) < n0 + 1) problems.push(`payslip: Enter did not confirm on ${sizeName}`);
