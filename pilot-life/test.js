@@ -5,14 +5,12 @@ const fs = require("node:fs");
 const path = require("node:path");
 const E = require("./engine.js");
 const C = require("./content.js");
+const { COND_KEYS, FX_KEYS, MOD_KEYS, RULE_KEYS } = require("./format.js");
 
 const OPTS = { background: "selfsponsored", traits: ["sleeper"] };
 const BARS = ["fatigue", "health", "home", "morale", "file"];
 
-function rng(seed) {
-  let a = E.cyrb53(String(seed)) >>> 0;
-  return () => { a = (a + 0x6d2b79f5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
-}
+const rng = E.makeRng;
 function randomRun(seed, abs, stopAt) {
   const r = rng("fuzz" + seed);
   let s = E.newGame("fz" + seed, { absurdity: abs });
@@ -138,6 +136,36 @@ test("FTL: a roster with 910 h in the last 11 blocks the overtime line", () => {
   assert.throws(() => E.act(s, E.parseMove("bid hoover")), /illegal/);
 });
 
+test("FTL: the 900 h calendar-year cap blocks lines until January resets it", () => {
+  const s = E.newGame("ftl2", OPTS);
+  s.sheet = ["earlies", "parttime", "reserve"];
+  const blocked = (yearHours) => E.getView(Object.assign(clone(s), { yearHours })).bid.lines.filter((l) => l.blocked).map((l) => l.id);
+  assert.deepEqual(blocked(800), []);
+  assert.deepEqual(blocked(840), ["earlies"]);
+  assert.deepEqual(blocked(880), ["earlies", "parttime"]);
+
+  const rollover = (month) => { const t = clone(toMonth("jan")); t.queue = []; t.month = month; t.yearHours = 500; E._internals.payday(t); return t; };
+  const dec = rollover(11), jun = rollover(5);
+  assert.equal(dec.month, 0);
+  assert.equal(dec.yearHours, 0);
+  assert.equal(jun.yearHours, 500 + jun.hist[jun.hist.length - 1]);
+});
+
+test("FTL: reserve hours are capped by the hours left, and a skip rebuilds the year", () => {
+  for (let i = 0; i < 40; i++) {
+    const s = E.newGame("cap" + i, OPTS);
+    s.hist = Array(11).fill(90);
+    assert.ok(E.act(s, E.parseMove("bid reserve")).state.award.hours <= 10);
+  }
+  const k = toPhase("SKIP");
+  const after = E.act(k, { t: "skip", setting: "grind" }).state;
+  const years = k.skipYears;
+  assert.equal(after.hist.length, 12);
+  assert.ok(after.hist.every((h) => h === Math.round(800 / 12)));
+  assert.equal(after.yearHours, Math.min(900, Math.round((800 * (k.month + 1)) / 12)));
+  assert.equal(after.hours, k.hours + 800 * years);
+});
+
 test("crash slots follow fatigue, curtains and traits", () => {
   const s = toPhase("PAYSLIP");
   const crashAt = (st) => E.getView(st).payslip.crash.slots;
@@ -160,21 +188,60 @@ function afterPayday(mutate) {
   return t;
 }
 
-test("each fail state ends the run in table order", () => {
+test("each fail state ends the run, and the first listed wins when several hold at once", () => {
   const cases = [
     ["grounded", (t) => { t.health = 0; t.fatigue = 99; }],
     ["grounded_insured", (t) => { t.health = 0; t.fatigue = 99; t.items = ["insurance"]; }],
+    ["grounded", (t) => { t.flags.nondisclosure = 1; }],
     ["burnout", (t) => { t.morale = 0; t.background = "x"; }],
     ["bankrupt", (t) => { t.cash = -20000; }],
     ["fired", (t) => { t.file = 0; }],
     ["fired", (t) => { t.simFails = 2; }],
     ["ghost", (t) => { t.home = 0; t.partner = "single"; }],
+    ["ghost", (t) => { t.home = 0; t.partner = "divorced"; }],
+    ["grounded", (t) => { t.health = 0; t.fatigue = 99; t.cash = -20000; t.morale = 0; t.background = "x"; }],
+    ["grounded_insured", (t) => { t.flags.nondisclosure = 1; t.items = ["insurance"]; t.morale = 0; t.background = "x"; }],
+    ["burnout", (t) => { t.morale = 0; t.background = "x"; t.cash = -20000; t.file = 0; }],
+    ["bankrupt", (t) => { t.cash = -20000; t.file = 0; t.home = 0; t.partner = "single"; }],
+    ["fired", (t) => { t.file = 0; t.home = 0; t.partner = "single"; }],
   ];
   for (const [id, m] of cases) {
     const t = afterPayday(m);
     assert.equal(t.phase, "END", id);
     assert.equal(E.result(t).ending.id, id);
   }
+});
+
+test("the selfsponsored morale floor keeps a zero-morale pilot flying", () => {
+  const t = afterPayday((x) => { x.morale = 0; });
+  assert.equal(t.phase, "PAYSLIP");
+  assert.ok(t.morale >= 10);
+});
+
+test("secondcareer pays less debt interest than the default", () => {
+  const debtAfter = (bg) => afterPayday((x) => { x.background = bg; x.debt = 100000; x.cash = 5000; }).debt;
+  assert.equal(debtAfter("selfsponsored"), 100000 + 500 - 900);
+  assert.equal(debtAfter("secondcareer"), 100000 + 250 - 900);
+});
+
+test("Union Rep grants goodwill at every stage, not only at setup", () => {
+  let s = E.newGame("ur", { background: "selfsponsored", traits: ["unionrep"] });
+  assert.equal(s.goodwill, 2);
+  for (let seed = 0; seed < 40; seed++) {
+    const r = rng("ur" + seed);
+    s = E.newGame("ur" + seed, { background: "selfsponsored", traits: ["unionrep"] });
+    for (let i = 0; i < 400 && !E.isOver(s) && s.phase !== "CROSSROADS"; i++) {
+      const acts = E.getView(s).actions;
+      s = E.act(s, acts[Math.floor(r() * acts.length)]).state;
+    }
+    if (s.phase !== "CROSSROADS") continue;
+    const before = s.goodwill, stage = s.stage;
+    const next = E.act(s, { t: "cross", to: "stay" }).state;
+    assert.equal(next.stage, stage + 1);
+    assert.equal(next.goodwill, Math.min(6, before + 1));
+    return;
+  }
+  assert.fail("no run reached a crossroads");
 });
 
 test("a partner leaves at home 0: cash halves and the settlement is logged", () => {
@@ -203,14 +270,15 @@ function reportOn(rk, kind, own, style) {
   t.file = 50;
   t.traits = [];
   t.event = { id: "eng_fire_warning", who: null, resolved: true, outcome: "x", rk, kind, own };
-  return E.act(t, { t: "report", style }).state;
+  return { before: t, after: E.act(t, { t: "report", style }).state };
 }
 
-test("reports: skipping adds weighted skeletons, thorough own reports pay in file", () => {
-  assert.equal(reportOn(2, "m", false, "s").skel, 6);
-  assert.equal(reportOn(1, "e", false, "s").skel, 1);
-  assert.equal(reportOn(1, "e", true, "t").file, 55);
-  assert.equal(reportOn(1, "e", false, "t").reportsFiled > 0, true);
+test("reports: skipping adds weighted skeletons, thorough own reports pay in file and fatigue", () => {
+  assert.equal(reportOn(2, "m", false, "s").after.skel, 6);
+  assert.equal(reportOn(1, "e", false, "s").after.skel, 1);
+  const thorough = reportOn(1, "e", true, "t");
+  assert.equal(thorough.after.file, 55);
+  assert.equal(thorough.after.fatigue - reportOn(1, "e", true, "b").after.fatigue, 6);
 });
 
 test("the view carries the contract fields for every phase reached", () => {
@@ -233,9 +301,6 @@ test("the view carries the contract fields for every phase reached", () => {
 
 // ---------------------------------------------------------------- lints
 const TAGS = "any sh lh early late biz party winter layover ot pt beach us asia lockdown ulr berth night reserve skip follow".split(" ");
-const COND = "fatigue health home morale file prof goodwill cash debt kids coSen catSen hours age skel published slots att position fleet seat airline months stageMin stageMax partner flagsAll flagsNone items trait absMin never".split(" ");
-const FX = "fatigue health home morale file prof goodwill cash debt kids published skel prep karma simFails att flag unflag follow mod item set end".split(" ");
-const MODS = "payMult cashPerRoster homePerRoster fatPerRoster moralePerRoster popAdj".split(" ");
 const CHOICE = "label req fx rk kind own log roll ok fail out outOk outFail".split(" ");
 const OUTCOME = "fx rk kind own log".split(" ");
 const EVENT = "id title tier tags when cast weight once cooldown scheduled text variants choices".split(" ");
@@ -258,21 +323,36 @@ test("content lint: ids, refs, tiers, closed keys, no functions", () => {
     assert.ok([1, 2, 3].includes(e.tier), e.id + " tier");
     assert.ok(e.choices.length >= 2, e.id + " needs 2 choices");
     for (const t of e.tags) assert.ok(TAGS.includes(t), e.id + " tag " + t);
-    if (e.when) closed(e.when, COND, e.id + ".when");
+    if (e.when) closed(e.when, COND_KEYS, e.id + ".when");
     for (const c of e.choices) {
       closed(c, CHOICE, e.id);
-      if (c.req) closed(c.req, COND, e.id + ".req");
+      if (c.req) closed(c.req, COND_KEYS, e.id + ".req");
       for (const o of [c.ok, c.fail].filter(Boolean)) closed(o, OUTCOME, e.id);
       for (const fx of branches(c)) {
-        closed(fx, FX, e.id + ".fx");
+        closed(fx, FX_KEYS, e.id + ".fx");
         if (fx.follow) assert.ok(ids.includes(fx.follow.id), e.id + " follow " + fx.follow.id);
-        if (fx.mod) assert.ok(MODS.includes(fx.mod.key), e.id + " mod " + fx.mod.key);
+        if (fx.mod) assert.ok(MOD_KEYS.includes(fx.mod.key), e.id + " mod " + fx.mod.key);
         if (fx.end) assert.ok(endings.includes(fx.end));
         if (fx.item) assert.ok(C.items.some((i) => i.id === fx.item));
       }
     }
   }
   assert.ok(!/=>|function\s*\(/.test(fs.readFileSync(path.join(__dirname, "content.js"), "utf8").replace(/\/\/.*|\/\*[\s\S]*?\*\//g, "").replace(/"[^"]*"/g, '""')), "content must be data only");
+});
+
+test("content lint: background rules, trait and item mods, endings and report fx use closed keys", () => {
+  const conds = (w) => (Array.isArray(w) ? w : [w]);
+  for (const b of C.backgrounds) closed(b.rules || {}, RULE_KEYS, b.id + ".rules");
+  for (const x of C.traits.concat(C.items)) {
+    closed(x.mods || {}, MOD_KEYS, x.id + ".mods");
+    if (x.onBuy) closed(x.onBuy, FX_KEYS, x.id + ".onBuy");
+  }
+  for (const [flagName, m] of Object.entries(C.flagMods)) closed(m, MOD_KEYS, flagName);
+  for (const e of C.endings) for (const c of conds(e.when || {})) closed(c, COND_KEYS, e.id + ".when");
+  for (const e of C.endings.filter((x) => x.kind === "fail")) assert.ok(e.when, e.id + " needs a when");
+  for (const [style, fx] of Object.entries(C.reports.fx)) assert.ok(C.reports.styles.some((s) => s.id === style), "report fx for " + style);
+  for (const s of C.reports.styles) assert.ok(C.reports.fx[s.id], "report fx missing for " + s.id);
+  for (const k of ["ambitionBonus", "failPenalty", "quitPenalty", "publishedEach", "skelEach", "hoursPerPoint", "netWorthClamp"]) assert.ok(C.score[k] !== undefined, "score." + k);
 });
 
 test("effect floor: every choice has one significant branch", () => {
@@ -360,19 +440,24 @@ test("random runs that fail were warned on the last roster before the end", () =
 });
 
 test("choice.out, outOk and outFail text reaches the act log", () => {
-  const ev = C.events.find((e) => e.id === "roster_change_2300");
-  const c = ev.choices[0], saved = { out: c.out, roll: c.roll };
-  try {
-    c.out = "TEST OUT"; delete c.roll;
-    const s = clone(toMonth("out"));
-    s.event = { id: ev.id, who: null, resolved: false, outcome: null, rk: 0, kind: "e", own: false };
+  const plain = (s) => typeof s === "string" && !s.includes("{");
+  const asEvent = (e) => ({ id: e.id, who: null, resolved: false, outcome: null, rk: 0, kind: "e", own: false });
+  const logOf = (e, i, seed) => {
+    const s = clone(toMonth(seed));
+    s.event = asEvent(e);
     s.queue = [];
-    assert.ok(E.act(s, { t: "choose", i: 0 }).log.join(" ").includes("TEST OUT"));
-    c.roll = { p: 1 }; c.outOk = "OK TEXT"; c.outFail = "FAIL TEXT"; c.ok = { fx: {} };
-    assert.ok(E.act(s, { t: "choose", i: 0 }).log.join(" ").includes("OK TEXT"));
-  } finally {
-    c.out = saved.out; c.roll = saved.roll; delete c.outOk; delete c.outFail; delete c.ok;
-  }
+    return E.act(s, { t: "choose", i }).log.join(" ");
+  };
+  const ev = C.events.find((e) => !e.cast && e.choices.some((c) => !c.roll && plain(c.out)));
+  const i = ev.choices.findIndex((c) => !c.roll && plain(c.out));
+  assert.ok(logOf(ev, i, "out").includes(ev.choices[i].out));
+
+  const rolled = C.events.find((e) => !e.cast && e.choices.some((c) => c.roll && c.roll.p === undefined && plain(c.outOk) && plain(c.outFail)));
+  const k = rolled.choices.findIndex((c) => c.roll && c.roll.p === undefined && plain(c.outOk) && plain(c.outFail));
+  const c = rolled.choices[k];
+  const logs = Array.from({ length: 60 }, (_, n) => logOf(rolled, k, "roll" + n));
+  assert.ok(logs.some((l) => l.includes(c.outOk)), "outOk shown");
+  assert.ok(logs.some((l) => l.includes(c.outFail)), "outFail shown");
 });
 
 test("auto-filed report jokes do not repeat within a run", () => {
@@ -401,13 +486,88 @@ test("the berth story is reachable from a stage-1 short-haul line", () => {
 });
 
 test("junior pilots always have an EVEN line at the first-choice rank", () => {
-  for (const pos of Object.keys(CAREER)) {
+  for (const { id: pos } of C.positions) {
     for (let i = 0; i < 30; i++) {
       const s = E.newGame("ev" + i, OPTS);
-      s.position = pos; s.coSen = Math.max(...[0].concat(C.positions.filter((p) => p.id === pos).map((p) => p.floor + 5)));
+      s.position = pos; s.coSen = C.positions.find((p) => p.id === pos).floor + 5;
       E._internals.enterBid(s);
       assert.ok(E.getView(s).bid.lines.some((l) => l.id !== "reserve" && l.badges[0] !== "DREAM ON" && l.badges[0] !== "LONG SHOT"), `${pos} seed ${i}`);
     }
   }
 });
-const CAREER = { "X-SH-FO": 1, "M-SH-FO": 1, "M-LH-FO": 1, "X-SH-CPT": 1, "M-SH-CPT": 1, "M-LH-CPT": 1 };
+
+// ---------------------------------------------------------------- round 3a regressions
+test("confessing the skeletons costs file for each skeleton, capped at 30", () => {
+  const confess = (skel) => {
+    const t = clone(toMonth("sk"));
+    t.queue = []; t.skel = skel; t.file = 60;
+    t.event = { id: "skeleton_surfaces", who: null, resolved: false, outcome: null, rk: 0, kind: "e", own: false };
+    return E.act(t, { t: "choose", i: 0 }).state;
+  };
+  assert.equal(confess(8).file, 60 - 24);
+  assert.equal(confess(8).skel, 0);
+  assert.equal(confess(14).file, 60 - 30);
+});
+
+test("a background that starts at stage 2 still picks an ambition before its first bid", () => {
+  let s = E.newGame("g1", { unlocked: ["gulfreturnee"] });
+  s = E.act(s, E.parseMove("bg gulfreturnee")).state;
+  s = E.act(s, { t: "trait", id: s.offer.perks[0] }).state;
+  assert.equal(s.phase, "AMBITION");
+  s = E.act(s, { t: "amb", id: "left_seat" }).state;
+  assert.equal(s.phase, "BID");
+  assert.equal(s.stage, 2);
+  assert.equal(s.ambition, "left_seat");
+});
+
+test("absurdity is rounded into 1-3, and the default is 2, so no value soft-locks the bid", () => {
+  const cases = [[1.5, 2], [4, 3], [0, 1], ["x", 2], [undefined, 2], [NaN, 2], [3, 3]];
+  for (const [abs, want] of cases) {
+    const s = E.newGame("a1", Object.assign({ absurdity: abs }, OPTS));
+    assert.equal(s.absurdity, want, String(abs));
+    assert.doesNotThrow(() => E.act(s, E.parseMove("bid reserve")));
+  }
+});
+
+const run = (script, ...args) => require("node:child_process").spawnSync(process.execPath, [path.join(__dirname, script), ...args], { encoding: "utf8" });
+
+test("sim.js rejects an unknown policy and a non-positive --n with a clear error", () => {
+  const bad = run("sim.js", "--policy", "nosuch");
+  assert.notEqual(bad.status, 0);
+  assert.match(bad.stderr, /unknown policy "nosuch"/);
+  const zero = run("sim.js", "--n", "0", "--check");
+  assert.notEqual(zero.status, 0);
+  assert.match(zero.stderr, /--n must be a positive integer/);
+});
+
+test("cli.js reports an illegal move as ILLEGAL", () => {
+  const r = run("cli.js", "--seed", "1", "--moves", "bg nosuch");
+  assert.equal(r.status, 2);
+  assert.match(r.stdout, /^ILLEGAL move 1/);
+});
+
+test("formatMove is the inverse of parseMove for every action reached in play", () => {
+  const seen = new Set();
+  for (let i = 0; i < 8; i++) {
+    const r = rng("fm" + i);
+    let s = E.newGame("fm" + i);
+    while (!E.isOver(s)) {
+      const v = E.getView(s);
+      for (const a of v.actions) { assert.deepEqual(E.parseMove(E.formatMove(a)), a); seen.add(a.t); }
+      s = E.act(s, v.actions[Math.floor(r() * v.actions.length)]).state;
+    }
+  }
+  const multi = { t: "bid", prefs: ["a", "b"], favour: 2 };
+  assert.deepEqual(E.parseMove(E.formatMove(multi)), multi);
+  assert.equal(seen.size, 11);
+});
+
+test("the result lists the backgrounds an ending unlocks and whether it was a failure", () => {
+  const end = (id) => { const t = clone(toMonth("un")); t.queue = []; t.event = null; t.ending = id; E._internals.finish(t); return E.result(t); };
+  assert.deepEqual(end("fired").unlocks, ["returner"]);
+  assert.equal(end("fired").ending.kind, "fail");
+  assert.deepEqual(end("gulf").unlocks, ["gulfreturnee"]);
+  assert.deepEqual(end("legend").unlocks, ["dynasty"]);
+  assert.deepEqual(end("lifer").unlocks, []);
+  assert.equal(end("lifer").ending.kind, "end");
+});

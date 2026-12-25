@@ -190,6 +190,7 @@ dialog h2{margin-bottom:10px}
 <div class="sr" id="live" aria-live="polite" aria-atomic="false"></div>
 <dialog id="dlg" aria-labelledby="dlgT"></dialog>
 <script src="content.js"></script>
+<script src="format.js"></script>
 <script src="engine.js"></script>
 <script>
 (() => {
@@ -217,9 +218,22 @@ const store = {
   set(k, v) { try { localStorage.setItem("pilotlife." + k, JSON.stringify(v)); } catch (e) { /* private mode */ } },
   del(k) { try { localStorage.removeItem("pilotlife." + k); } catch (e) { /* ignore */ } },
 };
-const S = Object.assign({ abs: 2, speed: "normal", sound: false, theme: "amber", scan: true }, store.get("settings", {}));
-const meta = Object.assign({ unlocked: [], best: 0, runs: 0, briefed: false }, store.get("meta", {}));
 const SPEED = { instant: 0, fast: 7, normal: 16, slow: 34 };
+const THEMES = ["amber", "green"];
+const SAVE_V = 1;
+const asInt = (x, lo, hi, d) => (Number.isFinite(Number(x)) && x !== null && x !== "" ? Math.min(hi, Math.max(lo, Math.round(Number(x)))) : d);
+function loadSettings(raw) {
+  const r = raw && typeof raw === "object" ? raw : {};
+  return { abs: asInt(r.abs, 1, 3, 2), speed: r.speed in SPEED ? r.speed : "normal", sound: r.sound === true, theme: THEMES.includes(r.theme) ? r.theme : "amber", scan: r.scan !== false };
+}
+function loadMeta(raw) {
+  const r = raw && typeof raw === "object" ? raw : {};
+  return { unlocked: Array.isArray(r.unlocked) ? r.unlocked.filter((x) => typeof x === "string") : [], best: asInt(r.best, 0, 1e9, 0), runs: asInt(r.runs, 0, 1e9, 0), briefed: r.briefed === true };
+}
+const S = loadSettings(store.get("settings", null));
+const meta = loadMeta(store.get("meta", null));
+const devUnlocked = [];
+const unlockedNow = () => [...new Set([...meta.unlocked, ...devUnlocked])];
 const ABS_NAMES = { 1: "Plausible", 2: "Mildly Unlikely", 3: "Airline Marketing" };
 function applySettings() {
   document.documentElement.dataset.theme = S.theme;
@@ -240,23 +254,19 @@ function beep(f, d = 0.06, type = "square") {
 }
 
 // ------------------------------------------------------------ game session
-const G = { seed: null, abs: 2, moves: [], state: null, view: null, deltas: null, prev: null };
-const moveStr = (a) => ({
-  bg: () => "bg " + a.id, trait: () => "trait " + a.id, bid: () => ["bid", ...a.prefs, "f" + a.favour].join(" "),
-  choose: () => "c " + (a.i + 1), report: () => "r " + a.style, buy: () => "buy " + a.id, pay: () => "pay " + a.amount,
-  off: () => "off " + a.pick, amb: () => "amb " + a.id, cross: () => "x " + a.to, skip: () => "skip " + a.setting,
-})[a.t]();
+const G = { seed: null, abs: 2, moves: [], sandbox: false, state: null, view: null, deltas: null, prev: null };
 const parseMoves = (s) => (s || "").split(";").map((x) => x.trim()).filter(Boolean);
 
-function startRun(seed, abs, moves) {
-  G.seed = String(seed); G.abs = abs; G.beat = null; G.skipLog = false; G.deltas = null; G.prev = null;
-  G.state = E.newGame(G.seed, { absurdity: abs, unlocked: meta.unlocked });
+const ALL_BACKGROUNDS = C.backgrounds.map((b) => b.id);
+function startRun(seed, abs, moves, sandbox) {
+  G.seed = String(seed); G.abs = abs; G.sandbox = !!sandbox; G.beat = null; G.skipLog = false; G.deltas = null; G.prev = null;
+  G.state = E.newGame(G.seed, { absurdity: abs, unlocked: G.sandbox ? ALL_BACKGROUNDS : unlockedNow() });
   G.moves = [];
   for (const m of moves || []) { G.state = E.act(G.state, E.parseMove(m)).state; G.moves.push(m); }
   G.view = E.getView(G.state);
   save();
 }
-const save = () => store.set("save", { seed: G.seed, abs: G.abs, moves: G.moves });
+const save = () => store.set("save", { v: SAVE_V, seed: G.seed, abs: G.abs, moves: G.moves, sandbox: G.sandbox });
 
 function doAct(action) {
   stopTyping();
@@ -270,7 +280,7 @@ function doAct(action) {
     G.beat = { title: pev.title, label: lab, lines: r.log.filter(Boolean), report: action.t === "report" };
   }
   G.prev = G.view.header;
-  G.state = r.state; G.moves.push(moveStr(action)); G.view = E.getView(G.state);
+  G.state = r.state; G.moves.push(E.formatMove(action)); G.view = E.getView(G.state);
   G.deltas = diffHeader(G.prev, G.view.header);
   save();
   const bad = Object.entries(G.deltas).some(([k, d]) => d && (k === "fatigue" ? d > 0 : ["health", "home", "morale", "file"].includes(k) ? d < 0 : false));
@@ -285,12 +295,9 @@ function diffHeader(a, b) {
   return d;
 }
 function onEnd() {
-  const e = G.view.end, add = [];
-  const capt = ["legend", "lh_marriage", "dusseldorf"];
-  if (capt.includes(e.ending.id)) add.push("dynasty");
-  if (e.ending.id === "fired") add.push("returner");
-  if (e.ending.id === "gulf") add.push("gulfreturnee");
-  G.newUnlocks = add.filter((x) => !meta.unlocked.includes(x));
+  if (G.sandbox) return;
+  const e = G.view.end;
+  G.newUnlocks = e.unlocks.filter((x) => !meta.unlocked.includes(x));
   meta.unlocked.push(...G.newUnlocks);
   meta.best = Math.max(meta.best, e.score); meta.runs++;
   store.set("meta", meta);
@@ -371,6 +378,7 @@ const act = (a) => () => doAct(a);
 const has = (a) => G.view.actions.some((x) => JSON.stringify(x) === JSON.stringify(a));
 const logBox = (lines) => lines.length && !G.skipLog ? h("div", { class: "log", "aria-label": "Teletype" }, lines.map((l) => h("p", { text: l }))) : null;
 const letters = "abcdefghijkl";
+const PAY_KEYS = "zxv";
 
 // ------------------------------------------------------------ screens
 function title() {
@@ -378,9 +386,10 @@ function title() {
   let cont = null;
   if (sv) {
     try {
-      const s = E.replay(sv.seed, { absurdity: sv.abs, unlocked: meta.unlocked }, sv.moves), v = E.getView(s);
+      if (sv.v !== SAVE_V || !Array.isArray(sv.moves)) throw new Error("old save");
+      const s = E.replay(sv.seed, { absurdity: sv.abs, unlocked: sv.sandbox ? ALL_BACKGROUNDS : unlockedNow() }, sv.moves), v = E.getView(s);
       const where = v.phase === "END" ? "FINISHED: " + v.end.ending.name : `ROSTER ${v.turn}/23`;
-      cont = opt({ key: "c", title: "CONTINUE RUN", sub: `${where}, seed ${sv.seed}`, onclick: () => { startRun(sv.seed, sv.abs, sv.moves); render(); } });
+      cont = opt({ key: "c", title: "CONTINUE RUN", sub: `${where}, seed ${sv.seed}`, onclick: () => { startRun(sv.seed, sv.abs, sv.moves, sv.sandbox); render(); } });
     } catch (e) { store.del("save"); }
   }
   const seedIn = h("input", { type: "text", id: "seedIn", value: String(Math.floor(Math.random() * 90000) + 10000), "aria-label": "Seed", autocomplete: "off", spellcheck: "false" });
@@ -527,13 +536,13 @@ function payslip(v) {
     it.blurb ? h("span", { class: "ib", text: it.blurb }) : null)));
   const pays = v.actions.filter((a) => a.t === "pay");
   const payRow = h("div", { class: "row" }, h("span", { class: "dim", text: `Debt payment (minimum ${eur(p.debtMin)} already taken):` }),
-    pays.length ? pays.map((a, i) => h("button", { class: "ghost", type: "button", "data-key": "qwe"[i], onclick: act(a), text: `[${"QWE"[i]}] PAY ${eur(a.amount)}` })) : h("span", { class: "faint", text: "no spare cash" }));
+    pays.length ? pays.map((a, i) => h("button", { class: "ghost", type: "button", "data-key": PAY_KEYS[i], onclick: act(a), text: `[${PAY_KEYS[i].toUpperCase()}] PAY ${eur(a.amount)}` })) : h("span", { class: "faint", text: "no spare cash" }));
   const picks = h("div", { class: "opts", role: "group", "aria-label": "Days off" }, p.picks.map((k, i) => opt({ key: String(i + 1), title: "DAYS OFF: " + k.label, sub: k.perSlotText + " per day", onclick: act({ t: "off", pick: k.id }) })));
   return [h("h1", { class: "scr", text: "PAYSLIP AND DAYS OFF" }), logBox(v.log), slip, free, h("h2", { text: "Spend the days" }), picks, h("h2", { text: "Crew shop" }), shop, payRow];
 }
 
 function ambition(v) {
-  return [h("h1", { class: "scr", text: "AMBITION" }), h("p", { class: "sub", text: "Stage 1 is over. Write down what you want from the next thirty years. It is scored at the end, in front of everyone." }),
+  return [h("h1", { class: "scr", text: "AMBITION" }), h("p", { class: "sub", text: v.stage === 1 ? "Stage 1 is over. Write down what you want from the next thirty years. It is scored at the end, in front of everyone." : "You are starting late. Write down what you want from what is left. It is scored at the end, in front of everyone." }),
     h("div", { class: "opts" }, v.ambition.options.map((a, i) => opt({ key: String(i + 1), title: a.name, sub: a.blurb + (a.payoff ? " " + a.payoff : ""), onclick: act({ t: "amb", id: a.id }) }))),
     v.ambition.scoreNote ? h("p", { class: "faint", text: v.ambition.scoreNote }) : null];
 }
@@ -559,7 +568,6 @@ function crossroads(v) {
   return out;
 }
 
-const FAILS = ["grounded", "grounded_insured", "burnout", "bankrupt", "fired", "ghost"];
 function linkFor(withMoves) {
   const u = new URL(location.href.split("#")[0].split("?")[0]);
   u.searchParams.set("seed", G.seed); u.searchParams.set("abs", G.abs);
@@ -572,7 +580,7 @@ function copy(text, btn, label) {
   (navigator.clipboard ? navigator.clipboard.writeText(text) : Promise.reject()).then(done, () => { prompt("Copy this link:", text); });
 }
 function ending(v) {
-  const e = v.end, fail = FAILS.includes(e.ending.id);
+  const e = v.end, fail = e.ending.kind === "fail";
   live(`${e.ending.name}. ${e.ending.verdict} Score ${e.score}, ${e.rank}.`);
   const seedBtn = h("button", { class: "ghost", type: "button", "data-key": "c", text: "COPY SEED LINK [C]", onclick: (ev) => copy(linkFor(false), ev.currentTarget, "COPY SEED LINK [C]") });
   const moveBtn = h("button", { class: "ghost", type: "button", "data-key": "r", text: "COPY REPLAY LINK [R]", onclick: (ev) => copy(linkFor(true), ev.currentTarget, "COPY REPLAY LINK [R]") });
@@ -613,7 +621,7 @@ function beatScreen() {
 const SCREENS = { SETUP: setup, BID: bid, MONTH: month, PAYSLIP: payslip, AMBITION: ambition, SKIP: skip, FLASH: skip, CROSSROADS: crossroads, END: ending };
 const HINT = {
   SETUP: "Number keys choose.", BID: "Number keys toggle lines in order. F favour, B submit, Esc clear.", MONTH: "Number keys choose. Space skips typing.",
-  PAYSLIP: "1-5 days off (ends month). A-H shop. Q W E pay debt.", AMBITION: "Number keys choose.", SKIP: "Number keys choose.", FLASH: "Number keys choose.",
+  PAYSLIP: "1-5 days off (ends month). A-H shop. Z X V pay debt.", AMBITION: "Number keys choose.", SKIP: "Number keys choose.", FLASH: "Number keys choose.",
   CROSSROADS: "Number keys choose a move. A-F changes ambition.", END: "N new run. C copy seed link.",
 };
 let lastPhase = null;
@@ -693,11 +701,14 @@ $("#btnMenu").addEventListener("click", menu);
 (function boot() {
   applySettings();
   const q = new URLSearchParams(location.search);
-  if (q.get("unlocked")) meta.unlocked = [...new Set([...meta.unlocked, ...q.get("unlocked").split(",")])];
+  if (q.get("unlocked")) devUnlocked.push(...q.get("unlocked").split(","));
   if (q.has("seed")) {
-    const abs = Math.min(3, Math.max(1, Number(q.get("abs")) || S.abs));
-    try { startRun(q.get("seed"), abs, parseMoves(q.get("moves"))); if (G.view.phase === "END") onEnd(); }
-    catch (err) { G.view = null; render(); flashErr2(err.message); return; }
+    const moves = parseMoves(q.get("moves"));
+    const replace = !store.get("save", null) || confirm("This link starts a different run. Replace your saved run?");
+    if (replace) {
+      try { startRun(q.get("seed"), asInt(q.get("abs"), 1, 3, S.abs), moves, moves.length > 0); }
+      catch (err) { G.view = null; render(); flashErr2(err.message); return; }
+    }
     history.replaceState(null, "", location.pathname);
   }
   render();

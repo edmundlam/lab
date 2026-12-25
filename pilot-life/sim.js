@@ -6,7 +6,7 @@ const C = require("./content.js");
 const { CROSS } = E._internals;
 
 // ---------------------------------------------------------------- seeded rng for bots (never touches engine state)
-const botRng = (seed) => { let a = E.cyrb53(String(seed)) >>> 0; return () => { a = (a + 0x6d2b79f5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
+const botRng = E.makeRng;
 const pickOf = (r, xs) => xs[Math.floor(r() * xs.length)];
 
 // ---------------------------------------------------------------- policies
@@ -185,7 +185,7 @@ function runOne(p, seed, abs, trace) {
   }
   const res = E.result(s);
   rec.ending = res.ending.id;
-  rec.fail = C.endings.find((e) => e.id === rec.ending).kind === "fail";
+  rec.fail = res.ending.kind === "fail";
   rec.quit = !!s.flags.quit;
   rec.rosters = s.turn;
   rec.score = res.score;
@@ -289,6 +289,8 @@ function traceLine(prev, a, next) {
   return `${prev.phase} ${JSON.stringify(a)}   (${bars})`;
 }
 
+const fail = (msg) => { console.error("sim: " + msg); process.exit(2); };
+
 function main() {
   const args = process.argv.slice(2);
   const get = (k, d) => (args.includes(k) ? args[args.indexOf(k) + 1] : d);
@@ -299,6 +301,8 @@ function main() {
     return;
   }
   const pols = allPolicies().filter((x) => which === "all" || x.name === which || x.name === "bot:" + which);
+  if (!pols.length) fail(`unknown policy "${which}"; choose from: all, ${allPolicies().map((x) => x.name).join(", ")}`);
+  if (!Number.isInteger(n) || n < 1) fail("--n must be a positive integer");
   const results = pols.map((p) => simulate(p, n, abs));
   console.log(report(results, abs).join("\n"));
   if (args.includes("--check")) {

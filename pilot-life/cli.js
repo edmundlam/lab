@@ -16,21 +16,7 @@ function parseArgs(argv) {
   return o;
 }
 
-const moveStr = (a) => {
-  switch (a.t) {
-    case "bg": return "bg " + a.id;
-    case "trait": return "trait " + a.id;
-    case "bid": return ["bid", ...a.prefs, "f" + a.favour].join(" ");
-    case "choose": return "c " + (a.i + 1);
-    case "report": return "r " + a.style;
-    case "buy": return "buy " + a.id;
-    case "pay": return "pay " + a.amount;
-    case "off": return "off " + a.pick;
-    case "amb": return "amb " + a.id;
-    case "cross": return "x " + a.to;
-    case "skip": return "skip " + a.setting;
-  }
-};
+const moveStr = E.formatMove;
 
 function legalLine(v) {
   const by = {};
@@ -87,7 +73,7 @@ function frame(v, movesText) {
   const head = [
     "moves: " + movesText,
     ...v.log.slice(-3),
-    `T${String(v.turn).padStart(2, "0")} ${h.month} Y${h.year} ${h.weekday} | ${h.positionName.toUpperCase()} ${h.type} | No. ${h.seniority.n} of ${h.seniority.of} | ${h.cash < 0 ? "-" : ""}€${Math.abs(h.cash).toLocaleString("en-US")} DEBT ${Math.round(h.debt / 1000)}k | GW ${h.goodwill}`,
+    `T${String(v.turn).padStart(2, "0")} ${h.month} Y${h.year} ${h.weekday} | ${h.positionName.toUpperCase()} ${h.type} | No. ${h.seniority.n} of ${h.seniority.of} | ${E.money(h.cash)} DEBT ${Math.round(h.debt / 1000)}k | GW ${h.goodwill}`,
     `FAT ${b.fatigue} HP ${b.health} HOME ${b.home} MOR ${b.morale} FILE ${b.file} | RATTLE ${["-", "rattle", "RATTLE!"][h.rattle]} | AMBITION ${h.ambition ? h.ambition.name : "-"}`,
   ];
   return [...head, ...body(v).slice(0, 25 - head.length - 4), ...legalLine(v).slice(0, 3)].slice(0, 25).join("\n");
@@ -105,6 +91,7 @@ function main() {
       s = r.state;
       if (o.debug) traces.push(moves[i] + " => " + (r.trace.join(" ") || "no fx"));
     } catch (err) {
+      if (!/^illegal:/.test(err.message)) { console.error(`ENGINE ERROR on move ${i + 1} "${moves[i]}":\n${err.stack}`); process.exit(3); }
       const v = E.getView(s);
       console.log(`ILLEGAL move ${i + 1} "${moves[i]}": ${err.message}`);
       console.log(`state after ${i} moves; legal:`);

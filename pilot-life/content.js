@@ -37,8 +37,7 @@ const PILOT_CONTENT = {
       { id: "quiet", p: 0.2, fat: 5, slots: 3, hrs: 20, text: "The phone never rang." },
       { id: "mixed", p: 0.5, fat: 18, slots: 2, hrs: 60, text: "Two call-outs and a great deal of looking at the phone." },
       { id: "busy", p: 0.3, fat: 30, slots: 1, hrs: 85, text: "Called at 02:00 for a city you cannot pronounce." }
-    ],
-    instructorP: [0.1, 0.5, 0.4]
+    ]
   },
 
   cast: {
@@ -134,13 +133,13 @@ const PILOT_CONTENT = {
     styles: [
       { id: "t", label: "File it thoroughly", risk: "none", prompt: "Three paragraphs, a timeline and an appendix nobody asked for." },
       { id: "b", label: "NIL FURTHER.", risk: "low", prompt: "One line. Safety will want a second one." },
-      { id: "c", label: "Write it creatively", risk: "high", prompt: "Witty and accurate, never invented. Safety reads it aloud." },
-      { id: "s", label: "Skip it", risk: "high", prompt: "The form sits in a drawer, quietly aging." }
+      { id: "c", label: "File it creatively", risk: "high", prompt: "Witty and accurate, never invented. Safety reads it aloud." },
+      { id: "s", label: "Skip the paperwork", risk: "high", prompt: "The form sits in a drawer, quietly aging." }
     ],
     fx: {
       t: { fatigue: 6, filePerRk: 3, ownFile: 2 },
       b: { elaborateP: 0.35 },
-      c: { morale: 6, rollStat: "prof", okFx: { published: 1, file: 2 }, failFx: { file: -8 }, failLog: "A chat with the Chief Pilot.", silverBonus: 20 },
+      c: { morale: 6, rollStat: "prof", okFx: { published: 1, file: 2 }, okLog: "REPORT PUBLISHED.", failFx: { file: -8 }, failLog: "A chat with the Chief Pilot." },
       s: { fatigue: -3, skelM: 3, skelE: 1 }
     }
   },
@@ -170,7 +169,7 @@ const PILOT_CONTENT = {
 
   score: {
     formula: "career + floor(hours/50) + clamp(floor(netWorth/1000), -100, 300) + home + health + morale + 25*published - 10*skel + (ambitionMet ? 500 : 0) - (fail ? 150 : 0)",
-    ambitionBonus: 500, failPenalty: 150, publishedEach: 25, skelEach: -10, netWorthClamp: [-100, 300],
+    ambitionBonus: 500, failPenalty: 150, quitPenalty: 300, publishedEach: 25, skelEach: -10, hoursPerPoint: 50, netWorthClamp: [-100, 300],
     ranks: [
       { below: 300, name: "Cadet" },
       { below: 600, name: "Line Pilot" },
@@ -647,7 +646,7 @@ const PILOT_CONTENT = {
     { id: "skeleton_surfaces", title: "AN EVENT FROM 14 MONTHS AGO", tier: 1, tags: ["follow"],
       text: "Safety would like to discuss an event from 14 months ago.",
       choices: [
-        { label: "Confess", fx: { morale: -10, set: { skel: 0 } }, out: "You tell them everything. It takes an hour, and you are lighter at the end of it." },
+        { label: "Confess", fx: { morale: -10, fileFromSkel: 3, set: { skel: 0 } }, out: "You tell them everything. It takes an hour, and you are lighter at the end of it." },
         { label: "Stonewall", roll: { stat: "file" }, ok: { fx: { morale: -10 } }, fail: { fx: { file: -25 } }, outOk: "They let it drop. They do not let it go.", outFail: "They have the FDM data. They have had it all along." }
       ] },
     { id: "retirement_plan", title: "THE BROCHURE HAS A SAILBOAT", tier: 1, tags: ["any"], when: { stageMin: 5 }, once: true, weight: 20,
@@ -731,48 +730,46 @@ const PILOT_CONTENT = {
       ] }
   ],
 
-  sources: {
-    platinum_elsewhere: "F", captain_monologuer: "F", you_set_tone: "F", cool_fo_karaoke: "F", berth_fart: "F,R",
-    what_day_is_it: "F", unruly_divert: "R", doctor_onboard: "R", microsleep: "R", fatigue_call: "R", ash_cloud: "R",
-    strike_ballot: "R", strike_day: "R", crew_meals: "R", atc_strike: "R", laser: "R", discretion: "R", crew_dinner: "R",
-    medical: "R", sim_check: "R", rest_seat: "R", ccq_offer: "R", low_month: "R", pet_in_hold: "R"
-  },
-
+  // Array order is priority: the first fail ending whose `when` holds ends the run at payday, and the first end ending whose `when` holds is the retirement ending.
+  // `when` is a condition (all keys hold) or a list of conditions (any holds). Gulf is set by the crossroads, and still_flying is the fallback.
   endings: [
-    { id: "grounded", kind: "fail", order: 1, name: "Grounded", trigger: "health <= 0, or surfaced concealment",
-      verdict: "Your medical is suspended. Your houseplants report record attention.",
-      verdictConcealed: "Non-disclosure is a licence offence." },
-    { id: "grounded_insured", kind: "fail", order: 1, name: "Grounded, Insured", trigger: "as grounded, with insurance",
+    { id: "grounded_insured", kind: "fail", name: "Grounded, Insured",
+      when: [{ health: [0, 0], items: ["insurance"] }, { flagsAll: ["nondisclosure"], items: ["insurance"] }],
       verdict: "Unfit to fly, fit to invoice. 80,000 euros and a fruit basket.",
       verdictConcealed: "Non-disclosure is a licence offence. The insurer sends a fruit basket anyway." },
-    { id: "burnout", kind: "fail", order: 2, name: "Burnout", trigger: "morale <= 0",
+    { id: "grounded", kind: "fail", name: "Grounded",
+      when: [{ health: [0, 0] }, { flagsAll: ["nondisclosure"] }],
+      verdict: "Your medical is suspended. Your houseplants report record attention.",
+      verdictConcealed: "Non-disclosure is a licence offence." },
+    { id: "burnout", kind: "fail", name: "Burnout", when: { morale: [0, 0] },
       verdict: "You resigned by PA. The passengers clapped. You run a cafe called Final Approach." },
-    { id: "bankrupt", kind: "fail", order: 3, name: "Bankrupt", trigger: "cash < -15000",
+    { id: "bankrupt", kind: "fail", name: "Bankrupt", when: { cash: [-1e9, -15001] },
       verdict: "The bank repossessed your flight bag. The wheels still don't work." },
-    { id: "fired", kind: "fail", order: 4, name: "Fired", trigger: "file <= 0 or simFails >= 2",
+    { id: "fired", kind: "fail", name: "Fired", when: [{ file: [0, 0] }, { simFails: [2, 2] }],
       verdict: "Your badge no longer opens the crew room. It never opened the good biscuits." },
-    { id: "ghost", kind: "fail", order: 5, name: "Ghost", trigger: "home <= 0 while single or divorced",
+    { id: "ghost", kind: "fail", name: "Ghost", when: { home: [0, 0], partner: ["single", "divorced"] },
       verdict: "Reception knows your name. Nobody else does." },
 
-    { id: "gulf", kind: "end", priority: 10, name: "Tax-Free Villa", trigger: "took gulf",
+    { id: "gulf", kind: "end", name: "Tax-Free Villa",
       verdict: "Tax-free, a villa, sand in the FMS. You send Crewing a postcard, and they roster it for Christmas." },
-    { id: "legend", kind: "end", priority: 9, name: "Four Stripes Legend", trigger: "M-LH-CPT, home >= 60, health >= 50, not quit",
+    { id: "legend", kind: "end", name: "Four Stripes Legend", when: { position: ["M-LH-CPT"], home: [60, 100], health: [50, 100], flagsNone: ["quit"] },
       verdict: "Four stripes, one marriage, both knees. The junior FOs fight to fly with you." },
-    { id: "required_reading", kind: "end", priority: 8, name: "Required Reading", trigger: "published >= 4, file >= 70",
+    { id: "required_reading", kind: "end", name: "Required Reading", when: { published: [4, 1e9], file: [70, 100] },
       verdict: "Your report on the haunted lavatory is now taught at three airlines." },
-    { id: "lh_marriage", kind: "end", priority: 7, name: "The Long-Haul Marriage", trigger: "M-LH-CPT and (home < 40 or divorced), not quit",
+    { id: "lh_marriage", kind: "end", name: "The Long-Haul Marriage",
+      when: [{ position: ["M-LH-CPT"], home: [0, 39], flagsNone: ["quit"] }, { position: ["M-LH-CPT"], partner: ["divorced"], flagsNone: ["quit"] }],
       verdict: "61 sunrises over the Atlantic this year, and none over breakfast." },
-    { id: "senior_fo", kind: "end", priority: 6, name: "Senior FO, Every Cape Town", trigger: "M-LH-FO, catSen >= 70, morale >= 60, not quit",
+    { id: "senior_fo", kind: "end", name: "Senior FO, Every Cape Town", when: { position: ["M-LH-FO"], catSen: [70, 100], morale: [60, 100], flagsNone: ["quit"] },
       verdict: "You never got the fourth stripe. You did get every Cape Town in February for nineteen years." },
-    { id: "dusseldorf", kind: "end", priority: 5, name: "Command, Dusseldorf", trigger: "seat CPT, fleet SH, not quit",
+    { id: "dusseldorf", kind: "end", name: "Command, Dusseldorf", when: { seat: "CPT", fleet: "SH", flagsNone: ["quit"] },
       verdict: "Command at last. Your kingdom is 180 seats and a 25-minute turnaround." },
-    { id: "lifer", kind: "end", priority: 4, name: "Shuttle Lifer", trigger: "airline X, not quit",
+    { id: "lifer", kind: "end", name: "Shuttle Lifer", when: { airline: "X", flagsNone: ["quit"] },
       verdict: "Loyal to the Shuttle. They named a crew-room mug after you. It's chipped." },
-    { id: "dead_inside", kind: "end", priority: 3, name: "Solvent, Dead Inside", trigger: "netWorth >= 400000, morale < 35",
+    { id: "dead_inside", kind: "end", name: "Solvent, Dead Inside", when: { netWorth: [400000, 1e12], morale: [0, 34] },
       verdict: "Mortgage paid. Pension maxed. You check the roster on holiday." },
-    { id: "happily_grounded", kind: "end", priority: 2, name: "Happily Grounded", trigger: "quit, home >= 60",
+    { id: "happily_grounded", kind: "end", name: "Happily Grounded", when: { flagsAll: ["quit"], home: [60, 100] },
       verdict: "You learned what day it is. It's Sunday. It has always been Sunday." },
-    { id: "still_flying", kind: "end", priority: 1, name: "Still Flying", trigger: "otherwise",
+    { id: "still_flying", kind: "end", name: "Still Flying",
       verdict: "The mainframe has filed you under 'Pilot'.",
       verdictQuit: "You left. The mainframe kept your seat warm." }
   ],
@@ -801,48 +798,51 @@ const PILOT_CONTENT = {
     { id: "military", name: "Military", blurb: "You flew fast jets. You now fly 180 passengers who ask about the snacks.", perk: "Morale losses x0.75.", flaw: "Fewer years left.",
       start: { age: 33, debt: 0, cash: 8000, prof: 70, home: 45 }, rules: { moraleLossMult: 0.75 } },
     { id: "instructor", name: "Flight Instructor", blurb: "Fifteen hundred hours of other people's landings.", perk: "Licence already thawed.", flaw: "Fewer lucky Reserve rolls.",
-      start: { age: 28, debt: 60000, cash: 500, prof: 65, hours: 1500, flags: { atpl: 1 } }, rules: { reserveQuietP: 0.1 } },
+      start: { age: 28, debt: 60000, cash: 500, prof: 65, hours: 1500, flags: { atpl: 1 } }, rules: { reserveP: [0.1, 0.5, 0.4] } },
     { id: "secondcareer", name: "Second Career", blurb: "Eleven years of other work, and a loan to match.", perk: "Debt interest 0.25%.", flaw: "Shorter skips.",
       start: { age: 38, debt: 90000, cash: 40000, prof: 50 }, rules: { interest: 0.0025 } },
     { id: "dynasty", name: "Pilot Family", blurb: "Three generations of captains. The pressure is also hereditary.", perk: "Bid odds +0.10.", flaw: "Boss rolls -10.",
-      locked: true, unlockHint: "Finish a run as any captain.",
+      locked: true, unlockHint: "Finish a run as any captain.", unlockedBy: ["legend", "lh_marriage", "dusseldorf"],
       start: { age: 25, debt: 80000, goodwill: 4, file: 60 }, rules: { bidP: 0.1, bossP: -10 } },
     { id: "returner", name: "Returner", blurb: "You were fired once. Aviation is a small village with a long memory.", perk: "Extra hours.", flaw: "A line check each stage.",
-      locked: true, unlockHint: "Get fired.",
+      locked: true, unlockHint: "Get fired.", unlockedBy: ["fired"],
       start: { age: 35, file: 30, hours: 3000, coSen: 30 }, rules: { stageLineCheck: true } },
     { id: "gulfreturnee", name: "Gulf Returnee", blurb: "You came back from the sand with savings and some opinions.", perk: "Cash.", flaw: "Home 30.",
-      locked: true, unlockHint: "Take the Gulf offer.",
+      locked: true, unlockHint: "Take the Gulf offer.", unlockedBy: ["gulf"],
       start: { age: 45, cash: 200000, hours: 9000, home: 30, position: "M-SH-FO", stage: 2 }, rules: {} }
   ],
 
   traits: [
-    { id: "sleeper", kind: "perk", name: "Sleeps Anywhere", blurb: "Crash threshold +10. You can sleep on a luggage trolley." },
-    { id: "iron", kind: "perk", name: "Iron Constitution", blurb: "Health loss x0.7. The doctor is jealous." },
-    { id: "unionrep", kind: "perk", name: "Union Rep", blurb: "Goodwill +1 per stage. You know where the bodies are buried, and which hotel they stayed in." },
+    { id: "sleeper", kind: "perk", name: "Sleeps Anywhere", mods: { crashAdj: 10 }, blurb: "Crash threshold +10. You can sleep on a luggage trolley." },
+    { id: "iron", kind: "perk", name: "Iron Constitution", mods: { healthLoss: -0.3 }, blurb: "Health loss x0.7. The doctor is jealous." },
+    { id: "unionrep", kind: "perk", name: "Union Rep", mods: { goodwillPerStage: 1 }, blurb: "Goodwill +1 per stage. You know where the bodies are buried, and which hotel they stayed in." },
     { id: "spreadsheet", kind: "perk", name: "Spreadsheet Brain", blurb: "See exact bid odds. Crewing hates you for it." },
-    { id: "silver", kind: "perk", name: "Silver Tongue", blurb: "Creative reports +20. The Chief Pilot is mildly charmed." },
-    { id: "airbuslifer", kind: "perk", name: "Airbus Lifer", blurb: "Starts with CCQ. Type changes now take eight days." },
-    { id: "lightsleeper", kind: "quirk", name: "Light Sleeper", blurb: "Crash threshold -10. The hotel corridor is a concert hall." },
+    { id: "silver", kind: "perk", name: "Silver Tongue", mods: { creativeProf: 20 }, blurb: "Creative reports +20. The Chief Pilot is mildly charmed." },
+    { id: "airbuslifer", kind: "perk", name: "Airbus Lifer", start: { flags: { ccq: 1 } }, blurb: "Starts with CCQ. Type changes now take eight days." },
+    { id: "lightsleeper", kind: "quirk", name: "Light Sleeper", mods: { crashAdj: -10 }, blurb: "Crash threshold -10. The hotel corridor is a concert hall." },
     { id: "gourmand", kind: "quirk", name: "Gourmand", blurb: "Layover awards cost 200 and give morale +3. Worth it." },
-    { id: "dog", kind: "quirk", name: "Has a Dog", blurb: "Home -1, morale +1 per roster. The dog loves you either way." },
-    { id: "commuter", kind: "quirk", name: "Commuter", blurb: "Bills +300, fatigue +6 per roster. You live three countries away." },
-    { id: "overexplainer", kind: "quirk", name: "Over-Explainer", blurb: "Thorough reports cost F +3 and give FI +1 more. Footnotes included." }
+    { id: "dog", kind: "quirk", name: "Has a Dog", mods: { homePerRoster: -1, moralePerRoster: 1 }, blurb: "Home -1, morale +1 per roster. The dog loves you either way." },
+    { id: "commuter", kind: "quirk", name: "Commuter", start: { flags: { commuter: 1 } }, blurb: "Bills +300, fatigue +6 per roster. You live three countries away." },
+    { id: "overexplainer", kind: "quirk", name: "Over-Explainer", mods: { thoroughFat: 3, thoroughFile: 1 }, blurb: "Thorough reports cost F +3 and give FI +1 more. Footnotes included." }
   ],
 
   items: [
-    { id: "headset", name: "Noise-Cancelling Headset", price: 900, blurb: "Long-haul lines Fat -3. You can now hear nothing, in comfort." },
-    { id: "curtains", name: "Blackout Curtains", price: 150, blurb: "Crash threshold +10. Night is whatever you say." },
+    { id: "headset", name: "Noise-Cancelling Headset", price: 900, mods: { lhFatPerRoster: -3 }, blurb: "Long-haul lines Fat -3. You can now hear nothing, in comfort." },
+    { id: "curtains", name: "Blackout Curtains", price: 150, mods: { crashAdj: 10 }, blurb: "Crash threshold +10. Night is whatever you say." },
     { id: "insurance", name: "Loss-of-Licence Insurance", price: 0, monthly: 120, blurb: "Grounded becomes grounded-insured. Also covers fruit baskets." },
-    { id: "espresso", name: "Espresso Machine", price: 600, blurb: "F -2 per roster; HP -1 every third roster. A fair trade." },
-    { id: "counselling", name: "Couples Counselling", price: 0, monthly: 200, blurb: "Home decay x0.6. Includes a plant." },
+    { id: "espresso", name: "Espresso Machine", price: 600, mods: { fatPerRoster: -2 }, blurb: "F -2 per roster; HP -1 every third roster. A fair trade." },
+    { id: "counselling", name: "Couples Counselling", price: 0, monthly: 200, mods: { homeDecay: -0.4 }, blurb: "Home decay x0.6. Includes a plant." },
     { id: "earplugs", name: "Earplugs and Eye Mask", price: 12, blurb: "Unlocks berth choices. The cheapest item in the shop." },
-    { id: "porsche", name: "Second-Hand Porsche", price: 18000, blurb: "MO +15 once, then +1 per roster; HM -5 once. It is also very low." },
-    { id: "wheelie", name: "Wheelie Flight Bag", price: 300, blurb: "MO +1 per roster. The wheels work." }
+    { id: "porsche", name: "Second-Hand Porsche", price: 18000, mods: { moralePerRoster: 1 }, onBuy: { morale: 15, home: -5 }, blurb: "MO +15 once, then +1 per roster; HM -5 once. It is also very low." },
+    { id: "wheelie", name: "Wheelie Flight Bag", price: 300, mods: { moralePerRoster: 1 }, blurb: "MO +1 per roster. The wheels work." }
   ],
+
+  flagMods: {
+    commuter: { bills: 300, fatPerRoster: 6 }
+  },
 
   strings: {
     awardReserve: "AWARDED: RESERVE. CONGRATULATIONS ON YOUR FLEXIBILITY. FAIRNESS POINTS +1.",
-    ftlBlocked: "CREWING REGRETS YOU ARE LEGALLY TOO TIRED TO EXPLOIT.",
     atplThaw: "YOUR LICENCE HAS THAWED. NO CAPTAIN VACANCIES DETECTED.",
     crashLines: [
       "SLEPT 19 H. DAY OF WEEK: UNKNOWN.",
@@ -853,11 +853,8 @@ const PILOT_CONTENT = {
       "SLEPT 21 H. THE PHONE HAS 3 MISSED CALLS FROM CREWING AND 1 FROM YOUR MOTHER, ABOUT CREWING."
     ],
     divorce: "The Settlement. Your ex gets the house. You keep the roster.",
-    conversion: "3 months, 9 sim sessions and a training captain who says 'interesting'.",
-    junior: "You are No. 1,412 of 1,430.",
     mainframe: "THE MAINFRAME IS NOT THAT KIND OF GAME.",
-    flashOnCourse: "Y+10: upgraded.",
-    badges: { likely: "LIKELY", even: "EVEN", longShot: "LONG SHOT", dreamOn: "DREAM ON" }
+    flashOnCourse: "Y+10: upgraded."
   }
 };
 

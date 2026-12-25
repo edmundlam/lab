@@ -22,10 +22,6 @@ function loadPlaywright() {
   throw new Error("Playwright not resolvable. See header comment of ui-check.js.");
 }
 
-const moveStr = (a) => ({ bg: () => "bg " + a.id, trait: () => "trait " + a.id, bid: () => ["bid", ...a.prefs, "f" + a.favour].join(" "),
-  choose: () => "c " + (a.i + 1), report: () => "r " + a.style, buy: () => "buy " + a.id, pay: () => "pay " + a.amount,
-  off: () => "off " + a.pick, amb: () => "amb " + a.id, cross: () => "x " + a.to, skip: () => "skip " + a.setting })[a.t]();
-
 // Walk a run with a policy and record the first move list that reaches each screen kind.
 function walk(seed, pick, want) {
   let s = E.newGame(seed, { absurdity: 2 }), moves = [];
@@ -37,13 +33,12 @@ function walk(seed, pick, want) {
     if (!found[kind]) found[kind] = moves.slice();
     if (v.warnings && v.warnings.length && !found.warning) found.warning = moves.slice();
     const a = pick(v, n);
-    moves.push(moveStr(a)); s = E.act(s, a).state;
+    moves.push(E.formatMove(a)); s = E.act(s, a).state;
   }
-  if (E.isOver(s)) found[s.ending && ["grounded", "grounded_insured", "burnout", "bankrupt", "fired", "ghost"].includes(s.ending) ? "fail" : "end"] = moves.slice();
+  if (E.isOver(s)) found[E.result(s).ending.kind === "fail" ? "fail" : "end"] = moves.slice();
   return found;
 }
 const first = (v) => (v.phase === "PAYSLIP" ? v.actions.find((a) => a.t === "off") : v.actions[0]);
-function lcg(seed) { let x = seed; return () => (x = (x * 1664525 + 1013904223) >>> 0) / 4294967296; }
 
 function plan() {
   const screens = {};
@@ -52,7 +47,7 @@ function plan() {
   if (base.fail) screens.failSeed = "42";
   if (base.end) screens.endSeed = "42";
   for (let i = 1; i <= 300 && !(screens.fail && screens.end); i++) {
-    const r = lcg(i), f = walk("r" + i, (v) => { const L = v.actions.filter((a) => a.t !== "buy" && a.t !== "pay"); return L[Math.floor(r() * L.length)]; });
+    const r = E.makeRng("ui" + i), f = walk("r" + i, (v) => { const L = v.actions.filter((a) => a.t !== "buy" && a.t !== "pay"); return L[Math.floor(r() * L.length)]; });
     if (f.fail && !screens.fail) { screens.fail = f.fail; screens.failSeed = "r" + i; }
     if (f.end && !screens.end) { screens.end = f.end; screens.endSeed = "r" + i; }
   }
@@ -72,6 +67,8 @@ function plan() {
     const ctx = await browser.newContext({ viewport: vp, reducedMotion: "no-preference" });
     await ctx.addInitScript(() => { try { localStorage.setItem("pilotlife.meta", JSON.stringify({ unlocked: [], best: 0, runs: 0, briefed: true })); localStorage.setItem("pilotlife.settings", JSON.stringify({ abs: 2, speed: "instant", sound: false, theme: "amber", scan: true })); } catch (e) { /* ignore */ } });
     const page = await ctx.newPage();
+    let accept = true;
+    page.on("dialog", (d) => (accept ? d.accept() : d.dismiss()));
     page.on("pageerror", (e) => consoleErrors.push(`${sizeName}: ${e.message}`));
     page.on("console", (m) => { if (m.type() === "error" && !/umami|ERR_|Failed to load resource/.test(m.text())) consoleErrors.push(`${sizeName}: ${m.text()}`); });
     // title screen
@@ -84,12 +81,14 @@ function plan() {
       const r = await page.evaluate(() => {
         const unnamed = [...document.querySelectorAll("button,input,[role=button]")].filter((b) => !(b.getAttribute("aria-label") || b.innerText || b.value || "").trim() && !b.hidden && b.offsetParent !== null).length;
         return { overflow: document.documentElement.scrollWidth - innerWidth, unnamed, buttons: document.querySelectorAll("#screen button:not([disabled])").length,
-          shortcuts: document.querySelectorAll("#screen [data-key]").length, small: [...document.querySelectorAll("button")].filter((b) => b.offsetParent && b.getBoundingClientRect().height < 30).length };
+          shortcuts: document.querySelectorAll("#screen [data-key]").length,
+          dupKeys: (() => { const ks = [...document.querySelectorAll("#screen [data-key]")].map((b) => b.dataset.key); return ks.filter((k, i) => ks.indexOf(k) !== i).length; })(), small: [...document.querySelectorAll("button")].filter((b) => b.offsetParent && b.getBoundingClientRect().height < 30).length };
       });
       await page.keyboard.press("Tab");
       const focus = await page.evaluate(() => { const a = document.activeElement; if (!a || a === document.body) return "none"; const cs = getComputedStyle(a); return cs.outlineStyle !== "none" && parseFloat(cs.outlineWidth) > 0 ? "ok" : "invisible"; });
       rows.push({ k, sizeName, ...r, focus });
       if (sizeName === "375" && r.overflow > 0) problems.push(`${k}@375: horizontal overflow ${r.overflow}px`);
+      if (r.dupKeys) problems.push(`${k}@${sizeName}: ${r.dupKeys} duplicate data-key shortcuts`);
       if (r.unnamed) problems.push(`${k}@${sizeName}: ${r.unnamed} unnamed controls`);
       if (focus === "invisible") problems.push(`${k}@${sizeName}: focus not visible`);
     }
@@ -126,6 +125,38 @@ function plan() {
     await page.waitForSelector("#screen .opt");
     const cont = await page.evaluate(() => /CONTINUE RUN/.test(document.body.innerText));
     if (!cont) problems.push(`persistence: no CONTINUE RUN on ${sizeName}`);
+    const stored = () => page.evaluate(() => localStorage.getItem("pilotlife.save") + "|" + localStorage.getItem("pilotlife.meta"));
+    const replayUrl = `${PAGE}?seed=${seeds.end}&abs=2&moves=${encodeURIComponent(screens.end.join(";"))}`;
+    // a replay link the player declines leaves the save and meta alone
+    const kept = await stored();
+    accept = false;
+    await page.goto(replayUrl);
+    await page.waitForSelector("#screen h1");
+    if ((await stored()) !== kept) problems.push(`sandbox: a declined replay link changed the save or meta on ${sizeName}`);
+    // an accepted replay replaces the save but earns no run credit
+    accept = true;
+    const runs = () => page.evaluate(() => JSON.parse(localStorage.getItem("pilotlife.meta")).runs);
+    const runsBefore = await runs();
+    await page.goto(replayUrl);
+    await page.waitForSelector("#screen h1");
+    if ((await runs()) !== runsBefore) problems.push(`sandbox: a replay credited meta.runs on ${sizeName}`);
+    if (!(await page.evaluate(() => JSON.parse(localStorage.getItem("pilotlife.save")).sandbox))) problems.push(`sandbox: replay save not flagged on ${sizeName}`);
+    // ?unlocked= opens a background for the session only
+    await page.goto(`${PAGE}?seed=42&unlocked=dynasty`);
+    await page.waitForSelector("#screen h1");
+    await page.keyboard.press("m");
+    await page.click("text=CREW BRIEFING");
+    await page.keyboard.press("Escape");
+    if (/dynasty/.test(await page.evaluate(() => localStorage.getItem("pilotlife.meta")))) problems.push(`unlocked: ?unlocked= persisted into meta on ${sizeName}`);
+    // corrupt or stale storage falls back to a clean title screen
+    await page.evaluate(() => { localStorage.setItem("pilotlife.meta", '{"unlocked":"x","best":"?"}'); localStorage.setItem("pilotlife.settings", '{"abs":5,"speed":"zzz","theme":9}'); localStorage.setItem("pilotlife.save", '{"seed":"1","abs":9,"moves":"nope"}'); });
+    await page.goto(PAGE);
+    await page.waitForSelector("#seedIn");
+    if (await page.evaluate(() => /CONTINUE RUN/.test(document.body.innerText))) problems.push(`storage: a stale save was offered on ${sizeName}`);
+    await page.fill("#seedIn", "7");
+    await page.press("#seedIn", "Enter");
+    await page.waitForSelector("#screen .opt");
+    if (await page.evaluate(() => /ERROR/.test(document.body.innerText))) problems.push(`storage: corrupt settings broke a new run on ${sizeName}`);
     await ctx.close();
   }
   await browser.close();

@@ -2,6 +2,8 @@
 (function () {
   "use strict";
   const C = typeof module === "object" && module.exports ? require("./content.js") : globalThis.PILOT_CONTENT;
+  const F = typeof module === "object" && module.exports ? require("./format.js") : globalThis.PilotFormat;
+  const { BARS, RANGE_KEYS, clamp, sum, byId, posParts, posInfo, hasItem, hasTrait, flag, castBy, catSen, netWorth, rule, modSum, holds, nice, lockedText, tracer, addBar, fillTpl, logOnce, queueFollow, applyFx, failedCond } = F;
 
   // ---------------------------------------------------------------- utils
   function cyrb53(str) {
@@ -15,14 +17,19 @@
     h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
     return 4294967296 * (2097151 & h2) + (h1 >>> 0);
   }
-  const clamp = (x, lo, hi) => Math.min(hi, Math.max(lo, x));
-  const rnd = (s) => {
-    s.rng = (s.rng + 0x6d2b79f5) >>> 0;
-    let t = s.rng;
+  const STEP = 0x6d2b79f5;
+  function mix(a) {
+    let t = a;
     t = Math.imul(t ^ (t >>> 15), t | 1);
     t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
+  }
+  const rnd = (s) => { s.rng = (s.rng + STEP) >>> 0; return mix(s.rng); };
+  // A standalone stream with the engine's generator, for bots and tests that must not touch game state.
+  function makeRng(seed) {
+    let a = cyrb53(String(seed)) >>> 0;
+    return () => { a = (a + STEP) >>> 0; return mix(a); };
+  }
   const rint = (s, lo, hi) => lo + Math.floor(rnd(s) * (hi - lo + 1));
   const pick = (s, arr) => arr[Math.floor(rnd(s) * arr.length)];
   function pickWeighted(s, items, weightOf) {
@@ -36,22 +43,11 @@
     for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd(s) * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
     return a;
   }
-  const sum = (a) => a.reduce((x, y) => x + y, 0);
   const money = (n) => (n < 0 ? "-" : "") + "€" + Math.abs(Math.round(n)).toLocaleString("en-US");
-  const byId = (list, id) => list.find((x) => x.id === id);
 
-  const BARS = ["fatigue", "health", "home", "morale", "file"];
   const MONTHS = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"];
   const DAYS = ["MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN"];
   const ROSTERS = [0, 3, 5, 5, 5, 5];
-  const REPORT_STYLES = [
-    { id: "t", label: "File it thoroughly", risk: "none" },
-    { id: "b", label: "NIL FURTHER.", risk: "low" },
-    { id: "c", label: "File it creatively", risk: "high" },
-    { id: "s", label: "Skip the paperwork", risk: "high" },
-  ];
-  const ABS_W = { 1: [1.5, 1.0, 0.1], 2: [1.0, 1.0, 0.6], 3: [0.6, 1.0, 2.0] };
-
   // Crossroads graph: from -> [{to, req(non-boss), effect}]
   const CROSS = [
     { from: ["X-SH-FO"], to: "M-SH-FO", cond: { flagsAll: ["atpl"], file: [40, 100] }, text: "Move to the airline proper: coSen resets, scale resets", reset: true },
@@ -67,16 +63,6 @@
   };
 
   // ---------------------------------------------------------------- position helpers
-  const posParts = (p) => { const [airline, fleet, seat] = p.split("-"); return { airline, fleet, seat }; };
-  const posInfo = (p) => C.positions.find((x) => x.id === p);
-  const hasItem = (s, id) => s.items.includes(id);
-  const hasTrait = (s, id) => s.traits.includes(id);
-  const flag = (s, k) => s.flags[k] || 0;
-
-  function catSen(s) {
-    const fl = posInfo(s.position).floor;
-    return clamp(((s.coSen - fl) / (100 - fl)) * 100, 0, 100);
-  }
   const seniorityN = (s) => 1 + Math.round(posInfo(s.position).size * (1 - catSen(s) / 100));
   const rattle = (s) => (s.skel <= 0 ? 0 : s.skel <= 5 ? 1 : 2);
   const monthsElapsed = (s) => Math.round((s.age - s.startAge) * 12);
@@ -84,105 +70,9 @@
     if (s.fatigue > 70) return DAYS[cyrb53(s.seed + s.turn) % 7] + "?";
     return DAYS[(cyrb53(s.seed + "wd") + Math.floor(monthsElapsed(s) * 30.44)) % 7];
   }
-  const castBy = (s, slot, type) => s.cast.filter((m) => m.slot === slot && (!type || m.type === type));
   const castById = (s, id) => s.cast.find((m) => m.id === id) || null;
   const crewingAtt = (s) => (castBy(s, "crewing")[0] || { att: 0 }).att;
   const examinerAtt = (s) => (castBy(s, "examiner")[0] || { att: 0 }).att;
-
-  // ---------------------------------------------------------------- conditions
-  const RANGE_KEYS = ["fatigue", "health", "home", "morale", "file", "prof", "goodwill", "cash", "debt", "kids", "coSen", "catSen", "hours", "age", "skel", "published", "slots", "att"];
-  function rangeValue(s, key, ctx) {
-    if (key === "catSen") return catSen(s);
-    if (key === "slots") return s.award ? s.award.slots : 0;
-    if (key === "att") return ctx && ctx.member ? ctx.member.att : 0;
-    return s[key];
-  }
-  function failedCond(s, c, ctx) {
-    if (!c) return null;
-    if (c.never) return "never";
-    for (const k of RANGE_KEYS) {
-      if (c[k] && !(rangeValue(s, k, ctx) >= c[k][0] && rangeValue(s, k, ctx) <= c[k][1])) return k;
-    }
-    const pp = posParts(s.position);
-    if (c.position && !c.position.includes(s.position)) return "position";
-    if (c.fleet && c.fleet !== pp.fleet) return "fleet";
-    if (c.seat && c.seat !== pp.seat) return "seat";
-    if (c.airline && c.airline !== pp.airline) return "airline";
-    if (c.months && !c.months.includes(s.month)) return "months";
-    if (c.stageMin && s.stage < c.stageMin) return "stageMin";
-    if (c.stageMax && s.stage > c.stageMax) return "stageMax";
-    if (c.partner && !c.partner.includes(s.partner)) return "partner";
-    if (c.flagsAll && !c.flagsAll.every((k) => flag(s, k) > 0)) return "flagsAll";
-    if (c.flagsNone && c.flagsNone.some((k) => flag(s, k) > 0)) return "flagsNone";
-    if (c.items && !c.items.every((i) => hasItem(s, i))) return "items";
-    if (c.trait && !hasTrait(s, c.trait)) return "trait";
-    if (c.absMin && s.absurdity < c.absMin) return "absMin";
-    return null;
-  }
-  const holds = (s, c, ctx) => failedCond(s, c, ctx) === null;
-  const JARGON = { COSEN: "COMPANY SENIORITY", CATSEN: "FLEET SENIORITY", ABSMIN: "ABSURDITY SETTING", FILE: "FILE", PROF: "PROFICIENCY", GOODWILL: "GOODWILL", SKEL: "SKELETONS" };
-  const nice = (k) => JARGON[k.toUpperCase()] || k.toUpperCase();
-  function lockedText(key, c) {
-    if (key === "never") return "THE MAINFRAME IS NOT THAT KIND OF GAME.";
-    const r = c[key];
-    if (RANGE_KEYS.includes(key)) return `NEEDS ${nice(key)} ${r[0]}${r[1] >= 99999 ? "+" : "-" + r[1]}`;
-    return `NEEDS ${nice(key)} ${JSON.stringify(r).replace(/["\[\]]/g, "")}`;
-  }
-
-  // ---------------------------------------------------------------- effects
-  let TRACE = null;
-  function setBar(s, k, v) {
-    const lo = k === "morale" && s.background === "selfsponsored" ? 10 : 0;
-    s[k] = clamp(Math.round(v), lo, 100);
-  }
-  const addBar = (s, k, d) => setBar(s, k, s[k] + d);
-  const fillTpl = (s, str, ctx) => {
-    if (typeof str !== "string") return str;
-    const track = Object.keys(s.flags).find((k) => k.startsWith("track:"));
-    return str.replace(/\{(\w+)\}/g, (m, k) => {
-      if (k === "track" || k === "to") return track ? track.slice(6) : (ctx && ctx.to) || m;
-      if (k === "type") return ctx && ctx.member ? ctx.member.type : m;
-      const bound = ctx && ctx.member && ctx.member.slot === k ? ctx.member : castBy(s, k)[0];
-      return bound ? bound.name : m;
-    });
-  };
-  function applyFx(s, fx, ctx) {
-    if (!fx) return;
-    if (TRACE) TRACE.push(JSON.stringify(fx));
-    for (const k of BARS) if (fx[k]) addBar(s, k, fx[k]);
-    if (fx.prof) s.prof = clamp(Math.round(s.prof + fx.prof), 0, 100);
-    if (fx.goodwill) s.goodwill = clamp(s.goodwill + fx.goodwill, 0, 6);
-    if (fx.cash) s.cash = Math.round(s.cash + fx.cash);
-    if (fx.debt) s.debt = Math.max(0, Math.round(s.debt + fx.debt));
-    if (fx.kids) s.kids = clamp(s.kids + fx.kids, 0, 3);
-    if (fx.published) { s.published = Math.max(0, s.published + fx.published); logOnce(s, "pub", "First report published: " + (s.lastEvent || "untitled") + "."); }
-    if (fx.skel) s.skel = Math.max(0, s.skel + fx.skel);
-    if (fx.prep) s.prep = Math.max(0, s.prep + fx.prep);
-    if (fx.karma) s.karma = clamp(s.karma + fx.karma, 0, 3);
-    if (fx.simFails) s.simFails = clamp(s.simFails + fx.simFails, 0, 2);
-    if (fx.att && ctx && ctx.member) ctx.member.att = clamp(ctx.member.att + fx.att, -2, 2);
-    for (const k of fx.flag || []) { const key = fillTpl(s, k, ctx); s.flags[key] = (s.flags[key] || 0) + 1; }
-    for (const k of fx.unflag || []) delete s.flags[fillTpl(s, k, ctx)];
-    if (fx.follow) queueFollow(s, fx.follow);
-    if (fx.mod) s.mods.push({ key: fx.mod.key, v: fx.mod.v, until: s.turn + fx.mod.turns });
-    if (fx.item && !hasItem(s, fx.item)) s.items.push(fx.item);
-    if (fx.set) {
-      if (fx.set.partner) s.partner = fx.set.partner;
-      if (fx.set.simFails !== undefined) s.simFails = fx.set.simFails;
-      if (fx.set.skel !== undefined) s.skel = fx.set.skel;
-    }
-    if (fx.end) s.ending = fx.end;
-  }
-  function queueFollow(s, f) {
-    if (f.in === 0) s.queue.unshift(f.id);
-    else s.pending.push({ id: f.id, due: s.turn + f.in });
-  }
-  function logOnce(s, key, line) {
-    if (flag(s, "lb:" + key)) return;
-    s.flags["lb:" + key] = 1;
-    s.logbook.push(line);
-  }
-  const modSum = (s, key) => sum(s.mods.filter((m) => m.key === key).map((m) => m.v));
 
   // ---------------------------------------------------------------- content access
   function normLine(l, month) {
@@ -202,7 +92,7 @@
 
   // ---------------------------------------------------------------- newGame / setup
   function blankState(seed, absurdity) {
-    const abs = absurdity || 2;
+    const abs = absurdity == null || absurdity === "" || !Number.isFinite(Number(absurdity)) ? C.absurdity.default : clamp(Math.round(Number(absurdity)), 1, C.absurdity.levels.length);
     return {
       v: 1, seed: String(seed), absurdity: abs, phase: "SETUP", rng: cyrb53(seed + ":" + abs) >>> 0,
       stage: 1, turnInStage: 1, turn: 1, month: 2, age: 25, startAge: 25,
@@ -253,7 +143,7 @@
     }
     s.startAge = s.age;
     if (st.stage > 1) { s.stage = st.stage; s.turn = 1 + sum(ROSTERS.slice(1, st.stage)); }
-    if (s.background === "gulfreturnee") s.simDue = s.turn + 6, s.medDue = s.turn + 12;
+    if (st.stage > 1) { s.simDue = s.turn + 6; s.medDue = s.turn + 12; }
   }
   function offerTraits(s) {
     const perks = shuffle(s, C.traits.filter((x) => x.kind === "perk")).slice(0, 3).map((p) => p.id);
@@ -265,14 +155,12 @@
     s.offer = null;
   }
   function finishSetup(s) {
-    for (const t of s.traits) applyTraitStart(s, t);
-    enterBid(s);
+    for (const t of s.traits) Object.assign(s.flags, (byId(C.traits, t).start || {}).flags);
+    stageGoodwill(s);
+    if (s.stage > 1) s.phase = "AMBITION";
+    else enterBid(s);
   }
-  function applyTraitStart(s, id) {
-    if (id === "airbuslifer") s.flags.ccq = 1;
-    if (id === "commuter") s.flags.commuter = 1;
-    if (id === "unionrep") s.goodwill = clamp(s.goodwill + 1, 0, 6);
-  }
+  const stageGoodwill = (s) => { s.goodwill = clamp(s.goodwill + modSum(s, "goodwillPerStage"), 0, 6); };
 
   // ---------------------------------------------------------------- BID
   const JUNIOR_EDGE = 15;
@@ -303,12 +191,13 @@
   const sheetLine = (s, id) => (id === "reserve" ? reserveLine(s) : fleetTable(posParts(s.position).fleet, s.month).find((l) => l.id === id));
   function bidP(s, line, k, favour) {
     const p = 0.5 + (catSen(s) + JUNIOR_EDGE - effPop(s, line)) / 40 - 0.2 * k + 0.1 * s.karma
-      + (k === 0 ? 0.2 * favour : 0) + 0.05 * crewingAtt(s) + (s.background === "dynasty" ? 0.1 : 0);
+      + (k === 0 ? 0.2 * favour : 0) + 0.05 * crewingAtt(s) + rule(s, "bidP", 0);
     return clamp(p, 0.05, 0.98);
   }
   const badge = (p) => (p >= 0.8 ? "LIKELY" : p >= 0.5 ? "EVEN" : p >= 0.2 ? "LONG SHOT" : "DREAM ON");
   function rollReserve(s, line) {
-    const outs = C.reserve.outcomes.map((o, i) => Object.assign({}, o, s.background === "instructor" ? { p: C.reserve.instructorP[i] } : {}));
+    const reserveP = rule(s, "reserveP", null);
+    const outs = C.reserve.outcomes.map((o, i) => (reserveP ? Object.assign({}, o, { p: reserveP[i] }) : o));
     let r = rnd(s);
     let o = outs[outs.length - 1];
     for (const c of outs) { if (r < c.p) { o = c; break; } r -= c.p; }
@@ -332,7 +221,7 @@
     if (won < 0) {
       s.award = makeAward(s, reserveLine(s));
       s.karma = Math.min(3, k0karma + 1);
-      s.log.push("AWARDED: RESERVE. CONGRATULATIONS ON YOUR FLEXIBILITY. FAIRNESS POINTS +1.");
+      s.log.push(C.strings.awardReserve);
     } else {
       const line = sheetLine(s, a.prefs[won]);
       s.award = makeAward(s, line);
@@ -357,13 +246,13 @@
     if (s.turn >= s.medDue) { ids.push("medical"); s.medDue += s.age >= 60 ? 6 : 12; }
     else if (medStage5) ids.push("medical");
     if (s.stage === 5 && s.turnInStage === 5) ids.push("last_line_check");
-    if (s.background === "returner" && s.turnInStage === 2) ids.push("line_check");
+    if (rule(s, "stageLineCheck", false) && s.turnInStage === 2) ids.push("line_check");
     return ids;
   }
   function buildQueue(s) {
     const q = [];
     for (const id of scheduledIds(s)) {
-      if (id === "medical" && flag(s, "med_concealed") && rnd(s) < 0.3) { s.flags.nondisclosure = 1; s.ending = hasItem(s, "insurance") ? "grounded_insured" : "grounded"; }
+      if (id === "medical" && flag(s, "med_concealed") && rnd(s) < 0.3) { s.flags.nondisclosure = 1; s.ending = failState(s); }
       if (!q.includes(id)) q.push(id);
     }
     const due = s.pending.filter((p) => p.due <= s.turn);
@@ -376,7 +265,7 @@
   }
   function eventWeight(s, e) {
     const w = e.weight !== undefined ? e.weight : 3;
-    return w * ABS_W[s.absurdity][e.tier - 1] * (e.tags.length === 1 && e.tags[0] === "any" ? 1 : 1.5);
+    return w * byId(C.absurdity.levels, s.absurdity).tier[e.tier] * (e.tags.length === 1 && e.tags[0] === "any" ? 1 : 1.5);
   }
   function eligible(s, e, tags) {
     if (e.scheduled || e.tags.includes("follow") || e.tags.includes("skip") !== (tags === "skip")) return false;
@@ -395,7 +284,6 @@
     const e = eventById(id);
     let who = null;
     if (e.cast) who = pick(s, castBy(s, e.cast.slot, e.cast.type)).id;
-    else if (e.id === "boss" || e.id === "boss_test" || e.id === "line_check" || e.id === "last_line_check" || e.id === "sim_check" || e.id === "sim_retest") who = (castBy(s, "examiner")[0] || {}).id || null;
     s.eventLog[id] = s.turn;
     s.evCount = s.evCount || {};
     s.evCount[id] = (s.evCount[id] || 0) + 1;
@@ -428,7 +316,7 @@
     const st = roll.stat;
     if (st === "goodwill") v = s.goodwill * 15;
     else if (st === "att") v = ((ctx.member ? ctx.member.att : 0) + 2) * 25;
-    else if (st === "boss") v = s.prof + 8 * s.prep + 5 * examinerAtt(s) + 10 * flag(s, "boss_retry") - (s.background === "dynasty" ? 10 : 0);
+    else if (st === "boss") v = s.prof + 8 * s.prep + 5 * examinerAtt(s) + 10 * flag(s, "boss_retry") + rule(s, "bossP", 0);
     else if (st === "coSen") v = s.coSen;
     else v = s[st];
     if (st === "prof" && ctx.member && ctx.member.slot === "examiner") v += 5 * ctx.member.att;
@@ -444,7 +332,6 @@
     const ctx = evCtx(s);
     const parts = [c];
     applyFx(s, c.fx, ctx);
-    if (e.id === "skeleton_surfaces" && i === 0) addBar(s, "file", -Math.min(30, 3 * s.skel));
     const lines = [];
     if (c.log) lines.push(c.log);
     if (!c.roll && c.out) lines.push(c.out);
@@ -469,30 +356,29 @@
     if (ev.rk === 0 || s.ending) advance(s);
   }
   function fileReport(s, style) {
-    const ev = s.event;
-    const rk = ev.rk;
+    const ev = s.event, rk = ev.rk, f = C.reports.fx[style];
     s.reportsFiled += 1;
     if (style === "t") {
-      addBar(s, "fatigue", 6 + (hasTrait(s, "overexplainer") ? 3 : 0));
-      addBar(s, "file", 3 * rk + (ev.own ? 2 : 0) + (hasTrait(s, "overexplainer") ? 1 : 0));
+      addBar(s, "fatigue", f.fatigue + modSum(s, "thoroughFat"));
+      addBar(s, "file", f.filePerRk * rk + (ev.own ? f.ownFile : 0) + modSum(s, "thoroughFile"));
     } else if (style === "b") {
-      if (rnd(s) < 0.35) s.pending.push({ id: "please_elaborate", due: s.turn + 1 });
+      if (rnd(s) < f.elaborateP) s.pending.push({ id: "please_elaborate", due: s.turn + 1 });
     } else if (style === "c") {
-      addBar(s, "morale", 6);
-      const p = clamp(0.5 + (s.prof + (hasTrait(s, "silver") ? 20 : 0) - 55) / 50, 0.1, 0.9);
-      if (rnd(s) < p) { applyFx(s, { published: 1, file: 2 }); s.log.push("REPORT PUBLISHED."); }
-      else { addBar(s, "file", -8); s.log.push("A chat with the Chief Pilot."); }
+      addBar(s, "morale", f.morale);
+      const p = clamp(0.5 + (s[f.rollStat] + modSum(s, "creativeProf") - 55) / 50, 0.1, 0.9);
+      if (rnd(s) < p) { applyFx(s, f.okFx); s.log.push(f.okLog); }
+      else { applyFx(s, f.failFx); s.log.push(f.failLog); }
     } else {
-      addBar(s, "fatigue", -3);
-      s.skel += rk * (ev.kind === "m" ? 3 : 1);
+      addBar(s, "fatigue", f.fatigue);
+      s.skel += rk * (ev.kind === "m" ? f.skelM : f.skelE);
     }
     advance(s);
   }
 
   // ---------------------------------------------------------------- payday
   const payBase = (s) => posInfo(s.position).base * (1 + 0.03 * Math.min(s.yearsOnScale, 15));
-  const billsOf = (s) => 1300 + 350 * s.stage + 250 * s.kids + (flag(s, "commuter") ? 300 : 0) + sum(s.items.map((i) => byId(C.items, i).monthly || 0));
-  const interestRate = (s) => (s.background === "secondcareer" ? 0.0025 : 0.005);
+  const billsOf = (s) => 1300 + 350 * s.stage + 250 * s.kids + modSum(s, "bills") + sum(s.items.map((i) => byId(C.items, i).monthly || 0));
+  const interestRate = (s) => rule(s, "interest", 0.005);
   function payMoney(s, lines) {
     s.debt += Math.round(s.debt * interestRate(s));
     const service = Math.min(s.debt, 900);
@@ -508,21 +394,19 @@
   }
   function payBars(s) {
     const a = s.award, lh = posParts(s.position).fleet === "LH";
-    addBar(s, "fatigue", a.fat - 10 + modSum(s, "fatPerRoster") + (lh && hasItem(s, "headset") ? -3 : 0)
-      + (hasItem(s, "espresso") ? -2 : 0) + (flag(s, "commuter") ? 6 : 0));
-    if (s.fatigue > 70) addBar(s, "health", -Math.floor((s.fatigue - 70) / 4) * (hasTrait(s, "iron") ? 0.7 : 1));
+    addBar(s, "fatigue", a.fat - 10 + modSum(s, "fatPerRoster") + (lh ? modSum(s, "lhFatPerRoster") : 0));
+    if (s.fatigue > 70) addBar(s, "health", -Math.floor((s.fatigue - 70) / 4) * (1 + modSum(s, "healthLoss")));
     if (s.fatigue < 35) addBar(s, "health", 2);
     if (s.fatigue >= 95) { addBar(s, "file", -4); addBar(s, "morale", -3); s.log.push("FATIGUE 95+: A COLLEAGUE FILED A CONCERN ABOUT YOU. FILE -4."); }
     if (lh) addBar(s, "health", -1);
     if (s.age > 50) addBar(s, "health", -1);
     if (hasItem(s, "espresso") && s.turn % 3 === 0) addBar(s, "health", -1);
-    const cut = hasItem(s, "counselling") ? 0.6 : 1;
-    addBar(s, "home", -(((4 - a.slots) * 3 + s.stage + 2 * s.kids) * cut) + modSum(s, "homePerRoster") - (hasTrait(s, "dog") ? 1 : 0));
-    let mo = a.morale - 1 + modSum(s, "moralePerRoster") + (hasItem(s, "wheelie") ? 1 : 0) + (hasItem(s, "porsche") ? 1 : 0) + (hasTrait(s, "dog") ? 1 : 0);
+    addBar(s, "home", -(((4 - a.slots) * 3 + s.stage + 2 * s.kids) * (1 + modSum(s, "homeDecay"))) + modSum(s, "homePerRoster"));
+    let mo = a.morale - 1 + modSum(s, "moralePerRoster");
     const call = { mixed: [1, 2], busy: [4, 4] }[a.reserveKind];
     if (call) { addBar(s, "home", -call[0]); mo -= call[1]; }
     if (catSen(s) < 20) mo -= 2;
-    if (mo < 0 && s.background === "military") mo *= 0.75;
+    if (mo < 0) mo *= rule(s, "moraleLossMult", 1);
     addBar(s, "morale", mo);
   }
   function payChristmas(s, lines) {
@@ -569,13 +453,10 @@
     s.log.push(C.strings.divorce);
     logOnce(s, "settlement", C.strings.divorce);
   }
+  const isFail = (id) => byId(C.endings, id).kind === "fail";
   function failState(s) {
-    if (s.health <= 0 || flag(s, "nondisclosure")) return hasItem(s, "insurance") ? "grounded_insured" : "grounded";
-    if (s.morale <= 0) return "burnout";
-    if (s.cash < -15000) return "bankrupt";
-    if (s.file <= 0 || s.simFails >= 2) return "fired";
-    if (s.home <= 0 && s.partner !== "partnered") return "ghost";
-    return null;
+    const hit = C.endings.find((e) => e.kind === "fail" && holds(s, e.when));
+    return hit ? hit.id : null;
   }
   function payday(s) {
     const lines = [];
@@ -594,8 +475,7 @@
   // ---------------------------------------------------------------- PAYSLIP
   const crashIdx = (s) => { const n = C.strings.crashLines.length; return ((s.crashIdx || 0) + 1 + (cyrb53(s.seed + s.turn + "crash") % (n - 1))) % n; };
   const crashText = (s) => C.strings.crashLines[crashIdx(s)];
-  const crashAdj = (s) => (hasTrait(s, "sleeper") ? 10 : 0) + (hasItem(s, "curtains") ? 10 : 0) - (hasTrait(s, "lightsleeper") ? 10 : 0);
-  const crashSlots = (s) => (s.fatigue >= 60 + crashAdj(s) ? 1 : 0) + (s.fatigue >= 85 + crashAdj(s) ? 1 : 0);
+  const crashSlots = (s) => (s.fatigue >= 60 + modSum(s, "crashAdj") ? 1 : 0) + (s.fatigue >= 85 + modSum(s, "crashAdj") ? 1 : 0);
   function applyPick(s, id, n) {
     if (!n) return;
     const per = byId(C.picks, id).perSlot;
@@ -620,9 +500,10 @@
     if (s.phase !== "AMBITION") enterSkip(s);
   }
   function buyItem(s, id) {
-    s.cash -= byId(C.items, id).price;
+    const item = byId(C.items, id);
+    s.cash -= item.price;
     s.items.push(id);
-    if (id === "porsche") { addBar(s, "morale", 15); addBar(s, "home", -5); }
+    applyFx(s, item.onBuy);
   }
 
   // ---------------------------------------------------------------- SKIP / FLASH
@@ -684,10 +565,11 @@
     }
     for (const f of rule.cond.flagsAll || []) out.push({ text: f === "atpl" ? "ATPL (1,500 H)" : f.toUpperCase(), met: flag(s, f) > 0 });
     out.push({ text: "BOARD PASSED", met: flag(s, "boss_ok:" + rule.to) > 0 });
-    if (buyout(s, rule)) out.push({ text: "BUYOUT EUR 20,000 IN CASH", met: s.cash >= 20000 });
+    const fee = buyout(s, rule);
+    if (fee) out.push({ text: "BUYOUT EUR " + fee.toLocaleString("en-US") + " IN CASH", met: s.cash >= fee });
     return out;
   }
-  const buyout = (s, rule) => s.background === "bonded" && rule.from.includes("X-SH-FO") && rule.to === "M-SH-FO" && s.stage <= 2;
+  const buyout = (s, r) => (r.from.includes("X-SH-FO") && r.to === "M-SH-FO" && s.stage <= 2 ? rule(s, "buyout", 0) : 0);
   function crossOptions(s) {
     const opts = CROSS.filter((r) => r.from.includes(s.position)).map((r) => {
       const reqs = crossReqs(s, r);
@@ -695,7 +577,7 @@
     });
     opts.push({ to: "stay", name: "Stay put", reqs: [], legal: true, effectText: "MORALE +5" });
     if (s.hours >= 5000 && flag(s, "gulf_offer")) opts.push({ to: "gulf", name: "Take the Gulf offer", reqs: [], legal: true, effectText: "Tax-free. Ends the run." });
-    opts.push({ to: "quit", name: "Leave the airline", reqs: [], legal: true, effectText: "Ends your flying career: ambition missed, score -300, modest income to retirement." });
+    opts.push({ to: "quit", name: "Leave the airline", reqs: [], legal: true, effectText: `Ends your flying career: ambition missed, score -${C.score.quitPenalty}, modest income to retirement.` });
     return opts;
   }
   function moveTo(s, rule) {
@@ -706,7 +588,7 @@
     }
     if (rule.reset) { s.coSen = 2; s.yearsOnScale = 0; }
     if (rule.morale) addBar(s, "morale", rule.morale);
-    if (buyout(s, rule)) s.cash -= 20000;
+    s.cash -= buyout(s, rule);
     s.position = rule.to;
   }
   function clearBoss(s) {
@@ -721,6 +603,7 @@
     s.stage += 1;
     s.turnInStage = 1;
     s.prep = 0;
+    stageGoodwill(s);
     enterBid(s);
   }
   function changeAmbition(s, id) {
@@ -730,35 +613,23 @@
   }
 
   // ---------------------------------------------------------------- endings and score
-  const netWorth = (s) => s.cash - s.debt;
   const quit = (s) => flag(s, "quit") > 0;
   function endOfRunEnding(s) {
-    const pp = posParts(s.position);
-    const tests = [
-      ["legend", s.position === "M-LH-CPT" && s.home >= 60 && s.health >= 50 && !quit(s)],
-      ["required_reading", s.published >= 4 && s.file >= 70],
-      ["lh_marriage", s.position === "M-LH-CPT" && (s.home < 40 || s.partner === "divorced") && !quit(s)],
-      ["senior_fo", s.position === "M-LH-FO" && catSen(s) >= 70 && s.morale >= 60 && !quit(s)],
-      ["dusseldorf", pp.seat === "CPT" && pp.fleet === "SH" && !quit(s)],
-      ["lifer", pp.airline === "X" && !quit(s)],
-      ["dead_inside", netWorth(s) >= 400000 && s.morale < 35],
-      ["happily_grounded", quit(s) && s.home >= 60],
-    ];
-    const hit = tests.find((t) => t[1]);
-    return hit ? hit[0] : "still_flying";
+    const hit = C.endings.find((e) => e.kind === "end" && e.when && holds(s, e.when));
+    return hit ? hit.id : "still_flying";
   }
   function ambitionMet(s) {
     const g = s.ambition && byId(C.ambitions, s.ambition).goal;
-    if (!g || quit(s) || byId(C.endings, s.ending).kind === "fail") return false;
-    const pp = posParts(s.position);
-    return (!g.position || s.position === g.position) && (!g.seat || pp.seat === g.seat)
-      && (!g.ending || s.ending === g.ending) && (!g.homeMin || (s.home >= g.homeMin && !flag(s, "divorced")))
+    if (!g || quit(s) || isFail(s.ending)) return false;
+    return (!g.position || s.position === g.position) && (!g.seat || posParts(s.position).seat === g.seat)
+      && (!g.ending || s.ending === g.ending) && (!g.homeMin || s.home >= g.homeMin) && (!g.neverDivorced || !flag(s, "divorced"))
       && (g.debt === undefined || (s.debt === g.debt && netWorth(s) >= g.netWorthMin)) && (!g.publishedMin || s.published >= g.publishedMin);
   }
   function scoreOf(s) {
-    const fail = byId(C.endings, s.ending).kind === "fail";
-    return posInfo(s.position).career + Math.floor(s.hours / 50) + clamp(Math.floor(netWorth(s) / 1000), -100, 300)
-      + s.home + s.health + s.morale + 25 * s.published - 10 * s.skel + (ambitionMet(s) ? 500 : 0) - (fail ? 150 : 0) - (quit(s) ? 300 : 0);
+    const sc = C.score;
+    return posInfo(s.position).career + Math.floor(s.hours / sc.hoursPerPoint) + clamp(Math.floor(netWorth(s) / 1000), sc.netWorthClamp[0], sc.netWorthClamp[1])
+      + s.home + s.health + s.morale + sc.publishedEach * s.published + sc.skelEach * s.skel
+      + (ambitionMet(s) ? sc.ambitionBonus : 0) - (isFail(s.ending) ? sc.failPenalty : 0) - (quit(s) ? sc.quitPenalty : 0);
   }
   function finish(s) {
     if (!s.ending) s.ending = endOfRunEnding(s);
@@ -781,7 +652,7 @@
     const stamps = C.score.stamps.filter((x) => flag(s, x.flag) > 0 || (x.flag === "ash" && s.eventLog.ash_cloud !== undefined)).map((x) => x.text);
     return {
       position: s.position, positionName: posInfo(s.position).name, finalAge: Math.floor(s.age),
-      ending: { id: e.id, name: e.name, verdict }, ambition: amb ? { id: amb.id, name: amb.name, met: ambitionMet(s) } : null,
+      ending: { id: e.id, name: e.name, kind: e.kind, verdict }, unlocks: C.backgrounds.filter((b) => (b.unlockedBy || []).includes(e.id)).map((b) => b.id), ambition: amb ? { id: amb.id, name: amb.name, met: ambitionMet(s) } : null,
       score: s.score, rank, stamps, logbook: s.logbook.slice(0, C.score.logbookMax),
       cast: s.cast.map((m) => ({ name: m.name, att: m.att })), reportsFiled: s.reportsFiled, seed: s.seed,
     };
@@ -806,7 +677,7 @@
       if (!ev.resolved) {
         const ch = effectiveChoices(s, eventById(ev.id));
         ch.forEach((c, i) => { if (!choiceLock(s, c, evCtx(s))) A.push({ t: "choose", i }); });
-      } else for (const r of REPORT_STYLES) A.push({ t: "report", style: r.id });
+      } else for (const r of C.reports.styles) A.push({ t: "report", style: r.id });
     } else if (ph === "PAYSLIP") {
       for (const it of C.items) if (!hasItem(s, it.id) && s.cash >= it.price) A.push({ t: "buy", id: it.id });
       const max = Math.min(s.cash, s.debt);
@@ -846,7 +717,7 @@
       case "pay": s.cash -= a.amount; s.debt -= a.amount; break;
       case "off": closeRoster(s, a.pick); break;
       case "amb":
-        if (s.phase === "AMBITION") { s.ambition = a.id; s.phase = "SKIP"; enterSkip(s); } else changeAmbition(s, a.id);
+        if (s.phase === "AMBITION") { s.ambition = a.id; if (s.stage === 1) { s.phase = "SKIP"; enterSkip(s); } else enterBid(s); } else changeAmbition(s, a.id);
         break;
       case "cross": doCross(s, a.to); break;
       case "skip": doSkip(s, a.setting); break;
@@ -856,8 +727,8 @@
     const s = structuredClone(state);
     if (!isLegal(s, action)) throw new Error("illegal: " + JSON.stringify(action) + " in " + s.phase);
     s.log = [];
-    TRACE = opts && opts.debug ? [] : null;
-    try { apply(s, action); } finally { var trace = TRACE; TRACE = null; }
+    tracer.log = opts && opts.debug ? [] : null;
+    try { apply(s, action); } finally { var trace = tracer.log; tracer.log = null; }
     const out = { state: s, log: s.log };
     if (trace) out.trace = trace;
     return out;
@@ -881,6 +752,22 @@
       case "x": return { t: "cross", to: w[1] };
       case "skip": return { t: "skip", setting: w[1] };
       default: throw new Error("illegal: unknown move " + JSON.stringify(str));
+    }
+  }
+  function formatMove(a) {
+    switch (a.t) {
+      case "bg": return "bg " + a.id;
+      case "trait": return "trait " + a.id;
+      case "bid": return ["bid", ...a.prefs, "f" + a.favour].join(" ");
+      case "choose": return "c " + (a.i + 1);
+      case "report": return "r " + a.style;
+      case "buy": return "buy " + a.id;
+      case "pay": return "pay " + a.amount;
+      case "off": return "off " + a.pick;
+      case "amb": return "amb " + a.id;
+      case "cross": return "x " + a.to;
+      case "skip": return "skip " + a.setting;
+      default: throw new Error("illegal: unknown action " + JSON.stringify(a));
     }
   }
   function replay(seed, opts, moves) {
@@ -920,7 +807,7 @@
       });
     } else {
       out.outcome = ev.outcome;
-      if (ev.rk >= 1) out.report = { rk: ev.rk, kind: ev.kind, styles: REPORT_STYLES.map((r) => ({ id: r.id, label: r.label, risk: r.risk })) };
+      if (ev.rk >= 1) out.report = { rk: ev.rk, kind: ev.kind, styles: C.reports.styles.map((r) => ({ id: r.id, label: r.label, risk: r.risk })) };
     }
     if (e.id === "last_line_check") out.castList = s.cast.map((m) => ({ name: m.name, slot: m.slot, att: m.att }));
     return out;
@@ -999,6 +886,6 @@
     }, viewBody(s));
   }
 
-  const PilotEngine = { newGame, getView, act, isOver, result, parseMove, replay, cyrb53, _internals: { payday, advance, buildQueue, finish, catSen, enterBid, crashSlots, drawEvent, CROSS } };
+  const PilotEngine = { newGame, getView, act, isOver, result, parseMove, formatMove, replay, cyrb53, makeRng, money, _internals: { payday, advance, buildQueue, finish, catSen, enterBid, crashSlots, drawEvent, CROSS } };
   typeof module === "object" ? (module.exports = PilotEngine) : (globalThis.PilotEngine = PilotEngine);
 })();
