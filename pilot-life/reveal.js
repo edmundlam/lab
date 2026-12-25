@@ -3,7 +3,7 @@
 (function () {
   "use strict";
   // Everything below is derived from BUDGET, so no number or count of picks can push the total past it.
-  const BUDGET = 4500, INTRO = 400, HOLD = 500, STEP = 700, AWARD = 500, COUNT_MIN = 1000, COUNT_MAX = 2000, COUNT_SOLO = 300;
+  const BUDGET = 4500, INTRO = 400, HOLD = 500, STEP = 700, CHECK_MIN = 2500, AWARD = 500, COUNT_MIN = 1000, COUNT_MAX = 2000, COUNT_SOLO = 300;
   const pad4 = (n) => String(n).padStart(4, "0");
   const taken = (r, l) => (r.n > 1 ? `TAKEN by No. ${l.no}` : "CANCELLED BY THE OPERATOR");
 
@@ -30,7 +30,7 @@
       const counterAt = (ms) => (solo || ms >= countMs ? r.n : Math.max(1, Math.round(r.n * (1 - Math.pow(1 - ms / countMs, 3)))));
       return { steps, total: countMs + AWARD + HOLD, countMs, counterAt, counterLabel: (ms) => "No. " + pad4(counterAt(ms)) };
     }
-    const seq = r.lost.length + 1, step = Math.min(STEP, (BUDGET - INTRO - HOLD) / seq);
+    const seq = r.lost.length + 1, step = Math.min(Math.max(STEP, (CHECK_MIN - INTRO - HOLD) / seq), (BUDGET - INTRO - HOLD) / seq);
     for (let i = 0; i < seq; i++) {
       const at = INTRO + i * step, lost = i < r.lost.length;
       steps.push({ at, op: "row", row: i, label: lost ? r.lost[i].name : awardLabel, status: "CHECKING..." });
