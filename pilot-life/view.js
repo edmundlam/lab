@@ -109,7 +109,7 @@
         crash: { slots: crash, text: crash ? crashText(s) : "", fatigue: crash * byId(C.picks, "sleep").perSlot.fatigue, health: crash * byId(C.picks, "sleep").perSlot.health }, free,
         picks: s.offers.map((id) => byId(C.picks, id)).map((p) => {
           const kept = crashedHome(s, p.id, crash);
-          return { id: p.id, label: p.id === "home" && s.partner !== "partnered" ? p.singleLabel : p.label, perSlotText: p.perSlotText, slotsText: `x${free} free day${free === 1 ? "" : "s"}. All of them go on this.` + (kept ? ` The crashed day${crash > 1 ? "s" : ""} still give HOME +${kept}: you slept at home.` : "") };
+          return { id: p.id, label: p.id === "home" && s.partner !== "partnered" ? p.singleLabel : p.label, perSlotText: p.perSlotText, slotsText: `x${free} free day${free === 1 ? "" : "s"} to share out.` + (kept ? ` If any day goes here, the crashed day${crash > 1 ? "s" : ""} still give HOME +${kept}: you slept at home.` : "") };
         }),
         owned: s.items.map((id) => byId(C.items, id)).map((i) => ({ id: i.id, name: i.name, monthly: i.monthly || 0 })),
         shop: s.stock.map((id) => byId(C.items, id)).map((i) => ({ id: i.id, name: i.name, blurb: i.blurb, price: i.price, monthly: i.monthly || 0, priceText: priceText(i), owned: hasItem(s, i.id), affordable: affordable(s, i), cashFx: (i.onBuy && i.onBuy.cash) || 0, debtFx: (i.onBuy && i.onBuy.debt) || 0 })),

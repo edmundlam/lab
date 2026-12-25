@@ -1292,3 +1292,66 @@ test("the view carries what the last choice changed, and clears it on the next a
   const after = E.act(m, E.getView(m).actions[0]).state;
   assert.deepEqual(E.getView(after).choiceDelta, after.choiceDelta);
 });
+
+// Split days off: the free days can be shared across the offered picks.
+const dayOffSetup = (slots, crashed) => {
+  const s = clone(afterPayday(() => {}));
+  s.award.id = "line"; s.award.slots = slots;
+  s.offers = ["home", "sleep", "gym"];
+  s.traits = [];
+  s.items = [];
+  s.home = 40; s.health = 50; s.morale = 40;
+  s.fatigue = crashed ? C.pacing.crashAt + (crashed - 1) * C.pacing.crashDouble : 20;
+  return s;
+};
+const perSlot = (id) => C.picks.find((p) => p.id === id).perSlot;
+
+test("a 2+1 split applies each pick's per-day effect that many times", () => {
+  const s = dayOffSetup(3, 0), after = E.act(s, { t: "off", days: { home: 2, gym: 1 } }).state;
+  assert.equal(after.home - s.home, 2 * perSlot("home").home);
+  assert.equal(after.health - s.health, perSlot("gym").health);
+  assert.equal(after.fatigue - s.fatigue, perSlot("gym").fatigue);
+});
+
+test("crashed days still sleep, and only the remaining free days are split", () => {
+  const s = dayOffSetup(3, 1), after = E.act(s, { t: "off", days: { gym: 1, sleep: 1 } }).state;
+  assert.equal(after.fatigue - s.fatigue, perSlot("sleep").fatigue * 2 + perSlot("gym").fatigue);
+  assert.equal(after.health - s.health, perSlot("sleep").health * 2 + perSlot("gym").health);
+});
+
+test("the crashed days keep half a Home day's HOME only when at least one day goes on Home", () => {
+  const s = dayOffSetup(3, 1), kept = Math.round(perSlot("home").home * C.pacing.crashHomeShare);
+  const homeBase = (days) => E.act(s, { t: "off", days }).state.home - s.home;
+  assert.equal(homeBase({ home: 1, gym: 1 }), perSlot("home").home + kept);
+  assert.equal(homeBase({ gym: 1, sleep: 1 }), 0);
+  const all = dayOffSetup(1, 1);
+  assert.equal(E.act(all, { t: "off", days: { home: 0 } }).state.home - all.home, kept, "0 free days: the one tapped pick decides");
+  assert.equal(E.act(all, { t: "off", days: { gym: 0 } }).state.home - all.home, 0);
+});
+
+test("a split that does not fit the free days or the offers is illegal", () => {
+  const s = dayOffSetup(3, 0);
+  for (const days of [{ home: 1, gym: 1 }, { home: 3, gym: 1 }, { home: 4, gym: -1 }, { home: 1.5, gym: 1.5 }, { home: 2, hobby: 1 }, { home: "3" }, {}])
+    assert.throws(() => E.act(s, { t: "off", days }), /illegal/, JSON.stringify(days));
+  assert.throws(() => E.act(dayOffSetup(1, 1), { t: "off", days: { home: 1 } }), /illegal/);
+  assert.throws(() => E.act(dayOffSetup(1, 1), { t: "off", days: { home: 0, gym: 0 } }), /illegal/);
+});
+
+test("the single-pick action still means all free days, and splits are never enumerated", () => {
+  const s = dayOffSetup(3, 0), offs = E.getView(s).actions.filter((a) => a.t === "off");
+  assert.deepEqual(offs.map((a) => a.pick), s.offers);
+  assert.equal(E.act(s, { t: "off", pick: "home" }).state.home - s.home, 3 * perSlot("home").home);
+});
+
+test("the old off move parses to all days on one pick, and split moves round-trip", () => {
+  assert.deepEqual(E.parseMove("off home"), { t: "off", pick: "home" });
+  assert.equal(E.formatMove({ t: "off", pick: "home" }), "off home");
+  assert.deepEqual(E.parseMove("off home2+sleep1"), { t: "off", days: { home: 2, sleep: 1 } });
+  for (const m of ["off home2+sleep1", "off gym1+home1+sleep1", "off home0"]) assert.equal(E.formatMove(E.parseMove(m)), m);
+});
+
+test("the payslip view says the free days are shared out", () => {
+  const t = E.getView(dayOffSetup(3, 0)).payslip.picks[0].slotsText;
+  assert.match(t, /^x3 free days/);
+  assert.doesNotMatch(t, /All of them go on this/);
+});
