@@ -332,6 +332,17 @@ test("the year label rolls in January, not on the career anniversary", () => {
   assert.deepEqual([at(22).month, at(22).year], ["JAN", 3]);
 });
 
+test("buying the flat keeps net worth: the down payment becomes equity", () => {
+  const F = require("./format.js");
+  const buy = C.events.find((e) => e.id === "flat_or_rent").choices[0];
+  const s = clone(E.newGame("flat", OPTS));
+  s.cash = 30000;
+  const before = F.netWorth(s);
+  F.applyFx(s, buy.fx);
+  assert.equal(F.netWorth(s), before);
+  assert.equal(s.cash, 10000);
+});
+
 test("ending priority: quitters never get a captain ending", () => {
   const end = (m) => { const t = clone(toMonth("e")); t.queue = []; t.event = null; m(t); E._internals.finish(t); return E.result(t).ending.id; };
   assert.equal(end((t) => { t.position = "M-LH-CPT"; t.home = 80; t.health = 80; }), "legend");

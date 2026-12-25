@@ -6,7 +6,7 @@
   const BARS = ["fatigue", "health", "home", "morale", "file"];
   const RANGE_KEYS = ["fatigue", "health", "home", "morale", "file", "prof", "goodwill", "cash", "debt", "kids", "coSen", "catSen", "hours", "age", "skel", "published", "slots", "att", "simFails", "netWorth", "checkIn", "prep"];
   const COND_KEYS = RANGE_KEYS.concat("position award fleet seat airline months stageMin stageMax partner flagsAll flagsNone items trait absMin never".split(" "));
-  const FX_KEYS = "fatigue health home morale file prof goodwill cash debt kids published skel fileFromSkel prep karma simFails att flag unflag follow mod item set end".split(" ");
+  const FX_KEYS = "fatigue health home morale file prof goodwill cash debt assets kids published skel fileFromSkel prep karma simFails att flag unflag follow mod item set end".split(" ");
   const MOD_KEYS = "payMult cashPerRoster homePerRoster fatPerRoster moralePerRoster popAdj crashAdj healthLoss homeDecay bills lhFatPerRoster thoroughFat thoroughFile creativeProf goodwillPerStage".split(" ");
   const RULE_KEYS = "moraleFloor buyout moraleLossMult reserveP interest bidP bossP stageLineCheck".split(" ");
 
@@ -24,7 +24,7 @@
     const fl = posInfo(s.position).floor;
     return clamp(((s.coSen - fl) / (100 - fl)) * 100, 0, 100);
   }
-  const netWorth = (s) => s.cash - s.debt;
+  const netWorth = (s) => s.cash - s.debt + (s.assets || 0);
 
   // A background's rule, or the default when it has none.
   function rule(s, key, dflt) {
@@ -118,6 +118,7 @@
     if (fx.goodwill) s.goodwill = clamp(s.goodwill + fx.goodwill, 0, 6);
     if (fx.cash) s.cash = Math.round(s.cash + fx.cash);
     if (fx.debt) s.debt = Math.max(0, Math.round(s.debt + fx.debt));
+    if (fx.assets) s.assets = (s.assets || 0) + fx.assets;
     if (fx.kids) s.kids = clamp(s.kids + fx.kids, 0, 3);
     if (fx.published) { s.published = Math.max(0, s.published + fx.published); logOnce(s, "pub", "First report published: " + (s.lastEvent || "untitled") + "."); }
     if (fx.fileFromSkel) addBar(s, "file", -Math.min(30, fx.fileFromSkel * s.skel));

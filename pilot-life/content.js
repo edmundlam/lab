@@ -703,7 +703,7 @@ const PILOT_CONTENT = {
     { id: "flat_or_rent", title: "PILOTS ARE LOW RISK", tier: 1, tags: ["skip"], once: true,
       text: "The bank says pilots are \"low risk\".",
       choices: [
-        { label: "Buy a flat: EUR 20,000 down, EUR 200,000 mortgage. Net worth -220,000 (the flat does not count), HOME +10", req: { cash: [20000, 999999] }, fx: { debt: 200000, cash: -20000, home: 10, flag: ["owner"] }, out: "The flat has a view of the approach. Every landing rattles the cups." },
+        { label: "Buy a flat: EUR 20,000 down, and the mortgage costs what the rent did. The flat counts in net worth, HOME +10", req: { cash: [20000, 999999] }, fx: { cash: -20000, assets: 20000, home: 10, flag: ["owner"] }, out: "The flat has a view of the approach. Every landing rattles the cups." },
         { label: "Keep renting", fx: { cash: 5000, morale: -5 }, out: "You keep the deposit and the landlord. The landlord keeps the damp." }
       ] },
     { id: "standby_own_flight", title: "NO. 14 ON THE LIST", tier: 1, tags: ["any"], cast: { slot: "crewing" },
