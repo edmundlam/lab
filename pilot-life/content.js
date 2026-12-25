@@ -153,18 +153,24 @@ const PILOT_CONTENT = {
     default: 2
   },
 
+  pacing: { easeRosters: 6, easeHomeDecay: 0.85, stageEntryRosters: 2, stageEntryHomeDecay: 1, reserveFreeSlots: 1, prepCap: 4, prepCheck: 6, offers: 3, offerBoost: 4 },
+
   picks: [
-    { id: "sleep", label: "Sleep", perSlotText: "Fatigue -10, Health +1", perSlot: { fatigue: -10, health: 1 } },
-    { id: "home", label: "Home", perSlotText: "Home +6, Morale +1", perSlot: { home: 6, morale: 1 }, singleLabel: "Friends" },
-    { id: "study", label: "Study", perSlotText: "Prof +3, Prep +1", perSlot: { prof: 3, prep: 1 } },
+    { id: "sleep", label: "Sleep", perSlotText: "Fatigue -10, Health +1", perSlot: { fatigue: -10, health: 1 }, need: { fatigue: [55, 100] }, must: { fatigue: [90, 100] } },
+    { id: "home", label: "Home", perSlotText: "Home +6, Morale +1", perSlot: { home: 6, morale: 1 }, singleLabel: "Friends", need: { home: [0, 49] } },
+    { id: "study", label: "Study", perSlotText: "Prof +3, Prep +1", perSlot: { prof: 3, prep: 1 }, need: { checkIn: [0, 2], prep: [0, 1] } },
     { id: "hustle", label: "Hustle (ground school)", perSlotText: "Cash +350, Fatigue +5, Home -2", perSlot: { cash: 350, fatigue: 5, home: -2 } },
-    { id: "gym", label: "Gym", perSlotText: "Health +3, Morale +2, Fatigue +2", perSlot: { health: 3, morale: 2, fatigue: 2 } }
+    { id: "gym", label: "Gym", perSlotText: "Health +3, Morale +2, Fatigue +2", perSlot: { health: 3, morale: 2, fatigue: 2 }, need: { health: [0, 55] } },
+    { id: "family_holiday", label: "TODO: Family holiday", perSlotText: "Home +10, Morale +2, Cash -400", perSlot: { home: 10, morale: 2, cash: -400 }, when: { cash: [2000, 1e9], partner: ["partnered"] } },
+    { id: "hobby", label: "TODO: Hobby", perSlotText: "Morale +5, Fatigue -3, Cash -60", perSlot: { morale: 5, fatigue: -3, cash: -60 }, need: { morale: [0, 45] } },
+    { id: "visit_parents", label: "TODO: Visit your parents", perSlotText: "Home +3, Morale +3, Health +1, Cash -100", perSlot: { home: 3, morale: 3, health: 1, cash: -100 } },
+    { id: "crash_pad", label: "TODO: The crash pad lottery", perSlotText: "Fatigue -14, Home -3, Cash -80", perSlot: { fatigue: -14, home: -3, cash: -80 } }
   ],
 
   skipSettings: [
-    { id: "grind", label: "Grind", perYearText: "+30k cash, +800 h, fatigue to 50, health -4, home -8, morale -3", cash: 30000, hours: 800, fatigueTo: 50, health: -4, home: -8, morale: -3 },
-    { id: "bal", label: "Balanced", perYearText: "+21k cash, +650 h, fatigue to 35, health -1, home -2", cash: 21000, hours: 650, fatigueTo: 35, health: -1, home: -2, morale: 0 },
-    { id: "home", label: "Home", perYearText: "+12k cash, +350 h, fatigue to 20, health +2, home +6, morale +2", cash: 12000, hours: 350, fatigueTo: 20, health: 2, home: 6, morale: 2 }
+    { id: "grind", label: "Grind", desc: "TODO: one-line description of the grind year", perYearText: "+30k cash, +800 h, fatigue to 50, health -4, home -8, morale -3", cash: 30000, hours: 800, fatigueTo: 50, health: -4, home: -8, morale: -3 },
+    { id: "bal", label: "Balanced", desc: "TODO: one-line description of the bal year", perYearText: "+21k cash, +650 h, fatigue to 35, health -1, home -2", cash: 21000, hours: 650, fatigueTo: 35, health: -1, home: -2, morale: 0 },
+    { id: "home", label: "Home", desc: "TODO: one-line description of the home year", perYearText: "+12k cash, +350 h, fatigue to 20, health +2, home +6, morale +2", cash: 12000, hours: 350, fatigueTo: 20, health: 2, home: 6, morale: 2 }
   ],
 
   score: {
@@ -500,18 +506,18 @@ const PILOT_CONTENT = {
     { id: "sim_check", title: "OPC: ENGINE FIRE AT V1", tier: 1, tags: ["any"], scheduled: true, cast: { slot: "examiner" },
       text: "OPC with {examiner}: an engine fire at V1, at 03:00 on your body clock.",
       choices: [
-        { label: "Study the night before", fx: { fatigue: 10, home: -5 }, roll: { stat: "prof", mod: 10 },
+        { label: "Study the night before", fx: { fatigue: 10, home: -5 }, roll: { stat: "check", mod: 10 },
           ok: { fx: { set: { simFails: 0 }, file: 5 } }, fail: { fx: { simFails: 1, file: -10, follow: { id: "sim_retest", in: 1 } } }, outOk: "You fly the fire by the book. {examiner} writes STANDARD, which is the top mark.", outFail: "You studied the fire. {examiner} gives you the fire, then a hydraulic failure, which you did not study." },
-        { label: "Wing it", roll: { stat: "prof" },
+        { label: "Wing it", roll: { stat: "check" },
           ok: { fx: { set: { simFails: 0 }, file: 5 } }, fail: { fx: { simFails: 1, file: -10, follow: { id: "sim_retest", in: 1 } } }, outOk: "You wing it and it works. In the debrief {examiner} asks why it worked, and you cannot say.", outFail: "You wing it. {examiner} writes for a long time." },
-        { label: "Biscuits for the examiner", req: { absMin: 2 }, fx: { goodwill: -1, att: 1 }, roll: { stat: "prof" },
+        { label: "Biscuits for the examiner", req: { absMin: 2 }, fx: { goodwill: -1, att: 1 }, roll: { stat: "check" },
           ok: { fx: { set: { simFails: 0 }, file: 5 } }, fail: { fx: { simFails: 1, file: -10, follow: { id: "sim_retest", in: 1 } } }, outOk: "{examiner} eats one per malfunction. You pass, and the packet is empty.", outFail: "{examiner} eats them and fails your go-around anyway." }
       ] },
     { id: "sim_retest", title: "THE RETEST", tier: 1, tags: ["follow"], cast: { slot: "examiner" },
       text: "The retest. {examiner} says \"interesting\".",
       choices: [
-        { label: "Study", fx: { fatigue: 10 }, roll: { stat: "prof", mod: 15 }, ok: { fx: { set: { simFails: 0 }, file: 5 } }, fail: { fx: { simFails: 1 } }, outOk: "You pass. {examiner} says \"interesting\" again, in a different tone.", outFail: "{examiner} says \"interesting\" a third time. Your training file now has a second chapter." },
-        { label: "Ask {examiner} for advice first", fx: { att: 1 }, roll: { stat: "prof", mod: 5 }, ok: { fx: { set: { simFails: 0 } } }, fail: { fx: { simFails: 1 } }, outOk: "{examiner} says, \"Slow down.\" You do, and pass.", outFail: "{examiner} gives you excellent advice. You follow most of it." }
+        { label: "Study", fx: { fatigue: 10 }, roll: { stat: "check", mod: 15 }, ok: { fx: { set: { simFails: 0 }, file: 5 } }, fail: { fx: { simFails: 1 } }, outOk: "You pass. {examiner} says \"interesting\" again, in a different tone.", outFail: "{examiner} says \"interesting\" a third time. Your training file now has a second chapter." },
+        { label: "Ask {examiner} for advice first", fx: { att: 1 }, roll: { stat: "check", mod: 5 }, ok: { fx: { set: { simFails: 0 } } }, fail: { fx: { simFails: 1 } }, outOk: "{examiner} says, \"Slow down.\" You do, and pass.", outFail: "{examiner} gives you excellent advice. You follow most of it." }
       ] },
     { id: "medical", title: "CLASS 1 RENEWAL", tier: 1, tags: ["any"], scheduled: true,
       text: "Class 1 renewal. The doctor asks about your back, your sleep and how things are.",
@@ -646,8 +652,8 @@ const PILOT_CONTENT = {
     { id: "skeleton_surfaces", title: "AN EVENT FROM 14 MONTHS AGO", tier: 1, tags: ["follow"],
       text: "Safety would like to discuss an event from 14 months ago.",
       choices: [
-        { label: "Confess", fx: { morale: -10, fileFromSkel: 3, set: { skel: 0 } }, out: "You tell them everything. It takes an hour, and you are lighter at the end of it." },
-        { label: "Stonewall", roll: { stat: "file" }, ok: { fx: { morale: -10 } }, fail: { fx: { file: -25 } }, outOk: "They let it drop. They do not let it go.", outFail: "They have the FDM data. They have had it all along." }
+        { label: "Confess", fx: { morale: -10, fileFromSkel: 1.5, set: { skel: 0 } }, out: "You tell them everything. It takes an hour, and you are lighter at the end of it." },
+        { label: "Stonewall", roll: { stat: "file" }, ok: { fx: { morale: -10 } }, fail: { fx: { file: -15 } }, outOk: "They let it drop. They do not let it go.", outFail: "They have the FDM data. They have had it all along." }
       ] },
     { id: "retirement_plan", title: "THE BROCHURE HAS A SAILBOAT", tier: 1, tags: ["any"], when: { stageMin: 5 }, once: true, weight: 20,
       text: "The pension office brochure has a sailboat on it.",

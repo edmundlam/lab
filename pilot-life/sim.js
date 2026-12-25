@@ -107,7 +107,8 @@ function makePolicy(cfg) {
       if (buy) return buy;
       const pay = byT(v, "pay").filter((a) => a.amount >= 100 && s.cash - a.amount >= 2500).pop();
       if (pay && cfg.pay) return pay;
-      return { t: "off", pick: policy.off(v, s) };
+      const offered = byT(v, "off").map((a) => a.pick), want = policy.off(v, s);
+      return { t: "off", pick: [want, "sleep", "home", "gym", "study"].find((id) => offered.includes(id)) || offered[0] };
     },
     cross(v, s, r) {
       const x = byT(v, "cross").map((a) => a.to);
@@ -159,11 +160,13 @@ const PRESETS = [
   { name: "bot:gulf", target: "M-SH-CPT", gulf: true, skip: "grind", base: "greedyCash", amb: "tax_free", ending: "gulf", ambition: "tax_free" },
   { name: "bot:legend", fun: true, target: "M-LH-CPT", skip: "home", base: "familyFirst", amb: "four_stripes", ending: "legend", ambition: "four_stripes" },
   { name: "bot:required_reading", target: "stay", report: "c", base: "seniorityHoarder", off: (s) => (s.fatigue >= 60 ? "sleep" : "study"), amb: "required", buy: ["earplugs", "curtains"], ending: "required_reading", ambition: "required" },
-  { name: "bot:lh_marriage", fun: true, flashGrind: true, homeMin: 30, target: "M-LH-CPT", skip: "grind", base: "greedyCash", off: (s) => (s.fatigue >= 60 ? "sleep" : "hustle"), amb: "four_stripes", ending: "lh_marriage" },
+  { name: "bot:lh_marriage", fun: true, flashGrind: true, homeMin: 38, target: "M-LH-CPT", skip: "grind", base: "greedyCash", off: (s) => (s.fatigue >= 60 ? "sleep" : "hustle"), amb: "four_stripes", ending: "lh_marriage" },
   { name: "bot:senior_fo", fun: true, target: "M-LH-FO", skip: "bal", base: "familyFirst", amb: "cape_town", ending: "senior_fo", ambition: "cape_town" },
   { name: "bot:dusseldorf", target: "M-SH-CPT", skip: "bal", base: "seniorityHoarder", amb: "left_seat", ending: "dusseldorf", ambition: "left_seat" },
   { name: "bot:lifer", target: "stay", skip: "bal", base: "familyFirst", ending: "lifer" },
   { name: "bot:dead_inside", flashGrind: true, homeMin: 30, target: "M-SH-FO", skip: "grind", base: "greedyCash", pay: true, off: (s) => (s.fatigue >= 70 ? "sleep" : "hustle"), amb: "debt_zero", ending: "dead_inside", ambition: "debt_zero" },
+  { name: "sensible", target: "M-SH-CPT", skip: "bal", base: "familyFirst", amb: "left_seat", pay: true, buy: ["earplugs", "curtains"],
+    off: (s) => (s.fatigue >= 55 ? "sleep" : s.home < 50 ? "home" : s.health < 50 ? "gym" : s.simDue - s.turn <= 2 && s.prep < 2 ? "study" : "home") },
   { name: "casual", fun: true, target: "stay", skip: "bal", base: "familyFirst" },
   { name: "bot:happily_grounded", target: "quit", skip: "home", base: "familyFirst", ending: "happily_grounded" },
   { name: "bot:home_dinner", target: "stay", skip: "home", base: "familyFirst", amb: "home_dinner", off: (s) => (s.fatigue >= 55 ? "sleep" : "home"), buy: ["earplugs", "curtains", "counselling"], ambition: "home_dinner" },
@@ -195,6 +198,8 @@ function runOne(p, seed, abs, trace) {
   rec.fail = res.ending.kind === "fail";
   rec.quit = !!s.flags.quit;
   rec.rosters = s.turn;
+  rec.last = { simFails: s.simFails, file: s.file, home: s.home, morale: s.morale, health: s.health, cash: s.cash };
+  rec.captain = res.position.endsWith("CPT");
   rec.score = res.score;
   rec.ambMet = res.ambition ? res.ambition.met : false;
   rec.ambition = s.ambition;
@@ -273,6 +278,12 @@ function check(results) {
   const flashes = results.flatMap((x) => x.runs.filter((r) => r.flash).map((r) => r.flash));
   const grindWins = pct(flashes.filter(([g, h]) => g > h).length, flashes.length || 1);
   add(flashes.length < 50 || (grindWins >= 15 && grindWins <= 85), `final flash: grind beats home in ${grindWins}% of ${flashes.length} runs (15-85)`);
+  const sens = by("sensible"), rndRes = by("random");
+  if (sens) {
+    const failP = pct(sens.runs.filter((r) => r.fail).length, sens.n), capP = pct(sens.runs.filter((r) => r.captain).length, sens.n);
+    add(failP <= 15, `sensible fails ${failP}% of runs (<=15)`);
+    add(capP >= 50, `sensible reaches captain in ${capP}% of runs (>=50)`);
+  }
   const casual = by("casual");
   if (casual) {
     const bunk = pct(casual.runs.filter((r) => ["berth_fart", "berth_snore", "rest_seat"].some((id) => r.events[id])).length, casual.n);
@@ -330,4 +341,5 @@ function main() {
     if (rows.some((r) => r.startsWith("FAIL"))) process.exit(1);
   }
 }
-main();
+if (require.main === module) main();
+module.exports = { runOne, allPolicies, decide };

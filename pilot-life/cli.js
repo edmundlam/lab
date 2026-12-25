@@ -53,7 +53,7 @@ function body(v) {
   }
   if (v.bid) return ["== BID SHEET == favour max " + v.bid.favourMax + ", fairness " + v.bid.karma, v.bid.legend, v.bid.favour.text, ...v.bid.lines.map(fmtLine)];
   if (v.month) return eventLines(v.month.event, `THE MONTH ${v.turnInStage}/${v.rostersInStage}, ${v.month.award.name}, ${v.month.queueLeft} more`);
-  if (v.skip) return v.skip.event ? eventLines(v.skip.event, "SKIP EVENT") : [`== ${v.skip.flash ? "FLASH TO RETIREMENT" : "SKIP"}: ${v.skip.years} YEARS ==`, ...v.skip.settings.map((x) => `${x.id}: ${x.perYearText}`)];
+  if (v.skip) return v.skip.event ? eventLines(v.skip.event, "SKIP EVENT") : [`== ${v.skip.flash ? "FLASH TO RETIREMENT" : "SKIP"}: ${v.skip.years} YEARS ==`, ...v.skip.settings.map((x) => `${x.id}: ${x.desc} ${x.perYearText}. ${x.preview}`)];
   if (v.payslip) {
     const p = v.payslip;
     return ["== PAYSLIP == " + p.lines.map((l) => `${l.label} ${l.amount}`).join(", ") + ` NET ${p.net}`,
@@ -65,6 +65,7 @@ function body(v) {
   if (v.crossroads) return ["== CROSSROADS ==", ...v.crossroads.options.map((o) => `${o.to}: ${o.name}${o.legal ? "" : " [UNMET]"} ${o.reqs.map((r) => (r.met ? "+" : "-") + r.text).join(" ")}`)];
   const e = v.end;
   return [`== END: ${e.ending.name} == ${e.ending.verdict}`, `Ambition: ${e.ambition ? e.ambition.name + (e.ambition.met ? " MET" : " MISSED") : "none"}. Score ${e.score} (${e.rank}: ${e.rankLine})${e.stamps.length ? ". Stamps: " + e.stamps.join(", ") : ""}`,
+    "Score: " + e.breakdown.map((p) => `${p.label} ${p.points >= 0 ? "+" : ""}${p.points}`).join(", "),
     "Logbook: " + e.logbook.join(" "), `Reports filed: ${e.reportsFiled}. Seed ${e.seed}`];
 }
 
@@ -72,10 +73,11 @@ function frame(v, movesText) {
   const h = v.header, b = h.bars;
   const head = [
     "moves: " + movesText,
-    ...v.warnings.map((w) => "!! ALERT " + w),
+    ...v.warnings.map((w) => ["", "! ADVISORY", "!! WARNING", "!!! FINAL WARNING"][w.tier] + " " + w.text),
     ...v.log.slice(-3),
     `T${String(v.turn).padStart(2, "0")} ${h.month} Y${h.year} ${h.weekday} | ${h.positionName.toUpperCase()} ${h.type} | No. ${h.seniority.n} of ${h.seniority.of} | ${E.money(h.cash)} DEBT ${Math.round(h.debt / 1000)}k | GW ${h.goodwill}`,
-    `FAT ${b.fatigue} HP ${b.health} HOME ${b.home} MOR ${b.morale} FILE ${b.file} | RATTLE ${["-", "rattle", "RATTLE!"][h.rattle]} | AMBITION ${h.ambition ? h.ambition.name + (h.ambition.needs ? (h.ambition.needs.length ? " (needs: " + h.ambition.needs.join(" > ") + ")" : " (in position)") : "") : "-"}`,
+    v.prep.text,
+    `FAT ${b.fatigue} HP ${b.health} HOME ${b.home} MOR ${b.morale} FILE ${b.file} | RATTLE ${["-", "rattle", "RATTLE!"][h.rattle]} | AMBITION ${h.ambition ? h.ambition.name + " | " + h.ambition.needs.join(" ") : "-"}`,
   ];
   return [...head, ...body(v).slice(0, 25 - head.length - 4), ...legalLine(v).slice(0, 3)].slice(0, 25).join("\n");
 }

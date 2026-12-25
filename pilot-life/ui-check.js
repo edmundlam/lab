@@ -32,6 +32,8 @@ function walk(seed, pick, want) {
       : v.phase === "SKIP" && v.skip.event ? "skip-event" : v.phase.toLowerCase();
     if (!found[kind]) found[kind] = moves.slice();
     if (v.warnings && v.warnings.length && !found.warning) found.warning = moves.slice();
+    if (v.warnings.some((w) => w.tier === 2) && !found["alert-hi"]) found["alert-hi"] = moves.slice();
+    if (v.warnings.some((w) => w.tier === 3) && !found.alert3) found.alert3 = moves.slice();
     const a = pick(v, n);
     moves.push(E.formatMove(a)); s = E.act(s, a).state;
   }
@@ -46,19 +48,21 @@ function plan() {
   Object.assign(screens, base);
   if (base.fail) screens.failSeed = "42";
   if (base.end) screens.endSeed = "42";
-  for (let i = 1; i <= 300 && !(screens.fail && screens.end); i++) {
+  const WANT = ["report", "warning", "alert-hi", "alert3", "skip-event", "fail", "end", "crossroads", "ambition"], kindSeed = {};
+  for (const k of Object.keys(base)) kindSeed[k] = "42";
+  for (let i = 1; i <= 300 && WANT.some((k) => !screens[k]); i++) {
     const r = E.makeRng("ui" + i), f = walk("r" + i, (v) => { const L = v.actions.filter((a) => a.t !== "buy" && a.t !== "pay"); return L[Math.floor(r() * L.length)]; });
-    if (f.fail && !screens.fail) { screens.fail = f.fail; screens.failSeed = "r" + i; }
-    if (f.end && !screens.end) { screens.end = f.end; screens.endSeed = "r" + i; }
+    for (const k of Object.keys(f)) if (!screens[k]) { screens[k] = f[k]; kindSeed[k] = "r" + i; }
   }
-  return { screens, seeds: { fail: screens.failSeed, end: screens.endSeed } };
+  screens.kindSeed = kindSeed;
+  return { screens, seeds: { fail: screens.kindSeed.fail, end: screens.kindSeed.end } };
 }
 
 (async () => {
   const { chromium } = loadPlaywright();
   fs.mkdirSync(OUT, { recursive: true });
   const { screens, seeds } = plan();
-  const kinds = ["setup-background", "setup-trait", "bid", "month", "outcome", "report", "payslip", "ambition", "skip", "skip-event", "crossroads", "warning", "end", "fail"]
+  const kinds = ["setup-background", "setup-trait", "bid", "month", "outcome", "report", "payslip", "ambition", "skip", "skip-event", "crossroads", "warning", "alert-hi", "alert3", "end", "fail"]
     .filter((k) => screens[k]);
   const browser = await chromium.launch();
   const rows = [], problems = [];
@@ -74,7 +78,7 @@ function plan() {
     // title screen
     const shots = [["title", null]].concat(kinds.map((k) => [k, screens[k]]));
     for (const [k, mv] of shots) {
-      const seed = k === "fail" ? seeds.fail : k === "end" ? seeds.end : "42";
+      const seed = screens.kindSeed[k] || "42";
       await page.goto(mv ? `${PAGE}?seed=${seed}&abs=2&moves=${encodeURIComponent(mv.join(";"))}` : PAGE);
       await page.waitForSelector("#screen h1");
       await page.screenshot({ path: path.join(OUT, `${k}-${sizeName}.png`), fullPage: true });
@@ -82,12 +86,14 @@ function plan() {
         const unnamed = [...document.querySelectorAll("button,input,[role=button]")].filter((b) => !(b.getAttribute("aria-label") || b.innerText || b.value || "").trim() && !b.hidden && b.offsetParent !== null).length;
         return { overflow: document.documentElement.scrollWidth - innerWidth, unnamed, buttons: document.querySelectorAll("#screen button:not([disabled])").length,
           shortcuts: document.querySelectorAll("#screen [data-key]").length,
+          tier3: !!document.querySelector("#alerts .tele.tier3"),
           dupKeys: (() => { const ks = [...document.querySelectorAll("#screen [data-key]")].map((b) => b.dataset.key); return ks.filter((k, i) => ks.indexOf(k) !== i).length; })(), small: [...document.querySelectorAll("button")].filter((b) => b.offsetParent && b.getBoundingClientRect().height < 30).length };
       });
       await page.keyboard.press("Tab");
       const focus = await page.evaluate(() => { const a = document.activeElement; if (!a || a === document.body) return "none"; const cs = getComputedStyle(a); return cs.outlineStyle !== "none" && parseFloat(cs.outlineWidth) > 0 ? "ok" : "invisible"; });
       rows.push({ k, sizeName, ...r, focus });
       if (sizeName === "375" && r.overflow > 0) problems.push(`${k}@375: horizontal overflow ${r.overflow}px`);
+      if (k === "alert3" && !r.tier3) problems.push(`alert3@${sizeName}: no tier-3 alert on screen`);
       if (r.dupKeys) problems.push(`${k}@${sizeName}: ${r.dupKeys} duplicate data-key shortcuts`);
       if (r.unnamed) problems.push(`${k}@${sizeName}: ${r.unnamed} unnamed controls`);
       if (focus === "invisible") problems.push(`${k}@${sizeName}: focus not visible`);
@@ -109,6 +115,16 @@ function plan() {
     await page.screenshot({ path: path.join(OUT, `beat-${sizeName}.png`), fullPage: true });
     if (!/RESULT|FILED/.test(beat)) { /* event had a report: outcome shown inline, acceptable */ }
     else { await page.keyboard.press("Enter"); await page.waitForTimeout(100); if (await page.evaluate(() => /RESULT|FILED/.test(document.querySelector("#screen h1").textContent))) problems.push(`beat: Enter did not continue on ${sizeName}`); }
+    if (screens.report) {
+      await page.goto(`${PAGE}?seed=${screens.kindSeed.report}&abs=2&moves=${encodeURIComponent(screens.report.join(";"))}`);
+      await page.waitForSelector("#screen .form .opt");
+      await page.screenshot({ path: path.join(OUT, `form-${sizeName}.png`), fullPage: true });
+      await page.keyboard.press("1");
+      await page.waitForSelector(".receipt .stamp");
+      const ov = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+      if (sizeName === "375" && ov > 0) problems.push(`beat-report@375: horizontal overflow ${ov}px`);
+      await page.screenshot({ path: path.join(OUT, `beat-report-${sizeName}.png`), fullPage: true });
+    }
     // briefing opens from the menu
     await page.keyboard.press("m");
     await page.click("text=CREW BRIEFING");

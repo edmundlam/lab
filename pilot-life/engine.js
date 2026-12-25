@@ -105,7 +105,7 @@
       partner: "single", kids: 0, skel: 0, published: 0, reportsFiled: 0, prep: 0,
       simDue: 6, medDue: 12, simFails: 0, cast: [], ambition: null, ambChanged: false,
       items: [], traits: [], flags: {}, mods: [], eventLog: {}, pending: [], queue: [], event: null,
-      sheet: [], award: null, rk: 0, rkKind: "e", logbook: [], log: [], setting: null, ending: null, score: null,
+      sheet: [], offers: [], award: null, rk: 0, rkKind: "e", logbook: [], log: [], setting: null, ending: null, score: null,
       background: null, unlocked: [], offer: null, skipYears: 0, slip: null, lastEvent: null, jokesUsed: [],
     };
   }
@@ -217,10 +217,14 @@
   function doBid(s, a) {
     if (a.favour) s.goodwill -= a.favour;
     let won = -1;
+    const rolls = [];
     for (let k = 0; k < a.prefs.length && won < 0; k++) {
       const line = sheetLine(s, a.prefs[k]);
-      if (rnd(s) < bidP(s, line, k, a.favour)) won = k;
+      const p = bidP(s, line, k, a.favour), r = rnd(s);
+      rolls.push(`${line.name.split(" (")[0]}: needed <= ${Math.round(p * 100)}, rolled ${Math.round(r * 100)}.`);
+      if (r < p) won = k;
     }
+    s.log.push(...rolls);
     const k0karma = s.karma;
     if (won < 0) {
       s.award = makeAward(s, reserveLine(s));
@@ -325,9 +329,10 @@
     if (st === "goodwill") v = s.goodwill * 15;
     else if (st === "att") v = ((ctx.member ? ctx.member.att : 0) + 2) * 25;
     else if (st === "boss") v = s.prof + 8 * s.prep + 5 * examinerAtt(s) + 10 * flag(s, "boss_retry") + rule(s, "bossP", 0);
+    else if (st === "check") v = s.prof + C.pacing.prepCheck * Math.min(s.prep, C.pacing.prepCap);
     else if (st === "coSen") v = s.coSen;
     else v = s[st];
-    if (st === "prof" && ctx.member && ctx.member.slot === "examiner") v += 5 * ctx.member.att;
+    if ((st === "prof" || st === "check") && ctx.member && ctx.member.slot === "examiner") v += 5 * ctx.member.att;
     return clamp(0.5 + (v + (roll.mod || 0) - 55) / 50, 0.1, 0.9);
   }
   function choiceLock(s, c, ctx) {
@@ -400,6 +405,13 @@
     if (extra) lines.push({ label: "ADJUSTMENTS", amount: extra });
     return net;
   }
+  // Home decay ramps in over the first rosters of a career and of each later stage.
+  function homeDecayEase(s) {
+    const p = C.pacing;
+    const early = s.turn <= p.easeRosters ? p.easeHomeDecay + ((1 - p.easeHomeDecay) * (s.turn - 1)) / p.easeRosters : 1;
+    const entry = s.stage > 1 && s.turnInStage <= p.stageEntryRosters ? p.stageEntryHomeDecay : 1;
+    return Math.min(early, entry);
+  }
   function payBars(s) {
     const a = s.award, lh = posParts(s.position).fleet === "LH";
     addBar(s, "fatigue", a.fat - 10 + modSum(s, "fatPerRoster") + (lh ? modSum(s, "lhFatPerRoster") : 0));
@@ -409,7 +421,7 @@
     if (lh) addBar(s, "health", -1);
     if (s.age > 50) addBar(s, "health", -1);
     if (hasItem(s, "espresso") && s.turn % 3 === 0) addBar(s, "health", -1);
-    addBar(s, "home", -(((4 - a.slots) * 3 + s.stage + 2 * s.kids) * (1 + modSum(s, "homeDecay"))) + modSum(s, "homePerRoster"));
+    addBar(s, "home", -(((4 - a.slots) * 3 + s.stage + 2 * s.kids) * (1 + modSum(s, "homeDecay")) * homeDecayEase(s)) + modSum(s, "homePerRoster"));
     let mo = a.morale - 1 + modSum(s, "moralePerRoster");
     const call = { mixed: [1, 2], busy: [4, 4] }[a.reserveKind];
     if (call) { addBar(s, "home", -call[0]); mo -= call[1]; }
@@ -467,6 +479,16 @@
     const hit = C.endings.find((e) => e.kind === "fail" && holds(s, e.when));
     return hit ? hit.id : null;
   }
+  // Days-off menu: picks whose `must` holds are always offered; the rest are drawn by weight, boosted where `need` holds.
+  function drawOffers(s) {
+    const pool = C.picks.filter((p) => holds(s, p.when, {}));
+    const out = pool.filter((p) => p.must && holds(s, p.must, {})).slice(0, C.pacing.offers);
+    while (out.length < Math.min(C.pacing.offers, pool.length)) {
+      const rest = pool.filter((p) => !out.includes(p));
+      out.push(pickWeighted(s, rest, (p) => (p.need && holds(s, p.need, {}) ? C.pacing.offerBoost : 1)));
+    }
+    return out.map((p) => p.id);
+  }
   function payday(s) {
     const lines = [];
     const net = payMoney(s, lines);
@@ -476,6 +498,7 @@
     payQueueNext(s);
     checkDivorce(s);
     s.slip = { lines, net };
+    s.offers = drawOffers(s);
     const fail = failState(s);
     if (fail) { s.ending = fail; return finish(s); }
     s.phase = "PAYSLIP";
@@ -497,11 +520,12 @@
   }
   function closeRoster(s, pickId) {
     const crash = crashSlots(s);
-    const free = Math.max(0, s.award.slots - crash);
+    const free = Math.max(s.award.id === "reserve" ? C.pacing.reserveFreeSlots : 0, s.award.slots - crash);
     if (crash) { applyPick(s, "sleep", crash * 0.5); s.log.push(crashText(s)); logOnce(s, "crash", "First crash: " + crashText(s)); s.crashIdx = crashIdx(s); }
     applyPick(s, pickId, free);
     s.award = null;
     s.slip = null;
+    s.offers = [];
     const lastOverall = s.stage === 5 && s.turnInStage === ROSTERS[5];
     if (!lastOverall) s.turn += 1;
     if (s.turnInStage < ROSTERS[s.stage]) { s.turnInStage += 1; return enterBid(s); }
@@ -634,12 +658,17 @@
       && (!g.ending || s.ending === g.ending) && (!g.homeMin || s.home >= g.homeMin) && (!g.neverDivorced || !flag(s, "divorced"))
       && (g.debt === undefined || (s.debt === g.debt && netWorth(s) >= g.netWorthMin)) && (!g.publishedMin || s.published >= g.publishedMin);
   }
-  function scoreOf(s) {
-    const sc = C.score;
-    return posInfo(s.position).career + Math.floor(s.hours / sc.hoursPerPoint) + clamp(Math.floor(netWorth(s) / 1000), sc.netWorthClamp[0], sc.netWorthClamp[1])
-      + s.home + s.health + s.morale + sc.publishedEach * s.published + sc.skelEach * s.skel
-      + (ambitionMet(s) ? sc.ambitionBonus : 0) - (isFail(s.ending) ? sc.failPenalty : 0) - (quit(s) ? sc.quitPenalty : 0);
+  function scoreParts(s) {
+    const sc = C.score, nw = clamp(Math.floor(netWorth(s) / 1000), sc.netWorthClamp[0], sc.netWorthClamp[1]);
+    const all = [
+      ["Career rank", posInfo(s.position).career], ["Flying hours", Math.floor(s.hours / sc.hoursPerPoint)], ["Net worth", nw],
+      ["Home", s.home], ["Health", s.health], ["Morale", s.morale],
+      ["Published reports", sc.publishedEach * s.published], ["Skeletons", sc.skelEach * s.skel],
+      ["Ambition met", ambitionMet(s) ? sc.ambitionBonus : 0], ["Career ended in failure", isFail(s.ending) ? -sc.failPenalty : 0], ["Quit the airline", quit(s) ? -sc.quitPenalty : 0],
+    ];
+    return all.map(([label, points]) => ({ label, points }));
   }
+  const scoreOf = (s) => sum(scoreParts(s).map((p) => p.points));
   function finish(s) {
     if (!s.ending) s.ending = endOfRunEnding(s);
     if (s.lastEvent) logOnce(s, "last", "Last event: " + s.lastEvent + ".");
@@ -663,7 +692,7 @@
     return {
       position: s.position, positionName: posInfo(s.position).name, finalAge: Math.floor(s.age),
       ending: { id: e.id, name: e.name, kind: e.kind, verdict }, unlocks: C.backgrounds.filter((b) => (b.unlockedBy || []).includes(e.id)).map((b) => b.id), ambition: amb ? { id: amb.id, name: amb.name, met: ambitionMet(s) } : null,
-      score: s.score, rank, rankLine: band.line, stamps, logbook: s.logbook.slice(0, C.score.logbookMax),
+      score: s.score, breakdown: scoreParts(s).filter((p, i) => i < 6 || p.points !== 0), rank, rankLine: band.line, stamps, logbook: s.logbook.slice(0, C.score.logbookMax),
       cast: s.cast.map((m) => ({ name: m.name, att: m.att })), reportsFiled: s.reportsFiled, seed: s.seed,
     };
   }
@@ -692,7 +721,7 @@
       for (const it of C.items) if (!hasItem(s, it.id) && s.cash >= it.price) A.push({ t: "buy", id: it.id });
       const max = Math.min(s.cash, s.debt);
       for (const n of [...new Set([100, 1000, max])]) if (n >= 100 && n <= max) A.push({ t: "pay", amount: n });
-      for (const p of C.picks) A.push({ t: "off", pick: p.id });
+      for (const id of s.offers) A.push({ t: "off", pick: id });
     } else if (ph === "AMBITION") for (const a of C.ambitions) A.push({ t: "amb", id: a.id });
     else if (ph === "CROSSROADS") {
       for (const o of crossOptions(s)) if (o.legal) A.push({ t: "cross", to: o.to });
@@ -788,18 +817,29 @@
   const isOver = (s) => s.phase === "END";
 
   // ---------------------------------------------------------------- views
-  // Positions still to reach for a position or seat ambition, nearest route first; [] when already there, null for other goals.
+  // The concrete steps left for an ambition: the next position with its unmet requirements, or the target value to hold.
   function ambitionNeeds(s, amb) {
     const g = amb.goal;
-    if (!g.position && !g.seat) return null;
-    const ok = (p) => (!g.position || p === g.position) && (!g.seat || posParts(p).seat === g.seat);
-    const q = [[s.position, []]], seen = new Set([s.position]);
-    while (q.length) {
-      const [pos, path] = q.shift();
-      if (ok(pos)) return path.map((p) => posInfo(p).name);
-      for (const r of CROSS) if (r.from.includes(pos) && !seen.has(r.to)) { seen.add(r.to); q.push([r.to, path.concat(r.to)]); }
+    if (g.position || g.seat) {
+      const ok = (p) => (!g.position || p === g.position) && (!g.seat || posParts(p).seat === g.seat);
+      const q = [[s.position, []]], seen = new Set([s.position]);
+      let hops = null;
+      while (q.length && !hops) {
+        const [pos, path] = q.shift();
+        if (ok(pos)) hops = path;
+        else for (const r of CROSS) if (r.from.includes(pos) && !seen.has(r.to)) { seen.add(r.to); q.push([r.to, path.concat(r.to)]); }
+      }
+      if (!hops) return ["No route from here."];
+      if (!hops.length) return ["In position. Hold it to retirement; quitting forfeits it."];
+      const first = CROSS.find((r) => r.to === hops[0] && r.from.includes(s.position));
+      const unmet = crossReqs(s, first).filter((x) => !x.met).map((x) => x.text);
+      return [`Next: ${posInfo(hops[0]).name}, ${unmet.length ? "still needs " + unmet.join(", ") : "ready, apply at the stage-end board"}.`].concat(hops.slice(1).map((p) => "Then: " + posInfo(p).name + "."));
     }
-    return null;
+    if (g.homeMin) return [`HOME ${g.homeMin}+ at retirement (now ${s.home}), and never divorced.`];
+    if (g.debt !== undefined) return [`DEBT 0 (now ${money(s.debt)}) and net worth ${money(g.netWorthMin)}+ (now ${money(netWorth(s))}).`];
+    if (g.publishedMin) return [`${g.publishedMin} published reports (now ${s.published}). Creative reports can publish.`];
+    if (g.ending === "gulf") return [s.hours >= 5000 ? "The Gulf offer can come now: take it at a crossroads." : `5,000 hours before the Gulf offer can come (now ${s.hours}).`];
+    return [`End as ${posInfo("M-LH-FO").name} with fleet seniority 70+ and morale 60+ (now ${Math.round(catSen(s))} and ${s.morale}).`];
   }
   function headerOf(s) {
     const info = posInfo(s.position);
@@ -862,10 +902,15 @@
     return {
       lines: s.slip.lines, net: s.slip.net,
       crash: { slots: crash, text: crash ? crashText(s) : "" }, free: Math.max(0, s.award.slots - crash),
-      picks: C.picks.map((p) => ({ id: p.id, label: p.id === "home" && s.partner !== "partnered" ? p.singleLabel : p.label, perSlotText: p.perSlotText })),
+      picks: s.offers.map((id) => byId(C.picks, id)).map((p) => ({ id: p.id, label: p.id === "home" && s.partner !== "partnered" ? p.singleLabel : p.label, perSlotText: p.perSlotText })),
       shop: C.items.map((i) => ({ id: i.id, name: i.name, blurb: i.blurb, price: i.price, monthly: i.monthly || 0, priceText: priceText(i), owned: hasItem(s, i.id), affordable: s.cash >= i.price })),
       debtMin: 900,
     };
+  }
+  // What the years would do to you from where you stand now.
+  function previewText(s, set, years) {
+    const to = (k) => `${k.toUpperCase()} ${s[k]} to ${clamp(s[k] + set[k] * years, 1, 100)}`;
+    return `After ${years} year${years === 1 ? "" : "s"}: cash ${set.cash >= 0 ? "+" : ""}${money(set.cash * years)}, ${set.hours * years} flying hours, FATIGUE to ${set.fatigueTo}, ${to("health")}, ${to("home")}, ${to("morale")}.`;
   }
   function viewBody(s) {
     switch (s.phase) {
@@ -879,11 +924,12 @@
       case "AMBITION": return { ambition: { options: C.ambitions.map((a) => ({ id: a.id, name: a.name, blurb: a.blurb, payoff: "+" + C.score.ambitionBonus + " SCORE IF MET AT RETIREMENT. QUITTING MISSES IT." })), current: s.ambition, scoreNote: "Score = career rank + hours + net worth + home + health + morale + published reports - skeletons + ambition bonus." } };
       case "SKIP": case "FLASH": {
         const flash = s.phase === "FLASH";
+        const years = s.skipYears;
         const settings = flash
-          ? (quit(s) ? [{ id: "home", label: "Coast to retirement", perYearText: "A modest non-aviation income (+6k a year, no flying hours)." }]
-            : [{ id: "grind", label: "Keep grinding", perYearText: setting("grind").perYearText + `. Net worth earns 1 score point per EUR 1,000, up to ${C.score.netWorthClamp[1]}, and each grinding year wears the bars down.` },
-              { id: "home", label: "Wind down", perYearText: setting("home").perYearText }])
-          : C.skipSettings.map((x) => ({ id: x.id, label: x.label, perYearText: x.perYearText }));
+          ? (quit(s) ? [{ id: "home", label: "Coast to retirement", desc: "TODO: coasting to retirement", preview: previewText(s, QUIT_YEAR, years), perYearText: "A modest non-aviation income (+6k a year, no flying hours)." }]
+            : [{ id: "grind", label: "Keep grinding", desc: setting("grind").desc, preview: previewText(s, setting("grind"), years), perYearText: setting("grind").perYearText + `. Net worth earns 1 score point per EUR 1,000, up to ${C.score.netWorthClamp[1]}, and each grinding year wears the bars down.` },
+              { id: "home", label: "Wind down", desc: setting("home").desc, preview: previewText(s, setting("home"), years), perYearText: setting("home").perYearText }])
+          : C.skipSettings.map((x) => ({ id: x.id, label: x.label, desc: x.desc, preview: previewText(s, x, years), perYearText: x.perYearText }));
         const k = { years: s.skipYears, flash, settings };
         if (s.event) k.event = eventView(s);
         return { skip: k };
@@ -896,24 +942,44 @@
       default: return { end: result(s) };
     }
   }
+  // Tier: 1 advisory, 2 warning, 3 final warning, by distance to the fail line.
+  const barTier = (v) => (v <= 5 ? 3 : v <= 15 ? 2 : 1);
+  function crashWarning(s) {
+    const t = 60 + modSum(s, "crashAdj");
+    if (s.phase === "MONTH" && s.award) {
+      const proj = s.fatigue + s.award.fat - 10 + modSum(s, "fatPerRoster") + (posParts(s.position).fleet === "LH" ? modSum(s, "lhFatPerRoster") : 0);
+      if (proj >= t) return { text: `CRASH AHEAD: fatigue ${s.fatigue} will be about ${proj} at payday. From ${t} you lose a free day to sleep, from ${t + 25} two.`, tier: 2 };
+    } else if (s.phase === "BID" && s.fatigue >= t - 10) return { text: `FATIGUE ${s.fatigue}: a heavy roster will crash you. From ${t} a free day goes to sleep.`, tier: 1 };
+    return null;
+  }
   function warningsOf(s) {
-    const w = [];
+    const w = [], add = (text, tier) => w.push({ text, tier });
     const single = s.partner !== "partnered";
-    if (s.health <= WARN_AT.health) w.push(`HEALTH ${s.health}: the Class 1 doctor has started using your first name. At 0 your medical is suspended.`);
-    if (s.morale <= WARN_AT.morale) w.push(`MORALE ${s.morale}: you have drafted a resignation PA. At 0 you read it out.`);
-    if (s.home <= WARN_AT.home) w.push(single ? `HOME ${s.home}: reception knows your name and nobody else does. At 0 you are a Ghost.` : `HOME ${s.home}: your partner has started a spreadsheet. At 0 comes The Settlement.`);
-    if (s.file <= WARN_AT.file) w.push(`FILE ${s.file}: HR has bought a bigger folder. At 0 your badge stops opening doors.`);
-    if (s.cash < WARN_CASH) w.push(`CASH ${money(s.cash)}: the bank is calling. Below -€15,000 it stops calling.`);
-    if (s.simFails === 1) w.push("SIM: one failed check on record. A second one ends your employment.");
-    if (s.simFails >= 2) w.push("SIM: two failed checks on record. Your employment ends at payday.");
-    if (s.fatigue >= 90) w.push(`FATIGUE ${s.fatigue}: you are one coffee from a very long sleep. At 95 colleagues file concerns.`);
-    if (flag(s, "med_concealed")) w.push("MEDICAL: you left things out. Each Class 1 renewal now risks a licence offence.");
+    if (s.health <= WARN_AT.health) add(`HEALTH ${s.health}: the Class 1 doctor has started using your first name. At 0 your medical is suspended.`, barTier(s.health));
+    if (s.morale <= WARN_AT.morale) add(`MORALE ${s.morale}: you have drafted a resignation PA. At 0 you read it out.`, barTier(s.morale));
+    if (s.home <= WARN_AT.home) add(single ? `HOME ${s.home}: reception knows your name and nobody else does. At 0 you are a Ghost.` : `HOME ${s.home}: your partner has started a spreadsheet. At 0 comes The Settlement.`, barTier(s.home));
+    if (s.file <= WARN_AT.file) add(`FILE ${s.file}: HR has bought a bigger folder. At 0 your badge stops opening doors.`, barTier(s.file));
+    if (s.cash < WARN_CASH) add(`CASH ${money(s.cash)}: the bank is calling. Below -€15,000 it stops calling.`, s.cash <= -13000 ? 3 : s.cash <= -10000 ? 2 : 1);
+    if (s.simFails === 0 && s.prep < 2 && s.simDue - s.turn <= 2 && s.stage < 5) add(`SIM CHECK in ${Math.max(0, s.simDue - s.turn)} roster(s) and PREP is ${s.prep}. Study on your days off: each point adds +${C.pacing.prepCheck} to the roll.`, 1);
+    if (s.simFails === 1) add("SIM: one failed check on record. A second one ends your employment.", 2);
+    if (s.simFails >= 2) add("SIM: two failed checks on record. Your employment ends at payday.", 3);
+    if (s.fatigue >= 90) add(`FATIGUE ${s.fatigue}: you are one coffee from a very long sleep. At 95 colleagues file concerns.`, s.fatigue >= 98 ? 3 : s.fatigue >= 95 ? 2 : 1);
+    if (flag(s, "med_concealed")) add("MEDICAL: you left things out. Each Class 1 renewal now risks a licence offence.", 2);
+    const crash = crashWarning(s);
+    if (crash) w.push(crash);
     return w;
+  }
+  function prepView(s) {
+    const p = C.pacing, checkIn = Math.max(0, s.simDue - s.turn), boardIn = s.stage < 5 ? ROSTERS[s.stage] - s.turnInStage : null;
+    return {
+      value: s.prep, checkIn, boardIn,
+      text: `PREP ${s.prep}: each point adds +${p.prepCheck} to sim checks (up to ${p.prepCap}) and +8 to boards. Study on your days off. Next sim check in ${checkIn} roster${checkIn === 1 ? "" : "s"}${boardIn === null ? "" : ", board in " + boardIn}.`,
+    };
   }
   function getView(s) {
     return Object.assign({
       v: 1, phase: s.phase, seed: s.seed, absurdity: s.absurdity, turn: Math.min(s.turn, 23), stage: s.stage,
-      turnInStage: s.turnInStage, rostersInStage: ROSTERS[s.stage], header: headerOf(s), warnings: s.phase === "END" ? [] : warningsOf(s), log: s.log.slice(), actions: actionsOf(s),
+      turnInStage: s.turnInStage, rostersInStage: ROSTERS[s.stage], header: headerOf(s), prep: prepView(s), warnings: s.phase === "END" ? [] : warningsOf(s), log: s.log.slice(), actions: actionsOf(s),
     }, viewBody(s));
   }
 

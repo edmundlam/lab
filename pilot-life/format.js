@@ -4,7 +4,7 @@
   const C = typeof module === "object" && module.exports ? require("./content.js") : globalThis.PILOT_CONTENT;
 
   const BARS = ["fatigue", "health", "home", "morale", "file"];
-  const RANGE_KEYS = ["fatigue", "health", "home", "morale", "file", "prof", "goodwill", "cash", "debt", "kids", "coSen", "catSen", "hours", "age", "skel", "published", "slots", "att", "simFails", "netWorth"];
+  const RANGE_KEYS = ["fatigue", "health", "home", "morale", "file", "prof", "goodwill", "cash", "debt", "kids", "coSen", "catSen", "hours", "age", "skel", "published", "slots", "att", "simFails", "netWorth", "checkIn", "prep"];
   const COND_KEYS = RANGE_KEYS.concat("position award fleet seat airline months stageMin stageMax partner flagsAll flagsNone items trait absMin never".split(" "));
   const FX_KEYS = "fatigue health home morale file prof goodwill cash debt kids published skel fileFromSkel prep karma simFails att flag unflag follow mod item set end".split(" ");
   const MOD_KEYS = "payMult cashPerRoster homePerRoster fatPerRoster moralePerRoster popAdj crashAdj healthLoss homeDecay bills lhFatPerRoster thoroughFat thoroughFile creativeProf goodwillPerStage".split(" ");
@@ -44,6 +44,7 @@
   function rangeValue(s, key, ctx) {
     if (key === "catSen") return catSen(s);
     if (key === "netWorth") return netWorth(s);
+    if (key === "checkIn") return Math.max(0, s.simDue - s.turn);
     if (key === "slots") return s.award ? s.award.slots : 0;
     if (key === "att") return ctx && ctx.member ? ctx.member.att : 0;
     return s[key];

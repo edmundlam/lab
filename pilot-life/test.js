@@ -412,7 +412,7 @@ test("retirement flash offers a real trade-off, or a single option for quitters"
 
 test("fail states are announced in view warnings before they arrive", () => {
   const s = toPhase("PAYSLIP");
-  const warn = (patch) => E.getView(Object.assign(clone(s), patch)).warnings.join(" ");
+  const warn = (patch) => E.getView(Object.assign(clone(s), patch)).warnings.map((w) => w.text).join(" ");
   assert.match(warn({ home: 20, partner: "partnered" }), /HOME 20.*spreadsheet/);
   assert.match(warn({ home: 20, partner: "single" }), /Ghost/);
   assert.match(warn({ morale: 20 }), /MORALE/);
@@ -431,7 +431,7 @@ test("random runs that fail were warned on the last roster before the end", () =
     let s = E.newGame("w" + i), recent = [];
     while (!E.isOver(s)) {
       const v = E.getView(s);
-      recent.push(v.warnings.join(" "));
+      recent.push(v.warnings.map((w) => w.text).join(" "));
       if (recent.length > 12) recent.shift();
       s = E.act(s, v.actions[Math.floor(r() * v.actions.length)]).state;
     }
@@ -500,16 +500,17 @@ test("junior pilots always have an EVEN line at the first-choice rank", () => {
 });
 
 // ---------------------------------------------------------------- round 3a regressions
-test("confessing the skeletons costs file for each skeleton, capped at 30", () => {
+test("confessing the skeletons costs 1.5 file for each skeleton, capped at 30", () => {
   const confess = (skel) => {
     const t = clone(toMonth("sk"));
     t.queue = []; t.skel = skel; t.file = 60;
     t.event = { id: "skeleton_surfaces", who: null, resolved: false, outcome: null, rk: 0, kind: "e", own: false };
     return E.act(t, { t: "choose", i: shown(t, 0) }).state;
   };
-  assert.equal(confess(8).file, 60 - 24);
+  assert.equal(confess(8).file, 60 - 12);
   assert.equal(confess(8).skel, 0);
-  assert.equal(confess(14).file, 60 - 30);
+  assert.equal(confess(14).file, 60 - 21);
+  assert.equal(confess(40).file, 60 - 30);
 });
 
 test("a background that starts at stage 2 still picks an ambition before its first bid", () => {
@@ -628,15 +629,18 @@ test("the divorce settlement is logged once in the logbook, with its own short e
 });
 
 test("cli.js prints view warnings as ALERT lines and the bid legend", () => {
-  const r = rng("cliwarn");
-  let s = E.newGame("cliw"), moves = [];
-  while (!E.isOver(s) && !E.getView(s).warnings.length) {
-    const acts = E.getView(s).actions, a = acts[Math.floor(r() * acts.length)];
-    moves.push(E.formatMove(a)); s = E.act(s, a).state;
+  let found = null;
+  for (let n = 0; n < 30 && !found; n++) {
+    const r = rng("cliwarn" + n);
+    let s = E.newGame("cliw" + n), moves = [];
+    while (!E.isOver(s) && !E.getView(s).warnings.length) {
+      const acts = E.getView(s).actions, a = acts[Math.floor(r() * acts.length)];
+      moves.push(E.formatMove(a)); s = E.act(s, a).state;
+    }
+    if (!E.isOver(s)) found = { seed: "cliw" + n, moves };
   }
-  assert.ok(E.getView(s).warnings.length, "reached a warning");
-  const out = run("cli.js", "--seed", "cliw", "--moves", moves.join("; ")).stdout;
-  assert.match(out, /!! ALERT /);
+  assert.ok(found, "reached a warning");
+  assert.match(run("cli.js", "--seed", found.seed, "--moves", found.moves.join("; ")).stdout, /!+ (ADVISORY|WARNING|FINAL WARNING) /);
   assert.match(run("cli.js", "--seed", "1", "--moves", "bg selfsponsored; trait " + E.newGame("1", { background: "selfsponsored" }).offer.perks[0]).stdout, /ODDS: 1st choice/);
 });
 
@@ -663,4 +667,70 @@ test("the action guard keeps a bar above the fail line, and never outlives the a
   assert.equal(s.home, 0);
   const p = toPhase("PAYSLIP");
   assert.equal("guard" in E.act(p, E.getView(p).actions.find((a) => a.t === "off")).state, false);
+});
+
+test("a bid shows what each choice needed and what was rolled", () => {
+  for (let i = 0; i < 30; i++) {
+    const s = bidWith(["hoover", "ski", "reserve"], (x) => { x.coSen = 50; }, "bid hoover ski", "roll" + i);
+    const rolls = s.log.filter((l) => /needed <= \d+, rolled \d+/.test(l)).map((l) => l.match(/needed <= (\d+), rolled (\d+)/).slice(1).map(Number));
+    assert.ok(rolls.length >= 1 && rolls.length <= 2);
+    const [needed, rolled] = rolls[rolls.length - 1];
+    const won = s.award.id !== "reserve";
+    if (rolls.length === 2) assert.ok(rolls[0][1] >= rolls[0][0], "a fallback is only tried after a miss");
+    if (won) assert.ok(rolled <= needed); else assert.ok(rolls.every(([n, r]) => r >= n));
+  }
+});
+
+test("a crash is announced before the payslip, and ambitions say the next concrete step", () => {
+  const m = clone(toMonth("crashw"));
+  m.traits = []; m.fatigue = 61;
+  const warns = (st) => E.getView(st).warnings.map((w) => w.text).join(" ");
+  assert.match(warns(Object.assign(clone(m), { fatigue: 61, award: Object.assign({}, m.award, { fat: 10 }) })), /CRASH AHEAD/);
+  assert.doesNotMatch(warns(Object.assign(clone(m), { fatigue: 20, award: Object.assign({}, m.award, { fat: 10 }) })), /CRASH/);
+  const b = E.newGame("crashb", OPTS); b.traits = []; b.fatigue = 55;
+  assert.match(warns(b), /FATIGUE 55/);
+
+  const a = clone(toMonth("amb")); a.ambition = "left_seat";
+  const needs = E.getView(a).header.ambition.needs;
+  assert.match(needs[0], /^Next: .*still needs .*HOURS/);
+  a.position = "M-SH-CPT";
+  assert.match(E.getView(a).header.ambition.needs[0], /In position/);
+  a.ambition = "home_dinner";
+  assert.match(E.getView(a).header.ambition.needs[0], /HOME 70\+ at retirement \(now \d+\)/);
+});
+
+test("warnings are tiered by distance to the fail line, and the end card has a score breakdown", () => {
+  const s = toPhase("PAYSLIP");
+  const tier = (patch) => E.getView(Object.assign(clone(s), patch)).warnings.find((w) => /^HOME/.test(w.text));
+  assert.equal(tier({ home: 25 }).tier, 1);
+  assert.equal(tier({ home: 12 }).tier, 2);
+  assert.equal(tier({ home: 3 }).tier, 3);
+  assert.equal(E.getView(Object.assign(clone(s), { simFails: 2 })).warnings.find((w) => /^SIM/.test(w.text)).tier, 3);
+  const { s: end } = randomRun(7, 2);
+  const r = E.result(end);
+  assert.equal(r.breakdown.reduce((a, p) => a + p.points, 0), r.score);
+  assert.ok(r.breakdown.every((p) => p.label && Number.isInteger(p.points)));
+});
+
+test("the days-off menu offers three picks, always including sleep when exhausted", () => {
+  for (let i = 0; i < 40; i++) {
+    const p = toPhase("PAYSLIP", "off" + i);
+    const offered = E.getView(p).actions.filter((a) => a.t === "off").map((a) => a.pick);
+    assert.equal(offered.length, 3);
+    assert.equal(new Set(offered).size, 3);
+    assert.equal(E.getView(p).payslip.picks.length, 3);
+    assert.throws(() => E.act(p, { t: "off", pick: C.picks.map((x) => x.id).find((id) => !offered.includes(id)) }), /illegal/);
+  }
+  const tired = Object.assign(clone(toPhase("PAYSLIP", "tired")), { fatigue: 80 });
+  // offers were drawn at payday; redraw by reaching payday again from a tired month
+  const m = clone(toMonth("tiredm")); m.queue = []; m.fatigue = 90; m.traits = [];
+  E._internals.payday(m);
+  assert.ok(E.getView(m).actions.some((a) => a.t === "off" && a.pick === "sleep"));
+  assert.ok(tired);
+});
+
+test("skip settings carry a description and a preview of what the years do", () => {
+  const k = toPhase("SKIP");
+  const v = E.getView(k).skip;
+  for (const x of v.settings) { assert.ok(x.desc); assert.match(x.preview, /^After \d+ years?: cash /); }
 });
