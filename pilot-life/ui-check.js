@@ -83,7 +83,7 @@ function plan() {
       await page.waitForSelector("#screen h1");
       await page.screenshot({ path: path.join(OUT, `${k}-${sizeName}.png`), fullPage: true });
       const r = await page.evaluate(() => {
-        const unnamed = [...document.querySelectorAll("button,input,[role=button]")].filter((b) => !(b.getAttribute("aria-label") || b.innerText || b.value || "").trim() && !b.hidden && b.offsetParent !== null).length;
+        const unnamed = [...document.querySelectorAll("button,input,[role=button]")].filter((b) => !(b.getAttribute("aria-label") || b.textContent || b.value || "").trim() && !b.hidden && b.offsetParent !== null).length;
         return { overflow: document.documentElement.scrollWidth - innerWidth, unnamed, buttons: document.querySelectorAll("#screen button:not([disabled])").length,
           shortcuts: document.querySelectorAll("#screen [data-key]").length,
           tier3: !!document.querySelector("#alerts .tele.tier3"),

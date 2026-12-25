@@ -77,8 +77,11 @@ h1,h2,h3{margin:0;font-weight:normal}
 h1.scr{font-size:20px;color:var(--hi);letter-spacing:.04em;margin:14px 0 4px}
 h2{font-size:16px;color:var(--hi)}
 .sub{color:var(--dim);margin:0 0 10px;max-width:72ch}
+.story{margin:10px 0;padding:8px 12px;border-left:3px solid var(--hi);font-size:15px;line-height:1.45;color:var(--ph)}
+.story p{margin:0 0 4px}
+.paper .story,.pass .story{color:var(--ink);border-left-color:var(--ink);font-style:italic}
 .log{margin:8px 0;color:var(--dim);border-left:2px solid var(--line);padding-left:10px;font-size:13px}
-.log p{margin:0} .log p.dice{font-size:11px;opacity:.6} .verdict{font-weight:bold;margin:4px 0;color:var(--hi)}
+.log p{margin:0} .log p.dice{font-size:11px;color:var(--faint)} .verdict{font-weight:bold;margin:4px 0;color:var(--hi)}
 .ev{font-size:16px;max-width:68ch;min-height:3.2em;margin:8px 0}
 .ev .out{color:var(--hi)}
 .tier{border:1px solid var(--faint);padding:0 6px;margin-left:8px;font-size:12px;color:var(--dim);vertical-align:middle}
@@ -97,8 +100,9 @@ h2{font-size:16px;color:var(--hi)}
 .opt .t{color:var(--hi)}
 .opt .x{grid-column:2/4;color:var(--dim);font-size:13px}
 .opt .b{font-size:12px;border:1px solid currentColor;padding:0 6px;white-space:nowrap}
-.b.LIKELY{color:var(--good)} .b.EVEN{color:var(--ph)} .b.LONGSHOT,.b.RISKHIGH{color:var(--bad)} .b.DREAMON{color:var(--bad);opacity:.8} .b.RISKNONE{color:var(--good)} .b.RISKLOW{color:var(--dim)}
-.opt:disabled{opacity:.45;cursor:not-allowed}
+.b.LIKELY{color:var(--good)} .b.EVEN{color:var(--ph)} .b.LONGSHOT,.b.RISKHIGH{color:var(--bad)} .b.DREAMON{color:var(--bad)} .b.RISKNONE{color:var(--good)} .b.RISKLOW{color:var(--dim)}
+.opt:disabled,.item:disabled{cursor:not-allowed;border-style:dashed}
+.opt:disabled,.opt:disabled *,.item:disabled,.item:disabled *{color:var(--faint);text-shadow:none}
 .opt.sel{background:var(--ph);color:var(--bg);text-shadow:none}
 .opt.sel .t,.opt.sel .x,.opt.sel .k{color:var(--bg);border-color:var(--bg)}
 .opt .ord{font-size:12px;color:var(--bg);background:var(--bg);}
@@ -108,7 +112,7 @@ h2{font-size:16px;color:var(--hi)}
 .go:disabled{background:transparent;color:var(--faint);border-color:var(--line);cursor:not-allowed}
 .ghost{background:transparent;border:1px solid var(--line);padding:8px 12px;cursor:pointer;min-height:40px}
 .ghost:hover:not(:disabled){border-color:var(--ph);background:var(--bg2)}
-.ghost:disabled{opacity:.4;cursor:not-allowed}
+.ghost:disabled{color:var(--faint);border-style:dashed;cursor:not-allowed}
 .risk{font-size:12px;border:1px solid var(--faint);padding:0 6px;color:var(--dim)}
 .risk.high{color:var(--bad);border-color:var(--bad)} .risk.none{color:var(--good);border-color:var(--good)}
 /* bid table */
@@ -136,7 +140,6 @@ h2{font-size:16px;color:var(--hi)}
 .item .ih{display:flex;justify-content:space-between;gap:8px;align-items:baseline;width:100%}.item .ib{display:block;color:var(--dim);font-size:12.5px;margin-top:3px}
 .item{display:block;gap:8px;text-align:left;background:transparent;border:1px solid var(--line);padding:6px 10px;cursor:pointer;min-height:40px;align-items:baseline}
 .item:hover:not(:disabled){border-color:var(--ph);background:var(--bg2)}
-.item:disabled{opacity:.45;cursor:not-allowed}
 .item .k{color:var(--hi);border:1px solid var(--faint);padding:0 4px;font-size:12px;margin-right:6px}
 .item.owned{color:var(--good)}
 .freeslots{color:var(--hi)}
@@ -211,6 +214,7 @@ input[type=text]{background:var(--bg);border:1px solid var(--line);padding:8px 1
 .form .opt:hover:not(:disabled){background:#fff;border-color:var(--ink)}
 .form .opt .b{color:var(--ink)} .form .opt .b.RISKHIGH{color:var(--stamp)} .form .opt .b.RISKNONE{color:var(--stampok)}
 .form .dim{color:var(--inkdim)}
+.form .opt:disabled,.form .opt:disabled *{color:var(--inkdim)}
 .pb{font-size:13px;color:var(--inkdim)}
 .ranks{font-size:11.5px;color:var(--inkdim);line-height:1.35}
 .pass .verdict,.paper .verdict,.pass .rank,.pass li,.paper li{color:var(--ink)}
@@ -328,7 +332,7 @@ const parseMoves = (s) => (s || "").split(";").map((x) => x.trim()).filter(Boole
 
 const ALL_BACKGROUNDS = C.backgrounds.map((b) => b.id);
 function startRun(seed, abs, moves, sandbox) {
-  G.seed = String(seed); G.abs = abs; G.sandbox = !!sandbox; G.beat = null; G.skipLog = false; G.deltas = null; G.prev = null;
+  G.seed = String(seed); G.abs = abs; G.sandbox = !!sandbox; G.beat = null; G.story = null; G.skipLog = false; G.deltas = null; G.prev = null;
   G.state = E.newGame(G.seed, { absurdity: abs, unlocked: G.sandbox ? ALL_BACKGROUNDS : unlockedNow() });
   G.moves = [];
   for (const m of moves || []) { G.state = E.act(G.state, E.parseMove(m)).state; G.moves.push(m); }
@@ -341,7 +345,9 @@ function doAct(action, pre = []) {
   stopTyping(); closeGloss();
   let r, st = G.state;
   const pv = G.view, pev = pv.month ? pv.month.event : pv.skip ? pv.skip.event : null;
-  try { for (const a of pre) st = E.act(st, a).state; r = E.act(st, action); } catch (e) { return flashErr(e.message); }
+  const said = [];
+  try { for (const a of pre) { st = E.act(st, a).state; said.push(...st.story); } r = E.act(st, action); } catch (e) { return flashErr(e.message); }
+  G.story = r.state.story.concat(said);
   G.skipLog = false;
   G.beat = null;
   if ((action.t === "choose" || action.t === "report") && pev) {
@@ -399,10 +405,10 @@ const live = (t) => { $("#live").textContent = ""; setTimeout(() => { $("#live")
 // ------------------------------------------------------------ tap-to-explain terms
 // Text comes from C.glossary (keyed by term, any case or spacing). The PLACEHOLDER strings are used until content.js has an entry.
 const TERMS = { fat: "Fatigue", hp: "Health", home: "Home life", mor: "Morale", file: "Personnel file", cash: "Cash", debt: "Debt", gw: "Goodwill", prep: "Preparation", checkin: "Sim check countdown", seniority: "Seniority", fairness: "Fairness points" };
-const ALIAS = { fatigue: "fat", health: "hp", morale: "mor", checkin: "checkin" };
+const ALIAS = { fatigue: "fat", health: "hp", morale: "mor", checkin: "checkin", seniorityscore: "senscore", fleetseniorityscore: "senscore" };
 const termNorm = (k) => String(k).toLowerCase().replace(/[^a-z0-9]/g, "");
 const POS_RE = /^[XM]-(?:SH|LH)-(?:FO|CPT)$/;
-const TERM_RE = /\b(?:[XM]-(?:SH|LH)-(?:FO|CPT)|FATIGUE|HEALTH|MORALE|FAT|HP|HOME|MOR|FILE|CASH|DEBT|GW|PREP|CHECK IN|SENIORITY|FAIRNESS)\b/g;
+const TERM_RE = /\b(?:[XM]-(?:SH|LH)-(?:FO|CPT)|FLEET SENIORITY SCORE|SENIORITY SCORE|ATPL|CCQ|BOARD|BUYOUT|SCALE|FATIGUE|HEALTH|MORALE|FAT|HP|HOME|MOR|FILE|CASH|DEBT|GW|PREP|CHECK IN|SENIORITY|FAIRNESS)\b/g;
 function glossFromContent(names) {
   const g = C.glossary;
   if (!g || typeof g !== "object") return null;
@@ -438,9 +444,11 @@ function openGloss(el) {
   g.hidden = false; $("#glossX").focus({ preventScroll: true });
 }
 const gl = (term, label, inBtn) => h("span", { class: "gl", role: inBtn ? null : "button", tabindex: inBtn ? null : "0", "data-term": term, "aria-haspopup": inBtn ? null : "dialog", text: label || term });
-function rich(text, inBtn) {
+// Prose paragraphs (the bid legend) also name terms in sentence case, so they match case-insensitively on a few plain words.
+const TERM_LOOSE = new RegExp(TERM_RE.source + "|\\b(?:Goodwill|Fairness|Seniority|Reserve|Crewing)\\b", "gi");
+function rich(text, inBtn, loose) {
   const out = []; let last = 0;
-  String(text).replace(TERM_RE, (m, i) => { out.push(text.slice(last, i), gl(m, m, inBtn)); last = i + m.length; return m; });
+  String(text).replace(loose ? TERM_LOOSE : TERM_RE, (m, i) => { out.push(text.slice(last, i), gl(m, m, inBtn)); last = i + m.length; return m; });
   out.push(String(text).slice(last));
   return out;
 }
@@ -540,7 +548,9 @@ const act = (a) => () => doAct(a);
 const has = (a) => G.view.actions.some((x) => JSON.stringify(x) === JSON.stringify(a));
 const VERDICT = /^(SIM CHECK|RETEST|BOARD|MEDICAL): /;
 const DICE = /needed <= \d+, rolled \d+/;
-const logBox = (lines) => lines.length && !G.skipLog ? h("div", { class: "log", "aria-label": "Teletype" }, lines.map((l) => h("p", { class: DICE.test(l) ? "dice" : VERDICT.test(l) ? "verdict" : "", text: DICE.test(l) ? "dice: " + l.replace(/^[^:]*: /, "").replace("needed <=", "needed").replace(/\.$/, "") + " (" + l.split(":")[0] + ")" : l }))) : null;
+const storyOf = () => G.story || (G.view && G.view.story) || [];
+const storyBox = () => storyOf().length ? h("div", { class: "story" }, storyOf().map((l) => h("p", { text: l }))) : null;
+const logBox = (lines) => (lines.length || storyOf().length) && !G.skipLog ? h("div", { class: "logwrap" }, storyBox(), lines.length ? h("div", { class: "log", "aria-label": "Teletype" }, lines.map((l) => h("p", { class: DICE.test(l) ? "dice" : VERDICT.test(l) ? "verdict" : "", text: DICE.test(l) ? "dice: " + l.replace(/^[^:]*: /, "").replace("needed <=", "needed").replace(/\.$/, "") + " (" + l.split(":")[0] + ")" : l }))) : null) : null;
 const letters = "abcdefghijkl";
 const PAY_KEYS = "zxv";
 const SHOP_KEYS = "abcdefghijklopqrstuwy"; // no m (menu), n, v, x, z (pay)
@@ -599,13 +609,13 @@ function bid(v) {
   const b = v.bid, sel = [];
   let fav = 0;
   const out = [h("h1", { class: "scr", text: "ROSTER BID" }),
-    h("p", { class: "sub", text: `Rank up to ${b.maxPrefs} lines in order. Crewing rolls your 1st choice, then your 2nd, then your 3rd, and awards the first one that comes up. If none does you get RESERVE: the unpopular standby line, with a fairness point as an apology.` }),
+    h("p", { class: "sub" }, rich(`Rank up to ${b.maxPrefs} lines in order. Crewing rolls your 1st choice, then your 2nd, then your 3rd, and awards the first one that comes up. If none does you get RESERVE: the unpopular standby line, with a fairness point as an apology.`, false, true)),
     h("details", { class: "box legend", open: v.turn === 1 && matchMedia("(min-width:641px)").matches }, h("summary", { text: "HOW ODDS WORK" }),
-      h("p", { class: "dim", text: "LIKELY: 80% or better. EVEN: 50 to 79%. LONG SHOT: 20 to 49%. DREAM ON: under 20%." }),
-      h("p", { class: "dim", text: "Each line shows its odds as your 1st, 2nd and 3rd choice. Every step down the list rolls about 20 points worse, so rank your realistic line first." }),
-      h("p", { class: "dim", text: "Goodwill (GW): spend 1 or 2 to add about 20 points per GW to your 1st choice only. Fairness points: +10 points on every roll each, earned by losing." }),
-      h("p", { class: "dim", text: "Popular lines pay more or hurt less, so seniors win them. Juniors win the unglamorous ones." }),
-      h("p", { class: "dim", text: (b.favourMax > 0 ? b.favour.text + " " : "") + b.legend })),
+      h("p", { class: "dim" }, rich("LIKELY: 80% or better. EVEN: 50 to 79%. LONG SHOT: 20 to 49%. DREAM ON: under 20%.", false, true)),
+      h("p", { class: "dim" }, rich("Each line shows its odds as your 1st, 2nd and 3rd choice. Every step down the list rolls about 20 points worse, so rank your realistic line first.", false, true)),
+      h("p", { class: "dim" }, rich("Goodwill (GW): spend 1 or 2 to add about 20 points per GW to your 1st choice only. Fairness points: +10 points on every roll each, earned by losing.", false, true)),
+      h("p", { class: "dim" }, rich("Popular lines pay more or hurt less, so seniors win them. Juniors win the unglamorous ones.", false, true)),
+      h("p", { class: "dim" }, rich((b.favourMax > 0 ? b.favour.text + " " : "") + b.legend, false, true))),
     logBox(v.log)];
   const submit = h("button", { class: "go", type: "button", disabled: true, "data-key": "b", onclick: () => doAct({ t: "bid", prefs: sel.slice(), favour: fav }) });
   const favRow = h("div", { class: "favour" });
@@ -771,7 +781,7 @@ function crossroads(v) {
   const c = v.crossroads, P = picker();
   const out = [h("h1", { class: "scr", text: "CROSSROADS" }), h("p", { class: "sub", text: "Career board. Unmet requirements are shown in red. They are not negotiable. Crewing checked." }), logBox(v.log),
     h("div", { class: "opts" }, c.options.map((o, i) => P.opt({ key: String(i + 1), title: o.name, sub: o.effectText, disabled: !o.legal,
-      extra: o.reqs.length ? h("div", { class: "reqs x", style: "grid-column:2/4" }, o.reqs.map((r) => h("span", { class: "req " + (r.met ? "met" : "unmet") }, rich((r.met ? "OK " : "NO ") + r.text, true)))) : null }, () => doAct({ t: "cross", to: o.to }))))];
+      extra: o.reqs.length ? h("div", { class: "reqs x", style: "grid-column:2/4" }, o.reqs.map((r) => h("span", { class: "req " + (r.met ? "met" : "unmet") }, rich((r.met ? "OK " : "NO ") + r.text, true), r.you !== undefined ? ` (you: ${r.you.toLocaleString("en-US")})` : null))) : null }, () => doAct({ t: "cross", to: o.to }))))];
   if (c.ambitionChange) {
     out.push(h("div", { class: "box" }, h("span", { class: "cap", text: "CHANGE AMBITION (ONCE) COST " + c.ambitionChange.cost }),
       h("div", { class: "shop" }, c.ambitionChange.options.map((a, i) => P.add(h("button", { type: "button", class: "item", "data-key": letters[i] }, h("span", {}, h("span", { class: "k", "aria-hidden": "true", text: letters[i].toUpperCase() }), a.name)), "Change ambition: " + a.name, () => doAct({ t: "amb", id: a.id }))))));
@@ -838,6 +848,7 @@ function beatScreen() {
   });
   if (dl.n) rows.push(h("div", { class: "ln" }, h("span", {}, gl("SENIORITY")), h("span", { class: "dots" }), h("span", { class: dl.n < 0 ? "up" : "down", text: `${dl.n < 0 ? "\u25B2 up" : "\u25BC down"} ${Math.abs(dl.n)} place${Math.abs(dl.n) === 1 ? "" : "s"} (No. ${G.view.header.seniority.n})` })));
   const reveal = () => {
+    if (storyOf().length) body.append(storyBox());
     body.append(...rows);
     if (lines.length > 1) body.append(h("div", { class: "more" }, lines.slice(1).map((l) => h("div", { text: l }))));
     const [txt, ok] = stampFor(b, dl);
@@ -854,7 +865,7 @@ function beatScreen() {
 const SCREENS = { SETUP: setup, BID: bid, MONTH: month, PAYSLIP: payslip, AMBITION: ambition, SKIP: skip, FLASH: skip, CROSSROADS: crossroads, END: ending };
 const HINT = {
   SETUP: "Number keys select, Enter confirms.", BID: "Number keys toggle lines in order. F favour, B submit, Esc clear.", MONTH: "Number keys select, Enter confirms. Space skips typing.",
-  PAYSLIP: "1-3 days off. letters add shop items. Z X V pay debt. Enter confirms and ends the month.", AMBITION: "Number keys select, Enter confirms.", SKIP: "Number keys select, Enter confirms.", FLASH: "Number keys select, Enter confirms.",
+  PAYSLIP: "1-3 pick days off. The letter on each shop item adds it. Z X V pay debt. Enter confirms and ends the month.", AMBITION: "Number keys select, Enter confirms.", SKIP: "Number keys select, Enter confirms.", FLASH: "Number keys select, Enter confirms.",
   CROSSROADS: "Number keys select a move. A-F changes ambition. Enter confirms.", END: "N new run. C copy seed link.",
 };
 let lastPhase = null;
@@ -878,7 +889,7 @@ function briefing() {
     h("p", { text: "You are a first officer with a training loan the size of a flat. You never touch the controls. You bid for rosters, answer events, file reports and spend days off. Then the game fast-forwards to retirement at 65." }),
     h("p", { class: "hi", text: "GOAL: pick an Ambition after the first stage, survive, and reach 65 with the career you wanted. Score is shown only at the end." }),
     h("ul", { class: "brief" },
-      li("FAT (fatigue)", "bad when high. At 90+ you crash and lose days."),
+      li("FAT (fatigue)", `bad when high. From ${C.pacing.crashAt} you crash and lose a day off; from ${C.pacing.crashAt + C.pacing.crashDouble}, two.`),
       li("HP (health)", "reach 0 and your medical is suspended."),
       li("HOME", "reach 0 while single or divorced and you vanish. Partners leave if it stays low."),
       li("MOR (morale)", "reach 0 and you resign by PA."),
