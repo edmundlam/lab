@@ -251,7 +251,7 @@
     if (won < 0) {
       s.award = makeAward(s, reserveLine(s));
       s.karma = Math.min(C.pacing.fairnessMax, k0karma + 1);
-      s.log.push(C.strings.awardReserve);
+      s.log.push(s.karma > k0karma ? C.strings.awardReserve : C.strings.awardReserveFull);
     } else {
       const line = sheetLine(s, a.prefs[won]);
       s.award = makeAward(s, line);

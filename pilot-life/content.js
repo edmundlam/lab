@@ -915,6 +915,7 @@ const PILOT_CONTENT = {
     homeFix: "To save it, spend days off at home and bid lines with low FAT, so the days off are not slept through.",
     fatigueFix: "To stop it, bid a line with lower FAT or spend a day off asleep.",
     awardReserve: "AWARDED: RESERVE. CONGRATULATIONS ON YOUR FLEXIBILITY. FAIRNESS POINTS +1.",
+    awardReserveFull: "AWARDED: RESERVE. CONGRATULATIONS ON YOUR FLEXIBILITY. FAIRNESS POINTS ARE FULL, SO YOU GET THE FLEXIBILITY ONLY.",
     atplThaw: "YOUR LICENCE HAS THAWED. NO CAPTAIN VACANCIES DETECTED.",
     crashLines: [
       "SLEPT 19 H. DAY OF WEEK: UNKNOWN.",
