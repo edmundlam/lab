@@ -858,7 +858,7 @@
       month: MONTHS[s.month], year: 1 + Math.floor(monthsElapsed(s) / 12), weekday: weekdayShown(s),
       position: s.position, positionName: info.name, airline: info.airline === "X" ? "Ptarmigan Shuttle" : "Ptarmigan Airways", type: info.type,
       bars: { fatigue: s.fatigue, health: s.health, home: s.home, morale: s.morale, file: s.file },
-      cash: s.cash, debt: s.debt, goodwill: s.goodwill, seniority: { n: seniorityN(s), of: info.size, label: "SENIORITY", text: C.strings.seniorityLine },
+      cash: s.cash, debt: s.debt, goodwill: s.goodwill, fairness: s.karma, fairnessMax: 3, seniority: { n: seniorityN(s), of: info.size, label: "SENIORITY", text: C.strings.seniorityLine },
       rattle: rattle(s), ambition: amb ? { id: amb.id, name: amb.name, needs: ambitionNeeds(s, amb) } : null,
     };
   }
@@ -902,7 +902,8 @@
     const lines = s.sheet.map((id) => {
       const l = sheetLine(s, id);
       const ps = [0, 1, 2].map((k) => bidP(s, l, k, 0));
-      const o = { id: l.id, name: l.name, payMult: l.payMult, fat: l.fat, slots: l.slots, morale: l.morale, tags: l.tags, xmas: isDecember(s) && l.pop < 50 && id !== "reserve" };
+      const fleet = l.fleet === "SH" || l.fleet === "LH" ? l.fleet : posParts(s.position).fleet;
+      const o = { id: l.id, name: l.name, haul: fleet === "LH" ? "LONG HAUL" : "SHORT HAUL", payMult: l.payMult, fat: l.fat, slots: l.slots, morale: l.morale, tags: l.tags, xmas: isDecember(s) && l.pop < 50 && id !== "reserve" };
       if (id === "reserve") Object.assign(o, reserveSpread(s));
       if (isBlocked(s, l)) o.blocked = "FTL";
       o.badges = ps.map(badge);
