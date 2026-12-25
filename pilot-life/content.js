@@ -516,7 +516,7 @@ const PILOT_CONTENT = {
         { label: "Biscuits for the examiner", req: { absMin: 2 }, fx: { goodwill: -1, att: 1 }, roll: { stat: "check" },
           ok: { fx: { set: { simFails: 0 }, file: 5 } }, fail: { fx: { simFails: 1, file: -10, follow: { id: "sim_retest", in: 1 } } }, outOk: "{examiner} eats one per malfunction. You pass, and the packet is empty.", outFail: "{examiner} eats them and fails your go-around anyway." }
       ] },
-    { id: "sim_retest", title: "THE RETEST", tier: 1, tags: ["follow"], verdict: { ok: "RETEST: PASSED. Your record is clear. Nobody mentions the first attempt again, except you.", fail: "RETEST: FAILED. Two failures on record: your employment ends at payday. Your badge works until then." }, cast: { slot: "examiner" },
+    { id: "sim_retest", title: "THE RETEST", tier: 1, tags: ["follow"], verdict: { ok: "RETEST: PASSED. Your record is clear. Nobody mentions the first attempt again, except you.", fail: "RETEST: FAILED. Two failures on record, so your employment ends at payday. Your badge works until then." }, cast: { slot: "examiner" },
       text: "The retest. {examiner} says \"interesting\".",
       choices: [
         { label: "Study", fx: { fatigue: 10 }, roll: { stat: "check", mod: 15 }, ok: { fx: { set: { simFails: 0 }, file: 5 } }, fail: { fx: { simFails: 1 } }, outOk: "You pass. {examiner} says \"interesting\" again, in a different tone.", outFail: "{examiner} says \"interesting\" a third time. Your training file now has a second chapter." },
@@ -703,7 +703,7 @@ const PILOT_CONTENT = {
     { id: "flat_or_rent", title: "PILOTS ARE LOW RISK", tier: 1, tags: ["skip"], once: true,
       text: "The bank says pilots are \"low risk\".",
       choices: [
-        { label: "Buy a flat: EUR 20,000 down, and the mortgage costs what the rent did. The flat counts in net worth, HOME +10", req: { cash: [20000, 999999] }, fx: { cash: -20000, assets: 20000, home: 10, flag: ["owner"] }, out: "The flat has a view of the approach. Every landing rattles the cups." },
+        { label: "Buy a flat. EUR 20,000 down, it counts in net worth, and the mortgage costs what the rent did", req: { cash: [20000, 999999] }, fx: { cash: -20000, assets: 20000, home: 10, flag: ["owner"] }, out: "The flat has a view of the approach. Every landing rattles the cups." },
         { label: "Keep renting", fx: { cash: 5000, morale: -5 }, out: "You keep the deposit and the landlord. The landlord keeps the damp." }
       ] },
     { id: "standby_own_flight", title: "NO. 14 ON THE LIST", tier: 1, tags: ["any"], cast: { slot: "crewing" },
@@ -879,10 +879,10 @@ const PILOT_CONTENT = {
   items: [
     { id: "headset", name: "Noise-Cancelling Headset", price: 900, mods: { lhFatPerRoster: -5 }, blurb: "Long-haul fleet only: FAT -5 per roster. On short haul it does nothing but look expensive." },
     { id: "curtains", name: "Blackout Curtains", price: 150, mods: { crashAdj: 10 }, blurb: "Crash threshold +10. Night is whatever you say." },
-    { id: "insurance", name: "Loss-of-Licence Insurance", price: 0, monthly: 120, payout: 80000, mods: { healthLoss: -0.25 }, blurb: "HP lost to heavy fatigue x0.75: the insurer's annual medical makes you see a doctor. If you are grounded anyway, it pays EUR 80,000 and the run ends as Grounded, Insured." },
+    { id: "insurance", name: "Loss-of-Licence Insurance", price: 0, monthly: 120, payout: 80000, mods: { healthLoss: -0.25 }, blurb: "HP lost to heavy fatigue x0.75, because the insurer's annual medical makes you see a doctor. If you are grounded anyway, it pays EUR 80,000 and the run ends as Grounded, Insured." },
     { id: "espresso", name: "Espresso Machine", price: 600, mods: { fatPerRoster: -2 }, blurb: "FAT -2 per roster; HP -1 every third roster. A fair trade." },
     { id: "counselling", name: "Couples Counselling", price: 0, monthly: 200, mods: { homeDecay: -0.2 }, blurb: "HOME decay x0.8. Includes a plant." },
-    { id: "earplugs", name: "Earplugs and Eye Mask", price: 12, blurb: "Unlocks berth choices. The cheapest item in the shop." },
+    { id: "earplugs", name: "Earplugs and Eye Mask", price: 12, blurb: "Unlocks berth choices." },
     { id: "porsche", name: "Second-Hand Porsche", price: 12000, mods: { moralePerRoster: 1 }, onBuy: { morale: 15, home: -3 }, blurb: "MOR +15 once, then +1 per roster; HOME -3 once. EUR 12,000 is several months of net pay early on. It is also very low." },
     { id: "wheelie", name: "Wheelie Flight Bag", price: 300, mods: { moralePerRoster: 1, fatPerRoster: -1 }, blurb: "MOR +1 and FAT -1 per roster. The wheels work, and so does your back." },
     { id: "pillow", name: "Travel Pillow", price: 40, mods: { crashAdj: 5 }, blurb: "Crash threshold +5. Half as good as curtains, and it fits on the crew bus." },
@@ -890,7 +890,7 @@ const PILOT_CONTENT = {
     { id: "flashcards", name: "Laminated Flashcards", price: 80, onBuy: { prep: 1 }, blurb: "PREP +1, once. The laminator was the expensive part." },
     { id: "pen", name: "Fountain Pen", price: 250, mods: { creativeProf: 20 }, blurb: "Creative reports +20. It leaks in the cruise, which adds character." },
     { id: "flowers", name: "Flowers, Standing Order", price: 0, monthly: 150, mods: { homePerRoster: 1 }, blurb: "HOME +1 per roster. The florist knows your roster better than you do." },
-    { id: "union", name: "Union Membership", price: 0, monthly: 45, mods: { popAdj: -4 }, blurb: "Bids a little easier to win: the union makes Crewing follow the seniority rules. Comes with a diary and a list of things not to sign." },
+    { id: "union", name: "Union Membership", price: 0, monthly: 45, mods: { popAdj: -4 }, blurb: "Bids get a little easier to win, because the union makes Crewing follow the seniority rules. Comes with a diary and a list of things not to sign." },
     { id: "meal_prep", name: "Meal-Prep Subscription", price: 0, monthly: 160, mods: { healthLoss: -0.5, fatPerRoster: -1 }, blurb: "FAT -1 per roster, and HP lost to heavy fatigue x0.5. Seven identical lunches, labelled by day, which also helps." },
     { id: "coach", name: "Life Coach", price: 0, monthly: 350, mods: { moralePerRoster: 2, homePerRoster: 1 }, blurb: "MOR +2 and HOME +1 per roster. She will ask how that makes you feel, at 350 euros a month, for good." },
     { id: "ebike", name: "Second-Hand E-Bike", price: 1500, mods: { fatPerRoster: -1 }, onBuy: { health: 5 }, blurb: "FAT -1 per roster, HP +5 once. The battery lasts exactly one commute." },
@@ -902,10 +902,10 @@ const PILOT_CONTENT = {
   },
 
   strings: {
-    seniorityLine: "SENIORITY: your number on the pilot list, where No. 1 is the top. Only time moves it, and it decides your bids and promotions. Requirements show it as a score out of 100.",
+    seniorityLine: "SENIORITY: your number on the pilot list, where No. 1 is the top. Only time moves it, and it decides your bids and promotions.",
     coastDesc: "A desk job until retirement. You still wake at 04:30, for nobody.",
-    homeFix: "To save it: spend days off at home, and bid lines with low FAT so the days off are not slept through.",
-    fatigueFix: "To stop it: bid a line with lower FAT, or spend a day off asleep.",
+    homeFix: "To save it, spend days off at home and bid lines with low FAT, so the days off are not slept through.",
+    fatigueFix: "To stop it, bid a line with lower FAT or spend a day off asleep.",
     awardReserve: "AWARDED: RESERVE. CONGRATULATIONS ON YOUR FLEXIBILITY. FAIRNESS POINTS +1.",
     atplThaw: "YOUR LICENCE HAS THAWED. NO CAPTAIN VACANCIES DETECTED.",
     crashLines: [
@@ -1088,7 +1088,6 @@ const PILOT_CONTENT = {
       "Month end. You have flown somewhere every few days and can name most of them.",
       { text: "By payday you are falling asleep in your coat. The payslip waits on the mat.", when: { fatigue: [75, 100] } },
       { text: "You drive home from the last trip of the month with the radio off and the window down, to stay awake.", when: { fatigue: [75, 100] } },
-      { text: "The payslip arrives. You read the bottom line first, then sit down.", when: { cash: [-1e9, -1] } },
       { text: "By the end of the month the stairs at home are steeper. They are the same stairs.", when: { health: [0, 35] } }
     ],
     "roster.bad": [
@@ -1148,7 +1147,6 @@ const PILOT_CONTENT = {
       "The neighbours have opinions about it. The exhaust has louder ones."
     ],
     "shop.wheelie": [
-      "The wheels work. You glide through the terminal like someone with somewhere to be.",
       "It has a laptop sleeve, a pen loop and a compartment that holds exactly one sandwich.",
       "The old bag goes in the loft. It still smells of a Frankfurt hotel.",
       "It rolls quietly across the apron. A ground handler nods at it, with respect."
@@ -1173,12 +1171,10 @@ const PILOT_CONTENT = {
     ],
     "shop.pen": [
       "Your reports now arrive with a flourish. Safety can tell, somehow, even through the online form.",
-      "It writes beautifully and leaks in the cruise, as fountain pens do.",
       "You sign the tech log with it. Engineering asks if you are getting married.",
       "The nib is gold. The reports are still about birds."
     ],
     "shop.flowers": [
-      "The florist now knows your roster, and sends lilies before the long trips.",
       "The card says 'Thinking of you, from 39,000 feet'. The florist added the altitude.",
       "Fresh flowers in the hall every month. The house looks lived in, even when it is not.",
       "The first bunch arrives while you are in Boston. A photo of it arrives an hour later."
@@ -1186,24 +1182,20 @@ const PILOT_CONTENT = {
     "shop.union": [
       "The welcome pack has a diary, a pen and a strongly worded calendar.",
       "Your first branch meeting is two hours about car parking.",
-      "Your rep sends a membership card and a list of things not to sign.",
       "The newsletter arrives. Page three is about pensions, and so is page four."
     ],
     "shop.meal_prep": [
-      "Seven identical lunches arrive in labelled boxes. The labels know what day it is.",
       "The crew-room fridge now has a shelf with your name on it.",
       "Quinoa again. Your body is grateful in a way you cannot taste.",
       "A captain asks what you are eating. You say 'Wednesday'."
     ],
     "shop.coach": [
-      "Your coach was a pilot once. She asks how that makes you feel, and listens to the answer.",
       "Week one is gratitude. You are grateful the session ends at six.",
       "Your vision board has a beach, a dog and a roster with weekends.",
       "You learn to say no. You practise on Crewing, in your head."
     ],
     "shop.ebike": [
       "You ride it to the crew car park and arrive less tired than if you had driven. Nobody believes you.",
-      "The battery lasts exactly one commute and a short argument with a hill.",
       "It used to belong to a dentist. It is very clean.",
       "You overtake the crew bus on the perimeter road. The driver files a complaint with nobody."
     ],
@@ -1250,14 +1242,12 @@ const PILOT_CONTENT = {
       "You fly every overtime trip going. The house is paid for by people you rarely see."
     ],
     "skip.bal": [
-      "Some good trips, some bad, and most of the birthdays. It passes quickly.",
       "You keep a careful balance. Nobody notices, which means it works.",
       "You swap a Christmas, keep a summer, and lose track of which year was which.",
       "The years pass on an even keel, with a few layovers worth telling."
     ],
     "skip.home": [
       "You bid the quiet lines and go to every parents' evening. The logbook gets thinner and the photo albums thicker.",
-      "Fewer hours, more dinners. The neighbours stop asking if you have moved out.",
       "You learn the names of the neighbours' children, and their dogs.",
       "The payslips are lighter. So are you."
     ],
@@ -1341,8 +1331,8 @@ const PILOT_CONTENT = {
     xmas: { title: "Christmas", text: "In December the unpopular lines fly over Christmas, which hurts at home. Popular ones are harder to win." },
     ftl: { title: "FTL", match: ["FTL"], text: "Flight time limitations: the legal caps on how much a pilot may fly in a month and a year. A line marked FTL would take you over them, so you cannot bid for it." },
     haul: { title: "SH / LH", match: ["SHORT HAUL", "LONG HAUL", "short haul", "long haul"], text: "Short haul: several short flights a day around Europe, home most nights. Long haul: long intercontinental flights, with nights abroad and jet lag." },
-    poscode: { title: "Position code", text: "Pilot shorthand for a job: airline, fleet, seat. X is Transavachi, M is Air Frousse (the main airline). SH is short haul, LH long haul. FO is first officer, CPT captain. M-SH-FO is an Airways short-haul first officer." },
-    fo: { title: "FO", match: ["FO"], text: "First officer: the pilot in the right seat. Fully qualified and shares the flying, but the captain has the final say." },
+    poscode: { title: "Position code", text: "Pilot shorthand for a job: airline, fleet, seat. X is Transavachi and M is Air Frousse, the main airline. SH is short haul and LH long haul. FO is first officer and CPT captain. M-SH-FO is an Air Frousse short-haul first officer." },
+    fo: { title: "FO", match: ["FO"], text: "First officer: the pilot in the right seat. They are fully qualified and share the flying, but the captain has the final say." },
     cpt: { title: "CPT", match: ["CPT"], text: "Captain: the commander, in the left seat, with four stripes. Final authority on board, and the paperwork that comes with it." },
     command: { title: "Command", text: "Promotion to captain. Airlines usually make new captains on short haul, so long-haul first officers often go back to short haul to get it." },
     typerating: { title: "Type rating", text: "The qualification to fly one aircraft type. Changing type means a course and a check." },

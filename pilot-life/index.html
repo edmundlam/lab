@@ -645,13 +645,12 @@ function bid(v) {
   const b = v.bid, sel = [];
   let fav = 0;
   const out = [h("h1", { class: "scr", text: "ROSTER BID" }),
-    h("p", { class: "sub" }, rich(`Each line is SHORT HAUL (home most nights) or LONG HAUL (nights abroad). Rank up to ${b.maxPrefs} lines in order. Crewing rolls your 1st choice, then your 2nd, then your 3rd, and awards the first one that comes up. If none does you get RESERVE: the unpopular standby line, with a fairness point as an apology.`)),
+    h("p", { class: "sub" }, rich(`Each line is SHORT HAUL (home most nights) or LONG HAUL (nights abroad). Rank up to ${b.maxPrefs} lines in order. Crewing rolls your 1st choice, then your 2nd, then your 3rd, and awards the first one that comes up. If none does, you get RESERVE, the unpopular standby line, with a fairness point as an apology.`)),
     h("details", { class: "box legend", open: v.turn === 1 && matchMedia("(min-width:641px)").matches }, h("summary", { text: "HOW ODDS WORK" }),
       h("p", { class: "dim" }, rich("LIKELY: 80% or better. EVEN: 50 to 79%. LONG SHOT: 20 to 49%. DREAM ON: under 20%.")),
       h("p", { class: "dim" }, rich("Each line shows its odds as your 1st, 2nd and 3rd choice. Every step down the list rolls about 20 points worse, so rank your realistic line first.")),
-      h("p", { class: "dim" }, rich("Goodwill (GW): spend 1 or 2 to add about 20 points per GW to your 1st choice only. Fairness points: +10 points on every roll each, earned by losing.")),
-      h("p", { class: "dim" }, rich("Popular lines pay more or hurt less, so seniors win them. Juniors win the unglamorous ones.")),
-      h("p", { class: "dim" }, rich((b.favourMax > 0 ? b.favour.text + " " : "") + b.legend))),
+      h("p", { class: "dim" }, rich("Goodwill (GW): spend 1 or 2 to add about 20 points per GW to your 1st choice only. Each fairness point adds 10 points to every roll, and you earn them by losing.")),
+      h("p", { class: "dim" }, rich("Popular lines pay more or hurt less, so seniors win them. Juniors win the unglamorous ones."))),
     logBox(v.log)];
   const submit = h("button", { class: "go", type: "button", disabled: true, "data-key": "b", onclick: () => doAct({ t: "bid", prefs: sel.slice(), favour: sel[0] === "reserve" ? 0 : fav }) });
   let favNote = null;
@@ -732,7 +731,7 @@ function eventBlock(ev, intro) {
         h("div", { class: "fld" }, h("b", { text: "EVENT" }), h("span", { text: ev.title })),
         h("div", { class: "fld" }, h("b", { text: "SEVERITY" }), h("span", { text: `${r.rk}, ${mand ? "mandatory" : "embarrassment"}` })),
         h("div", { class: "fld" }, h("b", { text: "FILED BY" }), h("span", { text: "F/O (YOU), AGAIN" })),
-        h("p", { class: "dim", text: "Tick one box. Skipping costs file points and leaves a skeleton in the cabinet." }),
+        h("p", { class: "dim", text: "Skipping costs file points and leaves a skeleton in the cabinet." }),
         h("div", { class: "opts" }, r.styles.map((s, i) => RP.opt({ key: String(i + 1), title: s.label, badge: "RISK " + s.risk.toUpperCase() }, () => doAct({ t: "report", style: s.id })))), RP.row));
     }
   }
@@ -755,7 +754,7 @@ function payslip(v) {
     h("div", { class: "slip net" }, h("span", { text: "NET" }), h("span", { class: p.net < 0 ? "neg" : "", text: eur(p.net) })),
     v.monthEnd ? h("p", { class: "logbook" }, h("span", { class: "dim", text: `LOGBOOK, ${v.header.month} Y${v.header.year}: ` }), rich(v.monthEnd)) : null,
     p.crash.slots ? h("div", { class: "crash", text: `${p.crash.text} (${p.crash.slots} day${p.crash.slots > 1 ? "s" : ""} lost)` }) : null);
-  const free = h("p", {}, "Free days off: ", h("span", { class: "pips freeslots", "aria-label": p.free + " free", text: p.free ? "■".repeat(p.free) : "none" }), h("span", { class: "dim", text: p.free ? "  Pick one way to spend them, then confirm. Confirming ends the month." : "  Pick anyway. The mainframe wants a form." }));
+  const free = h("p", {}, "Free days off: ", h("span", { class: "pips freeslots", "aria-label": p.free + " free", text: p.free ? "■".repeat(p.free) : "none" }), h("span", { class: "dim", text: p.free ? "  Pick one way to spend them, then confirm." : "  Pick anyway. The mainframe wants a form." }));
   // Everything on this page is chosen first and committed together by one CONFIRM: days off, shop basket, debt payment.
   const cash = v.header.cash, st = { off: null, basket: [], pay: 0, cancel: [] };
   const spent = () => st.basket.reduce((a, it) => a + it.price, 0) + st.pay;
@@ -811,7 +810,7 @@ function payslip(v) {
   const payRow = h("div", { class: "row" }, h("span", { class: "dim", text: `Debt payment (minimum ${eur(p.debtMin)} already taken):` }), payBtns.length ? payBtns : h("span", { class: "faint", text: "no spare cash" }));
   refresh();
   return [h("h1", { class: "scr", text: "PAYSLIP AND DAYS OFF" }), logBox(v.log), slip, free, h("h2", { text: "Spend the days" }), h("div", { class: "opts", role: "group", "aria-label": "Days off" }, pickBtns),
-    h("h2", { text: "Crew shop" }), h("p", { class: "dim", text: "This month's stock: five things you do not own. It changes every payslip. Tap items to add them to your order; nothing is bought until you confirm. Subscriptions can be cancelled on any payslip." }), h("div", { class: "shop" }, itemBtns), owned, payRow, order, h("div", { class: "orderbar" }, sum, h("div", { class: "row confirm" }, go))];
+    h("h2", { text: "Crew shop" }), h("p", { class: "dim", text: "This month's stock: five things you do not own. It changes every payslip. Nothing is bought until you confirm. Subscriptions can be cancelled on any payslip." }), h("div", { class: "shop" }, itemBtns), owned, payRow, order, h("div", { class: "orderbar" }, sum, h("div", { class: "row confirm" }, go))];
 }
 
 function ambition(v) {
@@ -826,7 +825,7 @@ function skip(v) {
   const k = v.skip;
   if (k.event) return [h("h1", { class: "scr", text: k.flash ? "THE LONG CRUISE" : "YEARS PASS" }), logBox(v.log), ...eventBlock(k.event)];
   const head = k.flash ? "FLASH TO RETIREMENT" : `SKIP: ${k.years} YEARS`;
-  const note = k.flash ? "The final stage. Choose a setting and the mainframe will fast-forward to age 65." : "The pages of the logbook turn by themselves. Choose how you spend them.";
+  const note = k.flash ? "This is the final stage. Choose a setting and the mainframe fast-forwards to age 65." : "The pages of the logbook turn by themselves. Choose how you spend them.";
   const P = picker();
   return [h("h1", { class: "scr", text: head }), h("p", { class: "sub", text: note }), logBox(v.log),
     h("div", { class: "opts" }, k.settings.map((s, i) => P.opt({ key: String(i + 1), title: s.label, sub: [s.desc, s.perYearText + (k.flash ? "" : " per year"), s.preview].filter(Boolean).join(" ") }, () => doAct({ t: "skip", setting: s.id })))), P.row];
@@ -834,7 +833,7 @@ function skip(v) {
 
 function crossroads(v) {
   const c = v.crossroads, P = picker();
-  const out = [h("h1", { class: "scr", text: "CROSSROADS" }), h("p", { class: "sub", text: "Career board. Unmet requirements are shown in red. They are not negotiable. Crewing checked." }), logBox(v.log),
+  const out = [h("h1", { class: "scr", text: "CROSSROADS" }), h("p", { class: "sub", text: "Unmet requirements are shown in red. They are not negotiable. Crewing checked." }), logBox(v.log),
     h("div", { class: "opts" }, c.options.map((o, i) => P.opt({ key: String(i + 1), title: o.name, sub: o.effectText, disabled: !o.legal, lock: o.reqs.filter((r) => !r.met).map((r) => r.text).join(", "), also: o.reqs.map((r) => r.text).join(" "),
       extra: o.reqs.length ? h("div", { class: "reqs x", style: "grid-column:2/4" }, o.reqs.map((r) => h("span", { class: "req " + (r.met ? "met" : "unmet") }, rich((r.met ? "OK " : "NO ") + r.text, true), r.you !== undefined ? ` (you: ${r.you.toLocaleString("en-US")})` : null))) : null }, () => doAct({ t: "cross", to: o.to }))))];
   if (c.ambitionChange) {
@@ -1024,8 +1023,8 @@ function briefing() {
       li("HOME", "reach 0 while single or divorced and you vanish. Partners leave if it stays low."),
       li("MOR (morale)", "reach 0 and you resign by PA."),
       li("FILE (personnel file)", "reach 0 and you are fired. Reports and sim checks move it."),
-      li("Seniority", "your place on the pilot list, No. 1 is the top. It grows with time in the job, and it sets bid odds and promotions. Requirements show it as a score out of 100."),
-      li("Bidding", "rank up to 3 lines. A better odds badge means a better chance. Fail all and you get Reserve."),
+      li("Seniority", "your place on the pilot list, where No. 1 is the top. It grows with time in the job, and it sets bid odds and promotions."),
+      li("Bidding", "rank up to 3 lines. Fail all and you get Reserve."),
       li("GW (goodwill)", "tokens you can spend to push a bid or smooth things over."),
       li("Alerts", "a blinking ALERT under the bars means a bar is near a fail state.")),
     h("p", { class: "faint", text: "Number keys choose. Space skips typing. M opens the menu, where this briefing lives." }),
@@ -1054,8 +1053,7 @@ function menu() {
       h("button", { class: "ghost", type: "button", text: "GLOSSARY", onclick: () => { glossaryDialog(); } }),
       G.view ? h("button", { class: "ghost", type: "button", text: "ABANDON RUN", onclick: () => { d.close(); quitToTitle(); } }) : null,
       G.view ? h("button", { class: "ghost", type: "button", text: "COPY REPLAY LINK", onclick: (e) => copy(linkFor(true), e.currentTarget, "COPY REPLAY LINK") }) : null,
-      h("button", { class: "go", type: "button", text: "CLOSE [ESC]", onclick: () => d.close() })),
-    h("p", { class: "faint", text: "Keys: number keys choose, Space skips typing, M menu." }));
+      h("button", { class: "go", type: "button", text: "CLOSE [ESC]", onclick: () => d.close() })));
   d.showModal();
 }
 
