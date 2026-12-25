@@ -12,7 +12,7 @@ const OUT = (process.argv.includes("--out") ? process.argv[process.argv.indexOf(
 const PAGE = "file://" + path.resolve(__dirname, "index.html");
 const SIZES = [["375", { width: 375, height: 740 }], ["1280", { width: 1280, height: 800 }]];
 const META = { unlocked: [], best: 0, runs: 0, briefed: true };
-const SETTINGS = { abs: 2, speed: "instant", sound: false, theme: "amber", scan: true };
+const SETTINGS = { abs: 2, speed: "instant", sound: false, theme: "amber", scan: true, print: "off" };
 
 // How many moves the page has saved.
 const savedN = (page) => page.evaluate(() => { const v = localStorage.getItem("pilotlife.save"); return v ? JSON.parse(v).moves.length : 0; });
@@ -203,45 +203,6 @@ async function checkFamily({ page, sizeName, screens, seeds, kinds, rows, proble
   const resumed = await page.evaluate(() => document.body.innerText);
   if (!/LUFTHASTIG/i.test(resumed) || /FROUSSE/i.test(resumed)) problems.push(`title: a resumed Lufthastig run is not shown with its family on ${sizeName}`);
   if (!/LUFTHASTIG/.test(fam.sys) || /FROUSSE/i.test(fam.body) || fam.moves.join() !== "fam lufthastig") problems.push(`family: Lufthastig not applied on ${sizeName} (${fam.sys}, ${fam.moves})`);
-}
-
-async function checkBidReveal({ page, sizeName, screens, seeds, kinds, rows, problems, dialog }) {
-  // bid reveal: both variants finish by themselves within 5 s, a key skips to the end state, and "off" goes straight to the result
-  const isResult = () => /RESULT|FILED/.test(document.querySelector("#screen h1").textContent);
-  const openBid = async (mode, keys) => {
-    await page.goto(`${PAGE}?seed=42&abs=2&reveal=${mode}&moves=${encodeURIComponent(screens.bid.join(";"))}`);
-    await page.waitForSelector("#screen .bidrow");
-    for (const k of keys) await page.keyboard.press(k);
-  };
-  for (const mode of ["check", "ticker"]) {
-    await openBid(mode, ["1", "2", "3", "b"]);
-    const t0 = Date.now();
-    await page.waitForSelector("#screen .rev", { timeout: 1500 });
-    await page.waitForFunction(isResult, null, { timeout: 8000 });
-    const took = Date.now() - t0;
-    if (took > 5000) problems.push(`reveal(${mode}@${sizeName}): took ${took} ms, over the 5 s cap`);
-    if (!(await page.evaluate(() => document.activeElement && document.activeElement.closest("#screen")))) problems.push(`reveal(${mode}@${sizeName}): focus not on the screen after the hand-off`);
-    await openBid(mode, ["1", "2", "3", "b"]);
-    await page.waitForSelector("#screen .rev");
-    await page.keyboard.press("Enter");
-    const hold = await page.evaluate(() => ({ h1: document.querySelector("#screen h1").textContent, btn: document.querySelector('#screen [data-key="enter"]').textContent, award: /AWARDED/.test(document.querySelector("#screen .rev").textContent) }));
-    if (hold.h1 !== "AWARD RUN" || !/CONTINUE/.test(hold.btn) || !hold.award) problems.push(`reveal(${mode}@${sizeName}): skip did not stop on the end state (${JSON.stringify(hold)})`);
-    if (sizeName === "375") { const ov = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth); if (ov > 0) problems.push(`reveal(${mode}@375): horizontal overflow ${ov}px`); }
-    await page.waitForTimeout(500);
-    await page.screenshot({ path: path.join(OUT, `reveal-${mode}-${sizeName}.png`), fullPage: true });
-    await page.keyboard.press("Enter");
-    if (!(await page.evaluate(isResult))) problems.push(`reveal(${mode}@${sizeName}): second press did not reach the result page`);
-  }
-  await openBid("off", ["1", "b"]);
-  await page.waitForFunction(isResult, null, { timeout: 1000 });
-  // ?reveal= applies to that visit only; it never overwrites the saved setting
-  await page.goto(`${PAGE}?seed=42&abs=2&moves=`);
-  if ((await page.evaluate(() => (JSON.parse(localStorage.getItem("pilotlife.settings")) || {}).reveal)) === "off") problems.push(`reveal: ?reveal=off was saved on ${sizeName}`);
-  // reduced motion: no slip, the bid goes straight to the result page
-  await page.emulateMedia({ reducedMotion: "reduce" });
-  await openBid("check", ["1", "b"]);
-  await page.waitForFunction(isResult, null, { timeout: 1000 });
-  await page.emulateMedia({ reducedMotion: "no-preference" });
 }
 
 async function checkReportForm({ page, sizeName, screens, seeds, kinds, rows, problems, dialog }) {
@@ -435,7 +396,7 @@ async function checkPersistence({ page, sizeName, screens, seeds, kinds, rows, p
 
 // analytics: live actions send the documented events with the right shape; resuming and replay links send none
 async function checkAnalytics(browser, { screens, seeds, problems, consoleErrors }) {
-  const { ctx, page } = await newPage(browser, { width: 390, height: 844 }, { storage: { meta: META, settings: { speed: "instant", reveal: "off" } }, onlyIfNew: true, umami: true });
+  const { ctx, page } = await newPage(browser, { width: 390, height: 844 }, { storage: { meta: META, settings: { speed: "instant", print: "off" } }, onlyIfNew: true, umami: true });
   const sent = () => page.evaluate(() => (window.__t || []).map(([n, d]) => n + ":" + JSON.stringify(d)));
   await page.goto(PAGE);
   await page.waitForSelector("#seedIn");
@@ -532,6 +493,114 @@ async function checkTitleAndEndScreens(browser, { screens, seeds, problems, cons
   await ctx.close();
 }
 
+// the line printer at 375px: a Normal bid feeds out over time and ends stamped, SKIP jumps to the end, Off prints at once,
+// reduced motion still prints, an event result and a payslip result print too, and the PRINTING row persists
+async function checkPrinter(browser, { screens, problems, consoleErrors }) {
+  const vp = { width: 375, height: 740 };
+  const feedH = (page) => page.evaluate(() => document.querySelector("#screen .feed").getBoundingClientRect().height);
+  const state = (page) => page.evaluate(() => ({ h1: document.querySelector("#screen h1").textContent, btn: document.querySelector('#screen [data-key="enter"]').textContent,
+    stamps: [...document.querySelectorAll("#screen .feed .stamp")].map((s) => s.textContent), checking: /CHECKING/.test(document.querySelector("#screen .feed").textContent),
+    full: !document.querySelector("#screen .feed").style.height, focus: !!(document.activeElement && document.activeElement.closest("#screen")), overflow: document.documentElement.scrollWidth - innerWidth }));
+  const finished = (page) => page.waitForFunction(() => /CONTINUE/.test(document.querySelector('#screen [data-key="enter"]').textContent), null, { timeout: 8000 });
+  const open = (print, reducedMotion = "no-preference") => newPage(browser, vp, { storage: { meta: META, settings: { ...SETTINGS, print } }, reducedMotion, errors: consoleErrors, tag: `printer-${print}-${reducedMotion}` });
+  const bid = async (page) => {
+    await page.goto(`${PAGE}?seed=42&abs=2&moves=${encodeURIComponent(screens.bid.join(";"))}`);
+    await page.waitForSelector("#screen .bidrow");
+    for (const k of ["1", "2", "3", "b"]) await page.keyboard.press(k);
+    await page.waitForSelector("#screen .prt");
+  };
+  // the paper grows while it prints, the result keeps the outcome page's rules, and it ends stamped within the Normal bid budget
+  const grows = async (page, at) => {
+    await page.waitForTimeout(300); const a = await feedH(page);
+    await page.waitForTimeout(900); const b = await feedH(page);
+    if (!(b > a)) problems.push(`printer(${at}): the paper did not feed (${a} then ${b} px)`);
+  };
+  {
+    const { ctx, page } = await open("normal");
+    await bid(page);
+    const t0 = Date.now();
+    await grows(page, "normal bid");
+    await page.screenshot({ path: path.join(OUT, "printer-mid-375.png") });
+    const mid = await state(page);
+    if (!/SKIP/.test(mid.btn)) problems.push(`printer(normal bid): no SKIP while printing (${mid.btn})`);
+    if (mid.overflow > 0) problems.push(`printer(normal bid): horizontal overflow ${mid.overflow}px`);
+    await finished(page);
+    const took = Date.now() - t0;
+    if (took > 6500) problems.push(`printer(normal bid): took ${took} ms, over the 6 s budget`);
+    const end = await state(page);
+    if (!end.stamps.some((s) => /^AWARDED/.test(s)) || end.checking || !end.full) problems.push(`printer(normal bid): the finished slip is not complete (${JSON.stringify(end)})`);
+    await page.screenshot({ path: path.join(OUT, "printer-done-375.png"), fullPage: true });
+    await checkOutcomePage(page, "375", problems, "printed bid");
+    await ctx.close();
+  }
+  // SKIP jumps to the finished slip, the next Enter continues
+  {
+    const { ctx, page } = await open("normal");
+    await bid(page);
+    await page.waitForTimeout(300);
+    await page.keyboard.press("Enter");
+    const s = await state(page);
+    if (!/RESULT/.test(s.h1) || !/CONTINUE/.test(s.btn) || !s.full || s.checking || !s.stamps.some((x) => /^AWARDED/.test(x))) problems.push(`printer(skip): did not stop on the finished slip (${JSON.stringify(s)})`);
+    if (!s.focus) problems.push("printer(skip): focus left the screen");
+    await page.keyboard.press("Enter");
+    if (await page.evaluate(() => /RESULT/.test(document.querySelector("#screen h1").textContent))) problems.push("printer(skip): the second Enter did not continue");
+    await ctx.close();
+  }
+  // Off: the finished slip at once, stamps without the slam
+  {
+    const { ctx, page } = await open("off");
+    await bid(page);
+    const s = await state(page);
+    if (!/CONTINUE/.test(s.btn) || !s.full || !s.stamps.some((x) => /^AWARDED/.test(x))) problems.push(`printer(off): the slip did not appear finished at once (${JSON.stringify(s)})`);
+    if (await page.evaluate(() => !!document.querySelector("#screen .stampin"))) problems.push("printer(off): a stamp still slammed in");
+    await ctx.close();
+  }
+  // reduced motion still prints at Normal, stamp slam included
+  {
+    const { ctx, page } = await open("normal", "reduce");
+    await bid(page);
+    await grows(page, "reduced motion");
+    await finished(page);
+    if (!(await page.evaluate(() => [...document.querySelectorAll("#screen .stampin")].some((s) => getComputedStyle(s).animationName !== "none")))) problems.push("printer(reduced motion): the stamps did not animate");
+    await ctx.close();
+  }
+  // an event choice and a payslip confirm print their results too
+  {
+    const { ctx, page } = await open("normal");
+    for (const [what, moves, ready] of [["event", screens.month, "#screen .opt"], ["payslip", screens.payslip, "#screen .order"]]) {
+      await page.goto(`${PAGE}?seed=42&abs=2&moves=${encodeURIComponent(moves.join(";"))}`);
+      await page.waitForSelector(ready);
+      await page.keyboard.press("1"); await page.keyboard.press("Enter");
+      await page.waitForSelector("#screen .prt");
+      await page.waitForTimeout(150);
+      const printing = await page.evaluate(() => !!document.querySelector("#screen .printer.on"));
+      if (!printing) problems.push(`printer(${what}): the result did not print`);
+      await page.screenshot({ path: path.join(OUT, `printer-${what}-mid-375.png`) });
+      const t0 = Date.now();
+      await finished(page);
+      if (Date.now() - t0 > 3500) problems.push(`printer(${what}): took over 3 s`);
+    }
+    await ctx.close();
+  }
+  // the PRINTING row offers Normal, Fast and Off, starts on Normal, and keeps a change
+  {
+    const { ctx, page } = await newPage(browser, vp, { storage: { meta: META }, onlyIfNew: true, errors: consoleErrors, tag: "printer-menu" });
+    await page.goto(PAGE);
+    await page.waitForSelector("#seedIn");
+    const row = () => page.evaluate(() => [...document.querySelectorAll('#dlg [aria-label="PRINTING"] button')].map((b) => b.textContent + (b.getAttribute("aria-pressed") === "true" ? "*" : "")).join(","));
+    await page.keyboard.press("m");
+    const before = await row();
+    if (before !== "Normal*,Fast,Off") problems.push(`printer(menu): PRINTING row is ${before}`);
+    await page.click('#dlg [aria-label="PRINTING"] >> text=Fast');
+    await page.goto(PAGE);
+    await page.waitForSelector("#seedIn");
+    await page.keyboard.press("m");
+    const after = await row();
+    if (after !== "Normal,Fast*,Off") problems.push(`printer(menu): Fast did not persist (${after})`);
+    await ctx.close();
+  }
+}
+
 (async () => {
   const { chromium } = loadPlaywright();
   fs.mkdirSync(OUT, { recursive: true });
@@ -549,7 +618,6 @@ async function checkTitleAndEndScreens(browser, { screens, seeds, problems, cons
     await checkOutcomePages(env);
     await checkSettingsDefaults(env);
     await checkFamily(env);
-    await checkBidReveal(env);
     await checkReportForm(env);
     await checkPayslip(env);
     await checkPayslipInRed(env);
@@ -562,6 +630,7 @@ async function checkTitleAndEndScreens(browser, { screens, seeds, problems, cons
   const shared = { screens, seeds, problems, consoleErrors };
   await checkAnalytics(browser, shared);
   await checkTitleAndEndScreens(browser, shared);
+  await checkPrinter(browser, shared);
   await browser.close();
   const bad = rows.filter((r) => r.focus !== "ok").length;
   const lines = [

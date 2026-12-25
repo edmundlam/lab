@@ -21,14 +21,14 @@
 <div id="gloss" role="dialog" aria-label="Explanation" hidden></div>
 <script src="content.js"></script>
 <script src="format.js"></script>
-<script src="reveal.js"></script>
+<script src="printer.js"></script>
 <script src="view.js"></script>
 <script src="engine.js"></script>
 <script src="gloss.js"></script>
 <script>
 (() => {
 "use strict";
-const E = globalThis.PilotEngine, C = globalThis.PILOT_CONTENT, R = globalThis.PilotReveal;
+const E = globalThis.PilotEngine, C = globalThis.PILOT_CONTENT, Printer = globalThis.PilotPrinter;
 const $ = (s) => document.querySelector(s);
 const h = (t, a, ...k) => {
   const e = document.createElement(t);
@@ -54,12 +54,12 @@ const store = {
 };
 const SPEED = { instant: 0, fast: 7, normal: 16, slow: 34 };
 const THEMES = ["amber", "green"];
-const REVEALS = ["check", "ticker", "off"];
+const PRINTS = ["normal", "fast", "off"];
 const SAVE_V = 4;
 const asInt = (x, lo, hi, d) => (Number.isFinite(Number(x)) && x !== null && x !== "" ? Math.min(hi, Math.max(lo, Math.round(Number(x)))) : d);
 function loadSettings(raw) {
   const r = raw && typeof raw === "object" ? raw : {};
-  return { abs: asInt(r.abs, 1, 3, 2), speed: r.speed in SPEED ? r.speed : "normal", sound: r.sound === true, theme: THEMES.includes(r.theme) ? r.theme : "amber", scan: r.scan !== false, reveal: REVEALS.includes(r.reveal) ? r.reveal : "check" };
+  return { abs: asInt(r.abs, 1, 3, 2), speed: r.speed in SPEED ? r.speed : "normal", sound: r.sound === true, theme: THEMES.includes(r.theme) ? r.theme : "amber", scan: r.scan !== false, print: PRINTS.includes(r.print) ? r.print : "normal" };
 }
 function loadMeta(raw) {
   const r = raw && typeof raw === "object" ? raw : {};
@@ -116,7 +116,6 @@ function doAct(action, pre = []) {
   G.prev = G.view.header;
   G.state = r.state; G.moves.push(...pre.map(E.formatMove), E.formatMove(action)); G.view = E.getView(G.state);
   G.beat = beatFor(action, pv, pev, G.view, G.story, r.state.log.filter(Boolean));
-  G.beatStage = G.beat && G.beat.reveal ? "reveal" : "result";
   G.deltas = diffHeader(G.prev, G.view.header);
   save();
   const bad = Object.entries(G.deltas).some(([k, d]) => d && (k === "fatigue" ? d > 0 : ["health", "home", "morale", "file"].includes(k) ? d < 0 : false));
@@ -140,11 +139,11 @@ function trackAction(a, pv, pev) {
   if (a.t === "choose" && pev) track("event_choice", { event: pev.id, choice: (pev.choices.find((c) => c.i === a.i) || {}).k });
 }
 // What the player chose, for the outcome page. Setup and ambition picks have no outcome text, so they get none.
-// A maker returns null when the action lacks what it needs (its event), else the page's title, label and options: `stamp` adds a verdict stamp, `reveal` a suspense slip first.
+// A maker returns null when the action lacks what it needs (its event), else the page's title, label and options: `stamp` adds a verdict stamp, `run` the bid's AWARD RUN rows.
 const BEATS = {
   choose: (a, pv, ev) => ev && { title: ev.title, label: (ev.choices.find((c) => c.i === a.i) || {}).label, stamp: true },
   report: (a, pv, ev) => ev && { title: ev.title, label: (ev.report.styles.find((x) => x.id === a.style) || {}).label, stamp: true, style: a.style },
-  bid: (a, pv, ev, view) => ({ title: "ROSTER BID", label: a.prefs.map((id) => (pv.bid.lines.find((l) => l.id === id) || {}).name).join(", then "), reveal: revealFor(a, pv, view) }),
+  bid: (a, pv, ev, view) => ({ title: "ROSTER BID", label: a.prefs.map((id) => (pv.bid.lines.find((l) => l.id === id) || {}).name).join(", then "), run: bidRun(a, pv, view) }),
   off: (a, pv) => ({ title: "DAYS OFF", label: (pv.payslip.picks.find((k) => k.id === a.pick) || {}).label }),
   skip: (a, pv) => ({ title: pv.skip.flash ? "FLASH TO RETIREMENT" : "YEARS PASS", label: (pv.skip.settings.find((x) => x.id === a.setting) || {}).label }),
   cross: (a, pv) => ({ title: "CROSSROADS", label: (pv.crossroads.options.find((o) => o.to === a.to) || {}).name }),
@@ -624,47 +623,55 @@ function stampFor(b, dl) {
   if (net <= -8) return ["NOTED WITH CONCERN", false];
   return ["LOGGED", true];
 }
-// ------------------------------------------------------------ bid reveal (suspense before the bid outcome page; the slip itself is in reveal.js)
-// ?reveal= overrides the saved setting for this visit only.
-let revealOverride = null;
-const revealMode = () => revealOverride || S.reveal;
-function revealFor(action, pv, view) {
-  const mode = revealMode();
-  if (mode === "off" || reduced() || action.prefs[0] === "reserve" || !view.month) return null;
+// ------------------------------------------------------------ line printer (every result slip feeds out of it; the rows and pacing are in printer.js)
+// The bid's AWARD RUN for its slip, or null when the bid led out of the month with no award to show.
+function bidRun(action, pv, view) {
+  if (!view.month) return null;
   const sen = view.header.seniority;
-  return R.describe({ prefs: action.prefs, awardId: view.month.award.id, awardName: view.month.award.name, names: (id) => (pv.bid.lines.find((l) => l.id === id) || {}).name || id,
-    n: sen.n, of: sen.of, turn: view.turn, seed: G.seed, mode, fair: view.header.fairness > pv.header.fairness }, E.cyrb53);
+  return { ...Printer.describe({ prefs: action.prefs, awardId: view.month.award.id, awardName: view.month.award.name, names: (id) => (pv.bid.lines.find((l) => l.id === id) || {}).name || id,
+    n: sen.n, of: sen.of, turn: view.turn, seed: G.seed, fair: view.header.fairness > pv.header.fairness }, E.cyrb53),
+    flavour: E.hashPick(`${G.seed}:revf:${view.turn}`, C.strings.revealFlavour).replace("{of}", sen.of) };
 }
-let revealTimers = { interval: 0, timeout: 0 };
-const stopReveal = () => { clearInterval(revealTimers.interval); clearTimeout(revealTimers.timeout); };
-function revealScreen(b) {
-  const r = b.reveal, tl = R.timeline(r), flav = C.strings.revealFlavour;
-  const rv = R.render(r, tl, h, E.hashPick(`${G.seed}:revf:${r.turn}`, flav).replace("{of}", r.of));
-  let done = false, played = 0;
-  const proceed = () => { stopReveal(); G.beatStage = "result"; render(); };
-  const btn = h("button", { class: "go", type: "button", "data-key": "enter", text: "SKIP [ENTER]", onclick: () => { done ? proceed() : finish(); } });
-  const finish = (announce = true) => {
-    stopReveal();
-    while (played < tl.steps.length) rv.apply(tl.steps[played++]);
-    rv.finish(); done = true; btn.textContent = "CONTINUE [ENTER]";
-    if (announce) live(r.reserve ? "Nothing on your list came up. Reserve awarded." : "Awarded: " + r.award + ".");
+let stopPrint = () => {};
+const SCROLL_KEYS = /^(Arrow(Up|Down)|Page(Up|Down)|Home|End)$/;
+// Feeds `paper` out of the printer, stepping the paper down to the bottom of each line in turn. Lines are { el, wait, stamp }, where `stamp(animate)` lands that line's stamp.
+// The page follows the paper's leading edge until the player scrolls. `finish()` jumps to the whole slip; a null pace (printing off) starts there.
+function printSlip(paper, lines, pace, onDone) {
+  const feed = h("div", { class: "feed" }, paper, h("div", { class: "tear" }));
+  const head = h("div", { class: "printer", "aria-hidden": "true" }, h("span", { class: "lbl", text: "CREWTRAK/87 LINE PRINTER" }), h("span", { class: "led" }), h("span", { class: "slot" }));
+  const pr = { el: h("div", { class: "prt" }, head, feed), done: false }, { steps, total } = Printer.plan(lines, pace), landed = new Set(), timers = [];
+  let following = true;
+  const manual = (e) => { if (e.type !== "keydown" || SCROLL_KEYS.test(e.key)) following = false; };
+  const listen = (on) => ["wheel", "touchmove", "keydown"].forEach((t) => (on ? addEventListener(t, manual, { passive: true }) : removeEventListener(t, manual)));
+  const land = (l, animate) => {
+    if (landed.has(l)) return;
+    landed.add(l); l.stamp(animate);
+    if (animate) { feed.classList.remove("shake"); void feed.offsetWidth; feed.classList.add("shake"); }
   };
-  rv.slip.addEventListener("click", () => { if (!done) finish(); });
-  const t0 = performance.now();
-  revealTimers.interval = setInterval(() => {
-    const ms = performance.now() - t0;
-    rv.tick(ms);
-    while (played < tl.steps.length && tl.steps[played].at <= ms) rv.apply(tl.steps[played++]);
-  }, 40);
-  // A dialog opened during the slip keeps it on the end state instead of advancing underneath.
-  revealTimers.timeout = setTimeout(() => { if ($("#dlg").open) finish(); else { finish(false); proceed(); } }, tl.total);
-  return [h("h1", { class: "scr", text: "AWARD RUN" }), rv.slip, h("div", { class: "row" }, btn)];
+  stopPrint = () => { timers.forEach(clearTimeout); listen(false); };
+  pr.finish = () => {
+    stopPrint();
+    for (const l of lines) if (l.stamp) land(l, !!pace);
+    feed.style.height = ""; head.classList.remove("on"); pr.done = true; onDone();
+  };
+  if (!pace) { pr.finish(); return pr; }
+  feed.style.height = "0px"; head.classList.add("on"); listen(true);
+  const follow = () => { const r = feed.getBoundingClientRect(); if (following && r.bottom > innerHeight - 72) scrollBy({ top: r.bottom - innerHeight + 72, behavior: "smooth" }); };
+  steps.forEach((s, i) => {
+    const l = lines[i];
+    timers.push(setTimeout(() => {
+      const y = Math.max(feed.offsetHeight, l.el.getBoundingClientRect().bottom - feed.getBoundingClientRect().top + 4);
+      feed.style.transition = `height ${s.feed}ms steps(${Math.max(1, Math.round((y - feed.offsetHeight) / 7))})`;
+      feed.style.height = y + "px";
+    }, s.at), setTimeout(follow, s.at + s.feed));
+    if (l.stamp) timers.push(setTimeout(() => land(l, true), s.stampAt));
+  });
+  timers.push(setTimeout(pr.finish, total));
+  return pr;
 }
 // The outcome page: the quip alone and typed in, stat changes as small print under it. Every choice ends here before the next screen.
 function beatScreen() {
-  if (G.beatStage === "reveal") return revealScreen(G.beat);
   const b = G.beat, dl = G.deltas || {};
-  const nar = h("p", { class: "nar", "aria-hidden": "true" }), body = h("div"), stampBox = h("div", { class: "stampbox", "aria-hidden": "true" });
   const statRows = (d) => DLAB.filter(([k]) => d[k]).map(([k, lab, goodUp]) => {
     const v = d[k], good = (v > 0) === goodUp, money = k === "cash" || k === "debt";
     return h("div", { class: "ln" }, h("span", {}, rich(lab)), h("span", { class: "dots" }), h("span", { class: good ? "up" : "down", text: sgn(v) + (money ? eur(Math.abs(v)) : Math.abs(Math.round(v))) }));
@@ -678,18 +685,27 @@ function beatScreen() {
   if (rest.n) rows.push(h("div", { class: "ln" }, h("span", {}, gl("seniority", "SENIORITY")), h("span", { class: "dots" }), h("span", { class: rest.n < 0 ? "up" : "down", text: `${rest.n < 0 ? "\u25B2 up" : "\u25BC down"} ${Math.abs(rest.n)} place${Math.abs(rest.n) === 1 ? "" : "s"} (No. ${G.view.header.seniority.n})` })));
   const choiceRows = cd ? [...statRows(cd.d), ...hidden] : [];
   const stamped = b.stamp, [txt, ok] = stamped ? stampFor(b, dl) : [];
-  const reveal = () => {
-    body.append(...b.text.slice(1).map((l) => h("p", { class: "nar" }, rich(l))));
-    if (b.notes.length) body.append(h("div", { class: "more" }, b.notes.map(logLine)));
-    body.append(h("div", { class: "fine" }, choiceRows.length ? [h("div", { class: "sec", text: "YOUR CHOICE" }), h("div", { class: "pick" }, choiceRows)] : null, choiceRows.length && rows.length ? h("div", { class: "sec", text: "THIS ROSTER" }) : null, h("div", { class: choiceRows.length ? "rest" : "" }, rows)));
-    if (stamped) stampBox.append(h("span", { class: "stamp big2 stampin " + (ok ? "ok" : ""), text: txt }));
-  };
-  const btn = h("button", { class: "go", type: "button", "data-key": "enter", text: "CONTINUE [ENTER]", onclick: () => { stopTyping(); G.beat = null; G.story = null; G.skipLog = true; render(); } });
-  typeInto(nar, b.text[0], reveal);
+  // Every line goes onto the paper in print order; `line` also queues it for the printer.
+  const lines = [], line = (el, wait = "line", stamp) => { lines.push({ el, wait, stamp }); return el; };
+  const stampInto = (box, cls, text) => (animate) => box.replaceChildren(h("span", { class: "stamp " + cls + (animate ? " stampin" : ""), text }));
+  const paper = h("div", { class: "paper receipt" });
+  if (b.run) {
+    paper.append(line(h("p", { class: "dim kick", text: "CREWING SYSTEM 87.4 / AWARD RUN" })), line(h("p", { class: "dim kick", text: b.run.flavour })));
+    for (const r of Printer.rows(b.run)) {
+      const st = h("span", { class: "rst", text: r.stamp ? "CHECKING..." : r.status });
+      paper.append(line(h("div", { class: "rrow" }, h("span", { text: r.label }), st), r.stamp ? "check" : "line", r.stamp && stampInto(st, "sm" + (r.ok ? " ok" : ""), r.stamp)));
+    }
+  } else paper.append(line(h("p", { class: "dim kick" }, rich(b.title + ": " + (b.label || "...")))));
+  paper.append(...b.text.map((l) => line(h("p", { class: "nar" }, rich(l)), "nar")));
+  if (b.notes.length) paper.append(h("div", { class: "more" }, b.notes.map((l) => line(logLine(l)))));
+  const sec = (text) => line(h("div", { class: "sec", text }));
+  paper.append(h("div", { class: "fine" }, choiceRows.length ? [sec("YOUR CHOICE"), h("div", { class: "pick" }, choiceRows.map((r) => line(r)))] : null, choiceRows.length && rows.length ? sec("THIS ROSTER") : null, h("div", { class: choiceRows.length ? "rest" : "" }, rows.map((r) => line(r)))));
+  if (stamped) { const box = h("div", { class: "stampbox", "aria-hidden": "true" }); paper.append(line(box, "check", stampInto(box, "big2" + (ok ? " ok" : ""), txt))); }
+  const btn = h("button", { class: "go", type: "button", "data-key": "enter", text: "SKIP [ENTER]", onclick: () => { if (!pr.done) return pr.finish(); G.beat = null; G.story = null; G.skipLog = true; render(); } });
+  const pr = printSlip(paper, lines, Printer.paceFor(S.print, !!b.run), () => { btn.textContent = "CONTINUE [ENTER]"; });
+  pr.el.addEventListener("click", () => { if (!pr.done) pr.finish(); });
   live("Result: " + b.text.join(" ") + " " + b.notes.join(" ") + (stamped ? " " + txt : ""));
-  return [h("h1", { class: "scr", text: b.kind === "report" ? "FILED" : "RESULT" }),
-    h("div", { class: "paper receipt" }, h("p", { class: "dim kick" }, rich(b.title + ": " + (b.label || "..."))), nar, body, stampBox),
-    h("div", { class: "row" }, btn)];
+  return [h("h1", { class: "scr", text: b.kind === "report" ? "FILED" : "RESULT" }), pr.el, h("div", { class: "row" }, btn)];
 }
 // ------------------------------------------------------------ render
 const SCREENS = { SETUP: setup, BID: bid, MONTH: month, PAYSLIP: payslip, AMBITION: ambition, SKIP: skip, FLASH: skip, CROSSROADS: crossroads, END: ending };
@@ -700,7 +716,7 @@ const HINT = {
 };
 let lastPhase = null;
 function render() {
-  const scr = $("#screen"); stopTyping(); stopReveal();
+  const scr = $("#screen"); stopTyping(); stopPrint();
   const saved = G.view ? null : savedRun(), shown = G.view || (saved && saved.view);
   $("#sys").textContent = brandLine(shown && shown.brand).toUpperCase();
   scr.replaceChildren();
@@ -710,8 +726,8 @@ function render() {
   else { $("#alerts").hidden = false; renderHeader(); renderAlerts(v); }
   scr.append(h("div", { id: "errline", class: "err", role: "alert", hidden: true }), ...(G.beat ? beatScreen() : SCREENS[v.phase](v)).filter(Boolean));
   addTermNotes();
-  $("#keys").textContent = (G.beat ? "Enter continues. Space skips typing." : HINT[v.phase]) + " M: menu.";
-  const phase = (G.beat ? (G.beatStage === "reveal" ? "REV" : "BEAT") : "") + v.phase + (v.month && v.month.event.report ? "R" : "") + (v.skip && v.skip.event ? "E" : "");
+  $("#keys").textContent = (G.beat ? "Enter skips the printer, then continues." : HINT[v.phase]) + " M: menu.";
+  const phase = (G.beat ? "BEAT" : "") + v.phase + (v.month && v.month.event.report ? "R" : "") + (v.skip && v.skip.event ? "E" : "");
   if (phase !== lastPhase) { scr.focus({ preventScroll: true }); window.scrollTo(0, 0); }
   lastPhase = phase;
 }
@@ -743,14 +759,13 @@ function menu() {
   const mk = (key, label, opts, fmt) => h("div", { class: "field" }, h("span", { class: "dim", style: "min-width:11ch", text: label }),
     h("div", { class: "seg", role: "group", "aria-label": label }, opts.map(([val, txt]) => h("button", { type: "button", "aria-pressed": S[key] === val, text: txt, onclick: (e) => {
       S[key] = val; applySettings(); e.currentTarget.parentNode.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", b === e.currentTarget));
-      if (key === "reveal") { revealOverride = null; track("reveal_mode", { mode: val }); }
       if (key === "sound" && val) beep(660, 0.1);
     } }))));
   d.replaceChildren(h("h2", { id: "dlgT", text: "MENU" }),
     mk("abs", "ABSURDITY", [[1, "1"], [2, "2"], [3, "3"]]),
     h("p", { class: "faint", text: G.view ? "Absurdity applies to the next run. This run keeps " + G.abs + "." : ABS_NAMES[S.abs] }),
     mk("speed", "TEXT SPEED", [["instant", "Instant"], ["fast", "Fast"], ["normal", "Normal"], ["slow", "Slow"]]),
-    mk("reveal", "BID REVEAL", [["check", "Checks"], ["ticker", "Ticker"], ["off", "Off"]]),
+    mk("print", "PRINTING", [["normal", "Normal"], ["fast", "Fast"], ["off", "Off"]]),
     mk("sound", "SOUND", [[false, "Off"], [true, "On"]]),
     mk("theme", "PHOSPHOR", [["amber", "Amber"], ["green", "Green"]]),
     mk("scan", "SCANLINES", [[true, "On"], [false, "Off"]]),
@@ -800,7 +815,6 @@ document.addEventListener("click", syncNotes);
 (function boot() {
   applySettings();
   const q = new URLSearchParams(location.search);
-  if (REVEALS.includes(q.get("reveal"))) revealOverride = q.get("reveal");
   if (q.get("unlocked")) devUnlocked.push(...q.get("unlocked").split(","));
   if (q.has("seed")) {
     const moves = parseMoves(q.get("moves"));

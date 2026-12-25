@@ -1090,23 +1090,60 @@ test("the reserve award only claims a fairness point when it was given", () => {
   assert.doesNotMatch(full, /POINTS \+1/);
 });
 
-test("the bid reveal timeline stays within its budget for both modes, any number of picks, and the No. 1 case", () => {
-  const R = require("./reveal.js"), cy = E.cyrb53;
-  const input = (mode, picks, won, n, of) => ({ prefs: Array.from({ length: picks }, (_, i) => "p" + i), awardId: won < 0 ? "reserve" : "p" + won, awardName: "x", names: (id) => id, n, of, turn: 3, seed: "s", mode, fair: true });
-  for (const mode of ["check", "ticker"]) for (let picks = 1; picks <= 12; picks++) for (const won of [-1, 0, picks - 1]) for (const [n, of] of [[1, 420], [2, 420], [210, 420], [420, 420], [900, 900]]) {
-    const tl = R.timeline(R.describe(input(mode, picks, won, n, of), cy));
-    assert.ok(tl.total <= R.BUDGET, `${mode} picks=${picks} won=${won} n=${n}: ${tl.total} ms`);
-    assert.ok(tl.steps.every((x, i) => x.at <= tl.total && (!i || x.at >= tl.steps[i - 1].at)), `${mode} steps out of order or past the total`);
-  }
-  const d = R.describe(input("check", 2, -1, 1, 420), cy);
-  assert.equal(R.timeline(d).steps.some((x) => /TAKEN by No/.test(x.stamp || "")), false, "nobody ranks above No. 1");
+const P = require("./printer.js");
+const bidRun = (picks, won, n = 210, of = 420) => P.describe({ prefs: Array.from({ length: picks }, (_, i) => "p" + i), awardId: won < 0 ? "reserve" : "p" + won, awardName: won < 0 ? "Reserve" : "p" + won,
+  names: (id) => id, n, of, turn: 3, seed: "s", fair: true }, E.cyrb53);
+// A slip as the page builds it: two header lines, the bid rows, then `rest` lines of narrative and small print.
+const slip = (rows, rest) => [{ wait: "line" }, { wait: "line" }, ...rows.map((r) => ({ wait: r.stamp ? "check" : "line", stamp: !!r.stamp })), { wait: "nar" }, ...Array.from({ length: rest }, () => ({ wait: "line" }))];
+
+test("a bid slip lists the taken lines in order, then the award, then the lines it never needed", () => {
+  const rows = P.rows(bidRun(4, 2));
+  assert.deepEqual(rows.map((r) => r.label), ["P0", "P1", "P2", "P3"]);
+  assert.match(rows[0].stamp, /^TAKEN by No\. \d{4}$/);
+  assert.match(rows[1].stamp, /^TAKEN by No\. \d{4}$/);
+  assert.deepEqual([rows[2].stamp, rows[2].ok], ["AWARDED", true]);
+  assert.deepEqual([rows[3].stamp, rows[3].status], [undefined, "NOT NEEDED"]);
 });
 
-test("a check reveal lasts at least 2.5 s even when the first choice wins", () => {
-  const R = require("./reveal.js");
-  const d = R.describe({ prefs: ["p0"], awardId: "p0", awardName: "x", names: (id) => id, n: 1, of: 420, turn: 3, seed: "s", mode: "check", fair: true }, E.cyrb53);
-  assert.equal(R.timeline(d).steps.filter((x) => x.op === "row").length, 1);
-  assert.ok(R.timeline(d).total >= 2500, `${R.timeline(d).total} ms`);
+test("a bid that gets nothing on its list is stamped reserve, with the fairness point only when it was given", () => {
+  const rows = P.rows(bidRun(2, -1));
+  assert.deepEqual(rows.map((r) => r.label), ["P0", "P1", "RESERVE"]);
+  assert.equal(rows[2].stamp, "AWARDED +1 FAIRNESS");
+  assert.equal(P.rows({ ...bidRun(2, -1), fair: false })[2].stamp, "AWARDED");
+  assert.equal(P.rows(bidRun(2, -1, 1)).some((r) => /TAKEN by No/.test(r.stamp || "")), false, "nobody ranks above No. 1");
+});
+
+test("a stamp lands only on a line that has one, after its line has fed out", () => {
+  const lines = slip(P.rows(bidRun(3, 1)), 4), { steps } = P.plan(lines, P.paceFor("normal", true));
+  steps.forEach((s, i) => {
+    assert.equal(s.stampAt != null, !!lines[i].stamp, `line ${i}`);
+    if (s.stampAt != null) assert.ok(s.stampAt >= s.at + s.feed, `line ${i} stamps before it prints`);
+    if (i) assert.ok(s.at > steps[i - 1].at, "lines print in order");
+  });
+});
+
+test("a Normal bid slip prints in 3.5 to 5.5 s, however many picks and lines it has", () => {
+  for (let picks = 1; picks <= 3; picks++) for (const won of [-1, 0, picks - 1]) for (const rest of [0, 6, 60]) {
+    const { total } = P.plan(slip(P.rows(bidRun(picks, won)), rest), P.paceFor("normal", true));
+    assert.ok(total >= 3500 && total <= 5500, `picks=${picks} won=${won} rest=${rest}: ${total} ms`);
+  }
+});
+
+test("other Normal slips print within 3 s, and Fast is quicker than Normal", () => {
+  for (const rest of [1, 8, 80]) for (const stamp of [false, true]) {
+    const lines = [{ wait: "line" }, { wait: "nar" }, ...Array.from({ length: rest }, () => ({ wait: "line" })), ...(stamp ? [{ wait: "check", stamp: true }] : [])];
+    const normal = P.plan(lines, P.paceFor("normal", false)).total, fast = P.plan(lines, P.paceFor("fast", false)).total;
+    assert.ok(normal <= 3000, `rest=${rest}: ${normal} ms`);
+    assert.ok(fast < normal, `rest=${rest}: fast ${fast} vs normal ${normal}`);
+  }
+  const bid = slip(P.rows(bidRun(3, 2)), 6);
+  assert.ok(P.plan(bid, P.paceFor("fast", true)).total < P.plan(bid, P.paceFor("normal", true)).total);
+});
+
+test("printing Off takes no time at all", () => {
+  const { steps, total } = P.plan(slip(P.rows(bidRun(3, 2)), 6), P.paceFor("off", true));
+  assert.equal(total, 0);
+  assert.ok(steps.every((s) => s.at === 0 && s.feed === 0 && (s.stampAt == null || s.stampAt === 0)));
 });
 
 test("every cast member has a four-line bio in the file-card format, in the game's voice", () => {
