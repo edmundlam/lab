@@ -153,7 +153,7 @@ const PILOT_CONTENT = {
     default: 2
   },
 
-  pacing: { fairnessMax: 3, crashAt: 60, crashDouble: 25, easeRosters: 6, easeHomeDecay: 0.85, stageEntryRosters: 2, stageEntryHomeDecay: 1, reserveFreeSlots: 1, prepCap: 4, prepCheck: 6, offers: 3, offerBoost: 4, oldAge: 45, longHaulNightHealth: 2, healthFatigueFrom: 45, idleCash: 40000, sinkBoost: 3 },
+  pacing: { fairnessMax: 3, goodMonth: 0, badMonth: -16, crashAt: 60, crashDouble: 25, easeRosters: 6, easeHomeDecay: 0.85, stageEntryRosters: 2, stageEntryHomeDecay: 1, reserveFreeSlots: 1, prepCap: 4, prepCheck: 6, offers: 3, offerBoost: 4, oldAge: 45, longHaulNightHealth: 2, healthFatigueFrom: 45, idleCash: 40000, sinkBoost: 3 },
 
   picks: [
     { id: "sleep", label: "Sleep it off", perSlotText: "Fatigue -10, Health +1", perSlot: { fatigue: -10, health: 1 }, need: { fatigue: [55, 100] }, must: { fatigue: [66, 100] } },
@@ -965,7 +965,8 @@ const PILOT_CONTENT = {
       "A week with no uniform. At the airport you queue at security like everyone else, and it is awful.",
       "You fly to Crete on another airline and grade every PA, silently, out of ten.",
       "The cottage has no Wi-Fi. Crewing finds you anyway, by text, with a question about March.",
-      "On the way home the landing is firm. Your family make you promise not to say anything, and you nearly manage.",
+      { text: "On the way home the landing is firm. Your family make you promise not to say anything, and you nearly manage.", when: { partner: ["partnered"] } },
+      "On the way home the landing is firm. You say nothing, and award it a six in your head.",
       { text: "A week of breakfasts together. By day five the kids stop asking when you leave.", when: { kids: [1, 3] } }
     ],
     "off.hobby": [
@@ -989,17 +990,39 @@ const PILOT_CONTENT = {
       "The lottery comes up quiet. Nobody snores, and you sleep like it is a day off. It is.",
       "Every item in the crash pad fridge is labelled. Your yoghurt now belongs to K. (LH)."
     ],
+    "off.none": [
+      "No days off this month. You spend them flying, as Crewing intended.",
+      "The roster had no gaps. Your plans wait patiently for next month, again.",
+      "Zero free days. You do the laundry at 23:00 between trips, which is a kind of hobby.",
+      "No time off. The houseplants file a report of their own.",
+      "Every day this month was a working day. You find out what the weekend was from the news."
+    ],
+    "off.crashed": [
+      "You meant to do something with the days off. You slept through them instead.",
+      "Your body cancels your plans without asking and books you a sofa.",
+      "The days off go on sleep, whatever you had in mind. You wake up in a different week.",
+      "You lie down for an hour after the last trip. The hour is most of your days off.",
+      "Plans for the days off: many. Days spent asleep: most of them.",
+      { text: "Your partner covers you with a blanket and makes your plans without you.", when: { partner: ["partnered"] } }
+    ],
     "bid.won": [
       "Crewing gives you the line you wanted. You read the email twice to check it is yours.",
       "First choice. You take a screenshot in case the system changes its mind.",
-      "You got it. Somebody more senior must have been looking the other way.",
-      "The award matches the bid. In the crew room this counts as a miracle, and is treated with suspicion.",
+      "The award matches the bid. You were fairly sure it would, and you are still pleased.",
+      "Your first choice, as expected. Seniority is boring when it works.",
       { text: "Beach layovers. You pack the factor 50 and the good shirt.", when: { award: ["carib", "capetown"] } },
       { text: "Tokyo. You set an alarm for 03:00 local, the ramen hour.", when: { award: ["tokyo"] } },
       { text: "Innsbruck in winter. It is the best view you get at work all year.", when: { award: ["ski"] } },
       { text: "Every overtime trip in the building. The bank is delighted and the sofa is concerned.", when: { award: ["hoover"] } },
       { text: "You bid for the earlies on purpose. Your alarm clock takes it personally.", when: { award: ["earlies"] } },
       { text: "Half the flying. You plan to do something with the other half, and you will, mainly sleep.", when: { award: ["parttime"] } }
+    ],
+    "bid.longshot": [
+      "You got it. Somebody more senior must have been looking the other way.",
+      "A long shot, and it came in. In the crew room this counts as a miracle, and is treated with suspicion.",
+      "You won a line you had no business winning. You do not ask Crewing how, in case they check.",
+      "Against the odds, it is yours. Three people more senior than you are now writing emails.",
+      "The long shot lands. You tell nobody, which is hard."
     ],
     "bid.fallback": [
       "Not your first choice, but it was on your list, so you have only yourself to blame.",
@@ -1021,18 +1044,45 @@ const PILOT_CONTENT = {
       "You chose Reserve. Colleagues assume you know something about this month.",
       "Reserve, first choice. Nobody bid against you."
     ],
+    "roster.good": [
+      "A good month, all told. You hum on the crew bus, and the driver joins in.",
+      "The month went well. Even the crew car park had spaces.",
+      "On balance, a good month. You nearly say so to a colleague, then stop in case it jinxes something.",
+      "This month things went your way more often than not. You buy the good coffee to mark it.",
+      "Payday after a decent month. You open the payslip without bracing.",
+      "A month you would happily fly again, hotel breakfasts included.",
+      { text: "A good month. Your partner notices before you do.", when: { partner: ["partnered"] } },
+      { text: "A good month. The kids say you seem different, and mean it kindly.", when: { kids: [1, 3] } }
+    ],
     "roster.end": [
       "Another month in the logbook. From a distance, the pages all look the same.",
-      "You collect your post from the crew room: a pension statement and a pizza menu.",
+      "Month end. You collect your post from the crew room: a pension statement and a pizza menu.",
       "The month ends on a Tuesday, or possibly a Saturday.",
-      "You unpack, do one wash, and pack again. The suitcase no longer closes all the way.",
-      { text: "You get home and fall asleep in your coat. The payslip waits on the mat.", when: { fatigue: [75, 100] } },
-      { text: "You drive home with the radio off and the window down, to stay awake.", when: { fatigue: [75, 100] } },
+      "That was the month: unpack, one wash, pack again. The suitcase no longer closes all the way.",
+      "A month like most months: some early starts, some hotel breakfasts, one good sunset.",
+      "The month, in short: four cities, three hotels and one lost charger.",
+      "Payday. The month blurs into the others, which at this airline counts as smooth.",
+      "An ordinary month. Nothing went wrong that a form could not hold.",
+      "That was the month. You remember the weather in three countries and none of the dates.",
+      "A month of the usual. Crewing rang twice, which is below average.",
+      "The month ends with the washing machine on and the roster app open.",
+      "Month end. You have flown somewhere every few days and can name most of them.",
+      { text: "By payday you are falling asleep in your coat. The payslip waits on the mat.", when: { fatigue: [75, 100] } },
+      { text: "You drive home from the last trip of the month with the radio off and the window down, to stay awake.", when: { fatigue: [75, 100] } },
+      { text: "The payslip arrives. You read the bottom line first, then sit down.", when: { cash: [-1e9, -1] } },
+      { text: "By the end of the month the stairs at home are steeper. They are the same stairs.", when: { health: [0, 35] } }
+    ],
+    "roster.bad": [
+      "A rough month. You get home and sit in the car for ten minutes before going in.",
+      "The month took more than it gave. The payslip does not mention this.",
+      "Not a good month. You eat cereal for dinner, standing up.",
+      "By payday the month has worn a groove in you. You will need the days off.",
+      "A month best left in the logbook. You close it firmly.",
+      "This month went wrong in several small ways and one large one. You are not sure which was which.",
+      { text: "A bad month. Your partner makes tea without asking, which is how you know it showed.", when: { partner: ["partnered"] } },
       { text: "The house is quiet when you get in. There is a plate in the oven and no note.", when: { home: [0, 30], partner: ["partnered"] } },
       { text: "Your post is mostly takeaway menus for the previous tenant.", when: { home: [0, 30], partner: ["single", "divorced"] } },
-      { text: "The payslip arrives. You read the bottom line first, then sit down.", when: { cash: [-1e9, -1] } },
-      { text: "A good month. You hum on the crew bus, and the driver joins in.", when: { morale: [75, 100] } },
-      { text: "The stairs at home are steeper than they used to be. They are the same stairs.", when: { health: [0, 35] } }
+      { text: "The payslip arrives at the end of a bad month. You read the bottom line first, then sit down.", when: { cash: [-1e9, -1] } }
     ],
     "shop.headset": [
       "The world goes quiet. You can hear your own thoughts, which is a mixed blessing.",
@@ -1044,7 +1094,8 @@ const PILOT_CONTENT = {
       "Your bedroom is now darker than Helsinki in December.",
       "Noon looks like midnight. Your body clock stops arguing.",
       "Fitting them takes an afternoon and a drill borrowed from the neighbour.",
-      "According to your partner, they block light, sound and the concept of morning."
+      { text: "According to your partner, they block light, sound and the concept of morning.", when: { partner: ["partnered"] } },
+      "They block light, sound and, as far as you can tell, the concept of morning."
     ],
     "shop.insurance": [
       "You sign the policy. The small print is long, and the fruit basket is not mentioned.",
@@ -1073,7 +1124,8 @@ const PILOT_CONTENT = {
     "shop.porsche": [
       "It is red, low and fifteen years old. The insurance quote comes as a phone number.",
       "In the crew car park it sits between two estate cars and a bicycle.",
-      "Your partner asks where the shopping goes. Under the bonnet, it turns out.",
+      { text: "Your partner asks where the shopping goes. Under the bonnet, it turns out.", when: { partner: ["partnered"] } },
+      "You try to fit a week of shopping in it. Under the bonnet, it turns out, and not much.",
       "The neighbours have opinions about it. The exhaust has louder ones."
     ],
     "shop.wheelie": [

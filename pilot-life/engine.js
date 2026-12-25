@@ -33,7 +33,7 @@
   const rint = (s, lo, hi) => lo + Math.floor(rnd(s) * (hi - lo + 1));
   const pick = (s, arr) => arr[Math.floor(rnd(s) * arr.length)];
   // Commentary: one flavour line per resolved choice. Every key an action can say must exist in C.commentary and vice versa (test.js).
-  const HOOKS = ["bid.won", "bid.fallback", "bid.reserve", "bid.reserveChosen", "roster.end", "pay.debt", "cross.stay", "cross.move", "cross.quit", "flash.coast", "flash.grind", "flash.home"]
+  const HOOKS = ["bid.won", "bid.longshot", "bid.fallback", "bid.reserve", "bid.reserveChosen", "roster.good", "roster.end", "roster.bad", "off.none", "off.crashed", "pay.debt", "cross.stay", "cross.move", "cross.quit", "flash.coast", "flash.grind", "flash.home"]
     .concat(C.picks.map((p) => "off." + p.id), C.items.map((i) => "shop." + i.id), C.reports.styles.map((r) => "report." + r.id), C.skipSettings.map((x) => "skip." + x.id));
   const COMMENTARY = Object.fromEntries(Object.entries(C.commentary).map(([k, ls]) => [k, ls.map((l, i) => ({ i, text: l.text || l, when: l.when || {} }))]));
   // Picks from the lines whose condition holds now, skipping lines already said until all of them have been. Hashed from the seed, not the game rng, so it never shifts a roll.
@@ -214,7 +214,8 @@
       + (k === 0 ? FAVOUR_BOOST * favour : 0) + 0.05 * crewingAtt(s) + rule(s, "bidP", 0);
     return clamp(p, 0.05, 0.98);
   }
-  const badge = (p) => (p >= 0.8 ? "LIKELY" : p >= 0.5 ? "EVEN" : p >= 0.2 ? "LONG SHOT" : "DREAM ON");
+  const LONG_SHOT = 0.5;
+  const badge = (p) => (p >= 0.8 ? "LIKELY" : p >= LONG_SHOT ? "EVEN" : p >= 0.2 ? "LONG SHOT" : "DREAM ON");
   function rollReserve(s, line) {
     const reserveP = rule(s, "reserveP", null);
     const outs = C.reserve.outcomes.map((o, i) => (reserveP ? Object.assign({}, o, { p: reserveP[i] }) : o));
@@ -232,13 +233,14 @@
   }
   function doBid(s, a) {
     if (a.favour) s.goodwill -= a.favour;
-    let won = -1;
+    s.monthStart = { morale: s.morale, home: s.home, health: s.health };
+    let won = -1, wonP = 1;
     const rolls = [];
     for (let k = 0; k < a.prefs.length && won < 0; k++) {
       const line = sheetLine(s, a.prefs[k]);
       const p = bidP(s, line, k, a.favour), r = rnd(s);
       rolls.push(`${line.name.split(" (")[0]}: needed <= ${Math.round(p * 100)}, rolled ${Math.round(r * 100)}.`);
-      if (r < p) won = k;
+      if (r < p) { won = k; wonP = p; }
     }
     s.log.push(...rolls);
     const k0karma = s.karma;
@@ -256,7 +258,7 @@
     }
     logOnce(s, "award", "First award: " + s.award.name + ".");
     if (catSen(s) < 20) s.log.push("You are No. " + seniorityN(s).toLocaleString("en-US") + " of " + posInfo(s.position).size.toLocaleString("en-US") + ".");
-    say(s, won < 0 ? "bid.reserve" : s.award.id === "reserve" && won === 0 ? "bid.reserveChosen" : won === 0 ? "bid.won" : "bid.fallback");
+    say(s, won < 0 ? "bid.reserve" : s.award.id === "reserve" && won === 0 ? "bid.reserveChosen" : won > 0 ? "bid.fallback" : wonP < LONG_SHOT ? "bid.longshot" : "bid.won");
     s.phase = "MONTH";
     buildQueue(s);
     advance(s);
@@ -516,6 +518,13 @@
     }
     return out.map((p) => p.id);
   }
+  // The month as a whole, from the bid to payday: morale, home and health together.
+  function monthMood(s) {
+    const m = s.monthStart;
+    if (!m) return "roster.end";
+    const d = s.morale - m.morale + s.home - m.home + s.health - m.health;
+    return d >= C.pacing.goodMonth ? "roster.good" : d <= C.pacing.badMonth ? "roster.bad" : "roster.end";
+  }
   function payday(s) {
     const lines = [];
     const net = payMoney(s, lines);
@@ -525,7 +534,7 @@
     payQueueNext(s);
     checkDivorce(s);
     s.slip = { lines, net };
-    say(s, "roster.end");
+    say(s, monthMood(s));
     s.offers = drawOffers(s);
     const fail = failState(s);
     if (fail) { s.ending = fail; return finish(s); }
@@ -551,7 +560,7 @@
     const free = Math.max(s.award.id === "reserve" ? C.pacing.reserveFreeSlots : 0, s.award.slots - crash);
     if (crash) { applyPick(s, "sleep", crash * 0.5); s.log.push(crashText(s)); logOnce(s, "crash", "First crash: " + crashText(s)); s.crashIdx = crashIdx(s); }
     applyPick(s, pickId, free);
-    say(s, "off." + pickId);
+    say(s, crash ? "off.crashed" : free ? "off." + pickId : "off.none");
     s.award = null;
     s.slip = null;
     s.offers = [];
