@@ -76,6 +76,7 @@ function frame(v, movesText) {
     "moves: " + movesText,
     ...v.warnings.map((w) => ["", "! ADVISORY", "!! WARNING", "!!! FINAL WARNING"][w.tier] + " " + w.text),
     ...v.log.slice(-3),
+    ...v.story.map((l) => "~ " + l),
     "> " + h.seniority.text,
     `T${String(v.turn).padStart(2, "0")} ${h.month} Y${h.year} ${h.weekday} | ${h.positionName.toUpperCase()} ${h.type} | ${h.seniority.label} No. ${h.seniority.n} of ${h.seniority.of} | ${E.money(h.cash)} DEBT ${Math.round(h.debt / 1000)}k | GW ${h.goodwill}`,
     v.prep.text,
