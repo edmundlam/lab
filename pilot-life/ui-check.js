@@ -98,8 +98,8 @@ function plan() {
     await ctx.addInitScript(() => { try { localStorage.setItem("pilotlife.meta", JSON.stringify({ unlocked: [], best: 0, runs: 0, briefed: true })); localStorage.setItem("pilotlife.settings", JSON.stringify({ abs: 2, speed: "instant", sound: false, theme: "amber", scan: true })); } catch (e) { /* ignore */ } });
     await ctx.route(/umami/, (r) => r.abort());
     const page = await ctx.newPage();
-    let accept = true;
-    page.on("dialog", (d) => (accept ? d.accept() : d.dismiss()));
+    let accept = true, dialogs = 0;
+    page.on("dialog", (d) => { dialogs++; return accept ? d.accept() : d.dismiss(); });
     page.on("pageerror", (e) => consoleErrors.push(`${sizeName}: ${e.message}`));
     page.on("console", (m) => { if (m.type() === "error" && !/umami|ERR_|Failed to load resource/.test(m.text())) consoleErrors.push(`${sizeName}: ${m.text()}`); });
     // title screen
@@ -367,8 +367,11 @@ function plan() {
     await page.waitForSelector("#seedIn");
     const stale = await page.evaluate(() => ({ cont: /CONTINUE RUN/.test(document.body.innerText), sys: document.querySelector("#sys").textContent, kept: localStorage.getItem("pilotlife.save") }));
     if (stale.cont || stale.sys !== "CREW SCHEDULING" || stale.kept) problems.push(`storage: a stale save leaked its family or stayed on ${sizeName} (${JSON.stringify(stale)})`);
+    await page.evaluate(() => localStorage.setItem("pilotlife.save", JSON.stringify({ v: 2, seed: "1", abs: 2, moves: ["fam lufthastig"], sandbox: false })));
+    const dialogsBefore = dialogs;
     await page.goto(`${PAGE}?seed=1&abs=2&moves=${encodeURIComponent("bg nope;trait nope")}`);
     await page.waitForSelector("#seedIn");
+    if (dialogs !== dialogsBefore) problems.push(`replay: a link asked to replace a stale save on ${sizeName}`);
     if (!(await page.evaluate(() => /REPLAY FAILED/.test(document.body.innerText)))) problems.push(`replay: an unplayable link did not fail gracefully on ${sizeName}`);
     await page.fill("#seedIn", "7");
     await page.press("#seedIn", "Enter");

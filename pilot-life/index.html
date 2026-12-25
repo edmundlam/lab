@@ -1117,7 +1117,8 @@ document.addEventListener("click", syncNotes);
   if (q.get("unlocked")) devUnlocked.push(...q.get("unlocked").split(","));
   if (q.has("seed")) {
     const moves = parseMoves(q.get("moves"));
-    const replace = !store.get("save", null) || confirm("This link starts a different run. Replace your saved run?");
+    const sv = store.get("save", null);
+    const replace = !(sv && sv.v === SAVE_V && Array.isArray(sv.moves)) || confirm("This link starts a different run. Replace your saved run?");
     if (replace) {
       try { startRun(q.get("seed"), asInt(q.get("abs"), 1, 3, S.abs), moves, moves.length > 0); }
       catch (err) { G.view = null; render(); flashErr2(err.message); return; }
