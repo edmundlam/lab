@@ -209,10 +209,11 @@
     s.rkKind = "e";
   }
   const sheetLine = (s, id) => (id === "reserve" ? reserveLine(s) : fleetTable(posParts(s.position).fleet, s.month).find((l) => l.id === id));
+  // Reserve never needs a roll: nobody else bids for it. Favour goes on after the 5% floor, so each step really adds its +20%.
   function bidP(s, line, k, favour) {
-    const p = 0.5 + (catSen(s) + JUNIOR_EDGE - effPop(s, line)) / 40 - 0.2 * k + 0.1 * s.karma
-      + (k === 0 ? FAVOUR_BOOST * favour : 0) + 0.05 * crewingAtt(s) + rule(s, "bidP", 0);
-    return clamp(p, 0.05, 0.98);
+    if (line.id === "reserve") return 1;
+    const p = 0.5 + (catSen(s) + JUNIOR_EDGE - effPop(s, line)) / 40 - 0.2 * k + 0.1 * s.karma + 0.05 * crewingAtt(s) + rule(s, "bidP", 0);
+    return clamp(clamp(p, 0.05, 0.98) + (k === 0 ? FAVOUR_BOOST * favour : 0), 0.05, 0.98);
   }
   const LONG_SHOT = 0.5;
   const badge = (p) => (p >= 0.8 ? "LIKELY" : p >= LONG_SHOT ? "EVEN" : p >= 0.2 ? "LONG SHOT" : "DREAM ON");
@@ -239,7 +240,7 @@
     for (let k = 0; k < a.prefs.length && won < 0; k++) {
       const line = sheetLine(s, a.prefs[k]);
       const p = bidP(s, line, k, a.favour), r = rnd(s);
-      rolls.push(`${line.name.split(" (")[0]}: needed <= ${Math.round(p * 100)}, rolled ${Math.round(r * 100)}.`);
+      rolls.push(line.id === "reserve" ? "Reserve: always available." : `${line.name.split(" (")[0]}: needed <= ${Math.round(p * 100)}, rolled ${Math.round(r * 100)}.`);
       if (r < p) { won = k; wonP = p; }
     }
     s.log.push(...rolls);

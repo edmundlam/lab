@@ -294,6 +294,34 @@ test("a day off lost to a crash still gives half the HOME of a home pick", () =>
   assert.match(E.getView(s).payslip.picks.find((p) => p.id === "home").slotsText, /HOME \+3/);
 });
 
+test("favour lifts a line stuck at the 5% floor by its full +20% a step", () => {
+  const s = E.newGame("fl", OPTS);
+  s.coSen = 0;
+  s.goodwill = 2;
+  const floor = E.getView(s).bid.lines.find((l) => l.odds === 5);
+  assert.ok(floor, "a line at the floor");
+  for (const [f, want] of [[0, 5], [1, 25], [2, 45]]) {
+    const log = E.act(s, { t: "bid", prefs: [floor.id], favour: f }).log;
+    assert.ok(log[0].includes("needed <= " + want), f + ": " + log[0]);
+  }
+});
+
+test("Reserve listed as a choice is always awarded as that choice, with no fairness point", () => {
+  const s = E.newGame("fl", OPTS);
+  s.coSen = 0;
+  const v = E.getView(s);
+  assert.equal(v.bid.lines.find((l) => l.id === "reserve").odds, 100);
+  const floors = v.bid.lines.filter((l) => l.odds === 5).map((l) => l.id);
+  for (let i = 0; i < 20; i++) {
+    const t = clone(s);
+    t.rng = i * 7919;
+    const out = E.act(t, { t: "bid", prefs: floors.concat("reserve"), favour: 0 });
+    assert.ok(!out.log.includes(C.strings.awardReserve), "never the all-failed Reserve");
+    if (out.state.award.id === "reserve") assert.equal(out.state.karma, s.karma, "no fairness point when Reserve was asked for");
+    assert.ok(!out.log.some((l) => /Reserve: needed/.test(l)));
+  }
+});
+
 test("ending priority: quitters never get a captain ending", () => {
   const end = (m) => { const t = clone(toMonth("e")); t.queue = []; t.event = null; m(t); E._internals.finish(t); return E.result(t).ending.id; };
   assert.equal(end((t) => { t.position = "M-LH-CPT"; t.home = 80; t.health = 80; }), "legend");
