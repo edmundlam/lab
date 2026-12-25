@@ -632,10 +632,11 @@ function bidRun(action, pv, view) {
     n: sen.n, of: sen.of, turn: view.turn, seed: G.seed, fair: view.header.fairness > pv.header.fairness }, E.cyrb53),
     flavour: E.hashPick(`${G.seed}:revf:${view.turn}`, C.strings.revealFlavour).replace("{of}", sen.of) };
 }
-let stopPrint = () => {};
+let stopPrint = () => {}, finishPrint = () => {};
 const SCROLL_KEYS = /^(Arrow(Up|Down)|Page(Up|Down)|Home|End)$/;
 // Feeds `paper` out of the printer, stepping the paper down to the bottom of each line in turn. Lines are { el, wait, stamp }, where `stamp(animate)` lands that line's stamp.
 // The page follows the paper's leading edge until the player scrolls. `finish()` jumps to the whole slip; a null pace (printing off) starts there.
+// While it prints, `finishPrint()` finishes it; `stopPrint()` cancels it without finishing.
 function printSlip(paper, lines, pace, onDone) {
   const feed = h("div", { class: "feed" }, paper, h("div", { class: "tear" }));
   const head = h("div", { class: "printer", "aria-hidden": "true" }, h("span", { class: "lbl", text: "CREWTRAK/87 LINE PRINTER" }), h("span", { class: "led" }), h("span", { class: "slot" }));
@@ -648,14 +649,14 @@ function printSlip(paper, lines, pace, onDone) {
     landed.add(l); l.stamp(animate);
     if (animate) { feed.classList.remove("shake"); void feed.offsetWidth; feed.classList.add("shake"); }
   };
-  stopPrint = () => { timers.forEach(clearTimeout); listen(false); };
+  stopPrint = () => { timers.forEach(clearTimeout); listen(false); finishPrint = () => {}; };
   pr.finish = () => {
     stopPrint();
     for (const l of lines) if (l.stamp) land(l, !!pace);
     feed.style.height = ""; head.classList.remove("on"); pr.done = true; onDone();
   };
   if (!pace) { pr.finish(); return pr; }
-  feed.style.height = "0px"; head.classList.add("on"); listen(true);
+  feed.style.height = "0px"; head.classList.add("on"); listen(true); finishPrint = pr.finish;
   const follow = () => { const r = feed.getBoundingClientRect(); if (following && r.bottom > innerHeight - 72) scrollBy({ top: r.bottom - innerHeight + 72, behavior: "smooth" }); };
   steps.forEach((s, i) => {
     const l = lines[i];
@@ -756,6 +757,7 @@ function briefing() {
 // ------------------------------------------------------------ menu
 function menu() {
   const d = $("#dlg"); if (d.open) return d.close();
+  finishPrint();
   const mk = (key, label, opts, fmt) => h("div", { class: "field" }, h("span", { class: "dim", style: "min-width:11ch", text: label }),
     h("div", { class: "seg", role: "group", "aria-label": label }, opts.map(([val, txt]) => h("button", { type: "button", "aria-pressed": S[key] === val, text: txt, onclick: (e) => {
       S[key] = val; applySettings(); e.currentTarget.parentNode.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", b === e.currentTarget));

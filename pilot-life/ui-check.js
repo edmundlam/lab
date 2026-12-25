@@ -548,6 +548,17 @@ async function checkPrinter(browser, { screens, problems, consoleErrors }) {
     if (await page.evaluate(() => /RESULT/.test(document.querySelector("#screen h1").textContent))) problems.push("printer(skip): the second Enter did not continue");
     await ctx.close();
   }
+  // opening the menu mid-print finishes the slip first, so nothing prints under the menu
+  {
+    const { ctx, page } = await open("normal");
+    await bid(page);
+    await page.waitForTimeout(300);
+    await page.keyboard.press("m");
+    const s = await state(page);
+    const menuOpen = await page.evaluate(() => document.querySelector("#dlg").open);
+    if (!menuOpen || !/CONTINUE/.test(s.btn) || !s.full || s.checking || !s.stamps.some((x) => /^AWARDED/.test(x))) problems.push(`printer(menu): the menu opened over an unfinished slip (${JSON.stringify({ menuOpen, ...s })})`);
+    await ctx.close();
+  }
   // Off: the finished slip at once, stamps without the slam
   {
     const { ctx, page } = await open("off");
