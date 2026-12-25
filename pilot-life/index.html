@@ -196,9 +196,10 @@ function typeInto(node, text, done) {
   typing = { skip: finish }; node.addEventListener("click", finish, { once: true });
   timer = setTimeout(tick, ms);
 }
-// Screen readers queue a live region's text when it changes, so the text is cleared a second later and is never there to read again.
+// `clear` empties the region a second after it speaks, for text the page also shows readable; screen readers have queued it by then.
+// Other announcements stay, because the region is the only readable copy of aria-hidden typed text.
 let liveT;
-const live = (t) => { const n = $("#live"); clearTimeout(liveT); n.textContent = ""; liveT = setTimeout(() => { n.textContent = t; liveT = setTimeout(() => { n.textContent = ""; }, 1000); }, 30); };
+const live = (t, clear) => { const n = $("#live"); clearTimeout(liveT); n.textContent = ""; liveT = setTimeout(() => { n.textContent = t; if (clear) liveT = setTimeout(() => { n.textContent = ""; }, 1000); }, 30); };
 
 const { rich, gl, termsIn, openGloss, closeGloss, glossaryDialog, addTermNotes, syncNotes } = globalThis.PilotGloss.createGloss({ $, h, track, view: () => G.view });
 // A pointer tap leaves a toggle focused. It keeps the focus, but is marked so that the next Enter confirms instead of toggling it again.
@@ -708,11 +709,11 @@ function beatScreen() {
   if (b.notes.length) paper.append(h("div", { class: "more" }, b.notes.map((l) => line(logLine(l)))));
   const sec = (text) => line(h("div", { class: "sec", text }));
   paper.append(h("div", { class: "fine" }, choiceRows.length ? [sec("YOUR CHOICE"), h("div", { class: "pick" }, choiceRows.map((r) => line(r)))] : null, choiceRows.length && rows.length ? sec("THIS ROSTER") : null, h("div", { class: choiceRows.length ? "rest" : "" }, rows.map((r) => line(r)))));
-  if (stamped) { const box = h("div", { class: "stampbox", "aria-hidden": "true" }); paper.append(line(box, "check", stampInto(box, "big2" + (ok ? " ok" : ""), txt))); }
+  if (stamped) { const box = h("div", { class: "stampbox" }); paper.append(line(box, "check", stampInto(box, "big2" + (ok ? " ok" : ""), txt))); }
   const btn = h("button", { class: "go", type: "button", "data-key": "enter", text: "SKIP [ENTER]", onclick: () => { if (!pr.done) return pr.finish(); G.beat = null; G.story = null; G.skipLog = true; render(); } });
   const pr = printSlip(paper, lines, Printer.paceFor(S.print, b.run), () => { btn.textContent = "CONTINUE [ENTER]"; });
   pr.el.addEventListener("click", () => { if (!pr.done) pr.finish(); });
-  live("Result: " + b.text.join(" ") + " " + b.notes.join(" ") + (stamped ? " " + txt : ""));
+  live("Result: " + b.text.join(" ") + " " + b.notes.join(" ") + (stamped ? " " + txt : ""), true);
   return [h("h1", { class: "scr", text: b.kind === "report" ? "FILED" : "RESULT" }), pr.el, h("div", { class: "row" }, btn)];
 }
 // ------------------------------------------------------------ render

@@ -607,6 +607,11 @@ async function checkPrinter(browser, { screens, problems, consoleErrors }) {
     for (const [what, moves, ready] of [["event", screens.month, "#screen .opt"], ["payslip", screens.payslip, "#screen .order"]]) {
       await page.goto(`${PAGE}?seed=42&abs=2&moves=${encodeURIComponent(moves.join(";"))}`);
       await page.waitForSelector(ready);
+      if (what === "event") {
+        // the event text is typed in aria-hidden, so its announcement stays in the live region for a screen reader to reread
+        await page.waitForTimeout(1500);
+        if (!(await page.evaluate(() => document.querySelector("#live").textContent.trim()))) problems.push("printer(a11y): the event announcement left the live region");
+      }
       await page.keyboard.press("1"); await page.keyboard.press("Enter");
       await page.waitForSelector("#screen .prt");
       await page.waitForTimeout(150);
@@ -622,6 +627,10 @@ async function checkPrinter(browser, { screens, problems, consoleErrors }) {
       }
       await finished(page);
       if (Date.now() - t0 > 3500) problems.push(`printer(${what}): took over 3 s`);
+      if (what === "event") {
+        const v = await page.evaluate(() => { const box = document.querySelector("#screen .stampbox"); return { text: box.textContent, hidden: !!box.closest("[aria-hidden=true]") || !!box.closest("[inert]") }; });
+        if (!v.text || v.hidden) problems.push(`printer(a11y): the finished paper hides its verdict stamp (${JSON.stringify(v)})`);
+      }
     }
     await ctx.close();
   }
