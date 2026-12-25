@@ -381,8 +381,24 @@ function doAct(action, pre = []) {
   save();
   const bad = Object.entries(G.deltas).some(([k, d]) => d && (k === "fatigue" ? d > 0 : ["health", "home", "morale", "file"].includes(k) ? d < 0 : false));
   beep(bad ? 180 : 520, 0.07);
+  trackAction(action, pv, pev);
   if (G.view.phase === "END") onEnd();
   render();
+}
+// ------------------------------------------------------------ analytics (Umami custom events; see README)
+// One helper: it does nothing without Umami and in replay sandboxes, never throws, and sends no seed or personal data.
+function track(name, data) {
+  if (G.sandbox) return;
+  try { if (window.umami && typeof window.umami.track === "function") window.umami.track(name, data); } catch (e) { /* analytics must never break play */ }
+}
+const scoreBucket = (n) => (n < 250 ? "<250" : n < 500 ? "250-500" : n < 1000 ? "500-1000" : "1000+");
+// Called once per live action, after the state moves on. Replays and resumed runs never reach doAct.
+function trackAction(a, pv, pev) {
+  const v = G.view;
+  if (a.t === "bg") track("run_start", { family: G.state.family, background: a.id });
+  if (a.t === "trait" || v.stage > pv.stage) track("stage", { stage: v.stage, roster: v.turn });
+  if (a.t === "choose" && pev) track("event_choice", { event: pev.id, choice: (pev.choices.find((c) => c.i === a.i) || {}).k });
+  if (v.phase === "END") track("run_end", { ending: v.end.ending.id, rosters: v.turn, failed: v.end.ending.kind === "fail", score: scoreBucket(v.end.score) });
 }
 // What the player chose, for the outcome page. Setup and ambition picks have no outcome text, so they get none.
 // A maker returns null when the action lacks what it needs (its event), else the page's title, label and options: `stamp` adds a verdict stamp, `reveal` a suspense slip first.
@@ -474,6 +490,7 @@ function closeGloss(refocus) {
 function openGloss(el) {
   const g = $("#gloss"), e = glossEntry(el.dataset.term);
   glossFrom = el;
+  track("gloss_tap", { term: el.dataset.term });
   g.replaceChildren(h("div", { class: "gt", text: e.title }), h("p", { text: e.text }), h("button", { class: "ghost", type: "button", id: "glossX", text: "GOT IT [ESC]", onclick: () => closeGloss(true) }));
   g.hidden = false; $("#glossX").focus({ preventScroll: true });
 }
@@ -1039,7 +1056,7 @@ function menu() {
   const mk = (key, label, opts, fmt) => h("div", { class: "field" }, h("span", { class: "dim", style: "min-width:11ch", text: label }),
     h("div", { class: "seg", role: "group", "aria-label": label }, opts.map(([val, txt]) => h("button", { type: "button", "aria-pressed": S[key] === val, text: txt, onclick: (e) => {
       S[key] = val; applySettings(); e.currentTarget.parentNode.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", b === e.currentTarget));
-      if (key === "reveal") revealOverride = null;
+      if (key === "reveal") { revealOverride = null; track("reveal_mode", { mode: val }); }
       if (key === "sound" && val) beep(660, 0.1);
     } }))));
   d.replaceChildren(h("h2", { id: "dlgT", text: "MENU" }),

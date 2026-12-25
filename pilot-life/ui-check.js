@@ -96,6 +96,7 @@ function plan() {
   for (const [sizeName, vp] of SIZES) {
     const ctx = await browser.newContext({ viewport: vp, reducedMotion: "no-preference" });
     await ctx.addInitScript(() => { try { localStorage.setItem("pilotlife.meta", JSON.stringify({ unlocked: [], best: 0, runs: 0, briefed: true })); localStorage.setItem("pilotlife.settings", JSON.stringify({ abs: 2, speed: "instant", sound: false, theme: "amber", scan: true })); } catch (e) { /* ignore */ } });
+    await ctx.route(/umami/, (r) => r.abort());
     const page = await ctx.newPage();
     let accept = true;
     page.on("dialog", (d) => (accept ? d.accept() : d.dismiss()));
@@ -373,6 +374,54 @@ function plan() {
     await page.press("#seedIn", "Enter");
     await page.waitForSelector("#screen .opt");
     if (await page.evaluate(() => /ERROR/.test(document.body.innerText))) problems.push(`storage: corrupt settings broke a new run on ${sizeName}`);
+    await ctx.close();
+  }
+  // analytics: live actions send the documented events with the right shape; resuming and replay links send none
+  {
+    const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
+    await ctx.route(/umami/, (r) => r.abort());
+    await ctx.addInitScript(() => {
+      window.umami = { track: (n, d) => { (window.__t = window.__t || []).push([n, d]); } };
+      try { if (!localStorage.getItem("pilotlife.meta")) { localStorage.setItem("pilotlife.meta", JSON.stringify({ unlocked: [], best: 0, runs: 0, briefed: true })); localStorage.setItem("pilotlife.settings", JSON.stringify({ speed: "instant", reveal: "off" })); } } catch (e) { /* ignore */ }
+    });
+    const page = await ctx.newPage();
+    page.on("dialog", (d) => d.accept());
+    const sent = () => page.evaluate(() => (window.__t || []).map(([n, d]) => n + ":" + JSON.stringify(d)));
+    await page.goto(PAGE);
+    await page.waitForSelector("#seedIn");
+    await page.click('[data-key="n"]');
+    await page.waitForSelector("#screen .opt");
+    for (const k of ["1", "1", "1"]) { await page.keyboard.press(k); await page.keyboard.press("Enter"); await page.waitForTimeout(80); }
+    await page.waitForSelector("#screen .bidrow");
+    await page.keyboard.press("1"); await page.keyboard.press("b");
+    await page.waitForSelector("#screen .receipt .fine", { state: "attached" });
+    await page.keyboard.press("Enter");
+    await page.waitForSelector("#screen .opt", { timeout: 4000 }).catch(async () => { throw new Error("analytics probe stuck on: " + (await page.innerText("#screen")).slice(0, 300)); });
+    await page.keyboard.press("1"); await page.keyboard.press("Enter");
+    await page.waitForSelector("#screen .receipt .fine", { state: "attached" });
+    await page.keyboard.press("Enter");
+    await page.waitForSelector("#hdr .gl", { state: "visible" });
+    await page.click("#hdr .gl >> nth=0");
+    const got = await page.evaluate(() => window.__t || []);
+    const names = got.map((x) => x[0]), by = (n) => (got.find((x) => x[0] === n) || [])[1] || {};
+    if (!["run_start", "stage", "event_choice", "gloss_tap"].every((n) => names.includes(n))) problems.push(`analytics: missing events (${names})`);
+    if (typeof by("run_start").family !== "string" || typeof by("run_start").background !== "string") problems.push("analytics: run_start has the wrong shape");
+    if (by("stage").stage !== 1 || by("stage").roster !== 1) problems.push("analytics: stage has the wrong shape");
+    if (typeof by("event_choice").event !== "string" || !Number.isInteger(by("event_choice").choice)) problems.push("analytics: event_choice has the wrong shape");
+    if (typeof by("gloss_tap").term !== "string") problems.push("analytics: gloss_tap has the wrong shape");
+    if (JSON.stringify(got).match(/seed/i)) problems.push("analytics: an event carries the seed");
+    const before = (await sent()).length;
+    await page.goto(PAGE);
+    await page.waitForSelector("#screen .opt");
+    await page.keyboard.press("c");
+    await page.waitForSelector("#hdr");
+    const resumed = (await sent()).length;
+    await page.goto(`${PAGE}?seed=42&abs=2&moves=${encodeURIComponent(screens.month.join(";"))}`);
+    await page.waitForSelector("#screen .opt");
+    await page.click("#hdr .gl >> nth=0");
+    await page.keyboard.press("Escape");
+    const replayed = await page.evaluate(() => (window.__t || []).length);
+    if (resumed !== 0 || replayed !== 0) problems.push(`analytics: events fired on resume (${resumed}) or in a replay sandbox (${replayed})`);
     await ctx.close();
   }
   // the end screen at 390px, with the longest stamp a first finish can add (the unlock list) and a long typed seed, must not overflow

@@ -32,6 +32,19 @@ node pilot-life/sim.js --policy all --n 300 --check
 node pilot-life/ui-check.js        # screenshots go to context/notes/2026-12-25-pilot-life/ui/
 ```
 
+## Analytics
+
+The page sends Umami custom events through `track()` in `index.html`. It does nothing when Umami is missing or blocked, never throws, and sends nothing from replay links, resumed runs or sandboxes. No event carries the seed.
+
+| Event | Data | Fired |
+|---|---|---|
+| `run_start` | family, background | when the background is picked |
+| `stage` | stage, roster | when setup ends and when each later stage begins; the last one a run sends shows how far it got |
+| `event_choice` | event (id), choice (index in the event's choice list) | on every event choice |
+| `run_end` | ending (id), rosters, failed, score (bucket: `<250`, `250-500`, `500-1000`, `1000+`) | when a run ends |
+| `gloss_tap` | term | when a dotted term is opened |
+| `reveal_mode` | mode | when the BID REVEAL setting changes in the menu |
+
 ## Playtest with agents
 
 The CLI replays the whole move list on every call, so an agent plays by appending moves:
