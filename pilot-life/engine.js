@@ -365,11 +365,20 @@
     const key = failedCond(s, c.req, ctx);
     return key ? lockedText(key, c.req) : null;
   }
+  // What a choice or report changed by itself, before the roster closes: the visible stats plus the hidden ones (skill, crew regard).
+  // `who` names the crew member whose regard moved. Read-only on the state, so it cannot disturb the RNG or replays.
+  const CHOICE_KEYS = [...BARS, "cash", "debt", "goodwill", "prof", "prep", "skel", "published", "karma"];
+  const snapChoice = (s, ctx) => Object.assign(Object.fromEntries(CHOICE_KEYS.map((k) => [k, s[k]])), { att: ctx && ctx.member ? ctx.member.att : 0 });
+  const choiceDeltaOf = (s, before, ctx) => {
+    const now = snapChoice(s, ctx), d = {};
+    for (const k of Object.keys(now)) if (now[k] !== before[k]) d[k] = now[k] - before[k];
+    return { d, who: ctx && ctx.member ? ctx.member.name : null };
+  };
   function resolveChoice(s, i) {
     const e = eventById(s.event.id);
     const c = effectiveChoices(s, e)[i];
     const ctx = evCtx(s);
-    const parts = [c];
+    const parts = [c], before = snapChoice(s, ctx);
     applyFx(s, c.fx, ctx);
     const lines = [];
     if (c.log) lines.push(c.log);
@@ -390,6 +399,7 @@
     }
     if (ev.rk > s.rk) s.rk = ev.rk;
     if (ev.kind === "m") s.rkKind = "m";
+    s.choiceDelta = choiceDeltaOf(s, before, ctx);
     ev.resolved = true;
     ev.outcome = fillTpl(s, lines.join(" ") || "NOTED.", ctx);
     s.log.push(ev.outcome);
@@ -399,6 +409,7 @@
   function fileReport(s, style) {
     const ev = s.event, rk = ev.rk, f = C.reports.fx[style];
     s.reportsFiled += 1;
+    const before = snapChoice(s, null);
     if (style === "t") {
       addBar(s, "fatigue", f.fatigue + modSum(s, "thoroughFat"));
       addBar(s, "file", f.filePerRk * rk + (ev.own ? f.ownFile : 0) + modSum(s, "thoroughFile"));
@@ -413,6 +424,7 @@
       addBar(s, "fatigue", f.fatigue);
       s.skel += rk * (ev.kind === "m" ? f.skelM : f.skelE);
     }
+    s.choiceDelta = choiceDeltaOf(s, before, null);
     say(s, "report." + style);
     advance(s);
   }
@@ -851,6 +863,7 @@
     if (!isLegal(s, action)) throw new Error("illegal: " + JSON.stringify(action) + " in " + s.phase);
     s.log = [];
     s.story = [];
+    s.choiceDelta = null;
     tracer.log = opts && opts.debug ? [] : null;
     s.guard = { cash: s.cash >= WARN_CASH };
     for (const k of Object.keys(WARN_AT)) s.guard[k] = s[k] > WARN_AT[k];

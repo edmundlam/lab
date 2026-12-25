@@ -210,6 +210,9 @@ input[type=text]{background:var(--bg);border:1px solid var(--line);padding:8px 1
 .rev .nar{font-size:15px;min-height:0}
 .receipt .kick{font-size:12px;letter-spacing:.04em;margin:0}
 .receipt .fine{font-size:12.5px;margin-top:14px}
+.receipt .fine .sec{font-size:11px;letter-spacing:.08em;color:var(--inkdim);margin:10px 0 4px}
+.receipt .fine .pick{font-size:14.5px}
+.receipt .fine .rest{font-size:12px;color:var(--inkdim)}
 .receipt .more p{margin:2px 0}
 .receipt .ln{display:flex;gap:6px;align-items:baseline}
 .receipt .ln .dots{flex:1;border-bottom:2px dotted var(--inkdim);transform:translateY(-3px)}
@@ -368,6 +371,7 @@ function doAct(action, pre = []) {
   try { for (const a of pre) { st = E.act(st, a).state; said.push(...st.story); logged.push(...st.log); } r = E.act(st, action); } catch (e) { return flashErr(e.message); }
   r.state.log = logged.concat(r.state.log);
   G.story = said.concat(r.state.story);
+  G.choiceDelta = r.state.choiceDelta;
   G.skipLog = false;
   G.prev = G.view.header;
   G.state = r.state; G.moves.push(...pre.map(E.formatMove), E.formatMove(action)); G.view = E.getView(G.state);
@@ -947,16 +951,23 @@ function beatScreen() {
   if (G.beatStage === "reveal") return revealScreen(G.beat);
   const b = G.beat, dl = G.deltas || {};
   const nar = h("p", { class: "nar", "aria-hidden": "true" }), body = h("div"), stampBox = h("div", { class: "stampbox", "aria-hidden": "true" });
-  const rows = DLAB.filter(([k]) => dl[k]).map(([k, lab, goodUp]) => {
-    const d = dl[k], good = (d > 0) === goodUp, money = k === "cash" || k === "debt";
-    return h("div", { class: "ln" }, h("span", {}, rich(lab)), h("span", { class: "dots" }), h("span", { class: good ? "up" : "down", text: sgn(d) + (money ? eur(Math.abs(d)) : Math.abs(Math.round(d))) }));
+  const statRows = (d) => DLAB.filter(([k]) => d[k]).map(([k, lab, goodUp]) => {
+    const v = d[k], good = (v > 0) === goodUp, money = k === "cash" || k === "debt";
+    return h("div", { class: "ln" }, h("span", {}, rich(lab)), h("span", { class: "dots" }), h("span", { class: good ? "up" : "down", text: sgn(v) + (money ? eur(Math.abs(v)) : Math.abs(Math.round(v))) }));
   });
-  if (dl.n) rows.push(h("div", { class: "ln" }, h("span", {}, gl("seniority", "SENIORITY")), h("span", { class: "dots" }), h("span", { class: dl.n < 0 ? "up" : "down", text: `${dl.n < 0 ? "\u25B2 up" : "\u25BC down"} ${Math.abs(dl.n)} place${Math.abs(dl.n) === 1 ? "" : "s"} (No. ${G.view.header.seniority.n})` })));
+  // The choice's own effects, hidden stats as plain words with an arrow instead of a number.
+  const cd = b.stamp && G.choiceDelta && Object.keys(G.choiceDelta.d).length ? G.choiceDelta : null;
+  const arrow = (label, v, goodUp = true) => h("div", { class: "ln" }, h("span", { text: label }), h("span", { class: "dots" }), h("span", { class: (v > 0) === goodUp ? "up" : "down", text: v > 0 ? "\u25B2" : "\u25BC" }));
+  const hidden = cd ? [cd.d.prof && arrow("FLYING SKILL", cd.d.prof), cd.d.att && cd.who && arrow(`${cd.who.toUpperCase()} RATES YOU`, cd.d.att), cd.d.prep && arrow("PREP", cd.d.prep), cd.d.skel && arrow("FILING CABINET", cd.d.skel, false), cd.d.published && arrow("PUBLISHED", cd.d.published), cd.d.karma && arrow("FAIRNESS POINTS", cd.d.karma)].filter(Boolean) : [];
+  const rest = cd ? Object.fromEntries(Object.entries(dl).map(([k, v]) => [k, v - (cd.d[k] || 0)])) : dl;
+  const rows = statRows(rest);
+  if (rest.n) rows.push(h("div", { class: "ln" }, h("span", {}, gl("seniority", "SENIORITY")), h("span", { class: "dots" }), h("span", { class: rest.n < 0 ? "up" : "down", text: `${rest.n < 0 ? "\u25B2 up" : "\u25BC down"} ${Math.abs(rest.n)} place${Math.abs(rest.n) === 1 ? "" : "s"} (No. ${G.view.header.seniority.n})` })));
+  const choiceRows = cd ? [...statRows(cd.d), ...hidden] : [];
   const stamped = b.stamp, [txt, ok] = stamped ? stampFor(b, dl) : [];
   const reveal = () => {
     body.append(...b.text.slice(1).map((l) => h("p", { class: "nar" }, rich(l))));
     if (b.notes.length) body.append(h("div", { class: "more" }, b.notes.map(logLine)));
-    body.append(h("div", { class: "fine" }, rows));
+    body.append(h("div", { class: "fine" }, choiceRows.length ? [h("div", { class: "sec", text: "YOUR CHOICE" }), h("div", { class: "pick" }, choiceRows)] : null, choiceRows.length && rows.length ? h("div", { class: "sec", text: "THIS ROSTER" }) : null, h("div", { class: choiceRows.length ? "rest" : "" }, rows)));
     if (stamped) stampBox.append(h("span", { class: "stamp big2 stampin " + (ok ? "ok" : ""), text: txt }));
   };
   const btn = h("button", { class: "go", type: "button", "data-key": "enter", text: "CONTINUE [ENTER]", onclick: () => { stopTyping(); G.beat = null; G.story = null; G.skipLog = true; render(); } });

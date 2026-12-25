@@ -1083,3 +1083,21 @@ test("the bid reveal timeline stays within its budget for both modes, any number
   const d = R.describe(input("check", 2, -1, 1, 420), cy);
   assert.equal(R.timeline(d).steps.some((x) => /TAKEN by No/.test(x.stamp || "")), false, "nobody ranks above No. 1");
 });
+
+test("a choice reports its own effects, hidden stats included, apart from the roster's", () => {
+  let seen = 0;
+  for (let i = 0; i < 400 && !seen; i++) {
+    const s = E.newGame("cl" + i, Object.assign({ absurdity: 3 }, OPTS));
+    const m = E.act(s, E.getView(s).actions.find((a) => a.t === "bid" && a.prefs[0] !== "reserve")).state;
+    if (m.event.id !== "captain_legend" || m.phase !== "MONTH") continue;
+    const advice = E.getView(m).month.event.choices.find((c) => c.label === "Ask for advice");
+    const r = E.act(m, { t: "choose", i: advice.i }).state;
+    assert.equal(r.choiceDelta.d.prof, 10);
+    assert.equal(r.choiceDelta.d.att, 1);
+    assert.equal(r.choiceDelta.who, E.getView(m).month.event.cast.name);
+    assert.equal(r.choiceDelta.d.fatigue, undefined, "the roster's fatigue is not the choice's");
+    assert.equal(E.act(r, E.getView(r).actions[0]).state.choiceDelta, null, "cleared on the next action");
+    seen++;
+  }
+  assert.ok(seen, "captain_legend never drawn in 400 seeds");
+});
