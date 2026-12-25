@@ -612,17 +612,20 @@ const PAY_KEYS = "zxv";
 const SHOP_KEYS = "abcdefghijklopqrstuwy"; // no m (menu), n, v, x, z (pay)
 
 // ------------------------------------------------------------ screens
+let titleFam = null; // the family of the save the title is offering to continue, set once that save has replayed
 function title() {
-  const sv = store.get("save", null), fam = savedFamily();
-  let cont = null;
+  const sv = store.get("save", null);
+  let cont = null, fam = null;
   if (sv) {
     try {
       if (sv.v !== SAVE_V || !Array.isArray(sv.moves)) throw new Error("old save");
       const s = E.replay(sv.seed, { absurdity: sv.abs, unlocked: sv.sandbox ? ALL_BACKGROUNDS : unlockedNow() }, sv.moves), v = E.getView(s);
+      fam = savedFamily();
       const where = v.phase === "END" ? "FINISHED: " + v.end.ending.name : `ROSTER ${v.turn}/23`;
       cont = opt({ key: "c", title: "CONTINUE RUN", sub: `${where}, seed ${sv.seed}`, onclick: () => { startRun(sv.seed, sv.abs, sv.moves, sv.sandbox, sv.story); render(); } });
     } catch (e) { store.del("save"); }
   }
+  titleFam = fam;
   const seedIn = h("input", { type: "text", id: "seedIn", value: String(Math.floor(Math.random() * 90000) + 10000), "aria-label": "Seed", autocomplete: "off", spellcheck: "false" });
   let abs = S.abs;
   const seg = h("div", { class: "seg", role: "group", "aria-label": "Absurdity" });
@@ -994,10 +997,10 @@ const HINT = {
 let lastPhase = null;
 function render() {
   const scr = $("#screen"); stopTyping(); stopReveal();
-  const sysFam = G.state ? (G.state.famPicked || G.state.background ? G.state.family : null) : savedFamily();
+  const sysFam = G.state ? (G.state.famPicked || G.state.background ? G.state.family : null) : null;
   $("#sys").textContent = sysFam ? nm("{MAIN} CREW SCHEDULING", sysFam) : "CREW SCHEDULING";
   scr.replaceChildren();
-  if (!G.view) { $("#hdr").hidden = true; $("#alerts").replaceChildren(); scr.append(...title()); $("#keys").textContent = "N boots a new run. C continues."; $("#filed").textContent = ""; lastPhase = "TITLE"; return; }
+  if (!G.view) { $("#hdr").hidden = true; $("#alerts").replaceChildren(); scr.append(...title()); $("#sys").textContent = titleFam ? nm("{MAIN} CREW SCHEDULING", titleFam) : "CREW SCHEDULING"; $("#keys").textContent = "N boots a new run. C continues."; $("#filed").textContent = ""; lastPhase = "TITLE"; return; }
   const v = G.view;
   if (G.beat) $("#hdr").hidden = $("#alerts").hidden = true;
   else { $("#alerts").hidden = false; renderHeader(); renderAlerts(v); }
