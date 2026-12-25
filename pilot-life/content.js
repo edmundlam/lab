@@ -309,7 +309,7 @@ const PILOT_CONTENT = {
       choices: [
         { label: "SOP by the book", fx: { fatigue: 10, file: 5, att: 1 }, out: "Six sectors of perfect read-backs. At the hotel {captain} says \"better\", unprompted." },
         { label: "Push back on the nitpick", roll: { stat: "prof" }, ok: { fx: { morale: 10, att: 1 } }, fail: { fx: { file: -5, att: -2 } }, outOk: "{captain} looks it up and finds you right. They thank you, formally.", outFail: "You cite the manual and get the paragraph wrong. {captain} reads you the right one, aloud." },
-        { label: "Grey-rock them", fx: { morale: -10 }, out: "You say \"checks\" for four days. At dinner your partner asks why you keep saying it." }
+        { label: "Grey-rock them", fx: { morale: -10 }, out: "You say \"checks\" for four days. At dinner, someone asks why you keep saying it." }
       ] },
     { id: "you_set_tone", title: "YOU SET THE TONE", tier: 1, tags: ["any"], when: { seat: "CPT" }, cast: { slot: "fo" },
       text: "{fo} ({type}) is fresh from {low} and terrified of you. You are now the captain whose tone sets the flight.",
@@ -389,7 +389,7 @@ const PILOT_CONTENT = {
     { id: "annual_leave_bid", title: "SUMMER LEAVE BID", tier: 1, tags: ["any"], when: { months: [0] },
       text: "The summer leave bid goes by seniority. You got two weeks in November.",
       choices: [
-        { label: "Swap with a parent", fx: { goodwill: 2, home: -10 }, out: "A colleague's kids get their half-term. Your partner gets an explanation of seniority." },
+        { label: "Swap with a parent", fx: { goodwill: 2, home: -10 }, out: "A colleague's kids get their half-term. Home gets an explanation of seniority." },
         { label: "Take November", fx: { morale: 10, home: -5 }, out: "Lanzarote is lovely in November. Nobody you know can come." }
       ] },
     { id: "bird_strike", title: "PIGEON, SMUG", tier: 1, tags: ["sh"], once: true,
@@ -622,8 +622,8 @@ const PILOT_CONTENT = {
     { id: "what_day_is_it", title: "IT IS TUESDAY. IT IS SATURDAY.", tier: 1, tags: ["any"], when: { fatigue: [70, 100] },
       text: "You tell the cabin it is Tuesday. It is Saturday, and you have missed something at home.",
       choices: [
-        { label: "Apologise with flowers", fx: { cash: -60, home: -10 }, out: "The flowers come from the airport and still have the price on. Your partner reads it aloud." },
-        { label: "Pretend you knew", fx: { home: -15 }, out: "Your partner pretends to believe you, which is worse." },
+        { label: "Apologise with flowers", fx: { cash: -60, home: -10 }, out: "The flowers come from the airport and still have the price on. Whoever receives them reads it aloud." },
+        { label: "Pretend you knew", fx: { home: -15 }, out: "Everyone pretends to believe you, which is worse." },
         { label: "Buy a weekday pill organiser", fx: { morale: 10, flag: ["organiser"] }, out: "It holds no pills. It is the only thing in your house that knows it is Thursday." }
       ] },
     { id: "missed_birthday", title: "DAY 3 IS A BIRTHDAY", tier: 1, tags: ["any"], when: { slots: [0, 2], partner: ["partnered"] },
@@ -757,7 +757,7 @@ const PILOT_CONTENT = {
         { text: "Reserve from 04:00. Crewing has your number, your address and, since last month, your dentist's." }],
       choices: [
         { label: "Sit by the phone in uniform", fx: { fatigue: 10, home: -10 }, out: "The phone rings once. It is a survey about your last flight." },
-        { label: "Breakfast out, phone face up", roll: { p: 0.6 }, ok: { fx: { home: 10 } }, fail: { fx: { fatigue: 15, home: -5 } }, outOk: "You finish breakfast with your partner. The phone stays face up and silent through two coffees.", outFail: "The call comes as the toast arrives. You eat it in the car, on the way to a Billund." },
+        { label: "Breakfast out, phone face up", roll: { p: 0.6 }, ok: { fx: { home: 10 } }, fail: { fx: { fatigue: 15, home: -5 } }, outOk: "You finish breakfast. The phone stays face up and silent through two coffees.", outFail: "The call comes as the toast arrives. You eat it in the car, on the way to a Billund." },
         { label: "Change into jeans and hope", fx: { morale: 10 }, roll: { p: 0.5 }, fail: { fx: { fatigue: 12 } }, outOk: "You change into jeans. The phone, sensing defeat, stays quiet.", outFail: "Ten minutes later Crewing calls for a Bilbao. You put the uniform back on, buttons wrong." }
       ] },
     { id: "lh_reserve", title: "DRESSED FOR THREE CONTINENTS", tier: 1, tags: ["reserve"], when: { fleet: "LH" },
@@ -765,7 +765,7 @@ const PILOT_CONTENT = {
       choices: [
         { label: "Sit by the phone in uniform", fx: { fatigue: 10, home: -10 }, out: "The phone rings once. It is your mother, asking if you are busy." },
         { label: "Lunch out, phone face up", roll: { p: 0.6 }, ok: { fx: { home: 10 } }, fail: { fx: { fatigue: 15, home: -5 } },
-          outOk: "You get through a whole lunch with your partner. The phone sits face up and silent, like a third guest.", outFail: "The call comes with the starters. You eat the main in a taxi, in a coat for Boston." },
+          outOk: "You get through a whole lunch. The phone sits face up and silent, like a third guest.", outFail: "The call comes with the starters. You eat the main in a taxi, in a coat for Boston." },
         { label: "Unpack and hope", fx: { morale: 10 }, roll: { p: 0.5 }, fail: { fx: { fatigue: 12 } },
           outOk: "You unpack. Nobody calls, out of spite.", outFail: "Ten minutes later the phone rings for Tokyo. You pack again, faster." }
       ] },
