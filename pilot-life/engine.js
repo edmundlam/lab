@@ -3,7 +3,7 @@
   "use strict";
   const C = typeof module === "object" && module.exports ? require("./content.js") : globalThis.PILOT_CONTENT;
   const F = typeof module === "object" && module.exports ? require("./format.js") : globalThis.PilotFormat;
-  const { BARS, RANGE_KEYS, clamp, sum, byId, posParts, posInfo, hasItem, hasTrait, flag, castBy, catSen, netWorth, rule, modSum, holds, nice, lockedText, tracer, addBar, fillTpl, logOnce, queueFollow, applyFx, failedCond, guard } = F;
+  const { BARS, RANGE_KEYS, clamp, sum, byId, posParts, posInfo, hasItem, hasTrait, flag, castBy, catSen, netWorth, rule, modSum, holds, nice, lockedText, tracer, addBar, fillTpl, logOnce, queueFollow, applyFx, failedCond } = F;
 
   // ---------------------------------------------------------------- utils
   function cyrb53(str) {
@@ -463,7 +463,7 @@
   }
   const isFail = (id) => byId(C.endings, id).kind === "fail";
   function failState(s) {
-    if (guard.cash && s.cash < BANKRUPT_LINE) s.cash = BANKRUPT_LINE;
+    if (s.guard && s.guard.cash && s.cash < BANKRUPT_LINE) s.cash = BANKRUPT_LINE;
     const hit = C.endings.find((e) => e.kind === "fail" && holds(s, e.when));
     return hit ? hit.id : null;
   }
@@ -738,9 +738,9 @@
     if (!isLegal(s, action)) throw new Error("illegal: " + JSON.stringify(action) + " in " + s.phase);
     s.log = [];
     tracer.log = opts && opts.debug ? [] : null;
-    for (const k of Object.keys(WARN_AT)) guard[k] = s[k] > WARN_AT[k];
-    guard.cash = s.cash >= WARN_CASH;
-    try { apply(s, action); } finally { var trace = tracer.log; tracer.log = null; for (const k of Object.keys(guard)) delete guard[k]; }
+    s.guard = { cash: s.cash >= WARN_CASH };
+    for (const k of Object.keys(WARN_AT)) s.guard[k] = s[k] > WARN_AT[k];
+    try { apply(s, action); } finally { var trace = tracer.log; tracer.log = null; delete s.guard; }
     const out = { state: s, log: s.log };
     if (trace) out.trace = trace;
     return out;

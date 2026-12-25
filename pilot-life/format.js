@@ -84,10 +84,9 @@
 
   // ---------------------------------------------------------------- effects
   const tracer = { log: null };
-  // Bars (and cash) that began the current action above their warning line may not fall to the fail line within it.
-  const guard = {};
+  // s.guard (set per action by the engine) marks bars and cash that began the action above their warning line: they may not fall to the fail line within it.
   function setBar(s, k, v) {
-    const lo = Math.max(k === "morale" ? rule(s, "moraleFloor", 0) : 0, guard[k] ? 1 : 0);
+    const lo = Math.max(k === "morale" ? rule(s, "moraleFloor", 0) : 0, s.guard && s.guard[k] ? 1 : 0);
     s[k] = clamp(Math.round(v), lo, 100);
   }
   const addBar = (s, k, d) => setBar(s, k, s[k] + d);
@@ -142,7 +141,7 @@
   const PilotFormat = {
     BARS, RANGE_KEYS, COND_KEYS, FX_KEYS, MOD_KEYS, RULE_KEYS,
     clamp, sum, byId, posParts, posInfo, hasItem, hasTrait, flag, castBy, catSen, netWorth, rule, modSum,
-    failedCond, holds, nice, lockedText, tracer, guard, setBar, addBar, fillTpl, logOnce, queueFollow, applyFx,
+    failedCond, holds, nice, lockedText, tracer, setBar, addBar, fillTpl, logOnce, queueFollow, applyFx,
   };
   typeof module === "object" ? (module.exports = PilotFormat) : (globalThis.PilotFormat = PilotFormat);
 })();

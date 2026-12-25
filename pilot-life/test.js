@@ -650,3 +650,17 @@ test("once-per-run events fire at most once, and the logbook never repeats a lin
     for (const e of once) assert.ok((s.evCount[e.id] || 0) <= 1, `${e.id} fired ${s.evCount[e.id]}x`);
   }
 });
+
+test("the action guard keeps a bar above the fail line, and never outlives the action", () => {
+  const F = require("./format.js");
+  const s = clone(toMonth("grd"));
+  s.home = 40;
+  s.guard = { home: true };
+  F.applyFx(s, { home: -80 });
+  assert.equal(s.home, 1);
+  delete s.guard;
+  F.applyFx(s, { home: -80 });
+  assert.equal(s.home, 0);
+  const p = toPhase("PAYSLIP");
+  assert.equal("guard" in E.act(p, E.getView(p).actions.find((a) => a.t === "off")).state, false);
+});
