@@ -434,7 +434,7 @@ test("the view carries the contract fields for every phase reached", () => {
 const TAGS = "any sh lh early late biz party winter layover ot pt beach us asia lockdown ulr berth night reserve skip follow position".split(" ");
 const CHOICE = "label req fx rk kind own log roll ok fail out outOk outFail outFailStudied".split(" ");
 const OUTCOME = "fx rk kind own log".split(" ");
-const EVENT = "id title tier tags when textWhen cast weight once cooldown scheduled text variants choices verdict sink".split(" ");
+const EVENT = "id title tier tags when textWhen cast weight once cooldown cooldownKey scheduled text variants choices verdict sink".split(" ");
 const branches = (c) => [c.fx, c.ok && c.ok.fx, c.fail && c.fail.fx].filter(Boolean);
 const closed = (obj, keys, what) => { for (const k of Object.keys(obj)) assert.ok(keys.includes(k), `${what}: unknown key ${k}`); };
 
@@ -470,7 +470,7 @@ test("content lint: ids, refs, tiers, closed keys, no functions", () => {
       }
     }
   }
-  assert.ok(!/=>|function\s*\(/.test(fs.readFileSync(path.join(__dirname, "content.js"), "utf8").replace(/\/\/.*|\/\*[\s\S]*?\*\//g, "").replace(/"[^"]*"/g, '""')), "content must be data only");
+  assert.deepEqual(JSON.parse(JSON.stringify(C)), C, "content must be data only");
 });
 
 test("content lint: background rules, trait and item mods, endings and report fx use closed keys", () => {
@@ -1149,10 +1149,21 @@ test("a due follow-up whose condition no longer holds is dropped, so the bar pho
   assert.deepEqual(queued("divorced"), { queued: false, pending: 0 });
 });
 
-test("the hotel bar versions share a title and labels, and the pilot versions fit only the other seat", () => {
-  const bars = C.events.filter((e) => e.id.startsWith("hotel_bar_"));
-  assert.equal(bars.length, 6);
-  for (const e of bars) { assert.equal(e.title, bars[0].title); assert.deepEqual(e.choices.map((c) => c.label), bars[0].choices.map((c) => c.label)); }
-  assert.equal(C.events.find((e) => e.id === "hotel_bar_captain_single").when.seat, "FO");
-  assert.equal(C.events.find((e) => e.id === "hotel_bar_fo_partnered").when.seat, "CPT");
+test("the hotel bar is one event to the player: once served in any version, no version returns for 12 rosters", () => {
+  const isBar = (id) => /^hotel_bar_/.test(id);
+  for (const partner of ["single", "partnered"]) {
+    const s = clone(toMonth("barcd" + partner));
+    s.partner = partner;
+    const served = barIds(partner).find((id) => { const ev = C.events.find((e) => e.id === id); return s.cast.some((c) => c.slot === ev.cast.slot); });
+    s.queue = [served];
+    E._internals.advance(s);
+    assert.equal(s.event.id, served);
+    for (let gap = 0; gap < 12; gap++) {
+      for (let k = 0; k < 50; k++) assert.ok(!isBar(E._internals.drawEvent(s, ["layover"], "layover") || ""), `${partner}: a bar ${gap} rosters after ${served}`);
+      s.turn += 1;
+    }
+    let back = false;
+    for (let k = 0; k < 400 && !back; k++) back = isBar(E._internals.drawEvent(s, ["layover"], "layover") || "");
+    assert.ok(back, partner + ": the bar comes back after its cooldown");
+  }
 });

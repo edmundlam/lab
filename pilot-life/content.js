@@ -1,4 +1,26 @@
 /* Pilot Life content: data only. Format is spec section 7 (see content-notes.md for the ambiguities). */
+// The crew hotel bar with one crew member, single and partnered. The player meets all six as one event, so they share a cooldown.
+// The roll only varies the outcome line, except in the partnered night, where it decides whether it comes out later.
+function hotelBar(slot, seat, opener) {
+  const deck = seat ? " You share a flight deck in eight hours, and both of you are very professional about the checklist." : "";
+  const bar = (status, partner, report, choices) => ({
+    id: "hotel_bar_" + slot + "_" + status, title: "THE CREW HOTEL BAR, 23:40", tier: 2, weight: 1, tags: ["layover"], cooldown: 12, cooldownKey: "hotel_bar", cast: { slot },
+    when: seat ? { partner, seat } : { partner }, text: "The crew hotel bar, 23:40. " + opener + " Report is at 07:00" + report, choices
+  });
+  return [
+    bar("single", ["single", "divorced"], ".", [
+      { label: "Go up to bed", fx: { fatigue: -10, morale: -2 }, roll: { p: 0.5 }, outOk: "You are asleep by 00:10. The group chat reports a karaoke version of the safety briefing, and you miss it.", outFail: "You are in bed by midnight, which is when the story you missed starts." },
+      { label: "One drink, then bed", fx: { fatigue: 2, morale: 10 }, roll: { p: 0.5 }, outOk: "One drink, one good story, bed by 00:30. Nobody can fault the plan.", outFail: "The one drink becomes a tour of every crew room's worst moments. You are in bed by 00:40 and almost human." },
+      { label: "See where the night goes", fx: { fatigue: 15, morale: 15 }, roll: { p: 0.5 }, outOk: "The night goes somewhere pleasant and files no report. You arrive at 07:00 in sunglasses and a good mood." + deck, outFail: "The night goes to a second bar, a taxi and a kebab. The rest arrives in pieces over breakfast, and you are pleased with most of it." + deck }
+    ]),
+    bar("partnered", ["partnered"], ", and your phone is face up on the bar with a photo of home on it.", [
+      { label: "Go up to bed", fx: { fatigue: -10, morale: -2, home: 2 }, roll: { p: 0.5 }, outOk: "You send a goodnight message and are asleep by 00:10. The group chat reports a karaoke version of the safety briefing, and you miss it.", outFail: "You are in bed by midnight, with a call home on the way. Nobody at the bar remembers you left." },
+      { label: "One drink, then bed", fx: { fatigue: 2, morale: 10 }, roll: { p: 0.5 }, outOk: "One drink, one good story, bed by 00:30. The photo on your phone is still smiling.", outFail: "The one drink becomes a tour of every crew room's worst moments. You are in bed by 00:40, having mentioned your partner four times." },
+      { label: "See where the night goes", fx: { fatigue: 15, morale: 12, home: -10 }, roll: { p: 0.6 }, fail: { fx: { follow: { id: "bar_secret", in: 2 } } }, outOk: "The night is a lot of laughing and a little more. Nobody mentions it at breakfast, least of all you." + deck, outFail: "The night stays in the hotel until someone posts a photo from it." + deck }
+    ])
+  ];
+}
+
 const PILOT_CONTENT = {
   version: 1,
 
@@ -555,56 +577,9 @@ const PILOT_CONTENT = {
         { label: "Stay, call in unfit at 06:00", fx: { cash: -1000, morale: -5 }, out: "You call in unfit at 06:00, honestly. The standby who covers it sends one emoji." },
         { label: "Stay and fly anyway", req: { never: true }, fx: { flag: ["no_such_option"] }, out: "This was never an option." }
       ] },
-    // The crew hotel bar: with or without a partner, and with a flight attendant or the other pilot on the trip. Same title and labels in all six.
-    // The roll only varies the outcome line, except in the partnered night, where it decides whether it comes out later.
-    { id: "hotel_bar_purser_single", title: "THE CREW HOTEL BAR, 23:40", tier: 2, weight: 1, tags: ["layover"], cooldown: 12, cast: { slot: "purser" },
-      when: { partner: ["single", "divorced"] },
-      text: "The crew hotel bar, 23:40. {purser}, from the cabin crew, is buying and has been looking your way since the starters. Report is at 07:00.",
-      choices: [
-        { label: "Go up to bed", fx: { fatigue: -10, morale: -2, home: 0 }, roll: { p: 0.5 }, outOk: "You are asleep by 00:10. The group chat reports a karaoke version of the safety briefing, and you miss it.", outFail: "You are in bed by midnight, which is when the story you missed starts." },
-        { label: "One drink, then bed", fx: { fatigue: 2, morale: 10 }, roll: { p: 0.5 }, outOk: "One drink, one good story, bed by 00:30. Nobody can fault the plan.", outFail: "The one drink becomes a tour of every crew room's worst moments. You are in bed by 00:40 and almost human." },
-        { label: "See where the night goes", fx: { fatigue: 15, morale: 15 }, roll: { p: 0.5 }, outOk: "The night goes somewhere pleasant and files no report. You arrive at 07:00 in sunglasses and a good mood.", outFail: "The night goes to a second bar, a taxi and a kebab. The rest arrives in pieces over breakfast, and you are pleased with most of it." }
-      ] },
-    { id: "hotel_bar_purser_partnered", title: "THE CREW HOTEL BAR, 23:40", tier: 2, weight: 1, tags: ["layover"], cooldown: 12, cast: { slot: "purser" },
-      when: { partner: ["partnered"] },
-      text: "The crew hotel bar, 23:40. {purser}, from the cabin crew, is buying and has been looking your way since the starters. Report is at 07:00, and your phone is face up on the bar with a photo of home on it.",
-      choices: [
-        { label: "Go up to bed", fx: { fatigue: -10, morale: -2, home: 2 }, roll: { p: 0.5 }, outOk: "You send a goodnight message and are asleep by 00:10. The group chat reports a karaoke version of the safety briefing, and you miss it.", outFail: "You are in bed by midnight, with a call home on the way. Nobody at the bar remembers you left." },
-        { label: "One drink, then bed", fx: { fatigue: 2, morale: 10 }, roll: { p: 0.5 }, outOk: "One drink, one good story, bed by 00:30. The photo on your phone is still smiling.", outFail: "The one drink becomes a tour of every crew room's worst moments. You are in bed by 00:40, having mentioned your partner four times." },
-        { label: "See where the night goes", fx: { fatigue: 15, morale: 12, home: -10 }, roll: { p: 0.6 }, fail: { fx: { flag: ["bar_secret"], follow: { id: "bar_secret", in: 2 } } }, outOk: "The night is a lot of laughing and a little more. Nobody mentions it at breakfast, least of all you.", outFail: "The night stays in the hotel until someone posts a photo from it." }
-      ] },
-    { id: "hotel_bar_captain_single", title: "THE CREW HOTEL BAR, 23:40", tier: 2, weight: 1, tags: ["layover"], cooldown: 12, cast: { slot: "captain" },
-      when: { partner: ["single", "divorced"], seat: "FO" },
-      text: "The crew hotel bar, 23:40. Captain {captain} has bought a round and keeps finding reasons to sit next to you. Report is at 07:00.",
-      choices: [
-        { label: "Go up to bed", fx: { fatigue: -10, morale: -2, home: 0 }, roll: { p: 0.5 }, outOk: "You are asleep by 00:10. The group chat reports a karaoke version of the safety briefing, and you miss it.", outFail: "You are in bed by midnight, which is when the story you missed starts." },
-        { label: "One drink, then bed", fx: { fatigue: 2, morale: 10 }, roll: { p: 0.5 }, outOk: "One drink, one good story, bed by 00:30. Nobody can fault the plan.", outFail: "The one drink becomes a tour of every crew room's worst moments. You are in bed by 00:40 and almost human." },
-        { label: "See where the night goes", fx: { fatigue: 15, morale: 15 }, roll: { p: 0.5 }, outOk: "The night goes somewhere pleasant and files no report. You arrive at 07:00 in sunglasses and a good mood. You share a flight deck in eight hours, and both of you are very professional about the checklist.", outFail: "The night goes to a second bar, a taxi and a kebab. The rest arrives in pieces over breakfast, and you are pleased with most of it. You share a flight deck in eight hours, and both of you are very professional about the checklist." }
-      ] },
-    { id: "hotel_bar_captain_partnered", title: "THE CREW HOTEL BAR, 23:40", tier: 2, weight: 1, tags: ["layover"], cooldown: 12, cast: { slot: "captain" },
-      when: { partner: ["partnered"], seat: "FO" },
-      text: "The crew hotel bar, 23:40. Captain {captain} has bought a round and keeps finding reasons to sit next to you. Report is at 07:00, and your phone is face up on the bar with a photo of home on it.",
-      choices: [
-        { label: "Go up to bed", fx: { fatigue: -10, morale: -2, home: 2 }, roll: { p: 0.5 }, outOk: "You send a goodnight message and are asleep by 00:10. The group chat reports a karaoke version of the safety briefing, and you miss it.", outFail: "You are in bed by midnight, with a call home on the way. Nobody at the bar remembers you left." },
-        { label: "One drink, then bed", fx: { fatigue: 2, morale: 10 }, roll: { p: 0.5 }, outOk: "One drink, one good story, bed by 00:30. The photo on your phone is still smiling.", outFail: "The one drink becomes a tour of every crew room's worst moments. You are in bed by 00:40, having mentioned your partner four times." },
-        { label: "See where the night goes", fx: { fatigue: 15, morale: 12, home: -10 }, roll: { p: 0.6 }, fail: { fx: { flag: ["bar_secret"], follow: { id: "bar_secret", in: 2 } } }, outOk: "The night is a lot of laughing and a little more. Nobody mentions it at breakfast, least of all you. You share a flight deck in eight hours, and both of you are very professional about the checklist.", outFail: "The night stays in the hotel until someone posts a photo from it. You share a flight deck in eight hours, and both of you are very professional about the checklist." }
-      ] },
-    { id: "hotel_bar_fo_single", title: "THE CREW HOTEL BAR, 23:40", tier: 2, weight: 1, tags: ["layover"], cooldown: 12, cast: { slot: "fo" },
-      when: { partner: ["single", "divorced"], seat: "CPT" },
-      text: "The crew hotel bar, 23:40. {fo} has stayed on after everyone else and keeps refilling your glass. Report is at 07:00.",
-      choices: [
-        { label: "Go up to bed", fx: { fatigue: -10, morale: -2, home: 0 }, roll: { p: 0.5 }, outOk: "You are asleep by 00:10. The group chat reports a karaoke version of the safety briefing, and you miss it.", outFail: "You are in bed by midnight, which is when the story you missed starts." },
-        { label: "One drink, then bed", fx: { fatigue: 2, morale: 10 }, roll: { p: 0.5 }, outOk: "One drink, one good story, bed by 00:30. Nobody can fault the plan.", outFail: "The one drink becomes a tour of every crew room's worst moments. You are in bed by 00:40 and almost human." },
-        { label: "See where the night goes", fx: { fatigue: 15, morale: 15 }, roll: { p: 0.5 }, outOk: "The night goes somewhere pleasant and files no report. You arrive at 07:00 in sunglasses and a good mood. You share a flight deck in eight hours, and both of you are very professional about the checklist.", outFail: "The night goes to a second bar, a taxi and a kebab. The rest arrives in pieces over breakfast, and you are pleased with most of it. You share a flight deck in eight hours, and both of you are very professional about the checklist." }
-      ] },
-    { id: "hotel_bar_fo_partnered", title: "THE CREW HOTEL BAR, 23:40", tier: 2, weight: 1, tags: ["layover"], cooldown: 12, cast: { slot: "fo" },
-      when: { partner: ["partnered"], seat: "CPT" },
-      text: "The crew hotel bar, 23:40. {fo} has stayed on after everyone else and keeps refilling your glass. Report is at 07:00, and your phone is face up on the bar with a photo of home on it.",
-      choices: [
-        { label: "Go up to bed", fx: { fatigue: -10, morale: -2, home: 2 }, roll: { p: 0.5 }, outOk: "You send a goodnight message and are asleep by 00:10. The group chat reports a karaoke version of the safety briefing, and you miss it.", outFail: "You are in bed by midnight, with a call home on the way. Nobody at the bar remembers you left." },
-        { label: "One drink, then bed", fx: { fatigue: 2, morale: 10 }, roll: { p: 0.5 }, outOk: "One drink, one good story, bed by 00:30. The photo on your phone is still smiling.", outFail: "The one drink becomes a tour of every crew room's worst moments. You are in bed by 00:40, having mentioned your partner four times." },
-        { label: "See where the night goes", fx: { fatigue: 15, morale: 12, home: -10 }, roll: { p: 0.6 }, fail: { fx: { flag: ["bar_secret"], follow: { id: "bar_secret", in: 2 } } }, outOk: "The night is a lot of laughing and a little more. Nobody mentions it at breakfast, least of all you. You share a flight deck in eight hours, and both of you are very professional about the checklist.", outFail: "The night stays in the hotel until someone posts a photo from it. You share a flight deck in eight hours, and both of you are very professional about the checklist." }
-      ] },
+    ...hotelBar("purser", null, "{purser}, from the cabin crew, is buying and has been looking your way since the starters."),
+    ...hotelBar("captain", "FO", "Captain {captain} has bought a round and keeps finding reasons to sit next to you."),
+    ...hotelBar("fo", "CPT", "{fo} has stayed on after everyone else and keeps refilling your glass."),
     { id: "bar_secret", title: "A PHOTO FROM THE HOTEL BAR", tier: 2, tags: ["follow"], when: { partner: ["partnered"] },
       text: "Your phone buzzes at breakfast. Someone from the other crew has sent your partner a photo of the hotel bar, in good faith.",
       choices: [

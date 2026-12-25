@@ -306,7 +306,7 @@
     if (!holds(s, e.when, {})) return false;
     if (s.award && s.award.tags.includes("position") && !e.tags.includes("position") && !e.tags.includes("layover")) return false; // passenger on a deadhead: no crew decisions
     if (tags !== "skip" && !e.tags.includes("any") && !e.tags.some((t) => tags.includes(t))) return false;
-    const seen = s.eventLog[e.id];
+    const seen = s.eventLog[e.cooldownKey || e.id];
     if (seen !== undefined && (e.once || s.turn - seen < (e.cooldown !== undefined ? e.cooldown : 8))) return false;
     if (e.cast && !castBy(s, e.cast.slot, e.cast.type).length) return false;
     return true;
@@ -319,7 +319,7 @@
     const e = eventById(id);
     let who = null;
     if (e.cast) who = pick(s, castBy(s, e.cast.slot, e.cast.type)).id;
-    s.eventLog[id] = s.turn;
+    s.eventLog[e.cooldownKey || id] = s.turn;
     s.evCount = s.evCount || {};
     s.evCount[id] = (s.evCount[id] || 0) + 1;
     s.lastEvent = e.title;
