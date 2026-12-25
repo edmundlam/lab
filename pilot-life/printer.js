@@ -11,11 +11,12 @@
   const pad4 = (n) => String(n).padStart(4, "0");
 
   // What the bid's rows show, from the finished bid. `names` maps a line id to its display name. Cosmetic numbers come from cyrb53, never the game RNG.
+  // `sure` marks a bid with Reserve ranked first, which the engine always awards, so its slip has nothing to be in suspense about.
   function describe({ prefs, awardId, awardName, names, n, of, turn, seed, fair }, cyrb53) {
     const won = prefs.indexOf(awardId), lostIds = won < 0 ? prefs : prefs.slice(0, won);
     const short = (id) => String(names(id)).split(" (")[0].toUpperCase();
     return {
-      n, of, fair, reserve: won < 0, award: awardName.toUpperCase(),
+      n, of, fair, reserve: won < 0, sure: prefs[0] === "reserve", award: awardName.toUpperCase(),
       lost: lostIds.map((id) => ({ name: short(id), no: n > 1 ? 1 + (cyrb53(`${seed}:rev:${turn}:${id}`) % (n - 1)) : 0 })),
       unpicked: prefs.slice(lostIds.length + (won < 0 ? 0 : 1)).map(short),
     };
@@ -31,8 +32,9 @@
     ];
   }
 
-  // The PRINTING setting's pacing for a slip, or null when printing is off.
-  function paceFor(setting, bid) {
+  // The PRINTING setting's pacing for a slip, or null when printing is off. `run` is the bid's described run, or anything falsy for other slips.
+  function paceFor(setting, run) {
+    const bid = !!run && !run.sure;
     if (setting === "off") return null;
     if (setting === "fast") return { ...FAST, cap: bid ? 2500 : 1400 };
     return bid ? SUSPENSE : STEADY;

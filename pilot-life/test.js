@@ -1140,6 +1140,14 @@ test("other Normal slips print within 3 s, and Fast is quicker than Normal", () 
   assert.ok(P.plan(bid, P.paceFor("fast", true)).total < P.plan(bid, P.paceFor("normal", true)).total);
 });
 
+test("a bid with Reserve ranked first cannot fail, so its slip prints at the pace of any other slip", () => {
+  const run = P.describe({ prefs: ["reserve", "p1"], awardId: "reserve", awardName: "Reserve", names: (id) => id, n: 210, of: 420, turn: 3, seed: "s", fair: false }, E.cyrb53);
+  assert.deepEqual(P.rows(run).map((r) => [r.label, r.stamp || r.status]), [["RESERVE", "AWARDED"], ["P1", "NOT NEEDED"]]);
+  const lines = slip(P.rows(run), 6);
+  assert.deepEqual(P.plan(lines, P.paceFor("normal", run)), P.plan(lines, P.paceFor("normal", false)));
+  assert.ok(P.plan(lines, P.paceFor("normal", bidRun(1, 0))).total >= 3500, "a first pick that could have failed keeps its suspense");
+});
+
 test("printing Off takes no time at all", () => {
   const { steps, total } = P.plan(slip(P.rows(bidRun(3, 2)), 6), P.paceFor("off", true));
   assert.equal(total, 0);
