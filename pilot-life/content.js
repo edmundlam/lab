@@ -26,7 +26,7 @@ const PILOT_CONTENT = {
     { id: "islands", fleet: "SH", name: "Island Shuttle IBZ/PMI/HER", payMult: 1.10, fat: 20, slots: 2, morale: 4, pop: 20, hrs: 75, tags: ["sh", "party"], season: { months: [5, 6, 7], fat: 4 } },
     { id: "ski", fleet: "SH", name: "Ski Run INN/SZG/GVA", payMult: 1.00, fat: 22, slots: 2, morale: 9, pop: 75, hrs: 65, tags: ["sh", "winter"], months: [11, 0, 1, 2] },
     { id: "nightstop", fleet: "SH", name: "Nightstop Tour, 4-day W", payMult: 1.15, fat: 14, slots: 1, morale: 5, pop: 45, hrs: 75, tags: ["sh", "layover"] },
-    { id: "ferry", fleet: "SH", name: "Positioning Trip (deadhead out in 2A on the A350, under the crew rest)", payMult: 0.75, fat: 18, slots: 2, morale: 0, pop: 10, hrs: 40, tags: ["sh", "position", "layover"] },
+    { id: "ferry", fleet: "SH", name: "Positioning Trip (deadhead out in 2A, bag on your knees)", payMult: 0.75, fat: 18, slots: 2, morale: 0, pop: 10, hrs: 40, tags: ["sh", "position", "layover"] },
     { id: "hoover", fleet: "SH", name: "Overtime Hoover", payMult: 1.35, fat: 32, slots: 1, morale: -3, pop: 15, hrs: 95, tags: ["sh", "ot"] },
     { id: "parttime", fleet: "SH", name: "Part-time Line 50%", payMult: 0.55, fat: 8, slots: 4, morale: 3, pop: 85, hrs: 35, tags: ["sh", "pt"] },
 
@@ -779,7 +779,7 @@ const PILOT_CONTENT = {
       ] },
     { id: "berth_snore", title: "ABOVE ROW 2", tier: 2, tags: ["berth", "position"], weight: 24, cast: { slot: "captain" }, textWhen: { fleet: "LH" },
       text: "{captain} is in the crew rest above row 2 and has had the bean casserole. First class can hear the results, and so can you.",
-      variants: [{ when: { award: ["ferry"] }, text: "You are deadheading in 2A, directly under the A350 crew rest. Above you, {captain} has had the bean casserole." },
+      variants: [{ when: { award: ["ferry"] }, text: "You are deadheading in 2A. Two rows behind you, {captain} has had the bean casserole." },
         { when: { fleet: "LH" }, text: "{captain} has the other bunk and snores at a frequency first class can hear through the ceiling." }],
       choices: [
         { label: "Wake them", fx: { fatigue: -10, att: -1 }, out: "{captain} denies everything and is asleep again in four minutes. You use the four minutes." },
