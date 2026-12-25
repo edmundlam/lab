@@ -926,7 +926,7 @@
         const flash = s.phase === "FLASH";
         const years = s.skipYears;
         const settings = flash
-          ? (quit(s) ? [{ id: "home", label: "Coast to retirement", desc: "TODO: coasting to retirement", preview: previewText(s, QUIT_YEAR, years), perYearText: "A modest non-aviation income (+6k a year, no flying hours)." }]
+          ? (quit(s) ? [{ id: "home", label: "Coast to retirement", desc: C.strings.coastDesc, preview: previewText(s, QUIT_YEAR, years), perYearText: "A modest non-aviation income (+6k a year, no flying hours)." }]
             : [{ id: "grind", label: "Keep grinding", desc: setting("grind").desc, preview: previewText(s, setting("grind"), years), perYearText: setting("grind").perYearText + `. Net worth earns 1 score point per EUR 1,000, up to ${C.score.netWorthClamp[1]}, and each grinding year wears the bars down.` },
               { id: "home", label: "Wind down", desc: setting("home").desc, preview: previewText(s, setting("home"), years), perYearText: setting("home").perYearText }])
           : C.skipSettings.map((x) => ({ id: x.id, label: x.label, desc: x.desc, preview: previewText(s, x, years), perYearText: x.perYearText }));

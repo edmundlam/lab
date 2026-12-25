@@ -156,21 +156,21 @@ const PILOT_CONTENT = {
   pacing: { easeRosters: 6, easeHomeDecay: 0.85, stageEntryRosters: 2, stageEntryHomeDecay: 1, reserveFreeSlots: 1, prepCap: 4, prepCheck: 6, offers: 3, offerBoost: 4 },
 
   picks: [
-    { id: "sleep", label: "Sleep", perSlotText: "Fatigue -10, Health +1", perSlot: { fatigue: -10, health: 1 }, need: { fatigue: [55, 100] }, must: { fatigue: [90, 100] } },
-    { id: "home", label: "Home", perSlotText: "Home +6, Morale +1", perSlot: { home: 6, morale: 1 }, singleLabel: "Friends", need: { home: [0, 49] } },
-    { id: "study", label: "Study", perSlotText: "Prof +3, Prep +1", perSlot: { prof: 3, prep: 1 }, need: { checkIn: [0, 2], prep: [0, 1] } },
-    { id: "hustle", label: "Hustle (ground school)", perSlotText: "Cash +350, Fatigue +5, Home -2", perSlot: { cash: 350, fatigue: 5, home: -2 } },
-    { id: "gym", label: "Gym", perSlotText: "Health +3, Morale +2, Fatigue +2", perSlot: { health: 3, morale: 2, fatigue: 2 }, need: { health: [0, 55] } },
-    { id: "family_holiday", label: "TODO: Family holiday", perSlotText: "Home +10, Morale +2, Cash -400", perSlot: { home: 10, morale: 2, cash: -400 }, when: { cash: [2000, 1e9], partner: ["partnered"] } },
-    { id: "hobby", label: "TODO: Hobby", perSlotText: "Morale +5, Fatigue -3, Cash -60", perSlot: { morale: 5, fatigue: -3, cash: -60 }, need: { morale: [0, 45] } },
-    { id: "visit_parents", label: "TODO: Visit your parents", perSlotText: "Home +3, Morale +3, Health +1, Cash -100", perSlot: { home: 3, morale: 3, health: 1, cash: -100 } },
-    { id: "crash_pad", label: "TODO: The crash pad lottery", perSlotText: "Fatigue -14, Home -3, Cash -80", perSlot: { fatigue: -14, home: -3, cash: -80 } }
+    { id: "sleep", label: "Sleep it off", perSlotText: "Fatigue -10, Health +1", perSlot: { fatigue: -10, health: 1 }, need: { fatigue: [55, 100] }, must: { fatigue: [90, 100] } },
+    { id: "home", label: "Be at home", perSlotText: "Home +6, Morale +1", perSlot: { home: 6, morale: 1 }, singleLabel: "See your friends", need: { home: [0, 49] } },
+    { id: "study", label: "Open the manuals", perSlotText: "Prof +3, Prep +1", perSlot: { prof: 3, prep: 1 }, need: { checkIn: [0, 2], prep: [0, 1] } },
+    { id: "hustle", label: "Teach ground school", perSlotText: "Cash +350, Fatigue +5, Home -2", perSlot: { cash: 350, fatigue: 5, home: -2 } },
+    { id: "gym", label: "Gym, briefly", perSlotText: "Health +3, Morale +2, Fatigue +2", perSlot: { health: 3, morale: 2, fatigue: 2 }, need: { health: [0, 55] } },
+    { id: "family_holiday", label: "Holiday, no uniform", perSlotText: "Home +10, Morale +2, Cash -400", perSlot: { home: 10, morale: 2, cash: -400 }, when: { cash: [2000, 1e9], partner: ["partnered"] } },
+    { id: "hobby", label: "Your neglected hobby", perSlotText: "Morale +5, Fatigue -3, Cash -60", perSlot: { morale: 5, fatigue: -3, cash: -60 }, need: { morale: [0, 45] } },
+    { id: "visit_parents", label: "Visit your parents", perSlotText: "Home +3, Morale +3, Health +1, Cash -100", perSlot: { home: 3, morale: 3, health: 1, cash: -100 } },
+    { id: "crash_pad", label: "Crash pad lottery", perSlotText: "Fatigue -14, Home -3, Cash -80", perSlot: { fatigue: -14, home: -3, cash: -80 } }
   ],
 
   skipSettings: [
-    { id: "grind", label: "Grind", desc: "TODO: one-line description of the grind year", perYearText: "+30k cash, +800 h, fatigue to 50, health -4, home -8, morale -3", cash: 30000, hours: 800, fatigueTo: 50, health: -4, home: -8, morale: -3 },
-    { id: "bal", label: "Balanced", desc: "TODO: one-line description of the bal year", perYearText: "+21k cash, +650 h, fatigue to 35, health -1, home -2", cash: 21000, hours: 650, fatigueTo: 35, health: -1, home: -2, morale: 0 },
-    { id: "home", label: "Home", desc: "TODO: one-line description of the home year", perYearText: "+12k cash, +350 h, fatigue to 20, health +2, home +6, morale +2", cash: 12000, hours: 350, fatigueTo: 20, health: 2, home: 6, morale: 2 }
+    { id: "grind", label: "Grind", desc: "Every overtime trip and every Christmas. You see the money mainly on payslips.", perYearText: "+30k cash, +800 h, fatigue to 50, health -4, home -8, morale -3", cash: 30000, hours: 800, fatigueTo: 50, health: -4, home: -8, morale: -3 },
+    { id: "bal", label: "Balanced", desc: "Some good trips, some bad, and most of the birthdays.", perYearText: "+21k cash, +650 h, fatigue to 35, health -1, home -2", cash: 21000, hours: 650, fatigueTo: 35, health: -1, home: -2, morale: 0 },
+    { id: "home", label: "Home", desc: "Fewer hours, more dinners. The payslip is thinner, and so is the logbook.", perYearText: "+12k cash, +350 h, fatigue to 20, health +2, home +6, morale +2", cash: 12000, hours: 350, fatigueTo: 20, health: 2, home: 6, morale: 2 }
   ],
 
   score: {
@@ -875,6 +875,7 @@ const PILOT_CONTENT = {
   },
 
   strings: {
+    coastDesc: "A desk job until retirement. You still wake at 04:30, for nobody.",
     awardReserve: "AWARDED: RESERVE. CONGRATULATIONS ON YOUR FLEXIBILITY. FAIRNESS POINTS +1.",
     atplThaw: "YOUR LICENCE HAS THAWED. NO CAPTAIN VACANCIES DETECTED.",
     crashLines: [
