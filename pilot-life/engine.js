@@ -587,6 +587,8 @@
   }
   const QUIT_YEAR = { cash: 6000, hours: 0, fatigueTo: 20, health: 0, home: 2, morale: 1 };
   const setting = (id) => byId(C.skipSettings, id);
+  // The final flash may soften a setting: its `flash` fields override the mid-career ones.
+  const flashSetting = (id) => Object.assign({}, setting(id), setting(id).flash);
   function driftYear(s, set) {
     s.cash += set.cash;
     s.hours += set.hours;
@@ -615,7 +617,7 @@
   }
   function doSkip(s, id) {
     s.setting = id;
-    const set = s.phase !== "FLASH" ? setting(id) : quit(s) ? QUIT_YEAR : setting(id);
+    const set = s.phase !== "FLASH" ? setting(id) : quit(s) ? QUIT_YEAR : flashSetting(id);
     for (let y = 0; y < s.skipYears; y++) driftYear(s, set);
     say(s, (s.phase === "FLASH" ? "flash." : "skip.") + (s.phase === "FLASH" && quit(s) ? "coast" : id));
     if (s.phase === "FLASH") {
@@ -677,6 +679,7 @@
     s.stage += 1;
     s.turnInStage = 1;
     s.prep = 0;
+    s.items = s.items.filter((i) => !byId(C.items, i).perStage);
     stageGoodwill(s);
     enterBid(s);
   }
@@ -712,6 +715,7 @@
   const scoreOf = (s) => sum(scoreParts(s).map((p) => p.points));
   function finish(s) {
     if (!s.ending) s.ending = endOfRunEnding(s);
+    if (s.ending === "grounded_insured" && !flag(s, "insurer_paid")) { s.flags.insurer_paid = 1; s.cash += byId(C.items, "insurance").payout; }
     if (s.lastEvent) logOnce(s, "last", "Last event: " + s.lastEvent + ".");
     s.score = scoreOf(s);
     s.phase = "END";
@@ -981,8 +985,8 @@
         const years = s.skipYears;
         const settings = flash
           ? (quit(s) ? [{ id: "home", label: "Coast to retirement", desc: C.strings.coastDesc, preview: previewText(s, QUIT_YEAR, years), perYearText: "A modest non-aviation income (+6k a year, no flying hours)." }]
-            : [{ id: "grind", label: "Keep grinding", desc: setting("grind").desc, preview: previewText(s, setting("grind"), years), perYearText: setting("grind").perYearText + `. Net worth earns 1 score point per EUR 1,000, up to ${C.score.netWorthClamp[1]}, and each grinding year wears the bars down.` },
-              { id: "home", label: "Wind down", desc: setting("home").desc, preview: previewText(s, setting("home"), years), perYearText: setting("home").perYearText }])
+            : [{ id: "grind", label: "Keep grinding", desc: flashSetting("grind").desc, preview: previewText(s, flashSetting("grind"), years), perYearText: flashSetting("grind").perYearText + `. Net worth earns 1 score point per EUR 1,000, up to ${C.score.netWorthClamp[1]}, and each grinding year wears the bars down.` },
+              { id: "home", label: "Wind down", desc: flashSetting("home").desc, preview: previewText(s, flashSetting("home"), years), perYearText: flashSetting("home").perYearText }])
           : C.skipSettings.map((x) => ({ id: x.id, label: x.label, desc: x.desc, preview: previewText(s, x, years), perYearText: x.perYearText }));
         const k = { years: s.skipYears, flash, settings };
         if (s.event) k.event = eventView(s);
