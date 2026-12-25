@@ -294,6 +294,19 @@ test("a day off lost to a crash still gives half the HOME of a home pick", () =>
   assert.match(E.getView(s).payslip.picks.find((p) => p.id === "home").slotsText, /HOME \+3/);
 });
 
+test("a reserve roster with every day crashed shows the free days the engine applies", () => {
+  const s = clone(afterPayday(() => {}));
+  s.award.id = "reserve";
+  s.award.slots = 1;
+  s.offers = ["home", "sleep", "gym"];
+  s.traits = [];
+  s.fatigue = 100;
+  assert.ok(E._internals.crashSlots(s) >= 1);
+  const p = E.getView(s).payslip;
+  assert.equal(p.free, C.pacing.reserveFreeSlots);
+  assert.match(p.picks[0].slotsText, new RegExp("^x" + C.pacing.reserveFreeSlots + " free day"));
+});
+
 test("favour lifts a line stuck at the 5% floor by its full +20% a step", () => {
   const s = E.newGame("fl", OPTS);
   s.coSen = 0;

@@ -594,9 +594,10 @@
     const per = byId(C.picks, pickId).perSlot.home || 0;
     return per > 0 ? Math.round(per * Math.min(crash, s.award.slots) * C.pacing.crashHomeShare) : 0;
   }
+  const freeSlots = (s, crash) => Math.max(s.award.id === "reserve" ? C.pacing.reserveFreeSlots : 0, s.award.slots - crash);
   function closeRoster(s, pickId) {
     const crash = crashSlots(s);
-    const free = Math.max(s.award.id === "reserve" ? C.pacing.reserveFreeSlots : 0, s.award.slots - crash);
+    const free = freeSlots(s, crash);
     if (crash) { applyPick(s, "sleep", crash * 0.5); s.log.push(crashText(s)); logOnce(s, "crash", "First crash: " + crashText(s)); s.crashIdx = crashIdx(s); }
     const crashHome = crashedHome(s, pickId, crash);
     if (crashHome) addBar(s, "home", crashHome);
@@ -1014,12 +1015,13 @@
   const priceText = (i) => (i.price ? money(i.price) : i.monthly ? "" : i.onBuy && (i.onBuy.cash || i.onBuy.debt) ? ["cash", "debt"].filter((k) => i.onBuy[k]).map((k) => "+" + money(i.onBuy[k]) + " " + k).join(", ") : "FREE") + (i.monthly ? (i.price ? " + " : "") + money(i.monthly) + "/MONTH" : "");
   function slipView(s) {
     const crash = crashSlots(s);
+    const free = freeSlots(s, crash);
     return {
       lines: s.slip.lines, net: s.slip.net,
-      crash: { slots: crash, text: crash ? crashText(s) : "" }, free: Math.max(0, s.award.slots - crash),
+      crash: { slots: crash, text: crash ? crashText(s) : "" }, free,
       picks: s.offers.map((id) => byId(C.picks, id)).map((p) => {
         const kept = crashedHome(s, p.id, crash);
-        return { id: p.id, label: p.id === "home" && s.partner !== "partnered" ? p.singleLabel : p.label, perSlotText: p.perSlotText, slotsText: `x${Math.max(0, s.award.slots - crash)} free day${s.award.slots - crash === 1 ? "" : "s"}. All of them go on this.` + (kept ? ` The crashed day${crash > 1 ? "s" : ""} still give HOME +${kept}: you slept at home.` : "") };
+        return { id: p.id, label: p.id === "home" && s.partner !== "partnered" ? p.singleLabel : p.label, perSlotText: p.perSlotText, slotsText: `x${free} free day${free === 1 ? "" : "s"}. All of them go on this.` + (kept ? ` The crashed day${crash > 1 ? "s" : ""} still give HOME +${kept}: you slept at home.` : "") };
       }),
       owned: s.items.map((id) => byId(C.items, id)).map((i) => ({ id: i.id, name: i.name, monthly: i.monthly || 0 })),
       shop: s.stock.map((id) => byId(C.items, id)).map((i) => ({ id: i.id, name: i.name, blurb: i.blurb, price: i.price, monthly: i.monthly || 0, priceText: priceText(i), owned: hasItem(s, i.id), affordable: affordable(s, i), cashFx: (i.onBuy && i.onBuy.cash) || 0, debtFx: (i.onBuy && i.onBuy.debt) || 0 })),
