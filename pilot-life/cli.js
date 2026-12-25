@@ -51,7 +51,7 @@ function body(v) {
       ? s.backgrounds.map((b) => `${b.id}${b.locked ? " [LOCKED: " + b.unlockHint + "]" : ""}: ${b.name}. ${b.blurb}`)
       : [...s.perks.map((p) => `${p.id}: ${p.name}. ${p.blurb}`), `QUIRK (added): ${s.quirk.name}. ${s.quirk.blurb}`];
   }
-  if (v.bid) return ["== BID SHEET == favour max " + v.bid.favourMax + ", fairness " + v.bid.karma, ...v.bid.lines.map(fmtLine)];
+  if (v.bid) return ["== BID SHEET == favour max " + v.bid.favourMax + ", fairness " + v.bid.karma, v.bid.legend, v.bid.favour.text, ...v.bid.lines.map(fmtLine)];
   if (v.month) return eventLines(v.month.event, `THE MONTH ${v.turnInStage}/${v.rostersInStage}, ${v.month.award.name}, ${v.month.queueLeft} more`);
   if (v.skip) return v.skip.event ? eventLines(v.skip.event, "SKIP EVENT") : [`== ${v.skip.flash ? "FLASH TO RETIREMENT" : "SKIP"}: ${v.skip.years} YEARS ==`, ...v.skip.settings.map((x) => `${x.id}: ${x.perYearText}`)];
   if (v.payslip) {
@@ -59,12 +59,12 @@ function body(v) {
     return ["== PAYSLIP == " + p.lines.map((l) => `${l.label} ${l.amount}`).join(", ") + ` NET ${p.net}`,
       `crash ${p.crash.slots}${p.crash.text ? " (" + p.crash.text + ")" : ""}, free day slots ${p.free}`,
       "picks: " + p.picks.map((x) => `${x.id} (${x.perSlotText})`).join("; "),
-      "shop: " + p.shop.filter((x) => !x.owned).map((x) => `${x.id} ${x.price}${x.affordable ? "" : "!"}`).join(" ")];
+      "shop: " + p.shop.filter((x) => !x.owned).map((x) => `${x.id} ${x.priceText}${x.affordable ? "" : "!"}`).join(" ")];
   }
   if (v.ambition) return ["== AMBITION ==", ...v.ambition.options.map((a) => `${a.id}: ${a.name}. ${a.blurb}`)];
   if (v.crossroads) return ["== CROSSROADS ==", ...v.crossroads.options.map((o) => `${o.to}: ${o.name}${o.legal ? "" : " [UNMET]"} ${o.reqs.map((r) => (r.met ? "+" : "-") + r.text).join(" ")}`)];
   const e = v.end;
-  return [`== END: ${e.ending.name} == ${e.ending.verdict}`, `Ambition: ${e.ambition ? e.ambition.name + (e.ambition.met ? " MET" : " MISSED") : "none"}. Score ${e.score} (${e.rank}). Stamps: ${e.stamps.join(", ") || "-"}`,
+  return [`== END: ${e.ending.name} == ${e.ending.verdict}`, `Ambition: ${e.ambition ? e.ambition.name + (e.ambition.met ? " MET" : " MISSED") : "none"}. Score ${e.score} (${e.rank}: ${e.rankLine})${e.stamps.length ? ". Stamps: " + e.stamps.join(", ") : ""}`,
     "Logbook: " + e.logbook.join(" "), `Reports filed: ${e.reportsFiled}. Seed ${e.seed}`];
 }
 
@@ -72,9 +72,10 @@ function frame(v, movesText) {
   const h = v.header, b = h.bars;
   const head = [
     "moves: " + movesText,
+    ...v.warnings.map((w) => "!! ALERT " + w),
     ...v.log.slice(-3),
     `T${String(v.turn).padStart(2, "0")} ${h.month} Y${h.year} ${h.weekday} | ${h.positionName.toUpperCase()} ${h.type} | No. ${h.seniority.n} of ${h.seniority.of} | ${E.money(h.cash)} DEBT ${Math.round(h.debt / 1000)}k | GW ${h.goodwill}`,
-    `FAT ${b.fatigue} HP ${b.health} HOME ${b.home} MOR ${b.morale} FILE ${b.file} | RATTLE ${["-", "rattle", "RATTLE!"][h.rattle]} | AMBITION ${h.ambition ? h.ambition.name : "-"}`,
+    `FAT ${b.fatigue} HP ${b.health} HOME ${b.home} MOR ${b.morale} FILE ${b.file} | RATTLE ${["-", "rattle", "RATTLE!"][h.rattle]} | AMBITION ${h.ambition ? h.ambition.name + (h.ambition.needs ? (h.ambition.needs.length ? " (needs: " + h.ambition.needs.join(" > ") + ")" : " (in position)") : "") : "-"}`,
   ];
   return [...head, ...body(v).slice(0, 25 - head.length - 4), ...legalLine(v).slice(0, 3)].slice(0, 25).join("\n");
 }

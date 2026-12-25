@@ -5,7 +5,7 @@
 
   const BARS = ["fatigue", "health", "home", "morale", "file"];
   const RANGE_KEYS = ["fatigue", "health", "home", "morale", "file", "prof", "goodwill", "cash", "debt", "kids", "coSen", "catSen", "hours", "age", "skel", "published", "slots", "att", "simFails", "netWorth"];
-  const COND_KEYS = RANGE_KEYS.concat("position fleet seat airline months stageMin stageMax partner flagsAll flagsNone items trait absMin never".split(" "));
+  const COND_KEYS = RANGE_KEYS.concat("position award fleet seat airline months stageMin stageMax partner flagsAll flagsNone items trait absMin never".split(" "));
   const FX_KEYS = "fatigue health home morale file prof goodwill cash debt kids published skel fileFromSkel prep karma simFails att flag unflag follow mod item set end".split(" ");
   const MOD_KEYS = "payMult cashPerRoster homePerRoster fatPerRoster moralePerRoster popAdj crashAdj healthLoss homeDecay bills lhFatPerRoster thoroughFat thoroughFile creativeProf goodwillPerStage".split(" ");
   const RULE_KEYS = "moraleFloor buyout moraleLossMult reserveP interest bidP bossP stageLineCheck".split(" ");
@@ -56,6 +56,7 @@
     }
     const pp = posParts(s.position);
     if (c.position && !c.position.includes(s.position)) return "position";
+    if (c.award && !(s.award && c.award.includes(s.award.id))) return "award";
     if (c.fleet && c.fleet !== pp.fleet) return "fleet";
     if (c.seat && c.seat !== pp.seat) return "seat";
     if (c.airline && c.airline !== pp.airline) return "airline";
@@ -83,8 +84,10 @@
 
   // ---------------------------------------------------------------- effects
   const tracer = { log: null };
+  // Bars (and cash) that began the current action above their warning line may not fall to the fail line within it.
+  const guard = {};
   function setBar(s, k, v) {
-    const lo = k === "morale" ? rule(s, "moraleFloor", 0) : 0;
+    const lo = Math.max(k === "morale" ? rule(s, "moraleFloor", 0) : 0, guard[k] ? 1 : 0);
     s[k] = clamp(Math.round(v), lo, 100);
   }
   const addBar = (s, k, d) => setBar(s, k, s[k] + d);
@@ -139,7 +142,7 @@
   const PilotFormat = {
     BARS, RANGE_KEYS, COND_KEYS, FX_KEYS, MOD_KEYS, RULE_KEYS,
     clamp, sum, byId, posParts, posInfo, hasItem, hasTrait, flag, castBy, catSen, netWorth, rule, modSum,
-    failedCond, holds, nice, lockedText, tracer, setBar, addBar, fillTpl, logOnce, queueFollow, applyFx,
+    failedCond, holds, nice, lockedText, tracer, guard, setBar, addBar, fillTpl, logOnce, queueFollow, applyFx,
   };
   typeof module === "object" ? (module.exports = PilotFormat) : (globalThis.PilotFormat = PilotFormat);
 })();

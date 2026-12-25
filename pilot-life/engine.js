@@ -3,7 +3,7 @@
   "use strict";
   const C = typeof module === "object" && module.exports ? require("./content.js") : globalThis.PILOT_CONTENT;
   const F = typeof module === "object" && module.exports ? require("./format.js") : globalThis.PilotFormat;
-  const { BARS, RANGE_KEYS, clamp, sum, byId, posParts, posInfo, hasItem, hasTrait, flag, castBy, catSen, netWorth, rule, modSum, holds, nice, lockedText, tracer, addBar, fillTpl, logOnce, queueFollow, applyFx, failedCond } = F;
+  const { BARS, RANGE_KEYS, clamp, sum, byId, posParts, posInfo, hasItem, hasTrait, flag, castBy, catSen, netWorth, rule, modSum, holds, nice, lockedText, tracer, addBar, fillTpl, logOnce, queueFollow, applyFx, failedCond, guard } = F;
 
   // ---------------------------------------------------------------- utils
   function cyrb53(str) {
@@ -48,6 +48,9 @@
   const MONTHS = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"];
   const DAYS = ["MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN"];
   const ROSTERS = [0, 3, 5, 5, 5, 5];
+  const WARN_AT = { health: 25, morale: 25, home: 30, file: 25 };
+  const WARN_CASH = -6000;
+  const BANKRUPT_LINE = -15000;
   // Crossroads graph: from -> [{to, req(non-boss), effect}]
   const CROSS = [
     { from: ["X-SH-FO"], to: "M-SH-FO", cond: { flagsAll: ["atpl"], file: [40, 100] }, text: "Move to the airline proper: coSen resets, scale resets", reset: true },
@@ -164,6 +167,7 @@
 
   // ---------------------------------------------------------------- BID
   const JUNIOR_EDGE = 15;
+  const FAVOUR_BOOST = 0.2;
   const ftlLeft = (s) => Math.min(1000 - sum(s.hist.slice(-11)), 900 - s.yearHours);
   const isBlocked = (s, line) => line.hours > ftlLeft(s);
   const isDecember = (s) => s.month === 11;
@@ -191,7 +195,7 @@
   const sheetLine = (s, id) => (id === "reserve" ? reserveLine(s) : fleetTable(posParts(s.position).fleet, s.month).find((l) => l.id === id));
   function bidP(s, line, k, favour) {
     const p = 0.5 + (catSen(s) + JUNIOR_EDGE - effPop(s, line)) / 40 - 0.2 * k + 0.1 * s.karma
-      + (k === 0 ? 0.2 * favour : 0) + 0.05 * crewingAtt(s) + rule(s, "bidP", 0);
+      + (k === 0 ? FAVOUR_BOOST * favour : 0) + 0.05 * crewingAtt(s) + rule(s, "bidP", 0);
     return clamp(p, 0.05, 0.98);
   }
   const badge = (p) => (p >= 0.8 ? "LIKELY" : p >= 0.5 ? "EVEN" : p >= 0.2 ? "LONG SHOT" : "DREAM ON");
@@ -242,8 +246,8 @@
     const last = s.turnInStage === ROSTERS[s.stage];
     if (last && s.stage < 5) { ids.push("boss"); if (s.turn >= s.simDue) s.simDue += 6; }
     else if (s.turn >= s.simDue) { ids.push("sim_check"); s.simDue += 6; }
-    const medStage5 = s.stage === 5 && (s.turnInStage === 1 || s.turnInStage === 4);
-    if (s.turn >= s.medDue) { ids.push("medical"); s.medDue += s.age >= 60 ? 6 : 12; }
+    const medStage5 = s.stage === 5 && s.turnInStage === 1;
+    if (s.turn >= s.medDue) { ids.push("medical"); s.medDue += 12; }
     else if (medStage5) ids.push("medical");
     if (s.stage === 5 && s.turnInStage === 5) ids.push("last_line_check");
     if (rule(s, "stageLineCheck", false) && s.turnInStage === 2) ids.push("line_check");
@@ -258,8 +262,9 @@
     const due = s.pending.filter((p) => p.due <= s.turn);
     s.pending = s.pending.filter((p) => p.due > s.turn);
     for (const p of due) if (!q.includes(p.id)) q.push(p.id);
-    const busy = q.length > 0 && rnd(s) < 0.6;
-    const drawn = busy ? null : drawEvent(s, s.award.tags);
+    const reserve = s.award.id === "reserve";
+    const busy = !reserve && q.length > 0 && rnd(s) < 0.6;
+    const drawn = busy ? null : (reserve && rnd(s) < 0.7 && drawEvent(s, s.award.tags, "reserve")) || drawEvent(s, s.award.tags);
     if (drawn) q.push(drawn);
     s.queue = q;
   }
@@ -276,8 +281,8 @@
     if (e.cast && !castBy(s, e.cast.slot, e.cast.type).length) return false;
     return true;
   }
-  function drawEvent(s, tags) {
-    const pool = C.events.filter((e) => eligible(s, e, tags));
+  function drawEvent(s, tags, onlyTag) {
+    const pool = C.events.filter((e) => eligible(s, e, tags) && (!onlyTag || e.tags.includes(onlyTag)));
     return pool.length ? pickWeighted(s, pool, (e) => eventWeight(s, e)).id : null;
   }
   function serveEvent(s, id) {
@@ -305,10 +310,13 @@
     const tpl = JSON.stringify(eventById("boss").choices[0]);
     return CROSS.filter((r) => r.from.includes(s.position)).map((r) => JSON.parse(tpl.split("{to}").join(r.to)));
   }
+  // Choices as displayed: shuffled deterministically per seed and showing, so position carries no signal. `k` is the content index.
   function effectiveChoices(s, e) {
-    let ch = e.choices;
-    if (e.id === "boss") ch = bossChoices(s).concat(ch.slice(1));
-    return ch;
+    if (e.id === "boss") return bossChoices(s).concat(e.choices.slice(1)).map((c, k) => Object.assign({ k }, c));
+    const r = makeRng(s.seed + ":" + e.id + ":" + ((s.evCount || {})[e.id] || 0));
+    const order = e.choices.map((_, k) => k);
+    for (let i = order.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [order[i], order[j]] = [order[j], order[i]]; }
+    return order.map((k) => Object.assign({ k }, e.choices[k]));
   }
   function rollP(s, roll, ctx) {
     if (roll.p !== undefined) return roll.p;
@@ -451,10 +459,11 @@
     s.home = 35;
     addBar(s, "morale", -15);
     s.log.push(C.strings.divorce);
-    logOnce(s, "settlement", C.strings.divorce);
+    logOnce(s, "settlement", C.strings.settlementLog);
   }
   const isFail = (id) => byId(C.endings, id).kind === "fail";
   function failState(s) {
+    if (guard.cash && s.cash < BANKRUPT_LINE) s.cash = BANKRUPT_LINE;
     const hit = C.endings.find((e) => e.kind === "fail" && holds(s, e.when));
     return hit ? hit.id : null;
   }
@@ -648,12 +657,13 @@
     const best = s.cast.slice().sort((a, b) => b.att - a.att)[0];
     for (const x of C.verdictSuffixes) if (flag(s, x.flag) > 0) verdict += " " + x.text.replace("{best}", best.name);
     const amb = s.ambition && byId(C.ambitions, s.ambition);
-    const rank = (C.score.ranks.find((r) => r.below === null || s.score < r.below)).name;
+    const band = C.score.ranks.find((r) => r.below === null || s.score < r.below);
+    const rank = band.name;
     const stamps = C.score.stamps.filter((x) => flag(s, x.flag) > 0 || (x.flag === "ash" && s.eventLog.ash_cloud !== undefined)).map((x) => x.text);
     return {
       position: s.position, positionName: posInfo(s.position).name, finalAge: Math.floor(s.age),
       ending: { id: e.id, name: e.name, kind: e.kind, verdict }, unlocks: C.backgrounds.filter((b) => (b.unlockedBy || []).includes(e.id)).map((b) => b.id), ambition: amb ? { id: amb.id, name: amb.name, met: ambitionMet(s) } : null,
-      score: s.score, rank, stamps, logbook: s.logbook.slice(0, C.score.logbookMax),
+      score: s.score, rank, rankLine: band.line, stamps, logbook: s.logbook.slice(0, C.score.logbookMax),
       cast: s.cast.map((m) => ({ name: m.name, att: m.att })), reportsFiled: s.reportsFiled, seed: s.seed,
     };
   }
@@ -728,7 +738,9 @@
     if (!isLegal(s, action)) throw new Error("illegal: " + JSON.stringify(action) + " in " + s.phase);
     s.log = [];
     tracer.log = opts && opts.debug ? [] : null;
-    try { apply(s, action); } finally { var trace = tracer.log; tracer.log = null; }
+    for (const k of Object.keys(WARN_AT)) guard[k] = s[k] > WARN_AT[k];
+    guard.cash = s.cash >= WARN_CASH;
+    try { apply(s, action); } finally { var trace = tracer.log; tracer.log = null; for (const k of Object.keys(guard)) delete guard[k]; }
     const out = { state: s, log: s.log };
     if (trace) out.trace = trace;
     return out;
@@ -776,6 +788,19 @@
   const isOver = (s) => s.phase === "END";
 
   // ---------------------------------------------------------------- views
+  // Positions still to reach for a position or seat ambition, nearest route first; [] when already there, null for other goals.
+  function ambitionNeeds(s, amb) {
+    const g = amb.goal;
+    if (!g.position && !g.seat) return null;
+    const ok = (p) => (!g.position || p === g.position) && (!g.seat || posParts(p).seat === g.seat);
+    const q = [[s.position, []]], seen = new Set([s.position]);
+    while (q.length) {
+      const [pos, path] = q.shift();
+      if (ok(pos)) return path.map((p) => posInfo(p).name);
+      for (const r of CROSS) if (r.from.includes(pos) && !seen.has(r.to)) { seen.add(r.to); q.push([r.to, path.concat(r.to)]); }
+    }
+    return null;
+  }
   function headerOf(s) {
     const info = posInfo(s.position);
     const amb = s.ambition && byId(C.ambitions, s.ambition);
@@ -784,13 +809,14 @@
       position: s.position, positionName: info.name, airline: info.airline === "X" ? "Ptarmigan Shuttle" : "Ptarmigan Airways", type: info.type,
       bars: { fatigue: s.fatigue, health: s.health, home: s.home, morale: s.morale, file: s.file },
       cash: s.cash, debt: s.debt, goodwill: s.goodwill, seniority: { n: seniorityN(s), of: info.size },
-      rattle: rattle(s), ambition: amb ? { id: amb.id, name: amb.name } : null,
+      rattle: rattle(s), ambition: amb ? { id: amb.id, name: amb.name, needs: ambitionNeeds(s, amb) } : null,
     };
   }
   function rollBadge(s, c, ctx) { return c.roll ? badge(rollP(s, c.roll, ctx)) : undefined; }
   function eventText(s, e) {
-    const texts = [e.text].concat((e.variants || []).map((v) => v.text));
-    return texts[((s.evCount || {})[e.id] - 1 || 0) % texts.length];
+    const fits = [{ text: e.text, when: e.textWhen }].concat(e.variants || []).filter((o) => holds(s, o.when, {}));
+    const pool = fits.length ? fits : [{ text: e.text }];
+    return pool[((s.evCount || {})[e.id] - 1 || 0) % pool.length].text;
   }
   function eventView(s) {
     const ev = s.event, e = eventById(ev.id), ctx = evCtx(s);
@@ -798,7 +824,7 @@
     if (ctx.member) out.cast = { name: ctx.member.name, slot: ctx.member.slot, type: ctx.member.type, att: ctx.member.att };
     if (!ev.resolved) {
       out.choices = effectiveChoices(s, e).map((c, i) => {
-        const o = { i, label: fillTpl(s, c.label, ctx) + (e.id === "boss" && i === effectiveChoices(s, e).length - 1 ? " (NO BOARD: next career step stays locked until a later board)" : "") };
+        const o = { i, k: c.k, label: fillTpl(s, c.label, ctx) + (e.id === "boss" && i === effectiveChoices(s, e).length - 1 ? " (NO BOARD: next career step stays locked until a later board)" : "") };
         const lock = choiceLock(s, c, ctx);
         if (lock) o.locked = lock;
         const b = rollBadge(s, c, ctx);
@@ -824,15 +850,20 @@
       if (exact) o.exact = ps.map((p) => Math.round(p * 100) / 100);
       return o;
     });
-    return { lines, maxPrefs: 3, favourMax: Math.min(2, s.goodwill), karma: s.karma };
+    return {
+      lines, maxPrefs: 3, favourMax: Math.min(2, s.goodwill), karma: s.karma,
+      favour: { gwPerStep: 1, boost: FAVOUR_BOOST, text: `FAVOUR: each step costs 1 goodwill and adds +${Math.round(FAVOUR_BOOST * 100)}% to your 1st choice (up to ${Math.min(2, s.goodwill)} now).` },
+      legend: `ODDS: 1st choice, then fallbacks 2nd (-20%) and 3rd (-40%). FAIRNESS: each lost bid adds +10% next time (${s.karma}/3). ${s.goodwill} goodwill in hand.`,
+    };
   }
+  const priceText = (i) => (i.price ? money(i.price) : i.monthly ? "" : "FREE") + (i.monthly ? (i.price ? " + " : "") + money(i.monthly) + "/MONTH" : "");
   function slipView(s) {
     const crash = crashSlots(s);
     return {
       lines: s.slip.lines, net: s.slip.net,
       crash: { slots: crash, text: crash ? crashText(s) : "" }, free: Math.max(0, s.award.slots - crash),
       picks: C.picks.map((p) => ({ id: p.id, label: p.id === "home" && s.partner !== "partnered" ? p.singleLabel : p.label, perSlotText: p.perSlotText })),
-      shop: C.items.map((i) => ({ id: i.id, name: i.name, blurb: i.blurb, price: i.price, monthly: i.monthly || 0, owned: hasItem(s, i.id), affordable: s.cash >= i.price })),
+      shop: C.items.map((i) => ({ id: i.id, name: i.name, blurb: i.blurb, price: i.price, monthly: i.monthly || 0, priceText: priceText(i), owned: hasItem(s, i.id), affordable: s.cash >= i.price })),
       debtMin: 900,
     };
   }
@@ -850,7 +881,7 @@
         const flash = s.phase === "FLASH";
         const settings = flash
           ? (quit(s) ? [{ id: "home", label: "Coast to retirement", perYearText: "A modest non-aviation income (+6k a year, no flying hours)." }]
-            : [{ id: "grind", label: "Keep grinding", perYearText: setting("grind").perYearText + ". Net worth points cap at 300, so this is for the ending, not the score." },
+            : [{ id: "grind", label: "Keep grinding", perYearText: setting("grind").perYearText + `. Net worth earns 1 score point per EUR 1,000, up to ${C.score.netWorthClamp[1]}, and each grinding year wears the bars down.` },
               { id: "home", label: "Wind down", perYearText: setting("home").perYearText }])
           : C.skipSettings.map((x) => ({ id: x.id, label: x.label, perYearText: x.perYearText }));
         const k = { years: s.skipYears, flash, settings };
@@ -865,7 +896,6 @@
       default: return { end: result(s) };
     }
   }
-  const WARN_AT = { health: 25, morale: 25, home: 30, file: 25 };
   function warningsOf(s) {
     const w = [];
     const single = s.partner !== "partnered";
@@ -873,8 +903,9 @@
     if (s.morale <= WARN_AT.morale) w.push(`MORALE ${s.morale}: you have drafted a resignation PA. At 0 you read it out.`);
     if (s.home <= WARN_AT.home) w.push(single ? `HOME ${s.home}: reception knows your name and nobody else does. At 0 you are a Ghost.` : `HOME ${s.home}: your partner has started a spreadsheet. At 0 comes The Settlement.`);
     if (s.file <= WARN_AT.file) w.push(`FILE ${s.file}: HR has bought a bigger folder. At 0 your badge stops opening doors.`);
-    if (s.cash < -6000) w.push(`CASH ${money(s.cash)}: the bank is calling. Below -€15,000 it stops calling.`);
+    if (s.cash < WARN_CASH) w.push(`CASH ${money(s.cash)}: the bank is calling. Below -€15,000 it stops calling.`);
     if (s.simFails === 1) w.push("SIM: one failed check on record. A second one ends your employment.");
+    if (s.simFails >= 2) w.push("SIM: two failed checks on record. Your employment ends at payday.");
     if (s.fatigue >= 90) w.push(`FATIGUE ${s.fatigue}: you are one coffee from a very long sleep. At 95 colleagues file concerns.`);
     if (flag(s, "med_concealed")) w.push("MEDICAL: you left things out. Each Class 1 renewal now risks a licence offence.");
     return w;

@@ -29,6 +29,7 @@ function randomRun(seed, abs, stopAt) {
   }
   return { s, n };
 }
+const shown = (s, k) => E.getView(s).month.event.choices.find((c) => c.k === k).i;
 const toPhase = (phase, seed = "p1") => randomRun(seed, 2, (s) => s.phase === phase).s;
 const clone = (x) => JSON.parse(JSON.stringify(x));
 function toMonth(seed) {
@@ -300,10 +301,10 @@ test("the view carries the contract fields for every phase reached", () => {
 });
 
 // ---------------------------------------------------------------- lints
-const TAGS = "any sh lh early late biz party winter layover ot pt beach us asia lockdown ulr berth night reserve skip follow".split(" ");
+const TAGS = "any sh lh early late biz party winter layover ot pt beach us asia lockdown ulr berth night reserve skip follow position".split(" ");
 const CHOICE = "label req fx rk kind own log roll ok fail out outOk outFail".split(" ");
 const OUTCOME = "fx rk kind own log".split(" ");
-const EVENT = "id title tier tags when cast weight once cooldown scheduled text variants choices".split(" ");
+const EVENT = "id title tier tags when textWhen cast weight once cooldown scheduled text variants choices".split(" ");
 const branches = (c) => [c.fx, c.ok && c.ok.fx, c.fail && c.fail.fx].filter(Boolean);
 const closed = (obj, keys, what) => { for (const k of Object.keys(obj)) assert.ok(keys.includes(k), `${what}: unknown key ${k}`); };
 
@@ -324,6 +325,8 @@ test("content lint: ids, refs, tiers, closed keys, no functions", () => {
     assert.ok(e.choices.length >= 2, e.id + " needs 2 choices");
     for (const t of e.tags) assert.ok(TAGS.includes(t), e.id + " tag " + t);
     if (e.when) closed(e.when, COND_KEYS, e.id + ".when");
+    if (e.textWhen) closed(e.textWhen, COND_KEYS, e.id + ".textWhen");
+    for (const v of e.variants || []) { closed(v, ["text", "when"], e.id + ".variant"); if (v.when) closed(v.when, COND_KEYS, e.id + ".variant.when"); }
     for (const c of e.choices) {
       closed(c, CHOICE, e.id);
       if (c.req) closed(c.req, COND_KEYS, e.id + ".req");
@@ -446,7 +449,7 @@ test("choice.out, outOk and outFail text reaches the act log", () => {
     const s = clone(toMonth(seed));
     s.event = asEvent(e);
     s.queue = [];
-    return E.act(s, { t: "choose", i }).log.join(" ");
+    return E.act(s, { t: "choose", i: shown(s, i) }).log.join(" ");
   };
   const ev = C.events.find((e) => !e.cast && e.choices.some((c) => !c.roll && plain(c.out)));
   const i = ev.choices.findIndex((c) => !c.roll && plain(c.out));
@@ -474,15 +477,15 @@ test("auto-filed report jokes do not repeat within a run", () => {
   assert.equal(new Set(seen).size, seen.length);
 });
 
-test("the berth story is reachable from a stage-1 short-haul line", () => {
+test("the bunk story is reachable from the stage-1 positioning line", () => {
   let hits = 0;
   for (let i = 0; i < 80; i++) {
     const s = E.newGame("bf" + i, Object.assign({ absurdity: 3 }, OPTS));
     s.sheet = ["ferry", "reserve"]; s.coSen = 100; s.fatigue = 55;
     const m = E.act(s, E.parseMove("bid ferry")).state;
-    if (m.award.id === "ferry" && (m.queue.includes("berth_fart") || m.event.id === "berth_fart")) hits++;
+    if (m.award.id === "ferry" && (m.queue.includes("berth_snore") || m.event.id === "berth_snore")) hits++;
   }
-  assert.ok(hits >= 5, "berth_fart drawn " + hits + "/80");
+  assert.ok(hits >= 5, "berth_snore drawn " + hits + "/80");
 });
 
 test("junior pilots always have an EVEN line at the first-choice rank", () => {
@@ -502,7 +505,7 @@ test("confessing the skeletons costs file for each skeleton, capped at 30", () =
     const t = clone(toMonth("sk"));
     t.queue = []; t.skel = skel; t.file = 60;
     t.event = { id: "skeleton_surfaces", who: null, resolved: false, outcome: null, rk: 0, kind: "e", own: false };
-    return E.act(t, { t: "choose", i: 0 }).state;
+    return E.act(t, { t: "choose", i: shown(t, 0) }).state;
   };
   assert.equal(confess(8).file, 60 - 24);
   assert.equal(confess(8).skel, 0);
@@ -570,4 +573,80 @@ test("the result lists the backgrounds an ending unlocks and whether it was a fa
   assert.deepEqual(end("legend").unlocks, ["dynasty"]);
   assert.deepEqual(end("lifer").unlocks, []);
   assert.equal(end("lifer").ending.kind, "end");
+});
+
+// ---------------------------------------------------------------- round 3b
+test("every failed run was warned in the view before the fatal action", () => {
+  let fails = 0;
+  for (let i = 0; i < 400; i++) {
+    const r = rng("warn3b" + i);
+    let s = E.newGame("w3" + i), prevWarn = [];
+    while (!E.isOver(s)) {
+      const v = E.getView(s);
+      const next = E.act(s, v.actions[Math.floor(r() * v.actions.length)]).state;
+      if (E.isOver(next) && E.result(next).ending.kind === "fail") { fails++; assert.ok(v.warnings.length > 0, `seed ${i}: ${next.ending} with no warning in the view before`); }
+      s = next;
+    }
+  }
+  assert.ok(fails > 40, "enough fails sampled: " + fails);
+});
+
+test("choice display order is shuffled deterministically, so position carries no signal", () => {
+  const ev = C.events.find((e) => e.id === "crew_meals") || C.events.find((e) => e.choices.length === 3 && !e.cast);
+  const orderAt = (seed) => { const s = clone(toMonth(seed)); s.event = { id: ev.id, who: null, resolved: false, outcome: null, rk: 0, kind: "e", own: false }; return E.getView(s).month.event.choices.map((c) => c.k); };
+  assert.deepEqual(orderAt("sh1"), orderAt("sh1"));
+  const firsts = Array.from({ length: 90 }, (_, n) => orderAt("sh" + n)[0]);
+  for (let k = 0; k < ev.choices.length; k++) assert.ok(firsts.filter((x) => x === k).length >= 15, "content choice " + k + " shown first too rarely");
+});
+
+test("a single event cannot take cash from above the warning line straight to bankruptcy", () => {
+  const t = clone(toMonth("boat"));
+  t.queue = []; t.cash = -5000;
+  t.event = { id: "retirement_plan", who: null, resolved: false, outcome: null, rk: 0, kind: "e", own: false };
+  const next = E.act(t, { t: "choose", i: shown(t, 1) }).state;
+  assert.notEqual(next.ending, "bankrupt");
+  assert.ok(next.cash >= -15000);
+});
+
+test("bunk text follows the line: deadhead on positioning, crew rest on long haul", () => {
+  const ev = C.events.find((e) => e.id === "berth_snore");
+  const textOn = (position, award, n) => {
+    const s = clone(toMonth("bt"));
+    s.position = position; s.award = Object.assign({}, s.award, { id: award }); s.queue = [];
+    s.evCount = { berth_snore: n };
+    s.event = { id: ev.id, who: s.cast.find((m) => m.slot === "captain").id, resolved: false, outcome: null, rk: 0, kind: "e", own: false };
+    return E.getView(s).month.event.text;
+  };
+  for (let n = 1; n <= 4; n++) assert.ok(textOn("X-SH-FO", "ferry", n).includes("deadheading"), "positioning line shows only the deadhead text");
+  for (let n = 1; n <= 4; n++) assert.ok(!textOn("M-LH-FO", "tokyo", n).includes("deadheading"), "long haul never shows the deadhead text");
+});
+
+test("the divorce settlement is logged once in the logbook, with its own short entry", () => {
+  const t = afterPayday((x) => { x.home = 0; x.partner = "partnered"; x.cash = 10000; });
+  assert.deepEqual(t.logbook.filter((l) => /Settlement/.test(l)), [C.strings.settlementLog]);
+  assert.notEqual(C.strings.settlementLog, C.strings.divorce);
+});
+
+test("cli.js prints view warnings as ALERT lines and the bid legend", () => {
+  const r = rng("cliwarn");
+  let s = E.newGame("cliw"), moves = [];
+  while (!E.isOver(s) && !E.getView(s).warnings.length) {
+    const acts = E.getView(s).actions, a = acts[Math.floor(r() * acts.length)];
+    moves.push(E.formatMove(a)); s = E.act(s, a).state;
+  }
+  assert.ok(E.getView(s).warnings.length, "reached a warning");
+  const out = run("cli.js", "--seed", "cliw", "--moves", moves.join("; ")).stdout;
+  assert.match(out, /!! ALERT /);
+  assert.match(run("cli.js", "--seed", "1", "--moves", "bg selfsponsored; trait " + E.newGame("1", { background: "selfsponsored" }).offer.perks[0]).stdout, /ODDS: 1st choice/);
+});
+
+test("once-per-run events fire at most once, and the logbook never repeats a line", () => {
+  const once = C.events.filter((e) => ["discretion_heraklion", "kid_news", "berth_fart"].includes(e.id));
+  assert.equal(once.length, 3);
+  for (const e of once) assert.equal(e.once, true, e.id);
+  for (let i = 0; i < 120; i++) {
+    const { s } = randomRun(i + 500, 3);
+    assert.equal(new Set(s.logbook).size, s.logbook.length, "logbook repeats in run " + i);
+    for (const e of once) assert.ok((s.evCount[e.id] || 0) <= 1, `${e.id} fired ${s.evCount[e.id]}x`);
+  }
 });

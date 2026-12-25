@@ -59,7 +59,7 @@ function makePolicy(cfg) {
       else {
         const wp = cfg.base === "greedyCash" ? 1.5 : 0.6, ws = s.home < 40 ? 14 : s.home < 60 || cfg.base === "familyFirst" ? 7 : 2.5;
         const wf = s.fatigue > 60 ? 0.7 : s.fatigue > 45 ? 0.35 : 0.15;
-        const score = (l) => (wp * l.payMult * 10 + ws * l.slots + 0.4 * l.morale - wf * l.fat) * BADGE_P[l.badges[0]] + (l.id === "reserve" ? -2 : 0) + (cfg.fun && l.tags.includes("berth") ? 6 : 0);
+        const score = (l) => (wp * l.payMult * 10 + ws * l.slots + 0.4 * l.morale - wf * l.fat) * BADGE_P[l.badges[0]] + (l.id === "reserve" ? -2 : 0) + (cfg.fun && (l.tags.includes("berth") || l.tags.includes("position")) ? 6 : 0);
         order = ids.filter((id) => !line(id).blocked).sort((x, y) => score(line(y)) - score(line(x))).slice(0, 3);
       }
       const fav = cfg.base === "random" ? 0 : Math.min(v.bid.favourMax, 1);
@@ -69,23 +69,26 @@ function makePolicy(cfg) {
       const ev = (v.month || v.skip).event;
       if (!ev.choices) return null;
       const legal = ev.choices.filter((c) => !c.locked);
+      const take = (c) => { policy.lastK = c.k; return { t: "choose", i: c.i }; };
       if (ev.id === "boss") {
         const hop = cfg.target && nextHop(s.position, cfg.target);
         const want = legal.find((c) => hop && c.label === "Apply: " + hop) || legal[legal.length - 1];
-        return { t: "choose", i: want.i };
+        return take(want);
       }
-      if (cfg.base === "random") return { t: "choose", i: pickOf(r, legal).i };
-      if (ev.id === "berth_fart" && cfg.fun) return { t: "choose", i: 1 };
-      if (ev.id === "gulf_offer" && cfg.gulf) return { t: "choose", i: 0 };
+      if (cfg.pickEvent === "first") return take(legal[0]);
+      if (cfg.pickEvent === "last") return take(legal[legal.length - 1]);
+      if (cfg.base === "random") return take(pickOf(r, legal));
+      if (ev.id === "berth_fart" && cfg.fun) return take(ev.choices.find((c) => c.k === 1));
+      if (ev.id === "gulf_offer" && cfg.gulf) return take(ev.choices.find((c) => c.k === 0));
       const content = C.events.find((e) => e.id === ev.id);
-      const eff = ev.choices.map((c) => ({ c, def: content.choices[Math.min(c.i, content.choices.length - 1)] }));
+      const eff = ev.choices.map((c) => ({ c, def: content.choices[c.k] }));
       let best = null, bv = -1e9;
       for (const { c, def } of eff) {
         if (c.locked) continue;
         const val = choiceValue(def, w, BADGE_P[c.badge] || 0.5) + r() * 0.01;
         if (val > bv) { bv = val; best = c; }
       }
-      return { t: "choose", i: best.i };
+      return take(best);
     },
     report(v, s, r) {
       if (cfg.base === "random") return { t: "report", style: pickOf(r, ["t", "b", "c", "s"]) };
@@ -161,10 +164,13 @@ const PRESETS = [
   { name: "bot:dusseldorf", target: "M-SH-CPT", skip: "bal", base: "seniorityHoarder", amb: "left_seat", ending: "dusseldorf", ambition: "left_seat" },
   { name: "bot:lifer", target: "stay", skip: "bal", base: "familyFirst", ending: "lifer" },
   { name: "bot:dead_inside", flashGrind: true, homeMin: 30, target: "M-SH-FO", skip: "grind", base: "greedyCash", pay: true, off: (s) => (s.fatigue >= 70 ? "sleep" : "hustle"), amb: "debt_zero", ending: "dead_inside", ambition: "debt_zero" },
+  { name: "casual", fun: true, target: "stay", skip: "bal", base: "familyFirst" },
   { name: "bot:happily_grounded", target: "quit", skip: "home", base: "familyFirst", ending: "happily_grounded" },
   { name: "bot:home_dinner", target: "stay", skip: "home", base: "familyFirst", amb: "home_dinner", off: (s) => (s.fatigue >= 55 ? "sleep" : "home"), buy: ["earplugs", "curtains", "counselling"], ambition: "home_dinner" },
 ];
-const allPolicies = () => BASES.map((b) => makePolicy({ name: b, base: b })).concat(PRESETS.map(makePolicy));
+// Probes: always the first or the last displayed choice. Display order is shuffled per seed, so neither should beat random.
+const PROBES = ["first", "last"].map((pickEvent) => ({ name: pickEvent, base: "random", pickEvent }));
+const allPolicies = () => BASES.map((b) => makePolicy({ name: b, base: b })).concat(PROBES.map(makePolicy), PRESETS.map(makePolicy));
 
 // ---------------------------------------------------------------- one run
 function runOne(p, seed, abs, trace) {
@@ -175,8 +181,9 @@ function runOne(p, seed, abs, trace) {
   while (!E.isOver(s) && acts++ < 500) {
     const a = decide(p, s, r);
     if (a.t === "bid") rec.picks.push({ id: a.prefs[0], phase: s.phase });
-    if (a.t === "choose") rec.choices.push([s.event.id, a.i]);
+    if (a.t === "choose") rec.choices.push([s.event.id, p.lastK]);
     const prev = s;
+    if (s.phase === "FLASH" && !s.flags.quit && !s.event) rec.flash = ["grind", "home"].map((k) => E.result(E.act(s, { t: "skip", setting: k }).state).score);
     s = E.act(s, a).state;
     if (trace) console.log(trace(prev, a, s));
     if (a.t === "bid") rec.awards.push({ first: a.prefs[0], got: s.award && s.award.id });
@@ -259,6 +266,18 @@ function check(results) {
   for (const r of counted) cnt[r.ending] = (cnt[r.ending] || 0) + 1;
   const worst = Object.entries(cnt).sort((a, b) => b[1] - a[1])[0] || ["none", 0];
   add(pct(worst[1], rnd.n) <= 30, `random: top non-quit ending ${worst[0]} ${pct(worst[1], rnd.n)}% (<=30)`);
+  for (const probe of ["first", "last"].map(by).filter(Boolean)) {
+    const ratio = mean(probe.runs.map((r) => r.score)) / mean(rnd.runs.map((r) => r.score));
+    add(ratio <= 1.15, `${probe.p.name}-choice script scores ${Math.round(ratio * 100)}% of random (<=115%)`);
+  }
+  const flashes = results.flatMap((x) => x.runs.filter((r) => r.flash).map((r) => r.flash));
+  const grindWins = pct(flashes.filter(([g, h]) => g > h).length, flashes.length || 1);
+  add(flashes.length < 50 || (grindWins >= 15 && grindWins <= 85), `final flash: grind beats home in ${grindWins}% of ${flashes.length} runs (15-85)`);
+  const casual = by("casual");
+  if (casual) {
+    const bunk = pct(casual.runs.filter((r) => ["berth_fart", "berth_snore", "rest_seat"].some((id) => r.events[id])).length, casual.n);
+    add(bunk >= 60, `casual policy meets a bunk story in ${bunk}% of runs (>=60)`);
+  }
   const f = pct(rnd.runs.filter((r) => r.fail).length, rnd.n);
   add(f >= 25 && f <= 40, `random fail rate ${f}% (25-40)`);
   const short = results.flatMap((x) => x.runs.filter((r) => !r.fail && !r.quit && r.ending !== "gulf" && r.rosters !== 23).map(() => x.p.name));

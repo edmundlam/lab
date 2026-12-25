@@ -354,12 +354,13 @@ function renderHeader() {
   box.append(bars);
   if (v.warnings && v.warnings.length) box.append(h("div", { class: "warn", role: "status" }, v.warnings.map((w) => h("div", {}, h("span", { class: "blink", "aria-hidden": "true", text: "\u25B2 ALERT " }), w))));
   const gw = hd.goodwill;
+  const needsText = (n) => (n === null ? "" : n.length ? " (needs: " + n.map((x) => x + " board").join(", then ") + ")" : " (in position: hold it)");
   box.append(h("div", { class: "hl2" },
     h("span", { text: "CASH " + eur(hd.cash) }), delta(dl.cash, true, eur),
     h("span", { text: "DEBT " + eur(hd.debt) }), delta(dl.debt, false, eur),
     h("span", { "aria-label": "Goodwill " + gw }, "GW ", h("span", { class: "gw", text: gw ? "●".repeat(Math.min(gw, 8)) : "-" })),
     hd.rattle ? h("span", { class: "rattle", text: hd.rattle === 2 ? "FILING CABINET: LOUD" : "FILING CABINET: RATTLING" }) : null,
-    hd.ambition ? h("span", { text: "AMB: " + hd.ambition.name }) : null));
+    hd.ambition ? h("span", { text: "AMB: " + hd.ambition.name + needsText(hd.ambition.needs) }) : null));
   $("#filed").textContent = "Reports filed: " + (G.state ? G.state.reportsFiled : 0);
 }
 
@@ -476,10 +477,11 @@ function bid(v) {
   out.push(list);
   if (b.favourMax > 0) {
     favRow.append(h("span", { class: "dim", text: "SPEND GOODWILL (F cycles):" }));
-    for (let f = 0; f <= b.favourMax; f++) favRow.append(h("button", { type: "button", class: "ghost", "aria-pressed": f === 0, text: f === 0 ? "NONE" : `GW -${f} (1st choice +${20 * f}%)`, onclick: () => { fav = f; favRow.querySelectorAll("button").forEach((x, i) => x.setAttribute("aria-pressed", i === f)); } }));
+    for (let f = 0; f <= b.favourMax; f++) favRow.append(h("button", { type: "button", class: "ghost", "aria-pressed": f === 0, text: f === 0 ? "NONE" : `GW -${f} (1st choice +${Math.round(100 * b.favour.boost * f)}%)`, onclick: () => { fav = f; favRow.querySelectorAll("button").forEach((x, i) => x.setAttribute("aria-pressed", i === f)); } }));
     favRow.append(h("button", { type: "button", hidden: true, "data-key": "f", onclick: () => favRow.querySelectorAll("button")[(fav + 1) % (b.favourMax + 1)].click() }));
     out.push(favRow);
   }
+  out.push(h("p", { class: "faint", text: (b.favourMax > 0 ? b.favour.text + " " : "") + b.legend }));
   out.push(h("div", { class: "row" }, submit, h("button", { class: "ghost", type: "button", "data-key": "escape", text: "CLEAR [ESC]", onclick: () => { sel.length = 0; refresh(); } }), h("span", { class: "dim", text: `Fairness points: ${b.karma} (+${10 * b.karma}% on every roll)` })));
   refresh();
   return out;
@@ -532,7 +534,7 @@ function payslip(v) {
   const free = h("p", {}, "Free days off: ", h("span", { class: "pips freeslots", "aria-label": p.free + " free", text: p.free ? "■".repeat(p.free) : "none" }), h("span", { class: "dim", text: p.free ? "  Pick one way to spend them. It ends the month." : "  Pick anyway. The mainframe wants a form." }));
   const shop = h("div", { class: "shop" }, p.shop.map((it, i) => h("button", { type: "button", class: "item" + (it.owned ? " owned" : ""), "data-key": letters[i], disabled: it.owned || !it.affordable || !has({ t: "buy", id: it.id }), onclick: act({ t: "buy", id: it.id }) },
     h("span", { class: "ih" }, h("span", {}, h("span", { class: "k", "aria-hidden": "true", text: letters[i].toUpperCase() }), it.name),
-      h("span", { text: it.owned ? "OWNED" : (it.price ? eur(it.price) : "FREE") + (it.monthly ? " + " + eur(it.monthly) + "/mo" : "") })),
+      h("span", { text: it.owned ? "OWNED" : it.priceText })),
     it.blurb ? h("span", { class: "ib", text: it.blurb }) : null)));
   const pays = v.actions.filter((a) => a.t === "pay");
   const payRow = h("div", { class: "row" }, h("span", { class: "dim", text: `Debt payment (minimum ${eur(p.debtMin)} already taken):` }),
@@ -595,7 +597,7 @@ function ending(v) {
       h("div", { class: "castl" }, e.cast.map((m) => h("span", { text: `${m.name} ${sgn(m.att)}${Math.abs(m.att)}` }))),
       G.newUnlocks && G.newUnlocks.length ? h("p", { class: "stamp ok sm", text: "UNLOCKED: " + G.newUnlocks.map((id) => (C.backgrounds.find((b) => b.id === id) || {}).name).join(", ") }) : null),
     h("div", { class: "stub" },
-      h("div", {}, h("span", { class: "lab", text: "LOGBOOK SCORE" }), h("div", { class: "big", text: String(e.score) }), h("div", { class: "rank", text: e.rank })),
+      h("div", {}, h("span", { class: "lab", text: "LOGBOOK SCORE" }), h("div", { class: "big", text: String(e.score) }), h("div", { class: "rank", text: e.rank }), h("div", { class: "dim", text: e.rankLine })),
       h("div", {}, h("span", { class: "lab", text: "REPORTS FILED" }), h("div", { class: "big", text: String(e.reportsFiled) })),
       h("div", {}, h("span", { class: "lab", text: "SEED" }), h("div", { class: "seed", text: e.seed + " / ABS " + G.abs })),
       h("div", { class: "barcode", "aria-hidden": "true" }), seedBtn, moveBtn));

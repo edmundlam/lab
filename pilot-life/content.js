@@ -18,7 +18,7 @@ const PILOT_CONTENT = {
     { id: "islands", fleet: "SH", name: "Island Shuttle IBZ/PMI/HER", payMult: 1.10, fat: 20, slots: 2, morale: 4, pop: 20, hrs: 75, tags: ["sh", "party"], season: { months: [5, 6, 7], fat: 4 } },
     { id: "ski", fleet: "SH", name: "Ski Run INN/SZG/GVA", payMult: 1.00, fat: 22, slots: 2, morale: 9, pop: 75, hrs: 65, tags: ["sh", "winter"], months: [11, 0, 1, 2] },
     { id: "nightstop", fleet: "SH", name: "Nightstop Tour, 4-day W", payMult: 1.15, fat: 14, slots: 1, morale: 5, pop: 45, hrs: 75, tags: ["sh", "layover"] },
-    { id: "ferry", fleet: "SH", name: "Cruise Relief Loan (third pilot on an A350 rotation. You get a bunk. It is directly above row 2.)", payMult: 1.2, fat: 26, slots: 2, morale: 2, pop: 40, hrs: 80, tags: ["sh", "berth", "layover"] },
+    { id: "ferry", fleet: "SH", name: "Positioning Trip (deadhead out in 2A on the A350, under the crew rest)", payMult: 0.75, fat: 18, slots: 2, morale: 0, pop: 10, hrs: 40, tags: ["sh", "position", "layover"] },
     { id: "hoover", fleet: "SH", name: "Overtime Hoover", payMult: 1.35, fat: 32, slots: 1, morale: -3, pop: 15, hrs: 95, tags: ["sh", "ot"] },
     { id: "parttime", fleet: "SH", name: "Part-time Line 50%", payMult: 0.55, fat: 8, slots: 4, morale: 3, pop: 85, hrs: 35, tags: ["sh", "pt"] },
 
@@ -109,7 +109,7 @@ const PILOT_CONTENT = {
     { text: "ASR: Wake turbulence behind an A380. Coffees airborne: 3. Recovered: 0.", abs: 2 },
     { text: "ASR: Go-around. The runway was occupied by a man with a clipboard.", abs: 2 },
     { text: "ASR: Deer on the runway. The deer did not call clear.", abs: 2 },
-    { text: "ASR: TCAS traffic advisory from a hot-air balloon. The balloon was also surprised.", abs: 3 },
+    { text: "ASR: Hot-air balloon sighted on the approach and reported to ATC. ATC asked which one.", abs: 3 },
     { text: "VOYAGE REPORT: Departure 4 minutes late. A passenger finished a phone call on the airstairs.", abs: 1 },
     { text: "VOYAGE REPORT: Delay code 93. The inbound aircraft was also late, in solidarity.", abs: 1 },
     { text: "VOYAGE REPORT: Boarding paused while a stag party located the groom.", abs: 1 },
@@ -168,14 +168,14 @@ const PILOT_CONTENT = {
   ],
 
   score: {
-    formula: "career + floor(hours/50) + clamp(floor(netWorth/1000), -100, 300) + home + health + morale + 25*published - 10*skel + (ambitionMet ? 500 : 0) - (fail ? 150 : 0)",
-    ambitionBonus: 500, failPenalty: 150, quitPenalty: 300, publishedEach: 25, skelEach: -10, hoursPerPoint: 50, netWorthClamp: [-100, 300],
+    formula: "career + floor(hours/50) + clamp(floor(netWorth/1000), -100, 450) + home + health + morale + 25*published - 10*skel + (ambitionMet ? 500 : 0) - (fail ? 150 : 0)",
+    ambitionBonus: 500, failPenalty: 150, quitPenalty: 300, publishedEach: 25, skelEach: -10, hoursPerPoint: 50, netWorthClamp: [-100, 450],
     ranks: [
-      { below: 300, name: "Cadet" },
-      { below: 600, name: "Line Pilot" },
-      { below: 900, name: "Senior First Officer" },
-      { below: 1200, name: "Base Captain" },
-      { below: null, name: "Absolute Unit of the Skies" }
+      { below: 300, name: "Cadet", line: "The system still has you down as a trainee. It has not checked." },
+      { below: 600, name: "Line Pilot", line: "Punctual, safe, and forgotten by every passenger before baggage reclaim. That is the job." },
+      { below: 900, name: "Senior First Officer", line: "Everyone asks your advice. The left seat stays someone else's problem." },
+      { below: 1200, name: "Base Captain", line: "You have a parking space with your name on it. It is next to the bins." },
+      { below: null, name: "Absolute Unit of the Skies", line: "The junior FOs fight to fly with you. Crewing no longer rings after 23:00." }
     ],
     stamps: [
       { flag: "gull", text: "GULL WHISPERER" },
@@ -218,7 +218,7 @@ const PILOT_CONTENT = {
       text: "The same stag party. {captain} ({type}) asks what you think.",
       choices: [
         { label: "Recommend diverting", fx: { fatigue: 15, att: 1 }, rk: 2, kind: "m", out: "{captain} agrees and diverts. The groom shakes your hand on the way to the police car." },
-        { label: "\"Your call\"", fx: { morale: -10, att: -1 }, rk: 2, kind: "m", out: "{captain} makes the call alone. They mention this in the debrief." }
+        { label: "\"Your call\"", fx: { morale: -10, att: -1 }, rk: 2, kind: "m", out: "{captain} diverts anyway. In the debrief they say, \"Next time, have a view.\"" }
       ] },
     { id: "doctor_onboard", title: "IS THERE A DOCTOR", tier: 1, tags: ["any"],
       text: "\"Is there a doctor on board?\" Three answer: a vet, a dentist, and 23C, who did first aid in 2004 and has brought the certificate.",
@@ -503,7 +503,7 @@ const PILOT_CONTENT = {
         { label: "Study the night before", fx: { fatigue: 10, home: -5 }, roll: { stat: "prof", mod: 10 },
           ok: { fx: { set: { simFails: 0 }, file: 5 } }, fail: { fx: { simFails: 1, file: -10, follow: { id: "sim_retest", in: 1 } } }, outOk: "You fly the fire by the book. {examiner} writes STANDARD, which is the top mark.", outFail: "You studied the fire. {examiner} gives you the fire, then a hydraulic failure, which you did not study." },
         { label: "Wing it", roll: { stat: "prof" },
-          ok: { fx: { set: { simFails: 0 }, file: 5 } }, fail: { fx: { simFails: 1, file: -10, follow: { id: "sim_retest", in: 1 } } }, outOk: "It goes fine, which worries you more than if it hadn't.", outFail: "You wing it. {examiner} writes for a long time." },
+          ok: { fx: { set: { simFails: 0 }, file: 5 } }, fail: { fx: { simFails: 1, file: -10, follow: { id: "sim_retest", in: 1 } } }, outOk: "You wing it and it works. In the debrief {examiner} asks why it worked, and you cannot say.", outFail: "You wing it. {examiner} writes for a long time." },
         { label: "Biscuits for the examiner", req: { absMin: 2 }, fx: { goodwill: -1, att: 1 }, roll: { stat: "prof" },
           ok: { fx: { set: { simFails: 0 }, file: 5 } }, fail: { fx: { simFails: 1, file: -10, follow: { id: "sim_retest", in: 1 } } }, outOk: "{examiner} eats one per malfunction. You pass, and the packet is empty.", outFail: "{examiner} eats them and fails your go-around anyway." }
       ] },
@@ -543,7 +543,7 @@ const PILOT_CONTENT = {
       variants: [{ text: "Applications for the next step close Friday. The form asks for your seniority number twice, in case you forgot it." },
 { text: "Training has opened the next board. The email says \"no preparation required\" and attaches 140 pages." }],
       choices: [
-        { label: "Apply: {to}", fx: { flag: ["track:{to}"], follow: { id: "boss_test", in: 0 } }, out: "The application is in. Training sends a date and a reading list." },
+        { label: "Apply: {to}", fx: { home: -8, flag: ["track:{to}"], follow: { id: "boss_test", in: 0 } }, out: "The application is in. Training sends a date and a reading list." },
         { label: "Don't apply this time", fx: { morale: 10, fatigue: -10 }, out: "You let this one go. Someone two numbers below you does not." }
       ] },
     { id: "boss_test", title: "SIM, QUIZ, INTERVIEW", tier: 1, tags: ["follow"], cast: { slot: "examiner" },
@@ -581,7 +581,7 @@ const PILOT_CONTENT = {
         { label: "Go", roll: { p: 0.5 }, ok: { fx: { morale: 15 } }, fail: { fx: { cash: -300, fatigue: 10 } }, outOk: "The real city is excellent. He mentions his near-career only twice.", outFail: "The real city is his cousin's restaurant. The story takes three hours, and you pay for both of you." },
         { label: "Decline", fx: { fatigue: -10 }, out: "You go up to bed. From the lift you hear him start again on the next crew." }
       ] },
-    { id: "berth_fart", title: "ABOVE 2A", tier: 3, tags: ["berth"], weight: 12, when: { fatigue: [40, 100] },
+    { id: "berth_fart", title: "ABOVE 2A", tier: 3, tags: ["berth"], weight: 12, once: true, when: { fatigue: [40, 100] },
       text: "Above 2A, in the crew bunk, your digestion files its own report. The first-class cabin is directly below.",
       choices: [
         { label: "Hold it until landfall", fx: { fatigue: 12 }, out: "You lie rigid for three hours. You arrive more tired than you lay down, but dignified." },
@@ -635,7 +635,7 @@ const PILOT_CONTENT = {
       choices: [
         { label: "Talk to peer support", fx: { morale: 15, home: 5 }, out: "A captain you have never met listens for an hour. By the end of the week you feel more like yourself." },
         { label: "Take a month of leave", fx: { mod: { key: "payMult", v: -0.5, turns: 1 }, morale: 20, home: 10 }, out: "You take the month. The roster copes without you, which turns out to be good news." },
-        { label: "Push through", fx: { morale: -5, fatigue: 10 }, out: "You push through. The month does not get easier on its own." }
+        { label: "Push through", fx: { morale: -5, fatigue: 10 }, out: "You push through. The fridge contains a lime and a hotel mini-jam." }
       ] },
     { id: "please_elaborate", title: "PLEASE ELABORATE", tier: 1, tags: ["follow"],
       text: "Safety would like you to elaborate on \"NIL FURTHER.\"",
@@ -670,7 +670,7 @@ const PILOT_CONTENT = {
         { label: "Go part-time", fx: { cash: -4000, fatigue: -10 }, out: "Half the flying, half the pay. The rent did not go part-time." },
         { label: "Hang on", roll: { stat: "coSen", mod: 30 }, fail: { fx: { cash: -6000, morale: -15 } }, outOk: "You keep your job by eleven seniority numbers. You know all eleven by name.", outFail: "You are furloughed by a letter that says TEMPORARY in bold." }
       ] },
-    { id: "kid_news", title: "TWO LINES ON A TEST", tier: 1, tags: ["skip"], when: { partner: ["partnered"] },
+    { id: "kid_news", title: "TWO LINES ON A TEST", tier: 1, tags: ["skip"], once: true, when: { partner: ["partnered"] },
       text: "Two lines on a test.",
       choices: [
         { label: "Celebrate", fx: { kids: 1, home: 15 }, out: "The baby arrives during a nightstop. You meet them on FaceTime at 04:00, from an airport hotel." },
@@ -697,12 +697,37 @@ const PILOT_CONTENT = {
         { label: "Charm the gate agent", roll: { stat: "goodwill" }, ok: { fx: { morale: 10 } }, fail: { fx: { fatigue: 15, goodwill: -2 } },
           outOk: "You get the jump seat with a minute to spare. The gate agent refuses your chocolates.", outFail: "Numbers 1 to 13 all make it. You sleep in the crew room and report from the sofa." }
       ] },
-    { id: "discretion_heraklion", title: "40 MINUTES OVER", tier: 1, tags: ["sh"], when: { seat: "FO" }, cast: { slot: "captain" },
+    { id: "discretion_heraklion", title: "40 MINUTES OVER", tier: 1, tags: ["sh"], once: true, when: { seat: "FO" }, cast: { slot: "captain" },
       text: "Heraklion, 34 degrees, 180 boarded, and the delay will take you 40 minutes into commander's discretion. {captain} looks at you.",
       choices: [
         { label: "Extend, both agreeing out loud", fx: { fatigue: 15, att: 1 }, rk: 1, kind: "m", out: "You land at 02:10 and read every checklist slowly. The discretion report has both your names on it." },
-        { label: "Say you're not fit to extend", fx: { fatigue: -10, goodwill: -2 }, out: "{captain} agrees, with relief. 180 passengers spend a night in Heraklion, and two of them write." },
+        { label: "Say you're not comfortable extending", fx: { fatigue: -10, goodwill: -2 }, out: "{captain} agrees, with relief. 180 passengers spend a night in Heraklion, and two of them write." },
         { label: "Ask {crewing}", fx: { morale: -10, fatigue: 5 }, out: "{crewing} says it is the commander's decision and hangs up. It is still the commander's decision." }
+      ] },
+    { id: "sponsor_cadet", title: "A CADET WITH YOUR OLD LOAN", tier: 1, tags: ["skip"], when: { stageMin: 3, cash: [30000, 1e9] }, once: true, weight: 6,
+      text: "A cadet asks you to sponsor their type rating. Their loan statement looks like yours did, down to the font.",
+      choices: [
+        { label: "Sponsor the cadet (EUR 30,000)", req: { cash: [30000, 1e9] }, fx: { cash: -30000, goodwill: 2, morale: 15, flag: ["sponsor"] }, out: "A year later the cadet sends a video of their first landing. It is firmer than yours were, and you watch it eleven times." },
+        { label: "Wish them luck", fx: { morale: -10 }, out: "You wish them luck. It sounds smaller out loud." }
+      ] },
+    { id: "school_fees", title: "SCHOOL FEES", tier: 1, tags: ["skip"], when: { kids: [1, 3], stageMin: 3 }, once: true, weight: 6,
+      text: "The school year starts. The private school's brochure has a rowing boat on it, like the pension brochure.",
+      choices: [
+        { label: "Private school (EUR 15,000)", req: { cash: [15000, 1e9] }, fx: { cash: -15000, home: 10 }, out: "The uniform has a crest, and the crest has a motto in Latin. Nobody in the family can read it." },
+        { label: "State school", fx: { home: -10, morale: -5 }, out: "The state school is fine, and the kids like it. You feel guilty anyway, at 37,000 feet." }
+      ] },
+    { id: "roster_swap", title: "A SWAP, FOR A PRICE", tier: 1, tags: ["any"], when: { stageMin: 2, cash: [3000, 1e9] }, cooldown: 12, weight: 4,
+      text: "A colleague offers to take your worst trip of the month, a four-sector early via Bilbao, for a price.",
+      choices: [
+        { label: "Pay for the swap (EUR 1,500)", req: { cash: [1500, 1e9] }, fx: { cash: -1500, fatigue: -15, home: 8 }, out: "The early is someone else's now. Your phone gets a thumbs-up and a payment request." },
+        { label: "Fly it", fx: { fatigue: 12, morale: 5 }, out: "You fly it. It is exactly as bad as the roster promised, and the roster is never wrong about that." }
+      ] },
+    { id: "sh_reserve", title: "RESERVE FROM 04:00", tier: 1, tags: ["reserve"], when: { fleet: "SH" },
+      text: "Short-haul reserve from 04:00. You are dressed, shaved and two minutes from the car, in case the phone rings.",
+      choices: [
+        { label: "Sit by the phone in uniform", fx: { fatigue: 10, home: -10 }, out: "The phone rings once. It is a survey about your last flight." },
+        { label: "Breakfast out, phone face up", roll: { p: 0.6 }, ok: { fx: { home: 10 } }, fail: { fx: { fatigue: 15, home: -5 } }, outOk: "You finish breakfast with your partner. The phone stays face up and silent through two coffees.", outFail: "The call comes as the toast arrives. You eat it in the car, on the way to a Billund." },
+        { label: "Change into jeans and hope", fx: { morale: 10 }, roll: { p: 0.5 }, fail: { fx: { fatigue: 12 } }, outOk: "You change into jeans. The phone, sensing defeat, stays quiet.", outFail: "Ten minutes later Crewing calls for a Bilbao. You put the uniform back on, buttons wrong." }
       ] },
     { id: "lh_reserve", title: "DRESSED FOR THREE CONTINENTS", tier: 1, tags: ["reserve"], when: { fleet: "LH" },
       text: "Long-haul reserve. Your bag is packed for Lagos, Tokyo and Boston, and you are dressed for all three.",
@@ -721,12 +746,14 @@ const PILOT_CONTENT = {
         { label: "Counter with a Delhi red-eye", roll: { p: 0.25 }, ok: { fx: { morale: 15, home: 10, goodwill: 2 } }, fail: { fx: { goodwill: -2 } },
           outOk: "They take the Delhi red-eye, for reasons of their own. You do not ask.", outFail: "They reply with a single full stop. The trade board remembers." }
       ] },
-    { id: "berth_snore", title: "THE OTHER BUNK", tier: 2, tags: ["berth"], cast: { slot: "captain" },
-      text: "{captain} has the other bunk and snores at a frequency first class can hear through the ceiling.",
+    { id: "berth_snore", title: "ABOVE ROW 2", tier: 2, tags: ["berth", "position"], weight: 24, cast: { slot: "captain" }, textWhen: { fleet: "LH" },
+      text: "{captain} is in the crew rest above row 2 and has had the bean casserole. First class can hear the results, and so can you.",
+      variants: [{ when: { award: ["ferry"] }, text: "You are deadheading in 2A, directly under the A350 crew rest. Above you, {captain} has had the bean casserole." },
+        { when: { fleet: "LH" }, text: "{captain} has the other bunk and snores at a frequency first class can hear through the ceiling." }],
       choices: [
-        { label: "Wake them", fx: { fatigue: -10, att: -1 }, out: "{captain} denies snoring and is asleep again in four minutes. You use the four minutes." },
-        { label: "Take the recliner", fx: { fatigue: 10 }, out: "The recliner goes back as far as upright, but sad. You land having slept in the shape of a Z." },
-        { label: "Blame the pressurisation", fx: { morale: 10, att: 1 }, rk: 1, kind: "e", out: "The purser tells 2A it is the pressurisation. 2A, an engineer, writes this down." }
+        { label: "Wake them", fx: { fatigue: -10, att: -1 }, out: "{captain} denies everything and is asleep again in four minutes. You use the four minutes." },
+        { label: "Move somewhere else", fx: { fatigue: 10 }, out: "The only free seat goes back as far as upright, but sad. You land having slept in the shape of a Z." },
+        { label: "Blame the pressurisation", fx: { morale: 10, att: 1 }, rk: 1, kind: "e", out: "The purser tells first class it is the pressurisation. One of them, an engineer, writes this down." }
       ] }
   ],
 
@@ -742,7 +769,7 @@ const PILOT_CONTENT = {
       verdict: "Your medical is suspended. Your houseplants report record attention.",
       verdictConcealed: "Non-disclosure is a licence offence." },
     { id: "burnout", kind: "fail", name: "Burnout", when: { morale: [0, 0] },
-      verdict: "You resigned by PA. The passengers clapped. You run a cafe called Final Approach." },
+      verdict: "You resigned by PA. The passengers clapped. You run a cafe now, and you still brief the barista on the threat of the lunch rush." },
     { id: "bankrupt", kind: "fail", name: "Bankrupt", when: { cash: [-1e9, -15001] },
       verdict: "The bank repossessed your flight bag. The wheels still don't work." },
     { id: "fired", kind: "fail", name: "Fired", when: [{ file: [0, 0] }, { simFails: [2, 2] }],
@@ -852,6 +879,7 @@ const PILOT_CONTENT = {
       "SLEPT 18 H. WOKE UP SAYING \"CHECKED\".",
       "SLEPT 21 H. THE PHONE HAS 3 MISSED CALLS FROM CREWING AND 1 FROM YOUR MOTHER, ABOUT CREWING."
     ],
+    settlementLog: "The Settlement: half the cash went with them.",
     divorce: "The Settlement. Your ex gets the house. You keep the roster.",
     mainframe: "THE MAINFRAME IS NOT THAT KIND OF GAME.",
     flashOnCourse: "Y+10: upgraded."
