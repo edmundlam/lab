@@ -422,6 +422,17 @@ function plan() {
     await page.keyboard.press("Escape");
     const replayed = await page.evaluate(() => (window.__t || []).length);
     if (resumed !== 0 || replayed !== 0) problems.push(`analytics: events fired on resume (${resumed}) or in a replay sandbox (${replayed})`);
+    // a Gulf Returnee starts at stage 2 on the background pick and still sends one stage event, when setup ends
+    await page.goto(`${PAGE}?unlocked=gulfreturnee`);
+    await page.waitForSelector("#seedIn");
+    await page.click('[data-key="n"]');
+    await page.waitForSelector("#screen .opt");
+    await page.keyboard.press("1"); await page.keyboard.press("Enter"); await page.waitForTimeout(80);
+    await page.click("#screen .opt >> text=Gulf Returnee"); await page.keyboard.press("Enter"); await page.waitForTimeout(80);
+    await page.keyboard.press("1"); await page.keyboard.press("Enter");
+    await page.waitForFunction(() => /^AMBITION/.test(document.querySelector("#screen").innerText)).catch(async () => { throw new Error("gulf probe stuck on: " + (await page.innerText("#screen")).slice(0, 400)); });
+    const stages = (await sent()).filter((x) => x.startsWith("stage:"));
+    if (stages.length !== 1 || !/"stage":2/.test(stages[0])) problems.push(`analytics: a Gulf Returnee start sent ${JSON.stringify(stages)}`);
     await ctx.close();
   }
   // the end screen at 390px, with the longest stamp a first finish can add (the unlock list) and a long typed seed, must not overflow

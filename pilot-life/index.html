@@ -396,7 +396,7 @@ const scoreBucket = (n) => (n < 250 ? "<250" : n < 500 ? "250-500" : n < 1000 ? 
 function trackAction(a, pv, pev) {
   const v = G.view;
   if (a.t === "bg") track("run_start", { family: G.state.family, background: a.id });
-  if (a.t === "trait" || v.stage > pv.stage) track("stage", { stage: v.stage, roster: v.turn });
+  if (a.t === "trait" || (a.t !== "bg" && v.stage > pv.stage)) track("stage", { stage: v.stage, roster: v.turn });
   if (a.t === "choose" && pev) track("event_choice", { event: pev.id, choice: (pev.choices.find((c) => c.i === a.i) || {}).k });
   if (v.phase === "END") track("run_end", { ending: v.end.ending.id, rosters: v.turn, failed: v.end.ending.kind === "fail", score: scoreBucket(v.end.score) });
 }
