@@ -445,6 +445,24 @@ function plan() {
     await page.waitForFunction(() => /^AMBITION/.test(document.querySelector("#screen").innerText)).catch(async () => { throw new Error("gulf probe stuck on: " + (await page.innerText("#screen")).slice(0, 400)); });
     const stages = (await sent()).filter((x) => x.startsWith("stage:"));
     if (stages.length !== 1 || !/"stage":2/.test(stages[0])) problems.push(`analytics: a Gulf Returnee start sent ${JSON.stringify(stages)}`);
+    // a run that ends sends run_end once; the same ending replayed from a link sends nothing
+    const kind = ["fail", "end"].find((k) => screens[k] && /^c \d+$/.test(screens[k].at(-1)));
+    if (kind) {
+      const moves = screens[kind], seed = screens.kindSeed[kind];
+      await page.goto(`${PAGE}?seed=${seed}&abs=2&moves=${encodeURIComponent(moves.join(";"))}`);
+      await page.waitForSelector("#screen .pass");
+      if ((await sent()).some((x) => x.startsWith("run_end:"))) problems.push("analytics: a replayed ending sent run_end");
+      await page.evaluate(([sd, mv]) => { window.__t = []; localStorage.setItem("pilotlife.save", JSON.stringify({ v: 4, seed: sd, abs: 2, moves: mv, sandbox: false })); }, [seed, moves.slice(0, -1)]);
+      await page.goto(PAGE);
+      await page.waitForSelector("#screen .opt");
+      await page.keyboard.press("c");
+      await page.waitForSelector("#hdr");
+      await page.keyboard.press(moves.at(-1).slice(2)); await page.keyboard.press("Enter");
+      await page.waitForSelector("#screen .receipt .fine", { state: "attached" }); await page.keyboard.press("Enter");
+      await page.waitForSelector("#screen .pass");
+      const ends = (await sent()).filter((x) => x.startsWith("run_end:"));
+      if (ends.length !== 1) problems.push(`analytics: a live ending sent run_end ${ends.length} times`);
+    }
     await ctx.close();
   }
   // the end screen at 390px, with the longest stamp a first finish can add (the unlock list) and a long typed seed, must not overflow

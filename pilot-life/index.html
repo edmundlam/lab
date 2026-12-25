@@ -138,7 +138,6 @@ function trackAction(a, pv, pev) {
   if (a.t === "bg") track("run_start", { family: v.brand.id, background: a.id });
   if (a.t === "trait" || (a.t !== "bg" && v.stage > pv.stage)) track("stage", { stage: v.stage, roster: v.turn });
   if (a.t === "choose" && pev) track("event_choice", { event: pev.id, choice: (pev.choices.find((c) => c.i === a.i) || {}).k });
-  if (v.phase === "END") track("run_end", { ending: v.end.ending.id, rosters: v.turn, failed: v.end.ending.kind === "fail", score: scoreBucket(v.end.score) });
 }
 // What the player chose, for the outcome page. Setup and ambition picks have no outcome text, so they get none.
 // A maker returns null when the action lacks what it needs (its event), else the page's title, label and options: `stamp` adds a verdict stamp, `reveal` a suspense slip first.
@@ -172,6 +171,7 @@ function onEnd() {
   meta.unlocked.push(...G.newUnlocks);
   meta.best = Math.max(meta.best, e.score); meta.runs++;
   store.set("meta", meta);
+  track("run_end", { ending: e.ending.id, rosters: G.view.turn, failed: e.ending.kind === "fail", score: scoreBucket(e.score) });
 }
 function flashErr(msg) {
   const n = $("#errline"); if (n) { n.textContent = "ERROR: " + msg; n.hidden = false; }
