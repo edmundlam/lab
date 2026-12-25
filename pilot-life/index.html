@@ -1,0 +1,651 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pilot Life: CREWTRAK/87</title>
+<meta name="description" content="A crew-scheduling mainframe from 1987 is mildly disappointed in your career. A short airline-pilot life game.">
+<script defer src="https://umami-taupe-gamma.vercel.app/script.js" data-website-id="a1be0c78-139e-413a-bb3c-e28b3b9dbe5c"></script>
+<style>
+:root{
+  --bg:#0e0a05; --bg2:#17110a; --line:#5b4012; --ph:#ffb62e; --dim:#b98a2e; --faint:#7d5e22;
+  --good:#9dff8a; --bad:#ff7a5c; --hi:#fff0c4; --glow:0 0 6px rgba(255,170,30,.45);
+  --paper:#f2ebd6; --paper2:#e4ecd0; --ink:#1d1a12; --inkdim:#5d5744; --stamp:#b3261e; --stampok:#1d6b34;
+  --mono:ui-monospace,"SF Mono","Cascadia Mono","Roboto Mono",Menlo,Consolas,"Liberation Mono","Courier New",monospace;
+}
+[data-theme=green]{--bg:#030b05;--bg2:#08150b;--line:#1c5a2a;--ph:#4dff7a;--dim:#33b85a;--faint:#237a3d;--hi:#d8ffe0;--glow:0 0 6px rgba(60,255,110,.45);--good:#c6ff6a;--bad:#ff8a70}
+*{box-sizing:border-box}
+html{background:var(--bg)}
+body{margin:0;min-height:100vh;background:var(--bg);color:var(--ph);font:15px/1.5 var(--mono);text-shadow:var(--glow);-webkit-text-size-adjust:100%;overflow-x:hidden}
+body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:50;background:repeating-linear-gradient(0deg,rgba(0,0,0,.18) 0 1px,transparent 1px 3px);mix-blend-mode:multiply}
+body.noscan::after{display:none}
+#wrap{max-width:960px;margin:0 auto;padding:10px 12px 90px}
+button,input,select{font:inherit;color:inherit;text-shadow:inherit}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+:focus-visible{outline:2px solid var(--hi);outline-offset:2px;background:rgba(255,200,80,.14)}
+a{color:var(--hi)}
+.dim{color:var(--dim)} .faint{color:var(--faint)} .hi{color:var(--hi)} .good{color:var(--good)} .bad{color:var(--bad)}
+/* top bar */
+.top{display:flex;justify-content:space-between;align-items:center;gap:8px;border-bottom:1px solid var(--line);padding:4px 0 6px;font-size:13px}
+.top b{letter-spacing:.06em;color:var(--hi)}
+.top .tools{display:flex;gap:6px}
+.tbtn{background:none;border:1px solid var(--line);padding:3px 9px;cursor:pointer;min-height:32px;font-size:13px}
+.tbtn:hover{border-color:var(--ph);background:var(--bg2)}
+/* status header */
+#hdr{border:1px solid var(--line);margin:10px 0;background:var(--bg2);padding:8px 10px;font-size:13px}
+.hl1{display:flex;flex-wrap:wrap;gap:2px 14px;color:var(--hi)}
+.hl1 .pos{flex:1 1 auto}
+.bars{display:grid;grid-template-columns:repeat(auto-fit,minmax(19.5ch,1fr));gap:2px 12px;margin:6px 0 4px}
+.bar{white-space:nowrap;display:flex;gap:6px;align-items:baseline}
+.bar .n{width:3.3ch;color:var(--dim)} .bar .m{letter-spacing:-.04em;font-size:13px} .bar .v{width:3ch;text-align:right}
+.bar.low .m{color:var(--bad);text-shadow:0 0 6px rgba(255,100,70,.5)}
+.d{display:inline-block;min-width:3ch;font-weight:bold}
+.d.up.good,.d.up.bad,.d.down.good,.d.down.bad{animation:flash 1.1s ease-out}
+@keyframes flash{0%{background:var(--hi);color:var(--bg)}100%{background:transparent}}
+.hl2{display:flex;flex-wrap:wrap;gap:2px 16px;color:var(--dim)}
+.gw{letter-spacing:.2em}
+.rattle{color:var(--bad)}
+.rep{display:inline-block;border:1px solid var(--line);padding:0 6px;color:var(--dim)}
+/* screens */
+#screen{min-height:50vh}
+#screen:focus{outline:none}
+.box{border:1px solid var(--line);padding:10px 12px;margin:10px 0;position:relative}
+.box>.cap{position:absolute;top:-.8em;left:10px;background:var(--bg);padding:0 6px;color:var(--dim);font-size:12.5px}
+h1,h2,h3{margin:0;font-weight:normal}
+h1.scr{font-size:20px;color:var(--hi);letter-spacing:.04em;margin:14px 0 4px}
+h2{font-size:16px;color:var(--hi)}
+.sub{color:var(--dim);margin:0 0 10px;max-width:72ch}
+.log{margin:8px 0;color:var(--dim);border-left:2px solid var(--line);padding-left:10px;font-size:13px}
+.log p{margin:0}
+.ev{font-size:16px;max-width:68ch;min-height:3.2em;margin:8px 0}
+.ev .out{color:var(--hi)}
+.tier{border:1px solid var(--faint);padding:0 6px;margin-left:8px;font-size:12px;color:var(--dim);vertical-align:middle}
+.cast{display:inline-block;border:1px dashed var(--faint);padding:1px 8px;margin:4px 0;font-size:13px;color:var(--dim)}
+.cast b{color:var(--hi);font-weight:normal}
+.award{font-size:13px;color:var(--dim)}
+.award b{color:var(--hi);font-weight:normal}
+.cursor{display:inline-block;width:.6em;height:1.05em;background:var(--ph);vertical-align:text-bottom;animation:blink 1s steps(2,start) infinite;margin-left:2px}
+@keyframes blink{to{visibility:hidden}}
+/* choices */
+.opts{display:grid;gap:8px;margin:12px 0}
+.opt{display:grid;grid-template-columns:auto 1fr auto;gap:2px 10px;align-items:baseline;text-align:left;background:transparent;border:1px solid var(--line);padding:10px 12px;min-height:44px;cursor:pointer;width:100%}
+.opt:hover:not(:disabled){border-color:var(--ph);background:var(--bg2)}
+.opt:active:not(:disabled){background:var(--ph);color:var(--bg);text-shadow:none}
+.opt .k{color:var(--hi);border:1px solid var(--faint);min-width:2.4ch;text-align:center;font-size:13px;padding:0 3px}
+.opt .t{color:var(--hi)}
+.opt .x{grid-column:2/4;color:var(--dim);font-size:13px}
+.opt .b{font-size:12px;border:1px solid currentColor;padding:0 6px;white-space:nowrap}
+.b.LIKELY{color:var(--good)} .b.EVEN{color:var(--ph)} .b.LONGSHOT,.b.RISKHIGH{color:var(--bad)} .b.DREAMON{color:var(--bad);opacity:.8} .b.RISKNONE{color:var(--good)} .b.RISKLOW{color:var(--dim)}
+.opt:disabled{opacity:.45;cursor:not-allowed}
+.opt.sel{background:var(--ph);color:var(--bg);text-shadow:none}
+.opt.sel .t,.opt.sel .x,.opt.sel .k{color:var(--bg);border-color:var(--bg)}
+.opt .ord{font-size:12px;color:var(--bg);background:var(--bg);}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.go{background:var(--ph);color:var(--bg);text-shadow:none;border:1px solid var(--ph);padding:10px 16px;cursor:pointer;min-height:44px;font-weight:bold;letter-spacing:.04em}
+.go:hover:not(:disabled){background:var(--hi)}
+.go:disabled{background:transparent;color:var(--faint);border-color:var(--line);cursor:not-allowed}
+.ghost{background:transparent;border:1px solid var(--line);padding:8px 12px;cursor:pointer;min-height:40px}
+.ghost:hover:not(:disabled){border-color:var(--ph);background:var(--bg2)}
+.ghost:disabled{opacity:.4;cursor:not-allowed}
+.risk{font-size:12px;border:1px solid var(--faint);padding:0 6px;color:var(--dim)}
+.risk.high{color:var(--bad);border-color:var(--bad)} .risk.none{color:var(--good);border-color:var(--good)}
+/* bid table */
+.bidrow{grid-template-columns:auto 1fr auto}
+.chips{display:flex;flex-wrap:wrap;gap:4px 10px;color:var(--dim);font-size:12.5px;margin-top:2px}
+.chips span b{color:var(--hi);font-weight:normal}
+.pref{font-size:12px;border:1px solid currentColor;padding:0 6px;margin-left:6px}
+.lock{color:var(--faint)}
+.favour{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:10px 0}
+.favour button{min-height:40px;min-width:40px}
+.favour button[aria-pressed=true]{background:var(--ph);color:var(--bg);text-shadow:none}
+/* payslip: green-bar paper */
+.paper{background:repeating-linear-gradient(180deg,var(--paper) 0 1.5em,var(--paper2) 1.5em 3em);color:var(--ink);text-shadow:none;border:0;padding:12px 16px 16px;margin:12px 0;font-size:14px;position:relative;
+  background-clip:padding-box;box-shadow:0 0 0 1px #000, 0 0 24px rgba(255,180,50,.12)}
+.paper::before,.paper::after{content:"";position:absolute;top:0;bottom:0;width:14px;background:radial-gradient(circle at 7px 10px,#0e0a05 2.5px,transparent 3.5px) 0 0/14px 20px repeat-y}
+.paper::before{left:0}.paper::after{right:0}
+.paper>*{margin-left:14px;margin-right:14px}
+.paper h2{color:var(--ink);letter-spacing:.08em}
+.slip{display:flex;justify-content:space-between;gap:10px}
+.slip.net{border-top:2px solid var(--ink);margin-top:4px;font-weight:bold}
+.slip .neg{color:var(--stamp)}
+.paper .crash{color:var(--stamp);font-weight:bold;margin:6px 14px}
+.shop{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:6px;margin:10px 0}
+.item{display:flex;justify-content:space-between;gap:8px;text-align:left;background:transparent;border:1px solid var(--line);padding:6px 10px;cursor:pointer;min-height:40px;align-items:baseline}
+.item:hover:not(:disabled){border-color:var(--ph);background:var(--bg2)}
+.item:disabled{opacity:.45;cursor:not-allowed}
+.item .k{color:var(--hi);border:1px solid var(--faint);padding:0 4px;font-size:12px;margin-right:6px}
+.item.owned{color:var(--good)}
+.freeslots{color:var(--hi)}
+.pips{letter-spacing:.3em;color:var(--hi)}
+/* skip + crossroads */
+.reqs{display:flex;flex-wrap:wrap;gap:4px 8px;margin-top:4px}
+.req{font-size:12px;border:1px solid var(--faint);padding:0 6px}
+.req.met{color:var(--good);border-color:var(--good)} .req.unmet{color:var(--bad);border-color:var(--bad)}
+.board{border:1px solid var(--line)}
+/* title */
+.title pre{font-size:clamp(8px,2.6vw,14px);line-height:1.2;color:var(--dim);margin:14px 0;overflow:hidden;white-space:pre}
+h1.big{font-size:clamp(34px,9vw,60px)!important;letter-spacing:.12em;line-height:1.05;margin:8px 0 12px!important}
+.field{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:8px 0}
+.field label{color:var(--dim);min-width:11ch}
+input[type=text]{background:var(--bg);border:1px solid var(--line);padding:8px 10px;min-width:0;width:16ch;min-height:40px}
+.seg{display:flex;gap:0}
+.seg button{background:transparent;border:1px solid var(--line);padding:8px 14px;cursor:pointer;min-height:40px;margin-left:-1px}
+.seg button[aria-pressed=true]{background:var(--ph);color:var(--bg);text-shadow:none}
+/* boarding pass ending */
+.pass{background:var(--paper);color:var(--ink);text-shadow:none;margin:14px 0;position:relative;display:grid;grid-template-columns:1fr 150px;box-shadow:0 0 0 1px #000,0 0 30px rgba(255,180,50,.15);border-radius:4px;overflow:hidden}
+.pass .main{padding:14px 16px 16px}
+.pass .stub{padding:14px 12px;border-left:2px dashed var(--inkdim);display:flex;flex-direction:column;gap:8px;justify-content:space-between}
+.pass h2{color:var(--ink);font-size:22px;letter-spacing:.03em;line-height:1.2}
+.pass .lab{font-size:11px;color:var(--inkdim);letter-spacing:.08em;display:block;margin-top:10px}
+.pass .verdict{font-size:16px;margin:8px 0}
+.pass .big{font-size:34px;font-weight:bold;line-height:1}
+.pass .rank{font-size:15px;font-weight:bold}
+.pass ul{margin:4px 0 0;padding-left:1.1em} .pass li{margin:3px 0}
+.stamp{display:inline-block;border:3px solid var(--stamp);color:var(--stamp);padding:2px 10px;font-weight:bold;letter-spacing:.1em;transform:rotate(-6deg);margin:6px 0;font-size:16px;opacity:.9}
+.stamp.ok{border-color:var(--stampok);color:var(--stampok)}
+.stamp.sm{font-size:12px;border-width:2px;margin:4px 6px 4px 0;transform:rotate(-2deg)}
+.cast ul{margin:0}
+.pass .castl{display:flex;flex-wrap:wrap;gap:2px 14px;font-size:13px}
+.pass .barcode{height:40px;background:repeating-linear-gradient(90deg,var(--ink) 0 2px,transparent 2px 4px,var(--ink) 4px 5px,transparent 5px 8px,var(--ink) 8px 11px,transparent 11px 13px);opacity:.85}
+.pass .seed{font-weight:bold;word-break:break-all}
+.pass .ghost{border-color:var(--inkdim);color:var(--ink);text-shadow:none}
+.pass .ghost:hover{background:#fff;border-color:var(--ink)}
+.pass.fail{background:#ead8cf}
+.pass.fail h2::before{content:"INCIDENT REPORT";font-size:12px;display:block;color:var(--stamp);letter-spacing:.1em}
+/* dialog */
+dialog{background:var(--bg);color:var(--ph);border:1px solid var(--ph);padding:16px;max-width:min(520px,94vw);text-shadow:var(--glow);font:inherit}
+dialog::backdrop{background:rgba(0,0,0,.75)}
+dialog h2{margin-bottom:10px}
+.foot{position:fixed;left:0;right:0;bottom:0;background:var(--bg);border-top:1px solid var(--line);padding:6px 12px;font-size:12.5px;color:var(--dim);display:flex;justify-content:space-between;gap:10px;z-index:40}
+.foot .keys{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.err{color:var(--bad)}
+@media (max-width:640px){
+  body{font-size:14px}
+  #wrap{padding:6px 10px 80px}
+  .pass{grid-template-columns:1fr}
+  .pass .stub{border-left:0;border-top:2px dashed var(--inkdim)}
+  .foot .keys{display:none}
+  .top .dim{display:none}
+  .opt{padding:10px}
+  .ev{font-size:15px}
+  .shop{grid-template-columns:1fr}
+  #hdr{font-size:12.5px;padding:6px 8px}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.cursor{animation:none}}
+</style>
+</head>
+<body>
+<div id="wrap">
+  <div class="top"><b>CREWTRAK/87</b><span class="dim">PTARMIGAN CREW SCHEDULING</span><span class="tools"><button class="tbtn" id="btnMenu" aria-haspopup="dialog">[M] MENU</button></span></div>
+  <div id="hdr" hidden></div>
+  <main id="screen" tabindex="-1" aria-label="Game screen"></main>
+</div>
+<div class="foot"><span class="keys" id="keys">Number keys choose. Space skips typing. M opens the menu.</span><span id="filed">Reports filed: 0</span></div>
+<div class="sr" id="live" aria-live="polite" aria-atomic="false"></div>
+<dialog id="dlg" aria-labelledby="dlgT"></dialog>
+<script src="content.js"></script>
+<script src="engine.js"></script>
+<script>
+(() => {
+"use strict";
+const E = globalThis.PilotEngine, C = globalThis.PILOT_CONTENT;
+const $ = (s) => document.querySelector(s);
+const h = (t, a, ...k) => {
+  const e = document.createElement(t);
+  if (a) for (const [n, v] of Object.entries(a)) {
+    if (v == null || v === false) continue;
+    if (n === "class") e.className = v; else if (n === "text") e.textContent = v;
+    else if (n.startsWith("on")) e.addEventListener(n.slice(2), v); else e.setAttribute(n, v === true ? "" : v);
+  }
+  for (const c of k.flat()) if (c != null && c !== false) e.append(c);
+  return e;
+};
+const eur = (n) => (n < 0 ? "-" : "") + "€" + Math.abs(Math.round(n)).toLocaleString("en-GB");
+const sg = (n) => (n > 0 ? "+" + n : n < 0 ? "-" + -n : "0");
+const sgn = (n) => (n > 0 ? "+" : n < 0 ? "-" : "");
+const reduced = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+// ------------------------------------------------------------ storage
+const store = {
+  get(k, d) { try { return JSON.parse(localStorage.getItem("pilotlife." + k)) ?? d; } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem("pilotlife." + k, JSON.stringify(v)); } catch (e) { /* private mode */ } },
+  del(k) { try { localStorage.removeItem("pilotlife." + k); } catch (e) { /* ignore */ } },
+};
+const S = Object.assign({ abs: 2, speed: "normal", sound: false, theme: "amber", scan: true }, store.get("settings", {}));
+const meta = Object.assign({ unlocked: [], best: 0, runs: 0 }, store.get("meta", {}));
+const SPEED = { instant: 0, fast: 7, normal: 16, slow: 34 };
+const ABS_NAMES = { 1: "Plausible", 2: "Mildly Unlikely", 3: "Airline Marketing" };
+function applySettings() {
+  document.documentElement.dataset.theme = S.theme;
+  document.body.classList.toggle("noscan", !S.scan);
+  store.set("settings", S);
+}
+
+// ------------------------------------------------------------ sound (off by default)
+let actx = null;
+function beep(f, d = 0.06, type = "square") {
+  if (!S.sound) return;
+  try {
+    actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+    const o = actx.createOscillator(), g = actx.createGain();
+    o.type = type; o.frequency.value = f; g.gain.value = 0.03;
+    o.connect(g); g.connect(actx.destination); o.start(); o.stop(actx.currentTime + d);
+  } catch (e) { /* no audio */ }
+}
+
+// ------------------------------------------------------------ game session
+const G = { seed: null, abs: 2, moves: [], state: null, view: null, deltas: null, prev: null };
+const moveStr = (a) => ({
+  bg: () => "bg " + a.id, trait: () => "trait " + a.id, bid: () => ["bid", ...a.prefs, "f" + a.favour].join(" "),
+  choose: () => "c " + (a.i + 1), report: () => "r " + a.style, buy: () => "buy " + a.id, pay: () => "pay " + a.amount,
+  off: () => "off " + a.pick, amb: () => "amb " + a.id, cross: () => "x " + a.to, skip: () => "skip " + a.setting,
+})[a.t]();
+const parseMoves = (s) => (s || "").split(";").map((x) => x.trim()).filter(Boolean);
+
+function startRun(seed, abs, moves) {
+  G.seed = String(seed); G.abs = abs; G.deltas = null; G.prev = null;
+  G.state = E.newGame(G.seed, { absurdity: abs, unlocked: meta.unlocked });
+  G.moves = [];
+  for (const m of moves || []) { G.state = E.act(G.state, E.parseMove(m)).state; G.moves.push(m); }
+  G.view = E.getView(G.state);
+  save();
+}
+const save = () => store.set("save", { seed: G.seed, abs: G.abs, moves: G.moves });
+
+function doAct(action) {
+  stopTyping();
+  let r;
+  try { r = E.act(G.state, action); } catch (e) { return flashErr(e.message); }
+  G.prev = G.view.header;
+  G.state = r.state; G.moves.push(moveStr(action)); G.view = E.getView(G.state);
+  G.deltas = diffHeader(G.prev, G.view.header);
+  save();
+  const bad = Object.entries(G.deltas).some(([k, d]) => d && (k === "fatigue" ? d > 0 : ["health", "home", "morale", "file"].includes(k) ? d < 0 : false));
+  beep(bad ? 180 : 520, 0.07);
+  if (G.view.phase === "END") onEnd();
+  render();
+}
+function diffHeader(a, b) {
+  const d = {};
+  for (const k of Object.keys(b.bars)) d[k] = b.bars[k] - a.bars[k];
+  d.cash = b.cash - a.cash; d.debt = b.debt - a.debt; d.goodwill = b.goodwill - a.goodwill; d.n = b.seniority.n - a.seniority.n;
+  return d;
+}
+function onEnd() {
+  const e = G.view.end, add = [];
+  const capt = ["legend", "lh_marriage", "dusseldorf"];
+  if (capt.includes(e.ending.id)) add.push("dynasty");
+  if (e.ending.id === "fired") add.push("returner");
+  if (e.ending.id === "gulf") add.push("gulfreturnee");
+  G.newUnlocks = add.filter((x) => !meta.unlocked.includes(x));
+  meta.unlocked.push(...G.newUnlocks);
+  meta.best = Math.max(meta.best, e.score); meta.runs++;
+  store.set("meta", meta);
+}
+function flashErr(msg) {
+  const n = $("#errline"); if (n) { n.textContent = "ERROR: " + msg; n.hidden = false; }
+}
+
+// ------------------------------------------------------------ typewriter
+let typing = null;
+function stopTyping() { if (typing) typing.skip(); }
+function typeInto(node, text, done) {
+  const ms = SPEED[S.speed];
+  if (!ms || reduced()) { node.textContent = text; done && done(); return; }
+  let i = 0, timer;
+  const tn = document.createTextNode(""), cur = h("span", { class: "cursor", "aria-hidden": "true" });
+  node.textContent = ""; node.append(tn, cur);
+  const finish = () => { clearTimeout(timer); tn.data = text; typing = null; done && done(); };
+  const tick = () => {
+    i += /[ ,.]/.test(text[i] || "") ? 1 : 2; tn.data = text.slice(0, i);
+    if (i >= text.length) return finish();
+    timer = setTimeout(tick, ms * (/[.!?]/.test(text[i - 1]) ? 8 : 1));
+  };
+  typing = { skip: finish }; node.addEventListener("click", finish, { once: true });
+  timer = setTimeout(tick, ms);
+}
+const live = (t) => { $("#live").textContent = ""; setTimeout(() => { $("#live").textContent = t; }, 30); };
+
+// ------------------------------------------------------------ header
+const BARS = [["fatigue", "FAT", true], ["health", "HP", false], ["home", "HOME", false], ["morale", "MOR", false], ["file", "FILE", false]];
+const FULL = { fatigue: "Fatigue", health: "Health", home: "Home life", morale: "Morale", file: "Personnel file" };
+function delta(d, goodUp, fmt) {
+  if (!d) return h("span", { class: "d" });
+  const good = (d > 0) === goodUp;
+  return h("span", { class: "d " + (d > 0 ? "up " : "down ") + (good ? "good" : "bad"), text: sgn(d) + (fmt ? fmt(Math.abs(d)) : Math.abs(Math.round(d))) });
+}
+function renderHeader() {
+  const v = G.view, hd = v.header, box = $("#hdr"), dl = G.deltas || {};
+  box.hidden = false; box.replaceChildren();
+  const pos = h("span", { class: "pos", text: `${hd.airline} ${hd.positionName.replace(/^Ptarmigan (Shuttle|Airways) /, "")} ${hd.type}`.replace("  ", " ") });
+  box.append(h("div", { class: "hl1" },
+    h("span", { text: `ROSTER ${String(v.turn).padStart(2, "0")}/23` }),
+    h("span", { text: `${hd.month} Y${hd.year} ${hd.weekday}` , "aria-label": "Date: " + hd.month + " year " + hd.year + ", " + hd.weekday }),
+    pos,
+    h("span", { text: `No. ${hd.seniority.n}/${hd.seniority.of}` }), delta(-dl.n || 0, true)));
+  const bars = h("div", { class: "bars" });
+  for (const [k, lab, inv] of BARS) {
+    const val = Math.round(hd.bars[k]), f = Math.max(0, Math.min(10, Math.round(val / 10)));
+    const low = inv ? val >= 75 : val <= 25;
+    bars.append(h("div", { class: "bar" + (low ? " low" : ""), role: "meter", "aria-label": FULL[k], "aria-valuemin": 0, "aria-valuemax": 100, "aria-valuenow": val },
+      h("span", { class: "n", text: lab }), h("span", { class: "m", "aria-hidden": "true", text: "[" + "█".repeat(f) + "░".repeat(10 - f) + "]" }),
+      h("span", { class: "v", text: String(val) }), delta(dl[k], !inv)));
+  }
+  box.append(bars);
+  const gw = hd.goodwill;
+  box.append(h("div", { class: "hl2" },
+    h("span", { text: "CASH " + eur(hd.cash) }), delta(dl.cash, true, eur),
+    h("span", { text: "DEBT " + eur(hd.debt) }), delta(dl.debt, false, eur),
+    h("span", { "aria-label": "Goodwill " + gw }, "GW ", h("span", { class: "gw", text: gw ? "●".repeat(Math.min(gw, 8)) : "-" })),
+    hd.rattle ? h("span", { class: "rattle", text: hd.rattle === 2 ? "FILING CABINET: LOUD" : "FILING CABINET: RATTLING" }) : null,
+    hd.ambition ? h("span", { text: "AMB: " + hd.ambition.name }) : null));
+  $("#filed").textContent = "Reports filed: " + (G.state ? G.state.reportsFiled : 0);
+}
+
+// ------------------------------------------------------------ building blocks
+const badgeCls = (b) => b.replace(/\s+/g, "");
+function opt(o) {
+  const b = h("button", { class: "opt " + (o.cls || ""), type: "button", disabled: o.disabled, "data-key": o.key, "aria-keyshortcuts": o.key, "aria-pressed": o.pressed, onclick: o.onclick },
+    h("span", { class: "k", "aria-hidden": "true", text: o.key.toUpperCase() }),
+    h("span", { class: "t", text: o.title }),
+    o.badge ? h("span", { class: "b " + badgeCls(o.badge), text: o.badge }) : h("span"),
+    o.sub ? h("span", { class: "x", text: o.sub }) : null);
+  if (o.extra) b.append(o.extra);
+  return b;
+}
+const act = (a) => () => doAct(a);
+const has = (a) => G.view.actions.some((x) => JSON.stringify(x) === JSON.stringify(a));
+const logBox = (lines) => lines.length ? h("div", { class: "log", "aria-label": "Teletype" }, lines.map((l) => h("p", { text: l }))) : null;
+const letters = "abcdefghijkl";
+
+// ------------------------------------------------------------ screens
+function title() {
+  const sv = store.get("save", null);
+  let cont = null;
+  if (sv) {
+    try {
+      const s = E.replay(sv.seed, { absurdity: sv.abs, unlocked: meta.unlocked }, sv.moves), v = E.getView(s);
+      const where = v.phase === "END" ? "FINISHED: " + v.end.ending.name : `ROSTER ${v.turn}/23`;
+      cont = opt({ key: "c", title: "CONTINUE RUN", sub: `${where}, seed ${sv.seed}`, onclick: () => { startRun(sv.seed, sv.abs, sv.moves); render(); } });
+    } catch (e) { store.del("save"); }
+  }
+  const seedIn = h("input", { type: "text", id: "seedIn", value: String(Math.floor(Math.random() * 90000) + 10000), "aria-label": "Seed", autocomplete: "off", spellcheck: "false" });
+  let abs = S.abs;
+  const seg = h("div", { class: "seg", role: "group", "aria-label": "Absurdity" });
+  [1, 2, 3].forEach((n) => seg.append(h("button", { type: "button", "aria-pressed": n === abs, title: ABS_NAMES[n], text: n + " " + ABS_NAMES[n], onclick: (e) => {
+    abs = n; S.abs = n; applySettings(); seg.querySelectorAll("button").forEach((b, i) => b.setAttribute("aria-pressed", i + 1 === n));
+  } })));
+  const go = () => { startRun(seedIn.value.trim() || "1", abs); render(); };
+  seedIn.addEventListener("keydown", (e) => { if (e.key === "Enter") go(); });
+  const art = [
+    "+------------------------------------------+",
+    "|  CREWTRAK/87   PTARMIGAN CREW SCHEDULING |",
+    "|  ----------------------------------------|",
+    "|  USER: PILOT      TERMINAL: 04   LINE: 1 |",
+    "|  STATUS: AWAITING BID    CURSOR: BLINKING|",
+    "+------------------------------------------+"].join("\n");
+  return [
+    h("div", { class: "title" },
+      h("pre", { "aria-hidden": "true", text: art }),
+      h("h1", { class: "scr big", text: "PILOT LIFE" }),
+      h("p", { class: "sub", text: "Ptarmigan Crew Scheduling System, release 87.4. You never touch the controls. You bid, file, sleep and sign. The mainframe is mildly disappointed in you." }),
+      cont ? h("div", { class: "opts" }, cont) : null,
+      h("div", { class: "box" }, h("span", { class: "cap", text: "NEW RUN" }),
+        h("div", { class: "field" }, h("label", { for: "seedIn", text: "SEED" }), seedIn, h("span", { class: "faint", text: "same seed, same career" })),
+        h("div", { class: "field" }, h("span", { class: "dim", style: "min-width:11ch", text: "ABSURDITY" }), seg),
+        h("div", { class: "row" }, h("button", { class: "go", "data-key": "n", type: "button", onclick: go, text: "BOOT NEW RUN [N]" }))),
+      h("p", { class: "faint", text: meta.runs ? `Runs completed: ${meta.runs}. Best logbook score: ${meta.best}.` : "About 15 to 30 minutes. 23 rosters, one retirement." })),
+  ];
+}
+
+function setup(v) {
+  const s = v.setup;
+  if (s.step === "background") {
+    return [h("h1", { class: "scr", text: "CREW ID CARD: ORIGIN" }), h("p", { class: "sub", text: "How did you get a licence, and who is owed money for it?" }),
+      h("div", { class: "opts" }, s.backgrounds.map((b, i) => opt({ key: String(i + 1), title: b.name, sub: b.locked ? "LOCKED: " + b.unlockHint : b.blurb, disabled: b.locked, onclick: act({ t: "bg", id: b.id }) })))];
+  }
+  return [h("h1", { class: "scr", text: "CREW ID CARD: TRAITS" }), h("p", { class: "sub", text: "Pick one perk. The quirk was assigned without consulting you." }),
+    h("div", { class: "opts" }, s.perks.map((p, i) => opt({ key: String(i + 1), title: p.name, sub: p.blurb, onclick: act({ t: "trait", id: p.id }) }))),
+    h("div", { class: "box" }, h("span", { class: "cap", text: "ASSIGNED QUIRK" }), h("div", { class: "hi", text: s.quirk.name }), h("div", { class: "dim", text: s.quirk.blurb }))];
+}
+
+function bid(v) {
+  const b = v.bid, sel = [];
+  let fav = 0;
+  const out = [h("h1", { class: "scr", text: "ROSTER BID" }),
+    h("p", { class: "sub", text: `Rank up to ${b.maxPrefs} lines in order. Crewing awards the first one you are senior enough to win. Reserve is the consolation prize.` }),
+    logBox(v.log)];
+  const submit = h("button", { class: "go", type: "button", disabled: true, "data-key": "b", onclick: () => doAct({ t: "bid", prefs: sel.slice(), favour: fav }) });
+  const favRow = h("div", { class: "favour" });
+  const btns = new Map();
+  const refresh = () => {
+    btns.forEach((btn, id) => {
+      const i = sel.indexOf(id), line = b.lines.find((l) => l.id === id);
+      btn.classList.toggle("sel", i >= 0); btn.setAttribute("aria-pressed", i >= 0);
+      const t = btn.querySelector(".ordx"); t.textContent = i >= 0 ? `CHOICE ${i + 1}` : "";
+      btn.querySelectorAll(".odds").forEach((n, k) => { n.style.fontWeight = k === i ? "bold" : ""; n.style.textDecoration = k === i ? "underline" : ""; });
+      btn.disabled = !!line.blocked;
+    });
+    submit.disabled = !sel.length; submit.textContent = sel.length ? `SUBMIT BID [B] (${sel.length})` : "PICK A LINE FIRST";
+  };
+  const list = h("div", { class: "opts" });
+  b.lines.forEach((l, n) => {
+    const odds = l.badges.map((x, k) => h("span", { class: "odds", text: `${["1st", "2nd", "3rd"][k]}: ${x}${l.exact ? " " + Math.round(l.exact[k] * 100) + "%" : ""}` }));
+    const chips = h("div", { class: "chips" },
+      h("span", {}, "pay ", h("b", { text: "x" + l.payMult })), h("span", {}, "fatigue ", h("b", { text: sg(l.fat) })),
+      h("span", {}, "days off ", h("b", { text: String(l.slots) })), h("span", {}, "morale ", h("b", { text: sg(l.morale) })),
+      l.xmas ? h("span", { class: "good", text: "XMAS OFF" }) : null, ...odds);
+    const btn = opt({ key: String(n + 1), title: l.name, cls: "bidrow", disabled: !!l.blocked, extra: null,
+      badge: l.blocked ? "FTL BLOCKED" : null, onclick: () => {
+        const i = sel.indexOf(l.id);
+        if (i >= 0) sel.splice(i, 1); else if (sel.length < b.maxPrefs) sel.push(l.id); else { sel.shift(); sel.push(l.id); }
+        refresh();
+      } });
+    btn.append(chips, h("span", { class: "x ordx", style: "color:inherit;font-weight:bold" }));
+    btn.querySelector(".chips").style.gridColumn = "2/4";
+    btns.set(l.id, btn); list.append(btn);
+  });
+  out.push(list);
+  if (b.favourMax > 0) {
+    favRow.append(h("span", { class: "dim", text: "SPEND GOODWILL (F cycles):" }));
+    for (let f = 0; f <= b.favourMax; f++) favRow.append(h("button", { type: "button", class: "ghost", "aria-pressed": f === 0, text: f === 0 ? "NONE" : "GW -" + f, onclick: () => { fav = f; favRow.querySelectorAll("button").forEach((x, i) => x.setAttribute("aria-pressed", i === f)); } }));
+    favRow.append(h("button", { type: "button", hidden: true, "data-key": "f", onclick: () => favRow.querySelectorAll("button")[(fav + 1) % (b.favourMax + 1)].click() }));
+    out.push(favRow);
+  }
+  out.push(h("div", { class: "row" }, submit, h("button", { class: "ghost", type: "button", "data-key": "escape", text: "CLEAR [ESC]", onclick: () => { sel.length = 0; refresh(); } }), h("span", { class: "dim", text: `Fairness points: ${b.karma}` })));
+  refresh();
+  return out;
+}
+
+function eventBlock(ev, intro) {
+  const out = [];
+  if (intro) out.push(intro);
+  const head = h("h2", {}, ev.title, h("span", { class: "tier", text: "T" + ev.tier, title: "Tier " + ev.tier }));
+  out.push(head);
+  if (ev.cast) out.push(h("div", { class: "cast" }, h("b", { text: ev.cast.name }), ` (${ev.cast.slot}, ${ev.cast.type}, regard ${sgn(ev.cast.att)}${Math.abs(ev.cast.att)})`));
+  const text = h("p", { class: "ev", "aria-hidden": "true" });
+  out.push(text);
+  let ann = ev.title + ". " + ev.text;
+  const after = h("div");
+  const body = ev.outcome ? ev.text : ev.text;
+  typeInto(text, body);
+  if (ev.castList) after.append(h("div", { class: "box" }, h("span", { class: "cap", text: "CREW MANIFEST" }), ev.castList.map((m) => h("div", { text: `${m.name} (${m.slot}): regard ${m.att}` }))));
+  if (ev.choices) {
+    after.append(h("div", { class: "opts", role: "group", "aria-label": "Choices" }, ev.choices.map((c) => opt({ key: String(c.i + 1), title: c.label, badge: c.badge, sub: c.locked ? "LOCKED: " + c.locked : null, disabled: !!c.locked, onclick: act({ t: "choose", i: c.i }) }))));
+  } else {
+    ann += " Outcome: " + ev.outcome;
+    after.append(h("p", { class: "ev out", "aria-hidden": "true", text: ev.outcome }));
+    if (ev.report) {
+      const r = ev.report;
+      after.append(h("div", { class: "box" }, h("span", { class: "cap", text: r.kind === "m" ? "MANDATORY OCCURRENCE REPORT, DUE IN 72 H" : "VOYAGE REPORT" }),
+        h("p", { class: "dim", text: `Severity ${r.rk}. File something. Skipping costs file points and leaves a skeleton in the cabinet.` }),
+        h("div", { class: "opts" }, r.styles.map((s, i) => opt({ key: String(i + 1), title: s.label, onclick: act({ t: "report", style: s.id }), badge: "RISK " + s.risk.toUpperCase() })))));
+    }
+  }
+  out.push(after);
+  live(ann);
+  return out;
+}
+
+function month(v) {
+  const m = v.month;
+  const award = h("div", { class: "award" }, "ROSTER AWARDED: ", h("b", { text: m.award.name }), m.award.reserveText ? " | " + m.award.reserveText : "", m.queueLeft ? ` | ${m.queueLeft} more on the board` : "");
+  return [h("h1", { class: "scr", text: "THE MONTH" }), award, logBox(v.log), ...eventBlock(m.event)];
+}
+
+function payslip(v) {
+  const p = v.payslip;
+  const slip = h("div", { class: "paper" },
+    h("h2", { text: "PAYSLIP, " + v.header.month + " Y" + v.header.year }),
+    p.lines.map((l) => h("div", { class: "slip" }, h("span", { text: l.label }), h("span", { class: l.amount < 0 ? "neg" : "", text: (l.amount < 0 ? "-" : "") + eur(Math.abs(l.amount)).replace("-", "") }))),
+    h("div", { class: "slip net" }, h("span", { text: "NET" }), h("span", { class: p.net < 0 ? "neg" : "", text: eur(p.net) })),
+    p.crash.slots ? h("div", { class: "crash", text: `${p.crash.text} (${p.crash.slots} day${p.crash.slots > 1 ? "s" : ""} lost)` }) : null);
+  const free = h("p", {}, "Free days off: ", h("span", { class: "pips freeslots", "aria-label": p.free + " free", text: p.free ? "■".repeat(p.free) : "none" }), h("span", { class: "dim", text: p.free ? "  Pick one way to spend them. It ends the month." : "  Pick anyway. The mainframe wants a form." }));
+  const shop = h("div", { class: "shop" }, p.shop.map((it, i) => h("button", { type: "button", class: "item" + (it.owned ? " owned" : ""), "data-key": letters[i], disabled: it.owned || !it.affordable || !has({ t: "buy", id: it.id }), onclick: act({ t: "buy", id: it.id }) },
+    h("span", {}, h("span", { class: "k", "aria-hidden": "true", text: letters[i].toUpperCase() }), it.name), h("span", { text: it.owned ? "OWNED" : it.price ? eur(it.price) : "FREE" }))));
+  const pays = v.actions.filter((a) => a.t === "pay");
+  const payRow = h("div", { class: "row" }, h("span", { class: "dim", text: `Debt payment (minimum ${eur(p.debtMin)} already taken):` }),
+    pays.length ? pays.map((a, i) => h("button", { class: "ghost", type: "button", "data-key": "qwe"[i], onclick: act(a), text: `[${"QWE"[i]}] PAY ${eur(a.amount)}` })) : h("span", { class: "faint", text: "no spare cash" }));
+  const picks = h("div", { class: "opts", role: "group", "aria-label": "Days off" }, p.picks.map((k, i) => opt({ key: String(i + 1), title: "DAYS OFF: " + k.label, sub: k.perSlotText + " per day", onclick: act({ t: "off", pick: k.id }) })));
+  return [h("h1", { class: "scr", text: "PAYSLIP AND DAYS OFF" }), logBox(v.log), slip, free, h("h2", { text: "Spend the days" }), picks, h("h2", { text: "Crew shop" }), shop, payRow];
+}
+
+function ambition(v) {
+  return [h("h1", { class: "scr", text: "AMBITION" }), h("p", { class: "sub", text: "Stage 1 is over. Write down what you want from the next thirty years. It is scored at the end, in front of everyone." }),
+    h("div", { class: "opts" }, v.ambition.options.map((a, i) => opt({ key: String(i + 1), title: a.name, sub: a.blurb, onclick: act({ t: "amb", id: a.id }) })))];
+}
+
+function skip(v) {
+  const k = v.skip;
+  if (k.event) return [h("h1", { class: "scr", text: k.flash ? "THE LONG CRUISE" : "YEARS PASS" }), logBox(v.log), ...eventBlock(k.event)];
+  const head = k.flash ? "FLASH TO RETIREMENT" : `SKIP: ${k.years} YEARS`;
+  const note = k.flash ? "The final stage. Choose a setting and the mainframe will fast-forward to age 65." : "The pages of the logbook turn by themselves. Choose how you spend them.";
+  return [h("h1", { class: "scr", text: head }), h("p", { class: "sub", text: note }), logBox(v.log),
+    h("div", { class: "opts" }, k.settings.map((s, i) => opt({ key: String(i + 1), title: s.label, sub: s.perYearText + (k.flash ? "" : " per year"), onclick: act({ t: "skip", setting: s.id }) })))];
+}
+
+function crossroads(v) {
+  const c = v.crossroads;
+  const out = [h("h1", { class: "scr", text: "CROSSROADS" }), h("p", { class: "sub", text: "Career board. Unmet requirements are shown in red. They are not negotiable. Crewing checked." }), logBox(v.log),
+    h("div", { class: "opts" }, c.options.map((o, i) => opt({ key: String(i + 1), title: o.name, sub: o.effectText, disabled: !o.legal, onclick: act({ t: "cross", to: o.to }),
+      extra: o.reqs.length ? h("div", { class: "reqs x", style: "grid-column:2/4" }, o.reqs.map((r) => h("span", { class: "req " + (r.met ? "met" : "unmet"), text: (r.met ? "OK " : "NO ") + r.text }))) : null })))];
+  if (c.ambitionChange) {
+    out.push(h("div", { class: "box" }, h("span", { class: "cap", text: "CHANGE AMBITION (ONCE) COST " + c.ambitionChange.cost }),
+      h("div", { class: "shop" }, c.ambitionChange.options.map((a, i) => h("button", { type: "button", class: "item", "data-key": letters[i], onclick: act({ t: "amb", id: a.id }) }, h("span", {}, h("span", { class: "k", "aria-hidden": "true", text: letters[i].toUpperCase() }), a.name))))));
+  }
+  return out;
+}
+
+const FAILS = ["grounded", "grounded_insured", "burnout", "bankrupt", "fired", "ghost"];
+function linkFor(withMoves) {
+  const u = new URL(location.href.split("#")[0].split("?")[0]);
+  u.searchParams.set("seed", G.seed); u.searchParams.set("abs", G.abs);
+  let s = u.toString();
+  if (withMoves) s += "&moves=" + encodeURIComponent(G.moves.join(";"));
+  return s;
+}
+function copy(text, btn, label) {
+  const done = () => { btn.textContent = "COPIED"; setTimeout(() => { btn.textContent = label; }, 1500); };
+  (navigator.clipboard ? navigator.clipboard.writeText(text) : Promise.reject()).then(done, () => { prompt("Copy this link:", text); });
+}
+function ending(v) {
+  const e = v.end, fail = FAILS.includes(e.ending.id);
+  live(`${e.ending.name}. ${e.ending.verdict} Score ${e.score}, ${e.rank}.`);
+  const seedBtn = h("button", { class: "ghost", type: "button", "data-key": "c", text: "COPY SEED LINK [C]", onclick: (ev) => copy(linkFor(false), ev.currentTarget, "COPY SEED LINK [C]") });
+  const moveBtn = h("button", { class: "ghost", type: "button", "data-key": "r", text: "COPY REPLAY LINK [R]", onclick: (ev) => copy(linkFor(true), ev.currentTarget, "COPY REPLAY LINK [R]") });
+  const pass = h("div", { class: "pass" + (fail ? " fail" : "") },
+    h("div", { class: "main" },
+      h("span", { class: "lab", text: fail ? "CAREER TERMINATED" : "FINAL APPROACH: RETIREMENT AT 65" }),
+      h("h2", { text: e.ending.name }), h("p", { class: "verdict", text: e.ending.verdict }),
+      e.ambition ? h("div", {}, h("span", { class: "lab", text: "AMBITION: " + e.ambition.name }), h("span", { class: "stamp " + (e.ambition.met ? "ok" : ""), text: e.ambition.met ? "ACHIEVED" : "MISSED" })) : null,
+      e.stamps.length ? h("div", {}, h("span", { class: "lab", text: "PASSPORT STAMPS" }), e.stamps.map((s) => h("span", { class: "stamp sm ok", text: s }))) : null,
+      e.logbook.length ? h("div", {}, h("span", { class: "lab", text: "LOGBOOK" }), h("ul", {}, e.logbook.map((l) => h("li", { text: l })))) : null,
+      h("span", { class: "lab", text: "CREW MANIFEST (REGARD FOR YOU)" }),
+      h("div", { class: "castl" }, e.cast.map((m) => h("span", { text: `${m.name} ${sgn(m.att)}${Math.abs(m.att)}` }))),
+      G.newUnlocks && G.newUnlocks.length ? h("p", { class: "stamp ok sm", text: "UNLOCKED: " + G.newUnlocks.map((id) => (C.backgrounds.find((b) => b.id === id) || {}).name).join(", ") }) : null),
+    h("div", { class: "stub" },
+      h("div", {}, h("span", { class: "lab", text: "LOGBOOK SCORE" }), h("div", { class: "big", text: String(e.score) }), h("div", { class: "rank", text: e.rank })),
+      h("div", {}, h("span", { class: "lab", text: "REPORTS FILED" }), h("div", { class: "big", text: String(e.reportsFiled) })),
+      h("div", {}, h("span", { class: "lab", text: "SEED" }), h("div", { class: "seed", text: e.seed + " / ABS " + G.abs })),
+      h("div", { class: "barcode", "aria-hidden": "true" }), seedBtn, moveBtn));
+  return [h("h1", { class: "scr", text: fail ? "THE END, SORT OF" : "THE END" }), pass,
+    h("div", { class: "row" }, h("button", { class: "go", type: "button", "data-key": "n", text: "NEW RUN [N]", onclick: () => { quitToTitle(); } }), h("span", { class: "dim", text: "Same seed again from the title screen replays the same career." }))];
+}
+
+function quitToTitle() { stopTyping(); G.state = null; G.view = null; G.deltas = null; store.del("save"); render(); }
+
+// ------------------------------------------------------------ render
+const SCREENS = { SETUP: setup, BID: bid, MONTH: month, PAYSLIP: payslip, AMBITION: ambition, SKIP: skip, FLASH: skip, CROSSROADS: crossroads, END: ending };
+const HINT = {
+  SETUP: "Number keys choose.", BID: "Number keys toggle lines in order. F favour, B submit, Esc clear.", MONTH: "Number keys choose. Space skips typing.",
+  PAYSLIP: "1-5 days off (ends month). A-H shop. Q W E pay debt.", AMBITION: "Number keys choose.", SKIP: "Number keys choose.", FLASH: "Number keys choose.",
+  CROSSROADS: "Number keys choose a move. A-F changes ambition.", END: "N new run. C copy seed link.",
+};
+let lastPhase = null;
+function render() {
+  const scr = $("#screen"); stopTyping();
+  scr.replaceChildren();
+  if (!G.view) { $("#hdr").hidden = true; scr.append(...title()); $("#keys").textContent = "N boots a new run. C continues."; $("#filed").textContent = ""; lastPhase = "TITLE"; return; }
+  const v = G.view;
+  renderHeader();
+  scr.append(h("div", { id: "errline", class: "err", role: "alert", hidden: true }), ...SCREENS[v.phase](v).filter(Boolean));
+  $("#keys").textContent = HINT[v.phase] + " M: menu.";
+  const phase = v.phase + (v.month && v.month.event.report ? "R" : "") + (v.skip && v.skip.event ? "E" : "");
+  if (phase !== lastPhase) { scr.focus({ preventScroll: true }); window.scrollTo(0, 0); }
+  lastPhase = phase;
+}
+
+// ------------------------------------------------------------ menu
+function menu() {
+  const d = $("#dlg"); if (d.open) return d.close();
+  const mk = (key, label, opts, fmt) => h("div", { class: "field" }, h("span", { class: "dim", style: "min-width:11ch", text: label }),
+    h("div", { class: "seg", role: "group", "aria-label": label }, opts.map(([val, txt]) => h("button", { type: "button", "aria-pressed": S[key] === val, text: txt, onclick: (e) => {
+      S[key] = val; applySettings(); e.currentTarget.parentNode.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", b === e.currentTarget));
+      if (key === "sound" && val) beep(660, 0.1);
+    } }))));
+  d.replaceChildren(h("h2", { id: "dlgT", text: "MENU" }),
+    mk("abs", "ABSURDITY", [[1, "1"], [2, "2"], [3, "3"]]),
+    h("p", { class: "faint", text: G.view ? "Absurdity applies to the next run. This run keeps " + G.abs + "." : ABS_NAMES[S.abs] }),
+    mk("speed", "TEXT SPEED", [["instant", "Instant"], ["fast", "Fast"], ["normal", "Normal"], ["slow", "Slow"]]),
+    mk("sound", "SOUND", [[false, "Off"], [true, "On"]]),
+    mk("theme", "PHOSPHOR", [["amber", "Amber"], ["green", "Green"]]),
+    mk("scan", "SCANLINES", [[true, "On"], [false, "Off"]]),
+    h("div", { class: "row", style: "margin-top:12px" },
+      G.view ? h("button", { class: "ghost", type: "button", text: "ABANDON RUN", onclick: () => { d.close(); quitToTitle(); } }) : null,
+      G.view ? h("button", { class: "ghost", type: "button", text: "COPY REPLAY LINK", onclick: (e) => copy(linkFor(true), e.currentTarget, "COPY REPLAY LINK") }) : null,
+      h("button", { class: "go", type: "button", text: "CLOSE [ESC]", onclick: () => d.close() })),
+    h("p", { class: "faint", text: "Keys: number keys choose, Space skips typing, M menu. Moves save after every choice." }));
+  d.showModal();
+}
+
+// ------------------------------------------------------------ keys and boot
+document.addEventListener("keydown", (e) => {
+  if (e.ctrlKey || e.metaKey || e.altKey || $("#dlg").open) return;
+  const t = e.target;
+  if (t.tagName === "INPUT") return;
+  const k = e.key.toLowerCase();
+  if (k === " " && typing) { e.preventDefault(); stopTyping(); return; }
+  if (k === "m") { e.preventDefault(); return menu(); }
+  if (k === "enter" && G.view && G.view.phase === "BID" && t.tagName !== "BUTTON") { const b = document.querySelector('[data-key="b"]'); if (b && !b.disabled) b.click(); return; }
+  const btn = document.querySelector(`#screen [data-key="${CSS.escape(k)}"]`);
+  if (btn && !btn.disabled) { e.preventDefault(); btn.click(); }
+});
+$("#btnMenu").addEventListener("click", menu);
+
+(function boot() {
+  applySettings();
+  const q = new URLSearchParams(location.search);
+  if (q.get("unlocked")) meta.unlocked = [...new Set([...meta.unlocked, ...q.get("unlocked").split(",")])];
+  if (q.has("seed")) {
+    const abs = Math.min(3, Math.max(1, Number(q.get("abs")) || S.abs));
+    try { startRun(q.get("seed"), abs, parseMoves(q.get("moves"))); if (G.view.phase === "END") onEnd(); }
+    catch (err) { G.view = null; render(); flashErr2(err.message); return; }
+    history.replaceState(null, "", location.pathname);
+  }
+  render();
+})();
+function flashErr2(m) { $("#screen").prepend(h("p", { class: "err", role: "alert", text: "REPLAY FAILED: " + m })); }
+})();
+</script>
+</body>
+</html>

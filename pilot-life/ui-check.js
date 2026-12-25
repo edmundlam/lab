@@ -1,0 +1,129 @@
+#!/usr/bin/env node
+"use strict";
+// UI/UX check, not a gameplay test. Run: node pilot-life/ui-check.js [--out DIR]
+// Needs Playwright to be resolvable. If `require("playwright")` fails, this script looks in the npx cache
+// (~/.npm/_npx/*/node_modules/playwright); otherwise run once: npx --yes playwright@latest install chromium
+// and `NODE_PATH=$(npm root -g) node pilot-life/ui-check.js`.
+const fs = require("fs"), path = require("path"), os = require("os");
+const E = require("./engine.js");
+
+const OUT = (process.argv.includes("--out") ? process.argv[process.argv.indexOf("--out") + 1] : null)
+  || path.resolve(__dirname, "../context/notes/2026-12-25-pilot-life/ui");
+const PAGE = "file://" + path.resolve(__dirname, "index.html");
+const SIZES = [["375", { width: 375, height: 740 }], ["1280", { width: 1280, height: 800 }]];
+
+function loadPlaywright() {
+  try { return require("playwright"); } catch (e) { /* fall through */ }
+  const root = path.join(os.homedir(), ".npm/_npx");
+  for (const d of fs.existsSync(root) ? fs.readdirSync(root) : []) {
+    const p = path.join(root, d, "node_modules/playwright");
+    if (fs.existsSync(p)) return require(p);
+  }
+  throw new Error("Playwright not resolvable. See header comment of ui-check.js.");
+}
+
+const moveStr = (a) => ({ bg: () => "bg " + a.id, trait: () => "trait " + a.id, bid: () => ["bid", ...a.prefs, "f" + a.favour].join(" "),
+  choose: () => "c " + (a.i + 1), report: () => "r " + a.style, buy: () => "buy " + a.id, pay: () => "pay " + a.amount,
+  off: () => "off " + a.pick, amb: () => "amb " + a.id, cross: () => "x " + a.to, skip: () => "skip " + a.setting })[a.t]();
+
+// Walk a run with a policy and record the first move list that reaches each screen kind.
+function walk(seed, pick, want) {
+  let s = E.newGame(seed, { absurdity: 2 }), moves = [];
+  const found = {};
+  for (let n = 0; n < 500 && !E.isOver(s); n++) {
+    const v = E.getView(s);
+    const kind = v.phase === "SETUP" ? "setup-" + v.setup.step : v.phase === "MONTH" ? (v.month.event.report ? "report" : v.month.event.outcome ? "outcome" : "month")
+      : v.phase === "SKIP" && v.skip.event ? "skip-event" : v.phase.toLowerCase();
+    if (!found[kind]) found[kind] = moves.slice();
+    const a = pick(v, n);
+    moves.push(moveStr(a)); s = E.act(s, a).state;
+  }
+  if (E.isOver(s)) found[s.ending && ["grounded", "grounded_insured", "burnout", "bankrupt", "fired", "ghost"].includes(s.ending) ? "fail" : "end"] = moves.slice();
+  return found;
+}
+const first = (v) => (v.phase === "PAYSLIP" ? v.actions.find((a) => a.t === "off") : v.actions[0]);
+function lcg(seed) { let x = seed; return () => (x = (x * 1664525 + 1013904223) >>> 0) / 4294967296; }
+
+function plan() {
+  const screens = {};
+  const base = walk("42", first);
+  Object.assign(screens, base);
+  if (base.fail) screens.failSeed = "42";
+  if (base.end) screens.endSeed = "42";
+  for (let i = 1; i <= 300 && !(screens.fail && screens.end); i++) {
+    const r = lcg(i), f = walk("r" + i, (v) => { const L = v.actions.filter((a) => a.t !== "buy" && a.t !== "pay"); return L[Math.floor(r() * L.length)]; });
+    if (f.fail && !screens.fail) { screens.fail = f.fail; screens.failSeed = "r" + i; }
+    if (f.end && !screens.end) { screens.end = f.end; screens.endSeed = "r" + i; }
+  }
+  return { screens, seeds: { fail: screens.failSeed, end: screens.endSeed } };
+}
+
+(async () => {
+  const { chromium } = loadPlaywright();
+  fs.mkdirSync(OUT, { recursive: true });
+  const { screens, seeds } = plan();
+  const kinds = ["setup-background", "setup-trait", "bid", "month", "outcome", "report", "payslip", "ambition", "skip", "skip-event", "crossroads", "end", "fail"]
+    .filter((k) => screens[k]);
+  const browser = await chromium.launch();
+  const rows = [], problems = [];
+  const consoleErrors = [];
+  for (const [sizeName, vp] of SIZES) {
+    const ctx = await browser.newContext({ viewport: vp, reducedMotion: "no-preference" });
+    await ctx.addInitScript(() => { try { localStorage.setItem("pilotlife.settings", JSON.stringify({ abs: 2, speed: "instant", sound: false, theme: "amber", scan: true })); } catch (e) { /* ignore */ } });
+    const page = await ctx.newPage();
+    page.on("pageerror", (e) => consoleErrors.push(`${sizeName}: ${e.message}`));
+    page.on("console", (m) => { if (m.type() === "error" && !/umami|ERR_|Failed to load resource/.test(m.text())) consoleErrors.push(`${sizeName}: ${m.text()}`); });
+    // title screen
+    const shots = [["title", null]].concat(kinds.map((k) => [k, screens[k]]));
+    for (const [k, mv] of shots) {
+      const seed = k === "fail" ? seeds.fail : k === "end" ? seeds.end : "42";
+      await page.goto(mv ? `${PAGE}?seed=${seed}&abs=2&moves=${encodeURIComponent(mv.join(";"))}` : PAGE);
+      await page.waitForSelector("#screen h1");
+      await page.screenshot({ path: path.join(OUT, `${k}-${sizeName}.png`), fullPage: true });
+      const r = await page.evaluate(() => {
+        const unnamed = [...document.querySelectorAll("button,input,[role=button]")].filter((b) => !(b.getAttribute("aria-label") || b.innerText || b.value || "").trim() && !b.hidden && b.offsetParent !== null).length;
+        return { overflow: document.documentElement.scrollWidth - innerWidth, unnamed, buttons: document.querySelectorAll("#screen button:not([disabled])").length,
+          shortcuts: document.querySelectorAll("#screen [data-key]").length, small: [...document.querySelectorAll("button")].filter((b) => b.offsetParent && b.getBoundingClientRect().height < 30).length };
+      });
+      await page.keyboard.press("Tab");
+      const focus = await page.evaluate(() => { const a = document.activeElement; if (!a || a === document.body) return "none"; const cs = getComputedStyle(a); return cs.outlineStyle !== "none" && parseFloat(cs.outlineWidth) > 0 ? "ok" : "invisible"; });
+      rows.push({ k, sizeName, ...r, focus });
+      if (sizeName === "375" && r.overflow > 0) problems.push(`${k}@375: horizontal overflow ${r.overflow}px`);
+      if (r.unnamed) problems.push(`${k}@${sizeName}: ${r.unnamed} unnamed controls`);
+      if (focus === "invisible") problems.push(`${k}@${sizeName}: focus not visible`);
+    }
+    // keyboard path: number key must advance the game on a month screen
+    await page.goto(`${PAGE}?seed=42&abs=2&moves=${encodeURIComponent(screens.month.join(";"))}`);
+    await page.waitForSelector("#screen .opt");
+    const before = await page.evaluate(() => document.querySelector("#screen h2").textContent);
+    await page.keyboard.press("1");
+    await page.waitForTimeout(150);
+    const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("pilotlife.save")).moves.length);
+    if (saved !== screens.month.length + 1) problems.push(`keyboard: pressing 1 did not act on ${sizeName} (${before})`);
+    // dialog opens with M and closes with Escape
+    await page.keyboard.press("m");
+    const open = await page.evaluate(() => document.getElementById("dlg").open);
+    await page.keyboard.press("Escape");
+    const closed = await page.evaluate(() => !document.getElementById("dlg").open);
+    if (!open || !closed) problems.push(`menu: M/Esc broken on ${sizeName}`);
+    // reload continues the run
+    await page.goto(PAGE);
+    await page.waitForSelector("#screen .opt");
+    const cont = await page.evaluate(() => /CONTINUE RUN/.test(document.body.innerText));
+    if (!cont) problems.push(`persistence: no CONTINUE RUN on ${sizeName}`);
+    await ctx.close();
+  }
+  await browser.close();
+  const bad = rows.filter((r) => r.focus !== "ok").length;
+  const lines = [
+    `ui-check: ${rows.length} page loads (${kinds.length + 1} screens x ${SIZES.length} widths), screenshots in ${OUT}`,
+    `screens: title, ${kinds.join(", ")}`,
+    `console errors: ${consoleErrors.length}${consoleErrors.length ? " | " + consoleErrors.slice(0, 3).join(" | ") : ""}`,
+    `overflow@375: ${rows.filter((r) => r.sizeName === "375" && r.overflow > 0).length} screens; unnamed controls: ${rows.reduce((a, r) => a + r.unnamed, 0)}; focus not ok: ${bad}`,
+    `tap targets under 30px tall: ${rows.reduce((a, r) => a + r.small, 0)}`,
+    ...problems.slice(0, 10).map((p) => "PROBLEM " + p),
+    problems.length || consoleErrors.length ? "RESULT: FAIL" : "RESULT: PASS",
+  ];
+  console.log(lines.slice(0, 20).join("\n"));
+  process.exit(problems.length || consoleErrors.length ? 1 : 0);
+})().catch((e) => { console.error(e); process.exit(2); });
