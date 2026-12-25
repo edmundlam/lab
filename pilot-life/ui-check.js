@@ -146,6 +146,7 @@ function plan() {
       await shopBtn.click();
       if (!/Spending today/.test(await page.innerText("#screen .order"))) problems.push(`payslip: order summary missing on ${sizeName}`);
       if ((await movesNow()) !== n0) problems.push(`payslip: tapping a shop item bought it at once on ${sizeName}`);
+      if (!(await page.evaluate(() => document.activeElement && document.activeElement.classList.contains("item")))) problems.push(`payslip: tapping a shop item dropped focus to the page on ${sizeName}`);
     }
     await page.screenshot({ path: path.join(OUT, `payslip-order-${sizeName}.png`), fullPage: true });
     // no fixed/sticky element may cover a visible button or story text
@@ -170,6 +171,17 @@ function plan() {
     await page.keyboard.press("Enter");
     await page.waitForTimeout(150);
     if ((await movesNow()) < n0 + 1) problems.push(`payslip: Enter did not confirm on ${sizeName}`);
+    // a payslip that opens in the red can still be confirmed with an empty basket (r13 H1)
+    {
+      const neg = ["bg bonded", "trait spreadsheet", "bid ferry f1", "c 1"];
+      await page.goto(`${PAGE}?seed=neg1&abs=2&moves=${encodeURIComponent(neg.join(";"))}`);
+      await page.waitForSelector("#screen .order");
+      await page.keyboard.press("1");
+      if (await page.evaluate(() => document.querySelector("#screen .orderbar .go").disabled)) problems.push(`payslip: confirm locked with negative cash and an empty basket on ${sizeName}`);
+      await page.keyboard.press("Enter");
+      await page.waitForTimeout(150);
+      if ((await movesNow()) !== neg.length + 1) problems.push(`payslip: Enter did not confirm a negative-cash payslip on ${sizeName}`);
+    }
     // M1: Enter on a focused option selects that option; it never commits the previously selected one
     await page.goto(`${PAGE}?seed=42&abs=2&moves=`);
     await page.waitForSelector("#screen .opt");

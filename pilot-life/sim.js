@@ -63,7 +63,7 @@ function makePolicy(cfg) {
         const score = (l) => (wp * l.payMult * 10 + ws * l.slots + 0.4 * l.morale - wf * l.fat) * BADGE_P[l.badges[0]] + (l.id === "reserve" ? -2 : 0) + (cfg.fun && (l.tags.includes("berth") || l.tags.includes("position")) ? 6 : 0);
         order = ids.filter((id) => !line(id).blocked).sort((x, y) => score(line(y)) - score(line(x))).slice(0, 3);
       }
-      const fav = cfg.base === "random" ? 0 : Math.min(v.bid.favourMax, 1);
+      const fav = cfg.base === "random" || order[0] === "reserve" ? 0 : Math.min(v.bid.favourMax, 1);
       return { t: "bid", prefs: order, favour: fav };
     },
     choose(v, s, r) {

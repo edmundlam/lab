@@ -158,7 +158,7 @@ const PILOT_CONTENT = {
   picks: [
     { id: "sleep", label: "Sleep it off", perSlotText: "Fatigue -10, Health +1", perSlot: { fatigue: -10, health: 1 }, need: { fatigue: [55, 100] }, must: { fatigue: [66, 100] } },
     { id: "home", label: "Be at home", perSlotText: "Home +6, Morale +1", perSlot: { home: 6, morale: 1 }, singleLabel: "See your friends", need: { home: [0, 49] }, must: { home: [0, 29] } },
-    { id: "study", label: "Open the manuals", perSlotText: "Prof +3, Prep +1", perSlot: { prof: 3, prep: 1 }, need: { checkIn: [0, 2], prep: [0, 1] } },
+    { id: "study", label: "Open the manuals", perSlotText: "Skill +3 (hidden: it helps sim checks, boards and tricky calls), Prep +1", perSlot: { prof: 3, prep: 1 }, need: { checkIn: [0, 2], prep: [0, 1] } },
     { id: "hustle", label: "Teach ground school", perSlotText: "Cash +350, Fatigue +5, Home -2", perSlot: { cash: 350, fatigue: 5, home: -2 } },
     { id: "gym", label: "Gym, briefly", perSlotText: "Health +3, Morale +2, Fatigue +2", perSlot: { health: 3, morale: 2, fatigue: 2 }, need: { health: [0, 55] } },
     { id: "family_holiday", label: "Holiday, no uniform", perSlotText: "Home +12, Morale +3, Cash -1,200", perSlot: { home: 12, morale: 3, cash: -1200 }, when: { cash: [4000, 1e9] }, need: { cash: [40000, 1e9] } },

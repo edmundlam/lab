@@ -368,6 +368,21 @@ test("a subscription can be cancelled on the payslip, and its fee stops", () => 
   assert.deepEqual(s.items, ["curtains"]);
 });
 
+test("goodwill favour cannot be spent on a Reserve first choice", () => {
+  const s = E.newGame("fl", OPTS);
+  s.goodwill = 2;
+  assert.deepEqual(E.getView(s).actions.filter((a) => a.prefs[0] === "reserve").map((a) => a.favour), [0]);
+  assert.throws(() => E.act(s, { t: "bid", prefs: ["reserve"], favour: 1 }), /illegal/);
+});
+
+test("price-0 items, the metal card included, can be bought in the red", () => {
+  const t = afterPayday((x) => { x.cash = -500; });
+  const free = E.getView(t).payslip.shop.filter((i) => i.price === 0).map((i) => i.id);
+  const buys = E.getView(t).actions.filter((a) => a.t === "buy").map((a) => a.id);
+  assert.ok(free.length, "the stock has a price-0 item");
+  assert.deepEqual(buys, free);
+});
+
 test("ending priority: quitters never get a captain ending", () => {
   const end = (m) => { const t = clone(toMonth("e")); t.queue = []; t.event = null; m(t); E._internals.finish(t); return E.result(t).ending.id; };
   assert.equal(end((t) => { t.position = "M-LH-CPT"; t.home = 80; t.health = 80; }), "legend");

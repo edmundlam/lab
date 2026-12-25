@@ -300,7 +300,7 @@ const store = {
 };
 const SPEED = { instant: 0, fast: 7, normal: 16, slow: 34 };
 const THEMES = ["amber", "green"];
-const SAVE_V = 1;
+const SAVE_V = 2;
 const asInt = (x, lo, hi, d) => (Number.isFinite(Number(x)) && x !== null && x !== "" ? Math.min(hi, Math.max(lo, Math.round(Number(x)))) : d);
 function loadSettings(raw) {
   const r = raw && typeof raw === "object" ? raw : {};
@@ -353,8 +353,9 @@ function doAct(action, pre = []) {
   stopTyping(); closeGloss();
   let r, st = G.state;
   const pv = G.view, pev = pv.month ? pv.month.event : pv.skip ? pv.skip.event : null;
-  const said = [];
-  try { for (const a of pre) { st = E.act(st, a).state; said.push(...st.story); } r = E.act(st, action); } catch (e) { return flashErr(e.message); }
+  const said = [], logged = [];
+  try { for (const a of pre) { st = E.act(st, a).state; said.push(...st.story); logged.push(...st.log); } r = E.act(st, action); } catch (e) { return flashErr(e.message); }
+  r.state.log = logged.concat(r.state.log);
   G.story = said.concat(r.state.story);
   G.skipLog = false;
   G.beat = null;
@@ -463,8 +464,13 @@ function addTermNotes() {
 function syncNotes() {
   document.querySelectorAll("#screen button").forEach((b) => { if (b._note && !b._note.classList.contains("lock")) b._note.hidden = b.getAttribute("aria-pressed") !== "true"; });
 }
-// A pointer tap leaves a toggle focused, and Enter would then toggle it again instead of confirming.
-const ptr = (e) => { if (e.detail) e.currentTarget.blur(); };
+// A pointer tap leaves a toggle focused. It keeps the focus, but is marked so that the next Enter confirms instead of toggling it again.
+const ptr = (e) => {
+  if (!e.detail) return;
+  const b = e.currentTarget;
+  b.dataset.tapped = "1";
+  b.addEventListener("blur", () => delete b.dataset.tapped, { once: true });
+};
 
 // ------------------------------------------------------------ header
 const BARS = [["fatigue", "FAT", true], ["health", "HP", false], ["home", "HOME", false], ["morale", "MOR", false], ["file", "FILE", false]];
@@ -566,14 +572,14 @@ const SHOP_KEYS = "abcdefghijklopqrstuwy"; // no m (menu), n, v, x, z (pay)
 // ------------------------------------------------------------ screens
 function title() {
   const sv = store.get("save", null);
-  let cont = null;
+  let cont = null, oldSave = false;
   if (sv) {
     try {
       if (sv.v !== SAVE_V || !Array.isArray(sv.moves)) throw new Error("old save");
       const s = E.replay(sv.seed, { absurdity: sv.abs, unlocked: sv.sandbox ? ALL_BACKGROUNDS : unlockedNow() }, sv.moves), v = E.getView(s);
       const where = v.phase === "END" ? "FINISHED: " + v.end.ending.name : `ROSTER ${v.turn}/23`;
       cont = opt({ key: "c", title: "CONTINUE RUN", sub: `${where}, seed ${sv.seed}`, onclick: () => { startRun(sv.seed, sv.abs, sv.moves, sv.sandbox, sv.story); render(); } });
-    } catch (e) { store.del("save"); }
+    } catch (e) { store.del("save"); oldSave = true; }
   }
   const seedIn = h("input", { type: "text", id: "seedIn", value: String(Math.floor(Math.random() * 90000) + 10000), "aria-label": "Seed", autocomplete: "off", spellcheck: "false" });
   let abs = S.abs;
@@ -592,6 +598,7 @@ function title() {
       h("h1", { class: "scr big", text: "PILOT LIFE" }),
       h("p", { class: "sub", text: "Air Frousse Crew Scheduling System, release 87.4. You never touch the controls. You bid, file, sleep and sign. The mainframe is mildly disappointed in you. Bon courage." }),
       cont ? h("div", { class: "opts" }, cont) : null,
+      oldSave ? h("p", { class: "dim", role: "status", text: "Your saved run is from an older version of the game and cannot be replayed. Start a new one." }) : null,
       h("div", { class: "box" }, h("span", { class: "cap", text: "NEW RUN" }),
         h("div", { class: "field" }, h("label", { for: "seedIn", text: "SEED" }), seedIn, h("span", { class: "faint", text: "same seed, same career" })),
         h("div", { class: "field" }, h("span", { class: "dim", style: "min-width:11ch", text: "ABSURDITY" }), seg),
@@ -625,7 +632,8 @@ function bid(v) {
       h("p", { class: "dim" }, rich("Popular lines pay more or hurt less, so seniors win them. Juniors win the unglamorous ones.")),
       h("p", { class: "dim" }, rich((b.favourMax > 0 ? b.favour.text + " " : "") + b.legend))),
     logBox(v.log)];
-  const submit = h("button", { class: "go", type: "button", disabled: true, "data-key": "b", onclick: () => doAct({ t: "bid", prefs: sel.slice(), favour: fav }) });
+  const submit = h("button", { class: "go", type: "button", disabled: true, "data-key": "b", onclick: () => doAct({ t: "bid", prefs: sel.slice(), favour: sel[0] === "reserve" ? 0 : fav }) });
+  let favNote = null;
   const favRow = h("div", { class: "favour" });
   const btns = new Map();
   const refresh = () => {
@@ -637,6 +645,9 @@ function bid(v) {
       const kk = btn.querySelector(".k"); kk.textContent = i >= 0 ? ["1ST", "2ND", "3RD"][i] : kk.dataset.n; kk.classList.toggle("big", i >= 0);
       btn.disabled = !!line.blocked;
     });
+    const resFirst = sel[0] === "reserve";
+    favRow.querySelectorAll("button:not([hidden])").forEach((x, f) => { x.disabled = resFirst && f > 0; });
+    if (favNote) favNote.textContent = resFirst ? "SPEND GOODWILL: not needed, Reserve always comes up." : "SPEND GOODWILL (F cycles):";
     submit.disabled = !sel.length; submit.textContent = sel.length ? `SUBMIT BID [B] (${sel.length})` : "PICK A LINE FIRST";
   };
   const list = h("div", { class: "opts" });
@@ -659,7 +670,8 @@ function bid(v) {
   });
   out.push(list);
   if (b.favourMax > 0) {
-    favRow.append(h("span", { class: "dim", text: "SPEND GOODWILL (F cycles):" }));
+    favNote = h("span", { class: "dim", text: "SPEND GOODWILL (F cycles):" });
+    favRow.append(favNote);
     for (let f = 0; f <= b.favourMax; f++) favRow.append(h("button", { type: "button", class: "ghost", "aria-pressed": f === 0, text: f === 0 ? "NONE" : `GW -${f} (1st choice +${Math.round(100 * b.favour.boost * f)}%)`, onclick: (e) => { ptr(e); fav = f; favRow.querySelectorAll("button").forEach((x, i) => x.setAttribute("aria-pressed", i === f)); } }));
     favRow.append(h("button", { type: "button", hidden: true, "data-key": "f", onclick: () => favRow.querySelectorAll("button")[(fav + 1) % (b.favourMax + 1)].click() }));
     out.push(favRow);
@@ -752,7 +764,7 @@ function payslip(v) {
     p.shop.forEach((it, i) => {
       const on = st.basket.includes(it), b = itemBtns[i];
       b.classList.toggle("sel", on); b.setAttribute("aria-pressed", on);
-      b.disabled = it.owned || !it.affordable || !has({ t: "buy", id: it.id }) || (!on && total + it.price > cash + fx("cashFx") + it.cashFx);
+      b.disabled = it.owned || !it.affordable || !has({ t: "buy", id: it.id }) || (!on && it.price > 0 && total + it.price > cash + fx("cashFx") + it.cashFx);
     });
     pays.forEach((a, i) => { const on = st.pay === a.amount; payBtns[i].setAttribute("aria-pressed", on); payBtns[i].disabled = !on && total - st.pay + a.amount > cash + fx("cashFx"); });
     subs.forEach((it, i) => { const on = st.cancel.includes(it); cancelBtns[i].setAttribute("aria-pressed", on); cancelBtns[i].textContent = on ? `KEEP ${it.name}` : `CANCEL ${it.name} (${eur(it.monthly)}/MONTH)`; });
@@ -769,7 +781,7 @@ function payslip(v) {
       ...(fx("debtFx") ? [line("Debt after", eur(v.header.debt - st.pay + fx("debtFx")))] : []));
     const perMonth = monthly ? ` ${monthly > 0 ? "+" : "-"}${eur(Math.abs(monthly))}/MONTH` : "";
     sum.textContent = `${st.off ? st.off.label : "Days off: not chosen"} | spending ${eur(total)}${perMonth ? " |" + perMonth.toLowerCase() : ""} | cash after ${eur(cashAfter)}`;
-    go.disabled = !st.off || cashAfter < 0;
+    go.disabled = !st.off || cashAfter < Math.min(0, cash);
     go.textContent = st.off ? `CONFIRM${total ? " " + eur(total) : ""}${perMonth} AND END MONTH [ENTER]` : "CHOOSE YOUR DAYS OFF FIRST";
   }
   const fx = (k) => st.basket.reduce((a, it) => a + it[k], 0);
@@ -956,6 +968,8 @@ document.addEventListener("keydown", (e) => {
   if (e.ctrlKey || e.metaKey || e.altKey || $("#dlg").open) return;
   const t = e.target;
   if (t.tagName === "INPUT") return;
+  const tapped = t.dataset && t.dataset.tapped === "1";
+  if (tapped) delete t.dataset.tapped;
   const k = e.key.toLowerCase();
   if (t.classList && t.classList.contains("gl") && (k === "enter" || k === " ")) { e.preventDefault(); return openGloss(t); }
   if (k === "escape" && closeGloss(true)) { e.preventDefault(); return; }
@@ -966,10 +980,10 @@ document.addEventListener("keydown", (e) => {
     // Enter on a focused option acts on that option. It confirms only from a selected single choice or from outside the buttons.
     const cl = t.classList || { contains: () => false };
     const toggle = cl.contains("item") || cl.contains("bidrow");
-    if (toggle || (cl.contains("opt") && t.getAttribute("aria-pressed") !== "true") || (t.tagName === "BUTTON" && !cl.contains("opt"))) return;
+    if (!tapped && (toggle || (cl.contains("opt") && t.getAttribute("aria-pressed") !== "true") || (t.tagName === "BUTTON" && !cl.contains("opt")))) return;
     const b = document.querySelector('#screen [data-key="enter"], #screen .go[data-key="b"]');
     if (b && t !== b) { e.preventDefault(); if (!b.disabled) b.click(); return; }
-    if (t.tagName === "BUTTON") return;
+    if (t.tagName === "BUTTON" && !tapped) return;
   }
   const btn = document.querySelector(`#screen [data-key="${CSS.escape(k)}"]`);
   if (btn && !btn.disabled) { e.preventDefault(); btn.click(); }

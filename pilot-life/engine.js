@@ -599,6 +599,8 @@
     s.phase = s.stage === 1 ? "AMBITION" : s.stage < 5 ? "SKIP" : "FLASH";
     if (s.phase !== "AMBITION") enterSkip(s);
   }
+  // A price-0 item (a subscription, the metal card) needs no cash today, so it can be signed for in the red.
+  const affordable = (s, item) => !item.price || s.cash >= item.price;
   function buyItem(s, id) {
     const item = byId(C.items, id);
     s.cash -= item.price;
@@ -783,7 +785,7 @@
       const fmax = Math.min(2, s.goodwill);
       for (const id of s.sheet) {
         if (isBlocked(s, sheetLine(s, id))) continue;
-        for (let f = 0; f <= fmax; f++) A.push({ t: "bid", prefs: [id], favour: f });
+        for (let f = 0; f <= (id === "reserve" ? 0 : fmax); f++) A.push({ t: "bid", prefs: [id], favour: f });
       }
     } else if (ph === "MONTH" || (isFlashOrSkip(s) && s.event)) {
       const ev = s.event;
@@ -792,7 +794,7 @@
         ch.forEach((c, i) => { if (!choiceLock(s, c, evCtx(s))) A.push({ t: "choose", i }); });
       } else for (const r of C.reports.styles) A.push({ t: "report", style: r.id });
     } else if (ph === "PAYSLIP") {
-      for (const id of s.stock) if (!hasItem(s, id) && s.cash >= byId(C.items, id).price) A.push({ t: "buy", id });
+      for (const id of s.stock) if (!hasItem(s, id) && affordable(s, byId(C.items, id))) A.push({ t: "buy", id });
       for (const id of s.items) if (byId(C.items, id).monthly) A.push({ t: "cancel", id });
       const max = Math.min(s.cash, s.debt);
       for (const n of [...new Set([100, 1000, max])]) if (n >= 100 && n <= max) A.push({ t: "pay", amount: n });
@@ -812,7 +814,7 @@
       const ids = a.prefs;
       return Array.isArray(ids) && ids.length >= 1 && ids.length <= 3 && new Set(ids).size === ids.length
         && ids.every((id) => s.sheet.includes(id) && !isBlocked(s, sheetLine(s, id)))
-        && Number.isInteger(a.favour) && a.favour >= 0 && a.favour <= Math.min(2, s.goodwill);
+        && Number.isInteger(a.favour) && a.favour >= 0 && a.favour <= (ids[0] === "reserve" ? 0 : Math.min(2, s.goodwill));
     }
     if (s.phase === "PAYSLIP" && a.t === "pay") return Number.isInteger(a.amount) && a.amount >= 100 && a.amount <= Math.min(s.cash, s.debt);
     const c = canon(a);
@@ -998,7 +1000,7 @@
         return { id: p.id, label: p.id === "home" && s.partner !== "partnered" ? p.singleLabel : p.label, perSlotText: p.perSlotText, slotsText: `x${Math.max(0, s.award.slots - crash)} free day${s.award.slots - crash === 1 ? "" : "s"}. All of them go on this.` + (kept ? ` The crashed day${crash > 1 ? "s" : ""} still give HOME +${kept}: you slept at home.` : "") };
       }),
       owned: s.items.map((id) => byId(C.items, id)).map((i) => ({ id: i.id, name: i.name, monthly: i.monthly || 0 })),
-      shop: s.stock.map((id) => byId(C.items, id)).map((i) => ({ id: i.id, name: i.name, blurb: i.blurb, price: i.price, monthly: i.monthly || 0, priceText: priceText(i), owned: hasItem(s, i.id), affordable: s.cash >= i.price, cashFx: (i.onBuy && i.onBuy.cash) || 0, debtFx: (i.onBuy && i.onBuy.debt) || 0 })),
+      shop: s.stock.map((id) => byId(C.items, id)).map((i) => ({ id: i.id, name: i.name, blurb: i.blurb, price: i.price, monthly: i.monthly || 0, priceText: priceText(i), owned: hasItem(s, i.id), affordable: affordable(s, i), cashFx: (i.onBuy && i.onBuy.cash) || 0, debtFx: (i.onBuy && i.onBuy.debt) || 0 })),
       debtMin: 900,
     };
   }
