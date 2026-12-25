@@ -20,11 +20,13 @@ async function checkOutcomePage(page, size, problems, what) {
     h1: document.querySelector("#screen h1").textContent, text: document.querySelector("#screen .nar").textContent.trim().length,
     hdr: !document.querySelector("#hdr").hidden, alerts: !document.querySelector("#alerts").hidden,
     cont: /CONTINUE/.test((document.querySelector('#screen [data-key="enter"]') || {}).textContent || ""), choices: document.querySelectorAll("#screen .opt, #screen .bidrow, #screen .item").length,
+    debug: /dice:|rolled \d+|regard [+-]?\d/.test(document.body.innerText) || !!document.querySelector(".tier"),
     saved: JSON.parse(localStorage.getItem("pilotlife.save")).moves.length }));
   if (!/RESULT|FILED/.test(st.h1)) problems.push(`outcome(${at}): not an outcome page (${st.h1})`);
   if (!st.text) problems.push(`outcome(${at}): no result text`);
   if (!st.cont) problems.push(`outcome(${at}): no CONTINUE button`);
   if (st.hdr || st.alerts) problems.push(`outcome(${at}): stat header or alerts shown beside the result`);
+  if (st.debug) problems.push(`outcome(${at}): dice or regard annotations shown to the player`);
   if (st.choices) problems.push(`outcome(${at}): other options shown on the result page`);
   await page.keyboard.press("1");
   if (!(await page.evaluate(() => /RESULT|FILED/.test(document.querySelector("#screen h1").textContent)))) problems.push(`outcome(${at}): a number key advanced past the result`);

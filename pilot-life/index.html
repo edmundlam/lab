@@ -91,7 +91,6 @@ h2{font-size:16px;color:var(--hi)}
 .log p{margin:0} .log p.dice{font-size:11px;color:var(--faint)} .verdict{font-weight:bold;margin:4px 0;color:var(--hi)}
 .ev{font-size:16px;max-width:68ch;min-height:3.2em;margin:8px 0}
 .ev .out{color:var(--hi)}
-.tier{border:1px solid var(--faint);padding:0 6px;margin-left:8px;font-size:12px;color:var(--dim);vertical-align:middle}
 .cast{display:inline-block;border:1px dashed var(--faint);padding:1px 8px;margin:4px 0;font-size:13px;color:var(--dim)}
 .cast b{color:var(--hi);font-weight:normal}
 .award{font-size:13px;color:var(--dim)}
@@ -392,6 +391,7 @@ const BEATS = {
 function beatFor(action, pv, pev, view, story, log) {
   const made = BEATS[action.t] && BEATS[action.t](action, pv, pev, view);
   if (!made) return null;
+  log = shown(log);
   const text = story.length ? story : log.slice(0, 1), notes = story.length ? log : log.slice(1);
   return text.length || notes.length ? { kind: action.t, ...made, text: text.length ? text : ["NOTED."], notes } : null;
 }
@@ -589,8 +589,10 @@ const VERDICT = /^(SIM CHECK|RETEST|BOARD|MEDICAL): /;
 const DICE = /needed <= \d+, rolled \d+/;
 const storyOf = () => G.story || (G.view && G.view.story) || [];
 const storyBox = () => storyOf().length ? h("div", { class: "story" }, storyOf().map((l) => h("p", {}, rich(l)))) : null;
-const logLine = (l) => h("p", { class: DICE.test(l) ? "dice" : VERDICT.test(l) ? "verdict" : "" }, DICE.test(l) ? "dice: " + l.replace(/^[^:]*: /, "").replace("needed <=", "needed").replace(/\.$/, "") + " (" + l.split(":")[0] + ")" : rich(l));
-const logBox = (lines) => (lines.length || storyOf().length) && !G.skipLog ? h("div", { class: "logwrap" }, storyBox(), lines.length ? h("div", { class: "log", "aria-label": "Teletype" }, lines.map(logLine)) : null) : null;
+const logLine = (l) => h("p", { class: VERDICT.test(l) ? "verdict" : "" }, rich(l));
+// The dice lines are for the CLI and the balance sim; the page shows the quip and the verdicts.
+const shown = (lines) => lines.filter((l) => !DICE.test(l));
+const logBox = (all) => { const lines = shown(all); return (lines.length || storyOf().length) && !G.skipLog ? h("div", { class: "logwrap" }, storyBox(), lines.length ? h("div", { class: "log", "aria-label": "Teletype" }, lines.map(logLine)) : null) : null; };
 const letters = "abcdefghijkl";
 const PAY_KEYS = "zxv";
 const SHOP_KEYS = "abcdefghijklopqrstuwy"; // no m (menu), n, v, x, z (pay)
@@ -713,9 +715,9 @@ function bid(v) {
 function eventBlock(ev, intro) {
   const out = [];
   if (intro) out.push(intro);
-  const head = h("h2", {}, rich(ev.title), h("span", { class: "tier", text: "T" + ev.tier, title: "Tier " + ev.tier }));
+  const head = h("h2", {}, rich(ev.title));
   out.push(head);
-  if (ev.cast) out.push(h("div", { class: "cast" }, h("b", { text: ev.cast.name }), ` (${ev.cast.slot}, ${ev.cast.type}, regard ${sgn(ev.cast.att)}${Math.abs(ev.cast.att)})`));
+  if (ev.cast) out.push(h("div", { class: "cast" }, h("b", { text: ev.cast.name }), ` (${ev.cast.slot})`));
   const text = h("p", { class: "ev", "aria-hidden": "true" });
   out.push(text);
   let ann = ev.title + ". " + ev.text;
