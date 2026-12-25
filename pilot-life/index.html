@@ -328,7 +328,7 @@ const S = loadSettings(store.get("settings", null));
 const meta = loadMeta(store.get("meta", null));
 const devUnlocked = [];
 const unlockedNow = () => [...new Set([...meta.unlocked, ...devUnlocked])];
-const ABS_NAMES = { 1: "Plausible", 2: "Mildly Unlikely", 3: "Airline Marketing" };
+const ABS_NAMES = { 1: "Plausible", 2: "Mildly Unlikely", 3: "Layover Legend" };
 function applySettings() {
   document.documentElement.dataset.theme = S.theme;
   document.body.classList.toggle("noscan", !S.scan);
