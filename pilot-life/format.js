@@ -11,6 +11,19 @@
   const RULE_KEYS = "moraleFloor buyout moraleLossMult reserveP interest bidP bossP stageLineCheck".split(" ");
 
   // ---------------------------------------------------------------- small helpers
+  // Cosmetic picks come from the seed's hash, never the game RNG, so they cannot disturb a replay.
+  function cyrb53(str) {
+    let h1 = 0xdeadbeef, h2 = 0x41c6ce57;
+    for (let i = 0; i < str.length; i++) {
+      const ch = str.charCodeAt(i);
+      h1 = Math.imul(h1 ^ ch, 2654435761);
+      h2 = Math.imul(h2 ^ ch, 1597334677);
+    }
+    h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+    h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+    return 4294967296 * (2097151 & h2) + (h1 >>> 0);
+  }
+  const hashPick = (key, arr) => arr[cyrb53(key) % arr.length];
   const clamp = (x, lo, hi) => Math.min(hi, Math.max(lo, x));
   const sum = (a) => a.reduce((x, y) => x + y, 0);
   const byId = (list, id) => list.find((x) => x.id === id);
@@ -150,7 +163,7 @@
   const PilotFormat = {
     BARS, RANGE_KEYS, COND_KEYS, FX_KEYS, MOD_KEYS, RULE_KEYS,
     clamp, sum, byId, posParts, posInfo, hasItem, hasTrait, flag, castBy, catSen, netWorth, rule, modSum,
-    rangeValue, failedCond, holds, nice, lockedText, tracer, setBar, addBar, fillTpl, familyOf, fillNames, fillNamesDeep, logOnce, queueFollow, applyFx,
+    rangeValue, failedCond, holds, nice, lockedText, tracer, cyrb53, hashPick, setBar, addBar, fillTpl, familyOf, fillNames, fillNamesDeep, logOnce, queueFollow, applyFx,
   };
   typeof module === "object" ? (module.exports = PilotFormat) : (globalThis.PilotFormat = PilotFormat);
 })();

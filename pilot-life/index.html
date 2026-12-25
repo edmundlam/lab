@@ -639,7 +639,7 @@ let revealTimers = { interval: 0, timeout: 0 };
 const stopReveal = () => { clearInterval(revealTimers.interval); clearTimeout(revealTimers.timeout); };
 function revealScreen(b) {
   const r = b.reveal, tl = R.timeline(r), flav = C.strings.revealFlavour;
-  const rv = R.render(r, tl, h, flav[E.cyrb53(`${G.seed}:revf:${r.turn}`) % flav.length].replace("{of}", r.of));
+  const rv = R.render(r, tl, h, E.hashPick(`${G.seed}:revf:${r.turn}`, flav).replace("{of}", r.of));
   let done = false, played = 0;
   const proceed = () => { stopReveal(); G.beatStage = "result"; render(); };
   const btn = h("button", { class: "go", type: "button", "data-key": "enter", text: "SKIP [ENTER]", onclick: () => { done ? proceed() : finish(); } });

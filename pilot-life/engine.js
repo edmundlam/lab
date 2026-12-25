@@ -4,20 +4,9 @@
   const C = typeof module === "object" && module.exports ? require("./content.js") : globalThis.PILOT_CONTENT;
   const F = typeof module === "object" && module.exports ? require("./format.js") : globalThis.PilotFormat;
   const V = typeof module === "object" && module.exports ? require("./view.js") : globalThis.PilotView;
-  const { BARS, RANGE_KEYS, clamp, sum, byId, posParts, posInfo, hasItem, hasTrait, flag, castBy, catSen, netWorth, rule, modSum, holds, nice, lockedText, tracer, addBar, fillTpl, familyOf, fillNames, fillNamesDeep, logOnce, queueFollow, applyFx, failedCond } = F;
+  const { BARS, RANGE_KEYS, clamp, sum, byId, posParts, posInfo, hasItem, hasTrait, flag, castBy, catSen, netWorth, rule, modSum, holds, nice, lockedText, tracer, addBar, fillTpl, familyOf, fillNames, fillNamesDeep, logOnce, queueFollow, applyFx, failedCond, cyrb53, hashPick } = F;
 
   // ---------------------------------------------------------------- utils
-  function cyrb53(str) {
-    let h1 = 0xdeadbeef, h2 = 0x41c6ce57;
-    for (let i = 0; i < str.length; i++) {
-      const ch = str.charCodeAt(i);
-      h1 = Math.imul(h1 ^ ch, 2654435761);
-      h2 = Math.imul(h2 ^ ch, 1597334677);
-    }
-    h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
-    h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
-    return 4294967296 * (2097151 & h2) + (h1 >>> 0);
-  }
   const STEP = 0x6d2b79f5;
   function mix(a) {
     let t = a;
@@ -45,7 +34,7 @@
     let fresh = lines.filter((l) => !used.includes(l.i));
     if (!fresh.length) { used = used.filter((i) => !lines.some((l) => l.i === i)); fresh = lines; }
     if (!fresh.length) return;
-    const l = fresh[cyrb53(s.seed + ":say:" + key + ":" + s.turn + ":" + used.length) % fresh.length];
+    const l = hashPick(s.seed + ":say:" + key + ":" + s.turn + ":" + used.length, fresh);
     s.said[key] = used.concat(l.i);
     s.story.push(fillTpl(s, l.text, {}));
   }
@@ -89,7 +78,7 @@
   // Calendar year of the career, rolling in January: the first year runs from the start month to DEC.
   const careerYear = (s) => { const m = monthsElapsed(s); return 1 + Math.floor((((s.month - m) % 12 + 12) % 12 + m) / 12); };
   function weekdayShown(s) {
-    if (s.fatigue > 70) return DAYS[cyrb53(s.seed + s.turn) % 7] + "?";
+    if (s.fatigue > 70) return hashPick(s.seed + s.turn, DAYS) + "?";
     return DAYS[(cyrb53(s.seed + "wd") + Math.floor(monthsElapsed(s) * 30.44)) % 7];
   }
   const castById = (s, id) => s.cast.find((m) => m.id === id) || null;
@@ -228,7 +217,7 @@
     let o = outs[outs.length - 1];
     for (const c of outs) { if (r < c.p) { o = c; break; } r -= c.p; }
     const cap = Math.max(0, ftlLeft(s));
-    return { fat: o.fat, slots: o.slots, hours: Math.min(o.hrs, cap), reserveText: Array.isArray(o.text) ? o.text[cyrb53(s.seed + ":res:" + s.turn) % o.text.length] : o.text, reserveKind: o.id };
+    return { fat: o.fat, slots: o.slots, hours: Math.min(o.hrs, cap), reserveText: hashPick(s.seed + ":res:" + s.turn, o.text), reserveKind: o.id };
   }
   function makeAward(s, line) {
     const isRes = line.id === "reserve";
@@ -923,6 +912,6 @@
 
   const getView = V.createView({ CROSS, FAVOUR_BOOST, MONTHS, QUIT_YEAR, ROSTERS, WARN_AT, WARN_CASH, actionsOf, affordable, badge, bidP, careerYear, choiceLock, crashSlots, crashText, crashedHome, crossOptions, crossReqs, effectiveChoices, evCtx, eventById, flashSetting, freeSlots, isBlocked, isDecember, money, quit, rattle, result, rollP, seniorityN, sheetLine, weekdayShown });
 
-  const PilotEngine = { newGame, getView, act, isOver, result, parseMove, formatMove, replay, cyrb53, family: familyOf, fillNames, makeRng, money, _internals: { HOOKS, payday, advance, buildQueue, finish, catSen, enterBid, crashSlots, drawEvent, CROSS } };
+  const PilotEngine = { newGame, getView, act, isOver, result, parseMove, formatMove, replay, cyrb53, hashPick, family: familyOf, fillNames, makeRng, money, _internals: { HOOKS, payday, advance, buildQueue, finish, catSen, enterBid, crashSlots, drawEvent, CROSS } };
   typeof module === "object" ? (module.exports = PilotEngine) : (globalThis.PilotEngine = PilotEngine);
 })();
