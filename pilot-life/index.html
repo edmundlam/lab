@@ -596,7 +596,7 @@ function title() {
     h("div", { class: "title" },
       h("pre", { "aria-hidden": "true", text: art }),
       h("h1", { class: "scr big", text: "PILOT LIFE" }),
-      h("p", { class: "sub", text: "Air Frousse Crew Scheduling System, release 87.4. You never touch the controls. You bid, file, sleep and sign. The mainframe is mildly disappointed in you. Bon courage." }),
+      h("p", { class: "sub", text: "Air Frousse Crew Scheduling System, release 87.4. You bid, file, sleep and sign. The mainframe is mildly disappointed in you. Bon courage." }),
       cont ? h("div", { class: "opts" }, cont) : null,
       h("div", { class: "box" }, h("span", { class: "cap", text: "NEW RUN" }),
         h("div", { class: "field" }, h("label", { for: "seedIn", text: "SEED" }), seedIn, h("span", { class: "faint", text: "same seed, same career" })),
@@ -920,7 +920,7 @@ function briefing() {
   const d = $("#dlg");
   const li = (a, b) => h("li", {}, h("b", { class: "hi", text: a }), " " + b);
   d.replaceChildren(h("h2", { id: "dlgT", text: "CREW BRIEFING" }),
-    h("p", { text: "You are a first officer with a training loan the size of a flat. You never touch the controls. You bid for rosters, answer events, file reports and spend days off. Then the game fast-forwards to retirement at 65." }),
+    h("p", { text: "You are a first officer with a training loan the size of a flat. You bid for rosters, answer events, file reports and spend days off. Then the game fast-forwards to retirement at 65." }),
     h("p", { class: "hi", text: "GOAL: pick an Ambition after the first stage, survive, and reach 65 with the career you wanted. Score is shown only at the end." }),
     h("ul", { class: "brief" },
       li("FAT (fatigue)", `bad when high. From ${C.pacing.crashAt} you crash and lose a day off; from ${C.pacing.crashAt + C.pacing.crashDouble}, two.`),
