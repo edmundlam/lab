@@ -302,7 +302,7 @@ test("the view carries the contract fields for every phase reached", () => {
 
 // ---------------------------------------------------------------- lints
 const TAGS = "any sh lh early late biz party winter layover ot pt beach us asia lockdown ulr berth night reserve skip follow position".split(" ");
-const CHOICE = "label req fx rk kind own log roll ok fail out outOk outFail".split(" ");
+const CHOICE = "label req fx rk kind own log roll ok fail out outOk outFail outFailStudied".split(" ");
 const OUTCOME = "fx rk kind own log".split(" ");
 const EVENT = "id title tier tags when textWhen cast weight once cooldown scheduled text variants choices verdict sink".split(" ");
 const branches = (c) => [c.fx, c.ok && c.ok.fx, c.fail && c.fail.fx].filter(Boolean);
@@ -842,4 +842,63 @@ test("glossary: every entry has text, match forms are unique, and the UI's heade
   }
   for (const k of ["fat", "hp", "home", "mor", "file", "cash", "debt", "gw", "prep", "checkin", "seniority", "fairness", "poscode", "haul", "notam", "v1", "opc", "radome", "deferred"]) assert.ok(C.glossary[k], k);
   for (const m of ["MEL", "APU", "FDM", "PA", "FAT", "Fatigue"]) assert.ok(seen[m], m);
+});
+
+const poolLines = (key) => C.commentary[key].map((l) => l.text || l);
+const inPool = (key, line) => poolLines(key).includes(line);
+
+test("a crash or a roster with no free days never gets a day-off line from a chosen pick", () => {
+  for (let k = 0; k < 20; k++) {
+    const base = toPhase("PAYSLIP", "noff" + k);
+    const id = E.getView(base).payslip.picks[0].id;
+    const crashed = Object.assign(clone(base), { fatigue: 100 });
+    const c = E.act(crashed, { t: "off", pick: id }).state.story[0];
+    assert.ok(inPool("off.crashed", c), "crash: " + c);
+    const none = clone(base); none.fatigue = 0; none.award.slots = 0; none.award.id = "x";
+    const n = E.act(none, { t: "off", pick: id }).state.story[0];
+    assert.ok(inPool("off.none", n), "0 free days: " + n);
+  }
+});
+
+test("partner lines are never shown to a single player", () => {
+  const partnerOnly = [];
+  for (const [key, pool] of Object.entries(C.commentary)) for (const l of pool) if (l.when && l.when.partner && !l.when.partner.some((p) => p !== "partnered")) partnerOnly.push(l.text);
+  assert.ok(partnerOnly.length > 5);
+  for (let k = 0; k < 12; k++) {
+    const r = rng("single" + k);
+    let s = E.newGame("sg" + k, { absurdity: 2 });
+    s.partner = "single";
+    for (let n = 0; n < 300 && !E.isOver(s); n++) {
+      const v = E.getView(s);
+      s = E.act(s, v.actions[Math.floor(r() * v.actions.length)]).state;
+      for (const l of s.story.concat(s.monthEnd || [])) assert.ok(!partnerOnly.includes(l), l);
+    }
+  }
+});
+
+test("bid.longshot only follows a first-choice win at under 50% odds", () => {
+  let longs = 0, evens = 0;
+  for (let k = 0; k < 400; k++) {
+    const s = E.newGame("ls" + k, OPTS), v = E.getView(s);
+    const a = v.actions.filter((x) => x.t === "bid" && x.prefs[0] !== "reserve")[k % 5] || v.actions[0];
+    const r = E.act(s, a);
+    const m = /needed <= (\d+), rolled (\d+)/.exec(r.log[0]);
+    if (!m || !(+m[2] < +m[1]) || r.state.award.id !== a.prefs[0]) continue;
+    const line = r.state.story[0];
+    if (inPool("bid.longshot", line)) { longs++; assert.ok(+m[1] < 50, r.log[0]); }
+    if (inPool("bid.won", line)) { evens++; assert.ok(+m[1] >= 50, r.log[0]); }
+  }
+  assert.ok(longs > 0 && evens > 0, `${longs} ${evens}`);
+});
+
+test("the month's summary is its own field, not part of the reaction to the last choice", () => {
+  const s = toPhase("PAYSLIP", "mend");
+  const v = E.getView(s);
+  assert.ok(["roster.good", "roster.end", "roster.bad"].some((k) => inPool(k, v.monthEnd)), v.monthEnd);
+  assert.ok(!["roster.good", "roster.end", "roster.bad"].some((k) => v.story.some((l) => inPool(k, l))));
+});
+
+test("the board's underprepared line only shows below PREP 2", () => {
+  const boss = C.events.find((e) => e.id === "boss_test"), c = boss.choices[1];
+  assert.ok(c.outFailStudied && !/underprepared/.test(c.outFailStudied));
 });

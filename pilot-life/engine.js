@@ -373,7 +373,7 @@
     if (c.roll) {
       const ok = rnd(s) < rollP(s, c.roll, ctx);
       const out = ok ? c.ok : c.fail;
-      const rolledText = ok ? c.outOk : c.outFail;
+      const rolledText = ok ? c.outOk : (c.outFailStudied && s.prep >= 2 ? c.outFailStudied : c.outFail);
       if (rolledText) lines.push(rolledText);
       if (out) { applyFx(s, out.fx, ctx); if (out.log) lines.push(out.log); parts.push(out); }
       if (e.verdict) s.event.verdict = ok ? e.verdict.ok : e.verdict.fail;
@@ -534,7 +534,9 @@
     payQueueNext(s);
     checkDivorce(s);
     s.slip = { lines, net };
+    const before = s.story.length;
     say(s, monthMood(s));
+    s.monthEnd = s.story.length > before ? s.story.pop() : null;
     s.offers = drawOffers(s);
     const fail = failState(s);
     if (fail) { s.ending = fail; return finish(s); }
@@ -563,6 +565,7 @@
     say(s, crash ? "off.crashed" : free ? "off." + pickId : "off.none");
     s.award = null;
     s.slip = null;
+    s.monthEnd = null;
     s.offers = [];
     const lastOverall = s.stage === 5 && s.turnInStage === ROSTERS[5];
     if (!lastOverall) s.turn += 1;
@@ -1037,7 +1040,7 @@
   function getView(s) {
     return Object.assign({
       v: 1, phase: s.phase, seed: s.seed, absurdity: s.absurdity, turn: Math.min(s.turn, 23), stage: s.stage,
-      turnInStage: s.turnInStage, rostersInStage: ROSTERS[s.stage], header: headerOf(s), prep: prepView(s), warnings: s.phase === "END" ? [] : warningsOf(s), log: s.log.slice(), story: s.story.slice(), actions: actionsOf(s),
+      turnInStage: s.turnInStage, rostersInStage: ROSTERS[s.stage], header: headerOf(s), prep: prepView(s), warnings: s.phase === "END" ? [] : warningsOf(s), log: s.log.slice(), story: s.story.slice(), monthEnd: s.monthEnd || null, actions: actionsOf(s),
     }, viewBody(s));
   }
 

@@ -561,7 +561,7 @@ const PILOT_CONTENT = {
 { text: "The board: a sim with a surprise, a quiz with no surprises, and {examiner}, who has read your training file in full." }],
       choices: [
         { label: "Give it everything", fx: { fatigue: 15 }, roll: { stat: "boss" }, ok: { fx: { flag: ["boss_ok:{track}"] } }, fail: { fx: { flag: ["boss_retry"], morale: -10 } }, outOk: "Your disagreement story ends with the captain thanking you. The board likes that ending.", outFail: "Your disagreement story ends with you being right. The board does not like that ending." },
-        { label: "Sleep first, then go", fx: { fatigue: -10 }, roll: { stat: "boss", mod: -10 }, ok: { fx: { flag: ["boss_ok:{track}"] } }, fail: { fx: { flag: ["boss_retry"], morale: -10 } }, outOk: "You arrive rested and blank on the hydraulics quiz. The interview carries you.", outFail: "You are well rested and underprepared. {examiner} can tell which." }
+        { label: "Sleep first, then go", fx: { fatigue: -10 }, roll: { stat: "boss", mod: -10 }, ok: { fx: { flag: ["boss_ok:{track}"] } }, fail: { fx: { flag: ["boss_retry"], morale: -10 } }, outOk: "You arrive rested and blank on the hydraulics quiz. The interview carries you.", outFail: "You are well rested and underprepared. {examiner} can tell which.", outFailStudied: "You are well rested and you did read the manuals. The quiz asks about the one page you skipped. {examiner} notes it." }
       ] },
     { id: "hotel_fire_alarm", title: "FIRE ALARM, 03:10", tier: 1, tags: ["layover"], cast: { slot: "purser" },
       text: "A fire alarm at 03:10. Forty crew stand in pyjamas in a car park with {purser}.",

@@ -82,6 +82,8 @@ h1,h2,h3{margin:0;font-weight:normal}
 h1.scr{font-size:20px;color:var(--hi);letter-spacing:.04em;margin:14px 0 4px}
 h2{font-size:16px;color:var(--hi)}
 .sub{color:var(--dim);margin:0 0 10px;max-width:72ch}
+.mtr{display:inline-flex;align-items:baseline;gap:.5ch}
+.logbook{margin:6px 0;font-size:14px;font-style:italic}
 .story{margin:10px 0;padding:8px 12px;border-left:3px solid var(--hi);font-size:15px;line-height:1.45;color:var(--ph)}
 .story p{margin:0 0 4px}
 .paper .story,.pass .story{color:var(--ink);border-left-color:var(--ink);font-style:italic}
@@ -336,15 +338,16 @@ const G = { seed: null, abs: 2, moves: [], sandbox: false, state: null, view: nu
 const parseMoves = (s) => (s || "").split(";").map((x) => x.trim()).filter(Boolean);
 
 const ALL_BACKGROUNDS = C.backgrounds.map((b) => b.id);
-function startRun(seed, abs, moves, sandbox) {
+function startRun(seed, abs, moves, sandbox, story) {
   G.seed = String(seed); G.abs = abs; G.sandbox = !!sandbox; G.beat = null; G.story = null; G.skipLog = false; G.deltas = null; G.prev = null;
   G.state = E.newGame(G.seed, { absurdity: abs, unlocked: G.sandbox ? ALL_BACKGROUNDS : unlockedNow() });
   G.moves = [];
   for (const m of moves || []) { G.state = E.act(G.state, E.parseMove(m)).state; G.moves.push(m); }
   G.view = E.getView(G.state);
+  if (story && story.length) G.story = story;
   save();
 }
-const save = () => store.set("save", { v: SAVE_V, seed: G.seed, abs: G.abs, moves: G.moves, sandbox: G.sandbox });
+const save = () => store.set("save", { v: SAVE_V, seed: G.seed, abs: G.abs, moves: G.moves, sandbox: G.sandbox, story: storyOf() });
 
 function doAct(action, pre = []) {
   stopTyping(); closeGloss();
@@ -487,7 +490,7 @@ function renderHeader() {
     const low = inv ? val >= 75 : val <= 25;
     bars.append(h("div", { class: "bar" + (low ? " low" : "") + (dl[k] ? " chg" : "") },
       h("span", { class: "n gl", role: "button", tabindex: "0", "data-term": lab.toLowerCase(), "aria-haspopup": "dialog", "aria-label": FULL[k] + " (tap to explain)", text: lab }),
-      h("span", { role: "meter", "aria-label": FULL[k], "aria-valuemin": 0, "aria-valuemax": 100, "aria-valuenow": val, style: "display:contents" },
+      h("span", { role: "meter", "aria-label": FULL[k], "aria-valuemin": 0, "aria-valuemax": 100, "aria-valuenow": val, class: "mtr" },
         h("span", { class: "m", "aria-hidden": "true", text: "[" + "█".repeat(f) + "░".repeat(10 - f) + "]" }), h("span", { class: "v", text: String(val) })),
       delta(dl[k], !inv)));
   }
@@ -569,7 +572,7 @@ function title() {
       if (sv.v !== SAVE_V || !Array.isArray(sv.moves)) throw new Error("old save");
       const s = E.replay(sv.seed, { absurdity: sv.abs, unlocked: sv.sandbox ? ALL_BACKGROUNDS : unlockedNow() }, sv.moves), v = E.getView(s);
       const where = v.phase === "END" ? "FINISHED: " + v.end.ending.name : `ROSTER ${v.turn}/23`;
-      cont = opt({ key: "c", title: "CONTINUE RUN", sub: `${where}, seed ${sv.seed}`, onclick: () => { startRun(sv.seed, sv.abs, sv.moves, sv.sandbox); render(); } });
+      cont = opt({ key: "c", title: "CONTINUE RUN", sub: `${where}, seed ${sv.seed}`, onclick: () => { startRun(sv.seed, sv.abs, sv.moves, sv.sandbox, sv.story); render(); } });
     } catch (e) { store.del("save"); }
   }
   const seedIn = h("input", { type: "text", id: "seedIn", value: String(Math.floor(Math.random() * 90000) + 10000), "aria-label": "Seed", autocomplete: "off", spellcheck: "false" });
@@ -717,6 +720,7 @@ function payslip(v) {
     h("h2", { text: "PAYSLIP, " + v.header.month + " Y" + v.header.year }),
     p.lines.map((l) => h("div", { class: "slip" }, h("span", { text: l.label }), h("span", { class: l.amount < 0 ? "neg" : "", text: (l.amount < 0 ? "-" : "") + eur(Math.abs(l.amount)).replace("-", "") }))),
     h("div", { class: "slip net" }, h("span", { text: "NET" }), h("span", { class: p.net < 0 ? "neg" : "", text: eur(p.net) })),
+    v.monthEnd ? h("p", { class: "logbook" }, h("span", { class: "dim", text: `LOGBOOK, ${v.header.month} Y${v.header.year}: ` }), rich(v.monthEnd)) : null,
     p.crash.slots ? h("div", { class: "crash", text: `${p.crash.text} (${p.crash.slots} day${p.crash.slots > 1 ? "s" : ""} lost)` }) : null);
   const free = h("p", {}, "Free days off: ", h("span", { class: "pips freeslots", "aria-label": p.free + " free", text: p.free ? "■".repeat(p.free) : "none" }), h("span", { class: "dim", text: p.free ? "  Pick one way to spend them, then confirm. Confirming ends the month." : "  Pick anyway. The mainframe wants a form." }));
   // Everything on this page is chosen first and committed together by one CONFIRM: days off, shop basket, debt payment.
