@@ -47,6 +47,11 @@ a{color:var(--hi)}
 #gloss .gt{color:var(--hi);font-weight:bold;margin-bottom:4px}
 #gloss p{margin:0 0 8px}
 .confirm{margin-top:6px}
+.orderbar{position:sticky;bottom:0;z-index:5;background:var(--bg);border-top:1px solid var(--ph);margin-top:10px;padding:6px 0 4px}
+.orderbar .sum{font-size:13px;color:var(--dim)}
+.orderbar .confirm{margin-top:4px}
+.tnote{grid-column:1/-1;border-left:2px solid var(--ph);padding:2px 10px;font-size:13px;color:var(--dim)}
+.tnote p{margin:2px 0}
 .opt.sel .gl,.opt.sel .b{border-color:var(--bg)}
 .item.sel,.item.sel:hover:not(:disabled){background:var(--ph);color:var(--bg);text-shadow:none;border-color:var(--ph)}
 .item.sel .ib,.item.sel .k{color:var(--bg);border-color:var(--bg)}
@@ -347,7 +352,7 @@ function doAct(action, pre = []) {
   const pv = G.view, pev = pv.month ? pv.month.event : pv.skip ? pv.skip.event : null;
   const said = [];
   try { for (const a of pre) { st = E.act(st, a).state; said.push(...st.story); } r = E.act(st, action); } catch (e) { return flashErr(e.message); }
-  G.story = r.state.story.concat(said);
+  G.story = said.concat(r.state.story);
   G.skipLog = false;
   G.beat = null;
   if ((action.t === "choose" || action.t === "report") && pev) {
@@ -387,11 +392,13 @@ let typing = null;
 function stopTyping() { if (typing) typing.skip(); }
 function typeInto(node, text, done) {
   const ms = SPEED[S.speed];
-  if (!ms || reduced()) { node.textContent = text; done && done(); return; }
+  const show = () => node.replaceChildren(...rich(text, true));
+  if (!ms || reduced()) { show(); done && done(); return; }
   let i = 0, timer;
   const tn = document.createTextNode(""), cur = h("span", { class: "cursor", "aria-hidden": "true" });
   node.textContent = ""; node.append(tn, cur);
-  const finish = () => { clearTimeout(timer); tn.data = text; typing = null; done && done(); };
+  let over = false;
+  const finish = () => { if (over) return; over = true; clearTimeout(timer); show(); typing = null; done && done(); };
   const tick = () => {
     i += /[ ,.]/.test(text[i] || "") ? 1 : 2; tn.data = text.slice(0, i);
     if (i >= text.length) return finish();
@@ -403,61 +410,58 @@ function typeInto(node, text, done) {
 const live = (t) => { $("#live").textContent = ""; setTimeout(() => { $("#live").textContent = t; }, 30); };
 
 // ------------------------------------------------------------ tap-to-explain terms
-// Text comes from C.glossary (keyed by term, any case or spacing). The PLACEHOLDER strings are used until content.js has an entry.
-const TERMS = { fat: "Fatigue", hp: "Health", home: "Home life", mor: "Morale", file: "Personnel file", cash: "Cash", debt: "Debt", gw: "Goodwill", prep: "Preparation", checkin: "Sim check countdown", seniority: "Seniority", fairness: "Fairness points" };
-const ALIAS = { fatigue: "fat", health: "hp", morale: "mor", checkin: "checkin", seniorityscore: "senscore", fleetseniorityscore: "senscore" };
-const termNorm = (k) => String(k).toLowerCase().replace(/[^a-z0-9]/g, "");
-const POS_RE = /^[XM]-(?:SH|LH)-(?:FO|CPT)$/;
-const TERM_RE = /\b(?:[XM]-(?:SH|LH)-(?:FO|CPT)|FLEET SENIORITY SCORE|SENIORITY SCORE|ATPL|CCQ|BOARD|BUYOUT|SCALE|FATIGUE|HEALTH|MORALE|FAT|HP|HOME|MOR|FILE|CASH|DEBT|GW|PREP|CHECK IN|SENIORITY|FAIRNESS)\b/g;
-function glossFromContent(names) {
-  const g = C.glossary;
-  if (!g || typeof g !== "object") return null;
-  const want = names.map(termNorm);
-  for (const key of Object.keys(g)) if (want.includes(termNorm(key))) return g[key];
-  return null;
-}
+// One table: C.glossary. An entry's optional `match` lists the case-sensitive surface forms that link in text; position codes link via C.positions.
+const GL = C.glossary, FORM = {}, POSBY = Object.fromEntries(C.positions.map((p) => [p.id, p]));
+for (const [k, e] of Object.entries(GL)) for (const m of e.match || []) FORM[m] = k;
+const TERM_RE = new RegExp("\\b(?:" + Object.keys(POSBY).concat(Object.keys(FORM)).sort((a, b) => b.length - a.length).map((x) => x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|") + ")\\b", "g");
+const termKey = (m) => (POSBY[m] ? m : FORM[m]);
+const termsIn = (text) => [...new Set((String(text).match(TERM_RE) || []).map(termKey))];
 function glossEntry(term) {
-  const t = String(term).trim(), id = ALIAS[termNorm(t)] || termNorm(t);
-  const name = TERMS[id];
-  let title = POS_RE.test(t) || !name ? t : name.toLowerCase().startsWith(t.toLowerCase()) ? name : `${t.toUpperCase()}: ${name}`, text;
-  const found = glossFromContent(POS_RE.test(t) ? [t] : [t, id, TERMS[id] || ""]);
-  if (found) {
-    if (typeof found === "string") text = found;
-    else { text = found.text || found.body || found.desc || ""; title = found.title || found.name || title; }
-  } else if (POS_RE.test(t)) {
-    const p = (C.positions || []).find((x) => x.id === t);
-    if (p) text = `${p.name}. Fleet: ${p.fleet === "LH" ? "long haul" : "short haul"} (${p.type}). Seat: ${p.seat === "CPT" ? "Captain, the left seat, in command" : "First Officer, the right seat"}. ${p.airline === "X" ? "The regional Shuttle." : "The main airline."}`;
-  }
-  return { title, text: text || `[PLACEHOLDER] ${TERMS[id] || t}: explanation pending (add glossary.${id} to content.js).` };
+  const p = POSBY[term];
+  return p ? { title: term, text: `${p.name} (${p.type}). ${GL.poscode.text}` } : GL[term];
 }
 let glossFrom = null;
-function closeGloss() {
+// Refocus the term only for Escape and GOT IT; an outside tap has already moved the focus to what was tapped.
+function closeGloss(refocus) {
   const g = $("#gloss"); if (g.hidden) return false;
   g.hidden = true; g.replaceChildren();
-  if (glossFrom && document.contains(glossFrom) && glossFrom.tabIndex >= 0) glossFrom.focus({ preventScroll: true });
+  if (refocus && glossFrom && document.contains(glossFrom) && glossFrom.tabIndex >= 0) glossFrom.focus({ preventScroll: true });
   glossFrom = null; return true;
 }
 function openGloss(el) {
   const g = $("#gloss"), e = glossEntry(el.dataset.term);
   glossFrom = el;
-  g.replaceChildren(h("div", { class: "gt", text: e.title }), h("p", { text: e.text }), h("button", { class: "ghost", type: "button", id: "glossX", text: "GOT IT [ESC]", onclick: closeGloss }));
+  g.replaceChildren(h("div", { class: "gt", text: e.title }), h("p", { text: e.text }), h("button", { class: "ghost", type: "button", id: "glossX", text: "GOT IT [ESC]", onclick: () => closeGloss(true) }));
   g.hidden = false; $("#glossX").focus({ preventScroll: true });
 }
-const gl = (term, label, inBtn) => h("span", { class: "gl", role: inBtn ? null : "button", tabindex: inBtn ? null : "0", "data-term": term, "aria-haspopup": inBtn ? null : "dialog", text: label || term });
-// Prose paragraphs (the bid legend) also name terms in sentence case, so they match case-insensitively on a few plain words.
-const TERM_LOOSE = new RegExp(TERM_RE.source + "|\\b(?:Goodwill|Fairness|Seniority|Reserve|Crewing)\\b", "gi");
-function rich(text, inBtn, loose) {
-  const out = []; let last = 0;
-  String(text).replace(loose ? TERM_LOOSE : TERM_RE, (m, i) => { out.push(text.slice(last, i), gl(m, m, inBtn)); last = i + m.length; return m; });
-  out.push(String(text).slice(last));
+// A term chip. Inside a button (or aria-hidden text) it is plain: tapping selects the option, and the option's note explains it.
+const gl = (term, label, plain) => h("span", { class: "gl", role: plain ? null : "button", tabindex: plain ? null : "0", "data-term": term, "aria-haspopup": plain ? null : "dialog", text: label || term });
+function rich(text, plain) {
+  const out = []; let last = 0; text = String(text);
+  text.replace(TERM_RE, (m, i) => { out.push(text.slice(last, i), gl(termKey(m), m, plain)); last = i + m.length; return m; });
+  out.push(text.slice(last));
   return out;
 }
 function glossaryDialog() {
-  const d = $("#dlg"), keys = Object.keys(TERMS);
+  const d = $("#dlg");
   d.replaceChildren(h("h2", { id: "dlgT", text: "GLOSSARY" }), h("p", { class: "faint", text: "Tap any dotted term in the game for the same note." }),
-    keys.map((k) => { const e = glossEntry(k); return h("p", {}, h("b", { class: "hi", text: e.title }), h("br"), e.text); }),
+    ...Object.values(GL).map((e) => h("p", {}, h("b", { class: "hi", text: e.title }), h("br"), e.text)),
     h("div", { class: "row" }, h("button", { class: "go", type: "button", text: "CLOSE [ESC]", onclick: () => d.close() })));
 }
+// Notes under option buttons: a locked option shows its reason with tappable terms; a selected one explains the terms it names.
+function addTermNotes() {
+  document.querySelectorAll("#screen button").forEach((b) => {
+    const tn = b._tn; if (!tn) return;
+    const note = tn.lock && termsIn(tn.lock).length ? h("div", { class: "tnote lock" }, "Locked: ", rich(tn.lock))
+      : tn.terms.length ? h("div", { class: "tnote", hidden: true }, tn.terms.map((k) => h("p", {}, h("b", { class: "hi", text: GL[k].title }), " " + GL[k].text))) : null;
+    if (note) { b.after(note); b._note = note; }
+  });
+}
+function syncNotes() {
+  document.querySelectorAll("#screen button").forEach((b) => { if (b._note && !b._note.classList.contains("lock")) b._note.hidden = b.getAttribute("aria-pressed") !== "true"; });
+}
+// A pointer tap leaves a toggle focused, and Enter would then toggle it again instead of confirming.
+const ptr = (e) => { if (e.detail) e.currentTarget.blur(); };
 
 // ------------------------------------------------------------ header
 const BARS = [["fatigue", "FAT", true], ["health", "HP", false], ["home", "HOME", false], ["morale", "MOR", false], ["file", "FILE", false]];
@@ -475,14 +479,14 @@ function renderHeader() {
     h("span", { text: `ROSTER ${String(v.turn).padStart(2, "0")}/23` }),
     h("span", { text: `${hd.month} Y${hd.year} ${hd.weekday}` , "aria-label": "Date: " + hd.month + " year " + hd.year + ", " + hd.weekday }),
     pos,
-    v.phase === "END" ? null : h("span", { class: "sen", title: hd.seniority.text }, gl("SENIORITY"), ` No. ${hd.seniority.n}/${hd.seniority.of}`),
+    v.phase === "END" ? null : h("span", { class: "sen", title: hd.seniority.text }, gl("seniority", "SENIORITY"), ` No. ${hd.seniority.n}/${hd.seniority.of}`),
     v.phase === "END" || !dl.n ? null : h("span", { class: "d chg " + (dl.n < 0 ? "good" : "bad"), text: `${dl.n < 0 ? "\u25B2 up" : "\u25BC down"} ${Math.abs(dl.n)}` })));
   const bars = h("div", { class: "bars" });
   for (const [k, lab, inv] of BARS) {
     const val = Math.round(hd.bars[k]), f = Math.max(0, Math.min(10, Math.round(val / 10)));
     const low = inv ? val >= 75 : val <= 25;
     bars.append(h("div", { class: "bar" + (low ? " low" : "") + (dl[k] ? " chg" : "") },
-      h("span", { class: "n gl", role: "button", tabindex: "0", "data-term": lab, "aria-haspopup": "dialog", "aria-label": FULL[k] + " (tap to explain)", text: lab }),
+      h("span", { class: "n gl", role: "button", tabindex: "0", "data-term": lab.toLowerCase(), "aria-haspopup": "dialog", "aria-label": FULL[k] + " (tap to explain)", text: lab }),
       h("span", { role: "meter", "aria-label": FULL[k], "aria-valuemin": 0, "aria-valuemax": 100, "aria-valuenow": val, style: "display:contents" },
         h("span", { class: "m", "aria-hidden": "true", text: "[" + "█".repeat(f) + "░".repeat(10 - f) + "]" }), h("span", { class: "v", text: String(val) })),
       delta(dl[k], !inv)));
@@ -491,13 +495,13 @@ function renderHeader() {
   const gw = hd.goodwill;
   const needsText = (n) => " | " + n.join(" ");
   box.append(h("div", { class: "hl2" },
-    h("span", {}, gl("CASH"), " " + eur(hd.cash)), delta(dl.cash, true, eur),
-    h("span", {}, gl("DEBT"), " " + eur(hd.debt)), delta(dl.debt, false, eur),
-    h("span", { "aria-label": "Goodwill " + gw }, gl("GW"), " ", h("span", { class: "gw", text: gw ? "●".repeat(Math.min(gw, 8)) : "-" })),
+    h("span", {}, gl("cash", "CASH"), " " + eur(hd.cash)), delta(dl.cash, true, eur),
+    h("span", {}, gl("debt", "DEBT"), " " + eur(hd.debt)), delta(dl.debt, false, eur),
+    h("span", { "aria-label": "Goodwill " + gw }, gl("gw", "GW"), " ", h("span", { class: "gw", text: gw ? "●".repeat(Math.min(gw, 8)) : "-" })),
     v.phase === "END" ? null : h("span", { "aria-label": `Fairness points ${hd.fairness} of ${hd.fairnessMax}` }, gl("fairness", "FAIR"), " ", h("span", { class: "gw", text: hd.fairness ? "●".repeat(hd.fairness) : "-" })),
     hd.rattle ? h("span", { class: "rattle", text: hd.rattle === 2 ? "FILING CABINET: LOUD" : "FILING CABINET: RATTLING" }) : null,
     hd.ambition && v.phase !== "END" ? h("span", { class: "amb", title: "AMB: " + hd.ambition.name + needsText(hd.ambition.needs), text: "AMB: " + hd.ambition.name + needsText(hd.ambition.needs) }) : null,
-    v.phase === "END" ? null : h("span", { title: v.prep.text }, gl("PREP"), " " + v.prep.value + ", ", gl("CHECK IN"), " " + v.prep.checkIn)));
+    v.phase === "END" ? null : h("span", { title: v.prep.text }, gl("prep", "PREP"), " " + v.prep.value + ", ", gl("checkin", "CHECK IN"), " " + v.prep.checkIn)));
   const nf = G.state ? G.state.reportsFiled : 0, fe = $("#filed");
   fe.textContent = "Reports filed: " + nf;
   if (G.filedPrev != null && nf > G.filedPrev) { fe.classList.remove("tick"); void fe.offsetWidth; fe.classList.add("tick"); }
@@ -522,6 +526,7 @@ function opt(o) {
     o.badge ? h("span", { class: "b " + (o.badgeCls || badgeCls(o.badge)), text: o.badge }) : h("span"),
     o.sub ? h("span", { class: "x" }, rich(o.sub, true)) : null);
   if (o.extra) b.append(o.extra);
+  b._tn = { terms: termsIn([o.title, o.sub, o.also].join(" ")), lock: o.disabled ? o.lock : null };
   return b;
 }
 // Select-then-confirm: tapping an option only selects it. The CONFIRM button (Enter) commits the selection.
@@ -549,8 +554,8 @@ const has = (a) => G.view.actions.some((x) => JSON.stringify(x) === JSON.stringi
 const VERDICT = /^(SIM CHECK|RETEST|BOARD|MEDICAL): /;
 const DICE = /needed <= \d+, rolled \d+/;
 const storyOf = () => G.story || (G.view && G.view.story) || [];
-const storyBox = () => storyOf().length ? h("div", { class: "story" }, storyOf().map((l) => h("p", { text: l }))) : null;
-const logBox = (lines) => (lines.length || storyOf().length) && !G.skipLog ? h("div", { class: "logwrap" }, storyBox(), lines.length ? h("div", { class: "log", "aria-label": "Teletype" }, lines.map((l) => h("p", { class: DICE.test(l) ? "dice" : VERDICT.test(l) ? "verdict" : "", text: DICE.test(l) ? "dice: " + l.replace(/^[^:]*: /, "").replace("needed <=", "needed").replace(/\.$/, "") + " (" + l.split(":")[0] + ")" : l }))) : null) : null;
+const storyBox = () => storyOf().length ? h("div", { class: "story" }, storyOf().map((l) => h("p", {}, rich(l)))) : null;
+const logBox = (lines) => (lines.length || storyOf().length) && !G.skipLog ? h("div", { class: "logwrap" }, storyBox(), lines.length ? h("div", { class: "log", "aria-label": "Teletype" }, lines.map((l) => h("p", { class: DICE.test(l) ? "dice" : VERDICT.test(l) ? "verdict" : "" }, DICE.test(l) ? "dice: " + l.replace(/^[^:]*: /, "").replace("needed <=", "needed").replace(/\.$/, "") + " (" + l.split(":")[0] + ")" : rich(l)))) : null) : null;
 const letters = "abcdefghijkl";
 const PAY_KEYS = "zxv";
 const SHOP_KEYS = "abcdefghijklopqrstuwy"; // no m (menu), n, v, x, z (pay)
@@ -597,7 +602,7 @@ function setup(v) {
   if (s.step === "background") {
     const P = picker();
     return [h("h1", { class: "scr", text: "CREW ID CARD: ORIGIN" }), h("p", { class: "sub", text: "How did you get a licence, and who is owed money for it?" }),
-      h("div", { class: "opts" }, s.backgrounds.map((b, i) => P.opt({ key: String(i + 1), title: b.name, sub: b.locked ? "LOCKED: " + b.unlockHint : b.blurb, disabled: b.locked }, () => doAct({ t: "bg", id: b.id })))), P.row];
+      h("div", { class: "opts" }, s.backgrounds.map((b, i) => P.opt({ key: String(i + 1), title: b.name, sub: b.locked ? "LOCKED: " + b.unlockHint : b.blurb, disabled: b.locked, lock: b.unlockHint }, () => doAct({ t: "bg", id: b.id })))), P.row];
   }
   const P = picker();
   return [h("h1", { class: "scr", text: "CREW ID CARD: TRAITS" }), h("p", { class: "sub", text: "Pick one perk. The quirk was assigned without consulting you." }),
@@ -609,13 +614,13 @@ function bid(v) {
   const b = v.bid, sel = [];
   let fav = 0;
   const out = [h("h1", { class: "scr", text: "ROSTER BID" }),
-    h("p", { class: "sub" }, rich(`Rank up to ${b.maxPrefs} lines in order. Crewing rolls your 1st choice, then your 2nd, then your 3rd, and awards the first one that comes up. If none does you get RESERVE: the unpopular standby line, with a fairness point as an apology.`, false, true)),
+    h("p", { class: "sub" }, rich(`Each line is SHORT HAUL or LONG HAUL, the size of aircraft it flies. Rank up to ${b.maxPrefs} lines in order. Crewing rolls your 1st choice, then your 2nd, then your 3rd, and awards the first one that comes up. If none does you get RESERVE: the unpopular standby line, with a fairness point as an apology.`)),
     h("details", { class: "box legend", open: v.turn === 1 && matchMedia("(min-width:641px)").matches }, h("summary", { text: "HOW ODDS WORK" }),
-      h("p", { class: "dim" }, rich("LIKELY: 80% or better. EVEN: 50 to 79%. LONG SHOT: 20 to 49%. DREAM ON: under 20%.", false, true)),
-      h("p", { class: "dim" }, rich("Each line shows its odds as your 1st, 2nd and 3rd choice. Every step down the list rolls about 20 points worse, so rank your realistic line first.", false, true)),
-      h("p", { class: "dim" }, rich("Goodwill (GW): spend 1 or 2 to add about 20 points per GW to your 1st choice only. Fairness points: +10 points on every roll each, earned by losing.", false, true)),
-      h("p", { class: "dim" }, rich("Popular lines pay more or hurt less, so seniors win them. Juniors win the unglamorous ones.", false, true)),
-      h("p", { class: "dim" }, rich((b.favourMax > 0 ? b.favour.text + " " : "") + b.legend, false, true))),
+      h("p", { class: "dim" }, rich("LIKELY: 80% or better. EVEN: 50 to 79%. LONG SHOT: 20 to 49%. DREAM ON: under 20%.")),
+      h("p", { class: "dim" }, rich("Each line shows its odds as your 1st, 2nd and 3rd choice. Every step down the list rolls about 20 points worse, so rank your realistic line first.")),
+      h("p", { class: "dim" }, rich("Goodwill (GW): spend 1 or 2 to add about 20 points per GW to your 1st choice only. Fairness points: +10 points on every roll each, earned by losing.")),
+      h("p", { class: "dim" }, rich("Popular lines pay more or hurt less, so seniors win them. Juniors win the unglamorous ones.")),
+      h("p", { class: "dim" }, rich((b.favourMax > 0 ? b.favour.text + " " : "") + b.legend))),
     logBox(v.log)];
   const submit = h("button", { class: "go", type: "button", disabled: true, "data-key": "b", onclick: () => doAct({ t: "bid", prefs: sel.slice(), favour: fav }) });
   const favRow = h("div", { class: "favour" });
@@ -639,10 +644,10 @@ function bid(v) {
       h("span", {}, "days off ", h("b", { text: l.slotsText || String(l.slots) })), h("span", {}, "morale ", h("b", { text: sg(l.morale) })),
       l.xmas ? h("span", { class: "good", text: "XMAS OFF" }) : null, ...odds.filter(Boolean));
     const btn = opt({ key: String(n + 1), title: l.name, cls: "bidrow", disabled: !!l.blocked, extra: null,
-      badge: l.blocked ? "FTL BLOCKED" : "1ST: " + l.badges[0] + " " + l.odds + "%", badgeCls: l.blocked ? "RISKHIGH" : badgeCls(l.badges[0]), onclick: () => {
+      badge: l.blocked ? "FTL BLOCKED" : "1ST: " + l.badges[0] + " " + l.odds + "%", badgeCls: l.blocked ? "RISKHIGH" : badgeCls(l.badges[0]), onclick: (e) => {
         const i = sel.indexOf(l.id);
         if (i >= 0) sel.splice(i, 1); else if (sel.length < b.maxPrefs) sel.push(l.id); else { sel.shift(); sel.push(l.id); }
-        refresh();
+        refresh(); ptr(e);
       } });
     btn.querySelector(".k").dataset.n = String(n + 1);
     btn.append(chips, h("span", { class: "x ordx", style: "color:inherit;font-weight:bold" }));
@@ -652,7 +657,7 @@ function bid(v) {
   out.push(list);
   if (b.favourMax > 0) {
     favRow.append(h("span", { class: "dim", text: "SPEND GOODWILL (F cycles):" }));
-    for (let f = 0; f <= b.favourMax; f++) favRow.append(h("button", { type: "button", class: "ghost", "aria-pressed": f === 0, text: f === 0 ? "NONE" : `GW -${f} (1st choice +${Math.round(100 * b.favour.boost * f)}%)`, onclick: () => { fav = f; favRow.querySelectorAll("button").forEach((x, i) => x.setAttribute("aria-pressed", i === f)); } }));
+    for (let f = 0; f <= b.favourMax; f++) favRow.append(h("button", { type: "button", class: "ghost", "aria-pressed": f === 0, text: f === 0 ? "NONE" : `GW -${f} (1st choice +${Math.round(100 * b.favour.boost * f)}%)`, onclick: (e) => { ptr(e); fav = f; favRow.querySelectorAll("button").forEach((x, i) => x.setAttribute("aria-pressed", i === f)); } }));
     favRow.append(h("button", { type: "button", hidden: true, "data-key": "f", onclick: () => favRow.querySelectorAll("button")[(fav + 1) % (b.favourMax + 1)].click() }));
     out.push(favRow);
   }
@@ -664,7 +669,7 @@ function bid(v) {
 function eventBlock(ev, intro) {
   const out = [];
   if (intro) out.push(intro);
-  const head = h("h2", {}, ev.title, h("span", { class: "tier", text: "T" + ev.tier, title: "Tier " + ev.tier }));
+  const head = h("h2", {}, rich(ev.title), h("span", { class: "tier", text: "T" + ev.tier, title: "Tier " + ev.tier }));
   out.push(head);
   if (ev.cast) out.push(h("div", { class: "cast" }, h("b", { text: ev.cast.name }), ` (${ev.cast.slot}, ${ev.cast.type}, regard ${sgn(ev.cast.att)}${Math.abs(ev.cast.att)})`));
   const text = h("p", { class: "ev", "aria-hidden": "true" });
@@ -677,7 +682,7 @@ function eventBlock(ev, intro) {
   if (ev.castList) after.append(h("div", { class: "box" }, h("span", { class: "cap", text: "CREW MANIFEST" }), ev.castList.map((m) => h("div", { text: `${m.name} (${m.slot}): regard ${m.att}` }))));
   if (ev.choices) {
     const P = picker();
-    after.append(h("div", { class: "opts", role: "group", "aria-label": "Choices" }, ev.choices.map((c) => P.opt({ key: String(c.i + 1), title: c.label, badge: c.badge || (c.locked ? null : "SAFE"), sub: c.locked ? "LOCKED: " + c.locked : null, disabled: !!c.locked }, () => doAct({ t: "choose", i: c.i })))), P.row);
+    after.append(h("div", { class: "opts", role: "group", "aria-label": "Choices" }, ev.choices.map((c) => P.opt({ key: String(c.i + 1), title: c.label, badge: c.badge || (c.locked ? null : "SAFE"), sub: c.locked ? "LOCKED: " + c.locked : null, disabled: !!c.locked, lock: c.locked }, () => doAct({ t: "choose", i: c.i })))), P.row);
   } else {
     if (outEl) ann += " Outcome: " + ev.outcome;
     if (outEl) after.append(outEl);
@@ -719,8 +724,9 @@ function payslip(v) {
   const spent = () => st.basket.reduce((a, it) => a + it.price, 0) + st.pay;
   const order = h("div", { class: "box order", "aria-live": "polite" }, h("span", { class: "cap", text: "YOUR ORDER" }));
   const go = h("button", { class: "go", type: "button", disabled: true, "data-key": "enter", "data-confirm": "1" });
+  const sum = h("div", { class: "sum" });
   const itemBtns = p.shop.map((it, i) => {
-    const b = h("button", { type: "button", class: "item" + (it.owned ? " owned" : ""), "aria-pressed": "false", "data-key": SHOP_KEYS[i], disabled: it.owned || !it.affordable || !has({ t: "buy", id: it.id }), onclick: () => {
+    const b = h("button", { type: "button", class: "item" + (it.owned ? " owned" : ""), "aria-pressed": "false", "data-key": SHOP_KEYS[i], disabled: it.owned || !it.affordable || !has({ t: "buy", id: it.id }), onclick: (e) => { ptr(e);
       const at = st.basket.indexOf(it);
       if (at >= 0) st.basket.splice(at, 1); else st.basket.push(it);
       refresh();
@@ -731,7 +737,7 @@ function payslip(v) {
     return b;
   });
   const pays = v.actions.filter((a) => a.t === "pay");
-  const payBtns = pays.map((a, i) => h("button", { class: "ghost", type: "button", "aria-pressed": "false", "data-key": PAY_KEYS[i], onclick: () => { st.pay = st.pay === a.amount ? 0 : a.amount; refresh(); }, text: `[${PAY_KEYS[i].toUpperCase()}] PAY ${eur(a.amount)}` }));
+  const payBtns = pays.map((a, i) => h("button", { class: "ghost", type: "button", "aria-pressed": "false", "data-key": PAY_KEYS[i], onclick: (e) => { ptr(e); st.pay = st.pay === a.amount ? 0 : a.amount; refresh(); }, text: `[${PAY_KEYS[i].toUpperCase()}] PAY ${eur(a.amount)}` }));
   const pickBtns = p.picks.map((k, i) => opt({ key: String(i + 1), title: "DAYS OFF: " + k.label, sub: k.perSlotText + " per day, " + k.slotsText, onclick: () => { st.off = k; refresh(); } }));
   const line = (l, r, cls) => h("div", { class: "oln " + (cls || "") }, h("span", { text: l }), h("span", { text: r }));
   function refresh() {
@@ -743,12 +749,16 @@ function payslip(v) {
     });
     pays.forEach((a, i) => { const on = st.pay === a.amount; payBtns[i].setAttribute("aria-pressed", on); payBtns[i].disabled = !on && total - st.pay + a.amount > cash; });
     p.picks.forEach((k, i) => { const on = st.off === k; pickBtns[i].classList.toggle("sel", on); pickBtns[i].setAttribute("aria-pressed", on); });
+    const fx = (k) => st.basket.reduce((a, it) => a + it[k], 0), cashAfter = cash - total + fx("cashFx"), monthly = fx("monthly");
     order.replaceChildren(order.firstChild,
       line("Days off", st.off ? st.off.label : "choose one above", st.off ? "" : "dim"),
       ...st.basket.map((it) => line(it.name, it.priceText)),
       ...(st.pay ? [line("Debt payment", eur(st.pay))] : []),
       line("Spending today", eur(total), "tot"),
-      line("Cash after", eur(cash - total), cash - total < 0 ? "bad" : ""));
+      ...(monthly ? [line("Monthly from next payslip", "+" + eur(monthly))] : []),
+      line("Cash after", eur(cashAfter), cashAfter < 0 ? "bad" : ""),
+      ...(fx("debtFx") ? [line("Debt after", eur(v.header.debt - st.pay + fx("debtFx")))] : []));
+    sum.textContent = `${st.off ? st.off.label : "Days off: not chosen"} | spending ${eur(total)} | cash after ${eur(cashAfter)}`;
     go.disabled = !st.off;
     go.textContent = st.off ? `CONFIRM${total ? " " + eur(total) : ""} AND END MONTH [ENTER]` : "CHOOSE YOUR DAYS OFF FIRST";
   }
@@ -756,7 +766,7 @@ function payslip(v) {
   const payRow = h("div", { class: "row" }, h("span", { class: "dim", text: `Debt payment (minimum ${eur(p.debtMin)} already taken):` }), payBtns.length ? payBtns : h("span", { class: "faint", text: "no spare cash" }));
   refresh();
   return [h("h1", { class: "scr", text: "PAYSLIP AND DAYS OFF" }), logBox(v.log), slip, free, h("h2", { text: "Spend the days" }), h("div", { class: "opts", role: "group", "aria-label": "Days off" }, pickBtns),
-    h("h2", { text: "Crew shop" }), h("p", { class: "dim", text: "Tap items to add them to your order. Nothing is bought until you confirm." }), h("div", { class: "shop" }, itemBtns), payRow, order, h("div", { class: "row confirm" }, go)];
+    h("h2", { text: "Crew shop" }), h("p", { class: "dim", text: "Tap items to add them to your order. Nothing is bought until you confirm." }), h("div", { class: "shop" }, itemBtns), payRow, order, h("div", { class: "orderbar" }, sum, h("div", { class: "row confirm" }, go))];
 }
 
 function ambition(v) {
@@ -780,7 +790,7 @@ function skip(v) {
 function crossroads(v) {
   const c = v.crossroads, P = picker();
   const out = [h("h1", { class: "scr", text: "CROSSROADS" }), h("p", { class: "sub", text: "Career board. Unmet requirements are shown in red. They are not negotiable. Crewing checked." }), logBox(v.log),
-    h("div", { class: "opts" }, c.options.map((o, i) => P.opt({ key: String(i + 1), title: o.name, sub: o.effectText, disabled: !o.legal,
+    h("div", { class: "opts" }, c.options.map((o, i) => P.opt({ key: String(i + 1), title: o.name, sub: o.effectText, disabled: !o.legal, lock: o.reqs.filter((r) => !r.met).map((r) => r.text).join(", "), also: o.reqs.map((r) => r.text).join(" "),
       extra: o.reqs.length ? h("div", { class: "reqs x", style: "grid-column:2/4" }, o.reqs.map((r) => h("span", { class: "req " + (r.met ? "met" : "unmet") }, rich((r.met ? "OK " : "NO ") + r.text, true), r.you !== undefined ? ` (you: ${r.you.toLocaleString("en-US")})` : null))) : null }, () => doAct({ t: "cross", to: o.to }))))];
   if (c.ambitionChange) {
     out.push(h("div", { class: "box" }, h("span", { class: "cap", text: "CHANGE AMBITION (ONCE) COST " + c.ambitionChange.cost }),
@@ -846,11 +856,11 @@ function beatScreen() {
     const d = dl[k], good = (d > 0) === goodUp, money = k === "cash" || k === "debt";
     return h("div", { class: "ln" }, h("span", {}, rich(lab)), h("span", { class: "dots" }), h("span", { class: good ? "up" : "down", text: sgn(d) + (money ? eur(Math.abs(d)) : Math.abs(Math.round(d))) }));
   });
-  if (dl.n) rows.push(h("div", { class: "ln" }, h("span", {}, gl("SENIORITY")), h("span", { class: "dots" }), h("span", { class: dl.n < 0 ? "up" : "down", text: `${dl.n < 0 ? "\u25B2 up" : "\u25BC down"} ${Math.abs(dl.n)} place${Math.abs(dl.n) === 1 ? "" : "s"} (No. ${G.view.header.seniority.n})` })));
+  if (dl.n) rows.push(h("div", { class: "ln" }, h("span", {}, gl("seniority", "SENIORITY")), h("span", { class: "dots" }), h("span", { class: dl.n < 0 ? "up" : "down", text: `${dl.n < 0 ? "\u25B2 up" : "\u25BC down"} ${Math.abs(dl.n)} place${Math.abs(dl.n) === 1 ? "" : "s"} (No. ${G.view.header.seniority.n})` })));
   const reveal = () => {
     if (storyOf().length) body.append(storyBox());
     body.append(...rows);
-    if (lines.length > 1) body.append(h("div", { class: "more" }, lines.slice(1).map((l) => h("div", { text: l }))));
+    if (lines.length > 1) body.append(h("div", { class: "more" }, lines.slice(1).map((l) => h("div", {}, rich(l)))));
     const [txt, ok] = stampFor(b, dl);
     stampBox.append(h("span", { class: "stamp big2 stampin " + (ok ? "ok" : ""), text: txt }));
   };
@@ -858,7 +868,7 @@ function beatScreen() {
   typeInto(nar, lines[0], reveal);
   live("Result: " + lines.join(" ") + " " + stampFor(b, dl)[0]);
   return [h("h1", { class: "scr", text: b.report ? "FILED" : "RESULT" }),
-    h("div", { class: "paper receipt" }, h("h2", { text: "RECEIPT: " + b.title }), h("p", { class: "dim", text: "ACTION TAKEN: " + (b.label || "...") }), nar, body, stampBox),
+    h("div", { class: "paper receipt" }, h("h2", {}, rich("RECEIPT: " + b.title)), h("p", { class: "dim" }, rich("ACTION TAKEN: " + (b.label || "..."))), nar, body, stampBox),
     h("div", { class: "row" }, btn)];
 }
 // ------------------------------------------------------------ render
@@ -876,6 +886,7 @@ function render() {
   const v = G.view;
   renderHeader(); renderAlerts(v);
   scr.append(h("div", { id: "errline", class: "err", role: "alert", hidden: true }), ...(G.beat && v.phase !== "END" ? beatScreen() : SCREENS[v.phase](v)).filter(Boolean));
+  addTermNotes();
   $("#keys").textContent = (G.beat ? "Enter continues. Space skips typing." : HINT[v.phase]) + " M: menu.";
   const phase = (G.beat ? "BEAT" : "") + v.phase + (v.month && v.month.event.report ? "R" : "") + (v.skip && v.skip.event ? "E" : "");
   if (phase !== lastPhase) { scr.focus({ preventScroll: true }); window.scrollTo(0, 0); }
@@ -935,13 +946,17 @@ document.addEventListener("keydown", (e) => {
   if (t.tagName === "INPUT") return;
   const k = e.key.toLowerCase();
   if (t.classList && t.classList.contains("gl") && (k === "enter" || k === " ")) { e.preventDefault(); return openGloss(t); }
-  if (k === "escape" && closeGloss()) { e.preventDefault(); return; }
+  if (k === "escape" && closeGloss(true)) { e.preventDefault(); return; }
   if (k === " " && typing) { e.preventDefault(); stopTyping(); return; }
   if (k === " " && t.tagName !== "BUTTON") { const b = document.querySelector('#screen [data-key="enter"]:not([data-confirm])'); if (b) { e.preventDefault(); b.click(); return; } }
   if (k === "m") { e.preventDefault(); return menu(); }
   if (k === "enter") {
+    // Enter on a focused option acts on that option. It confirms only from a selected single choice or from outside the buttons.
+    const cl = t.classList || { contains: () => false };
+    const toggle = cl.contains("item") || cl.contains("bidrow");
+    if (toggle || (cl.contains("opt") && t.getAttribute("aria-pressed") !== "true") || (t.tagName === "BUTTON" && !cl.contains("opt"))) return;
     const b = document.querySelector('#screen [data-key="enter"], #screen .go[data-key="b"]');
-    if (b && t !== b && (t.tagName !== "BUTTON" || t.classList.contains("opt") || t.classList.contains("item"))) { e.preventDefault(); if (!b.disabled) b.click(); return; }
+    if (b && t !== b) { e.preventDefault(); if (!b.disabled) b.click(); return; }
     if (t.tagName === "BUTTON") return;
   }
   const btn = document.querySelector(`#screen [data-key="${CSS.escape(k)}"]`);
@@ -950,9 +965,10 @@ document.addEventListener("keydown", (e) => {
 $("#btnMenu").addEventListener("click", menu);
 document.addEventListener("click", (e) => {
   const g = e.target.closest && e.target.closest(".gl");
-  if (g) { e.preventDefault(); e.stopPropagation(); openGloss(g); return; }
-  if (!e.target.closest("#gloss")) closeGloss();
+  if (g && !g.closest("button")) { e.preventDefault(); e.stopPropagation(); openGloss(g); return; }
+  if (!e.target.closest("#gloss")) closeGloss(false);
 }, true);
+document.addEventListener("click", syncNotes);
 
 (function boot() {
   applySettings();

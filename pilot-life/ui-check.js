@@ -155,16 +155,57 @@ function plan() {
         const over = [];
         for (const y of [0, document.documentElement.scrollHeight]) {
           window.scrollTo(0, y);
-          for (const f of fx) { const a = f.getBoundingClientRect(); for (const b of document.querySelectorAll("#screen button,#screen .story")) { const r = b.getBoundingClientRect(); if (r.width && r.right > a.left && r.left < a.right && r.bottom > a.top && r.top < a.bottom) over.push(f.className || f.id || f.tagName); } }
+          // a bottom bar may cover content mid-page; at the end of the page it must cover none
+          for (const f of fx) { if (y === 0 && f.classList.contains("orderbar")) continue; const a = f.getBoundingClientRect(); for (const b of document.querySelectorAll("#screen button,#screen .story")) { if (f.contains(b)) continue; const r = b.getBoundingClientRect(); if (r.width && r.right > a.left && r.left < a.right && r.bottom > a.top && r.top < a.bottom) over.push(f.className || f.id || f.tagName); } }
         }
         window.scrollTo(0, 0);
         return over.length;
       });
       if (hit) problems.push(`overlap: a fixed or sticky element covers content on ${sizeName}`);
     }
+    {
+      const bar = await page.evaluate(() => { const r = document.querySelector("#screen .orderbar .go").getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight; });
+      if (!bar) problems.push(`payslip: confirm button not visible without scrolling on ${sizeName}`);
+    }
     await page.keyboard.press("Enter");
     await page.waitForTimeout(150);
     if ((await movesNow()) < n0 + 1) problems.push(`payslip: Enter did not confirm on ${sizeName}`);
+    // M1: Enter on a focused option selects that option; it never commits the previously selected one
+    await page.goto(`${PAGE}?seed=42&abs=2&moves=`);
+    await page.waitForSelector("#screen .opt");
+    const savedN = () => page.evaluate(() => { const v = localStorage.getItem("pilotlife.save"); return v ? JSON.parse(v).moves.length : 0; });
+    const n1 = await savedN();
+    await page.click("#screen .opt >> nth=0");
+    await page.keyboard.press("Tab");
+    const focusedTitle = await page.evaluate(() => document.activeElement.textContent);
+    await page.keyboard.press("Enter");
+    if ((await savedN()) !== n1) problems.push(`enter: Enter on a focused option committed on ${sizeName}`);
+    if (!(await page.evaluate((t) => document.activeElement.textContent === t && document.activeElement.getAttribute("aria-pressed") === "true", focusedTitle))) problems.push(`enter: Enter did not select the focused option on ${sizeName}`);
+    // M2: Enter on a focused bid line adds that line instead of submitting
+    await page.goto(`${PAGE}?seed=42&abs=2&moves=${encodeURIComponent(screens.bid.join(";"))}`);
+    await page.waitForSelector("#screen .bidrow");
+    const n2 = await savedN();
+    await page.evaluate(() => document.querySelectorAll("#screen .bidrow")[0].focus());
+    await page.keyboard.press("Enter");
+    await page.keyboard.press("Tab");
+    await page.keyboard.press("Enter");
+    if ((await savedN()) !== n2) problems.push(`enter: Enter on a bid line submitted the bid on ${sizeName}`);
+    if ((await page.evaluate(() => document.querySelectorAll("#screen .bidrow[aria-pressed=true]").length)) !== 2) problems.push(`enter: Enter on bid lines did not add both lines on ${sizeName}`);
+    // explainers: closing one by tapping an option does not steal focus, so the next Enter does not reopen it
+    await page.goto(`${PAGE}?seed=42&abs=2&moves=${encodeURIComponent(screens.month.join(";"))}`);
+    await page.waitForSelector("#screen .opt");
+    await page.click("#hdr .gl >> nth=0");
+    await page.evaluate(() => { const o = document.querySelector("#screen .opt"); o.focus(); o.click(); });
+    await page.keyboard.press("Enter");
+    await page.waitForTimeout(100);
+    if ((await savedN()) !== screens.month.length + 1) problems.push(`gloss: Enter after closing an explainer did not confirm on ${sizeName}`);
+    // glossary: no placeholders, and every dotted term in the page resolves
+    await page.goto(`${PAGE}?seed=42&abs=2&moves=${encodeURIComponent(screens.month.join(";"))}`);
+    await page.waitForSelector("#screen .opt");
+    await page.keyboard.press("m");
+    await page.click("text=GLOSSARY");
+    if (await page.evaluate(() => /PLACEHOLDER/.test(document.getElementById("dlg").innerText) || document.querySelectorAll("#dlg p").length < 60)) problems.push(`gloss: menu glossary incomplete on ${sizeName}`);
+    await page.keyboard.press("Escape");
     // tap-to-explain: a header stat opens a note, Escape closes it
     await page.click("#hdr .gl >> nth=0");
     if (!(await page.evaluate(() => !document.getElementById("gloss").hidden && document.getElementById("gloss").innerText.length > 20))) problems.push(`gloss: tapping a stat showed no note on ${sizeName}`);

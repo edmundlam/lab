@@ -833,3 +833,13 @@ test("the briefing's crash number comes from the engine's config", () => {
   const slots = (f) => E.getView(Object.assign(clone(s), { fatigue: f, traits: [], items: [] })).payslip.crash.slots;
   assert.equal(slots(C.pacing.crashAt - 1) + 1, slots(C.pacing.crashAt));
 });
+
+test("glossary: every entry has text, match forms are unique, and the UI's header keys exist", () => {
+  const seen = {};
+  for (const [k, e] of Object.entries(C.glossary)) {
+    assert.ok(e.title && e.text, k);
+    for (const m of e.match || []) { assert.equal(seen[m], undefined, `${m} is matched by ${seen[m]} and ${k}`); seen[m] = k; }
+  }
+  for (const k of ["fat", "hp", "home", "mor", "file", "cash", "debt", "gw", "prep", "checkin", "seniority", "fairness", "poscode", "haul", "notam", "v1", "opc", "radome", "deferred"]) assert.ok(C.glossary[k], k);
+  for (const m of ["MEL", "APU", "FDM", "PA", "FAT", "Fatigue"]) assert.ok(seen[m], m);
+});
