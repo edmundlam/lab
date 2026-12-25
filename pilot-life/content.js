@@ -861,21 +861,31 @@ const PILOT_CONTENT = {
     { id: "silver", kind: "perk", name: "Silver Tongue", mods: { creativeProf: 20 }, blurb: "Creative reports +20. The Chief Pilot is mildly charmed." },
     { id: "airbuslifer", kind: "perk", name: "Airbus Lifer", start: { flags: { ccq: 1 } }, blurb: "Starts with CCQ. Type changes now take eight days." },
     { id: "lightsleeper", kind: "quirk", name: "Light Sleeper", mods: { crashAdj: -10 }, blurb: "Crash threshold -10. The hotel corridor is a concert hall." },
-    { id: "gourmand", kind: "quirk", name: "Gourmand", blurb: "Layover awards cost 200 and give morale +3. Worth it." },
-    { id: "dog", kind: "quirk", name: "Has a Dog", mods: { homePerRoster: -1, moralePerRoster: 1 }, blurb: "Home -1, morale +1 per roster. The dog loves you either way." },
-    { id: "commuter", kind: "quirk", name: "Commuter", start: { flags: { commuter: 1 } }, blurb: "Bills +300, fatigue +6 per roster. You live three countries away." },
-    { id: "overexplainer", kind: "quirk", name: "Over-Explainer", mods: { thoroughFat: 3, thoroughFile: 1 }, blurb: "Thorough reports cost F +3 and give FI +1 more. Footnotes included." }
+    { id: "gourmand", kind: "quirk", name: "Gourmand", blurb: "Layover awards cost 200 and give MOR +3. Worth it." },
+    { id: "dog", kind: "quirk", name: "Has a Dog", mods: { homePerRoster: -1, moralePerRoster: 1 }, blurb: "HOME -1, MOR +1 per roster. The dog loves you either way." },
+    { id: "commuter", kind: "quirk", name: "Commuter", start: { flags: { commuter: 1 } }, blurb: "Bills +300, FAT +6 per roster. You live three countries away." },
+    { id: "overexplainer", kind: "quirk", name: "Over-Explainer", mods: { thoroughFat: 3, thoroughFile: 1 }, blurb: "Thorough reports cost FAT +3 and give FILE +1 more. Footnotes included." }
   ],
 
   items: [
-    { id: "headset", name: "Noise-Cancelling Headset", price: 900, mods: { lhFatPerRoster: -3 }, blurb: "Long-haul lines Fat -3. You can now hear nothing, in comfort." },
+    { id: "headset", name: "Noise-Cancelling Headset", price: 900, mods: { lhFatPerRoster: -3 }, blurb: "Long-haul lines FAT -3. You can now hear nothing, in comfort." },
     { id: "curtains", name: "Blackout Curtains", price: 150, mods: { crashAdj: 10 }, blurb: "Crash threshold +10. Night is whatever you say." },
     { id: "insurance", name: "Loss-of-Licence Insurance", price: 0, monthly: 120, blurb: "Grounded becomes grounded-insured. Also covers fruit baskets." },
-    { id: "espresso", name: "Espresso Machine", price: 600, mods: { fatPerRoster: -2 }, blurb: "F -2 per roster; HP -1 every third roster. A fair trade." },
-    { id: "counselling", name: "Couples Counselling", price: 0, monthly: 200, mods: { homeDecay: -0.4 }, blurb: "Home decay x0.6. Includes a plant." },
+    { id: "espresso", name: "Espresso Machine", price: 600, mods: { fatPerRoster: -2 }, blurb: "FAT -2 per roster; HP -1 every third roster. A fair trade." },
+    { id: "counselling", name: "Couples Counselling", price: 0, monthly: 200, mods: { homeDecay: -0.4 }, blurb: "HOME decay x0.6. Includes a plant." },
     { id: "earplugs", name: "Earplugs and Eye Mask", price: 12, blurb: "Unlocks berth choices. The cheapest item in the shop." },
-    { id: "porsche", name: "Second-Hand Porsche", price: 18000, mods: { moralePerRoster: 1 }, onBuy: { morale: 15, home: -5 }, blurb: "MO +15 once, then +1 per roster; HM -5 once. It is also very low." },
-    { id: "wheelie", name: "Wheelie Flight Bag", price: 300, mods: { moralePerRoster: 1 }, blurb: "MO +1 per roster. The wheels work." }
+    { id: "porsche", name: "Second-Hand Porsche", price: 18000, mods: { moralePerRoster: 1 }, onBuy: { morale: 15, home: -5 }, blurb: "MOR +15 once, then +1 per roster; HOME -5 once. It is also very low." },
+    { id: "wheelie", name: "Wheelie Flight Bag", price: 300, mods: { moralePerRoster: 1 }, blurb: "MOR +1 per roster. The wheels work." },
+    { id: "pillow", name: "Travel Pillow", price: 40, mods: { crashAdj: 5 }, blurb: "Crash threshold +5. Half as good as curtains, and it fits on the crew bus." },
+    { id: "cake", name: "Cake for the Crewing Office", price: 35, onBuy: { goodwill: 1 }, blurb: "GW +1, once. Crewing will deny it was ever a factor." },
+    { id: "flashcards", name: "Laminated Flashcards", price: 80, onBuy: { prep: 1 }, blurb: "PREP +1, once. The laminator was the expensive part." },
+    { id: "pen", name: "Fountain Pen", price: 250, mods: { creativeProf: 10 }, blurb: "Creative reports +10. It leaks in the cruise, which adds character." },
+    { id: "flowers", name: "Flowers, Standing Order", price: 0, monthly: 150, mods: { homePerRoster: 1 }, blurb: "HOME +1 per roster. The florist knows your roster better than you do." },
+    { id: "union", name: "Union Membership", price: 0, monthly: 45, mods: { goodwillPerStage: 1 }, blurb: "GW +1 per stage. Comes with a diary and a list of things not to sign." },
+    { id: "meal_prep", name: "Meal-Prep Subscription", price: 0, monthly: 160, mods: { healthLoss: -0.2 }, blurb: "HP lost to heavy fatigue x0.8. Seven identical lunches, labelled by day, which also helps." },
+    { id: "coach", name: "Life Coach", price: 0, monthly: 400, mods: { moralePerRoster: 1 }, blurb: "MOR +1 per roster. She will ask how that makes you feel, at 400 euros a month." },
+    { id: "ebike", name: "Second-Hand E-Bike", price: 1500, mods: { fatPerRoster: -1 }, onBuy: { health: 5 }, blurb: "FAT -1 per roster, HP +5 once. The battery lasts exactly one commute." },
+    { id: "metal_card", name: "Metal Credit Card", price: 0, onBuy: { cash: 3000, debt: 4500 }, blurb: "Cash +3,000 now, debt +4,500. The card is heavy, and so is the interest." }
   ],
 
   flagMods: {
@@ -899,7 +909,407 @@ const PILOT_CONTENT = {
     divorce: "The Settlement. Your ex gets the house. You keep the roster.",
     mainframe: "THE MAINFRAME IS NOT THAT KIND OF GAME.",
     flashOnCourse: "Y+10: upgraded."
+  },
+
+  // Flavour after a choice resolves. Key = situation; value = lines, each a string or { text, when }. `when` uses the
+  // condition shapes of format.js (holds) against the state AFTER the action resolves; prefer lines whose `when` holds,
+  // fall back to plain strings. Run each line through fillTpl ({crewing}, {captain}...). Keys and hooks:
+  // off.<pickId> (closeRoster), bid.won / bid.fallback / bid.reserve / bid.reserveChosen (doBid: 1st choice, 2nd-3rd,
+  // lost all, Reserve bid as 1st and won), roster.end (payday), shop.<itemId> (buyItem), pay.debt (pay action),
+  // report.<t|b|c|s> (fileReport), skip.<grind|bal|home> (doSkip, SKIP), flash.<grind|home|coast> (doSkip, FLASH;
+  // coast = quit), cross.<stay|move|quit> (doCross). Avoiding repeats is the engine's job.
+  commentary: {
+    "off.sleep": [
+      "You wake at 04:30 out of habit, check that nothing is rostered, and sleep until noon out of spite.",
+      "Fourteen hours, a bath, then four more. Your body withdraws its complaint.",
+      "You dream about a checklist. In the dream, it is complete.",
+      "You nap on the sofa with the television on. The television watches you.",
+      "The blinds stay shut for two days. By the end you know your own name again.",
+      { text: "Your partner leaves a note on the pillow: 'Gone out. Back before you wake.' They are right.", when: { partner: ["partnered"] } }
+    ],
+    "off.home": [
+      "Dinner at a normal hour, at a table, with plates. It feels like a holiday.",
+      "You fix the shelf that has been on the list since the Shuttle. It is level, more or less.",
+      "Somebody asks what day it is, and for once you know.",
+      "You learn the bins go out on Tuesday. You will have forgotten by the next trip.",
+      { text: "You watch a whole film with your partner without opening the roster app. Nearly.", when: { partner: ["partnered"] } },
+      { text: "The kids show you everything that happened while you were away. It takes both days.", when: { kids: [1, 3] } },
+      { text: "The dog follows you from room to room, in case you leave again.", when: { trait: "dog" } },
+      { text: "Your friends' group chat has a pinned message: your next days off.", when: { partner: ["single", "divorced"] } },
+      { text: "A friend's birthday, attended in person. They poke your arm to check you are not a hologram.", when: { partner: ["single", "divorced"] } }
+    ],
+    "off.study": [
+      "You read the hydraulics chapter twice. The third time, it reads you.",
+      "You fly the departure in your head from the sofa, hands on the armrests. Nobody sees, which is lucky.",
+      "The manual has been revised since you last read it. The revision moves one comma.",
+      "You recite the memory items in the shower until they are memory items.",
+      "You study in the airport cafe. Three passengers ask if you work here.",
+      { text: "The sim check is close enough that the manual sleeps on the bedside table.", when: { checkIn: [0, 1] } },
+      { text: "Your partner tests you with the flashcards and gets more right than you do.", when: { partner: ["partnered"] } }
+    ],
+    "off.hustle": [
+      "You teach meteorology to twelve cadets. One asks if clouds are on the exam. They are.",
+      "The cadets want war stories. You give them a de-icing queue, in detail.",
+      "A cadet asks how much you earn. You tell them about the loan instead, and the room goes quiet.",
+      "You mark forty air-law papers. Half of them think the captain can marry people.",
+      "The training school's coffee is worse than the crew room's, and you are paid to drink it."
+    ],
+    "off.gym": [
+      "You run five kilometres and feel thirty seconds younger.",
+      "The gym is full of people who are not tired. You resent them in a healthy way.",
+      "You jog along the airport fence and race an A320 on the approach. It wins.",
+      "Twenty minutes on the rowing machine. You row nowhere, much like a holding pattern.",
+      { text: "The personal trainer asks about your sleep, then your diet, then stops asking.", when: { health: [0, 40] } }
+    ],
+    "off.family_holiday": [
+      "A week with no uniform. At the airport you queue at security like everyone else, and it is awful.",
+      "You fly to Crete on another airline and grade every PA, silently, out of ten.",
+      "The cottage has no Wi-Fi. Crewing finds you anyway, by text, with a question about March.",
+      "On the way home the landing is firm. Your family make you promise not to say anything, and you nearly manage.",
+      { text: "A week of breakfasts together. By day five the kids stop asking when you leave.", when: { kids: [1, 3] } }
+    ],
+    "off.hobby": [
+      "You pick up the guitar. Your fingers remember two chords and an apology.",
+      "You finish a jigsaw of an aircraft. Two pieces are missing, both from the tail.",
+      "You bake bread. It takes eleven hours, and Crewing calls during none of them.",
+      "The allotment has gone wild while you were in Tokyo. The courgettes are in charge now.",
+      "The model railway runs exactly to time. For one afternoon, you are Crewing."
+    ],
+    "off.visit_parents": [
+      "Your mother asks when you will be a captain. Your father asks about the new runway at the local airport, where you have never been.",
+      "They have the television on very loud and a cake you liked when you were nine. It is still good.",
+      "Your father explains how the autopilot works. You let him.",
+      "Your graduation photo is framed next to your cousin's, who is a dentist.",
+      "Sunday lunch, a walk, and a nap in your old room under a poster of Concorde."
+    ],
+    "off.crash_pad": [
+      "The crash pad has four beds and seven pilots. You get the one by the fridge.",
+      "Your roommate is on earlies and sets three alarms. You learn all three tunes.",
+      "A note on the bathroom door says DO NOT FLUSH AFTER 22:00. You do not ask.",
+      "The lottery comes up quiet. Nobody snores, and you sleep like it is a day off. It is.",
+      "Every item in the crash pad fridge is labelled. Your yoghurt now belongs to K. (LH)."
+    ],
+    "bid.won": [
+      "Crewing gives you the line you wanted. You read the email twice to check it is yours.",
+      "First choice. You take a screenshot in case the system changes its mind.",
+      "You got it. Somebody more senior must have been looking the other way.",
+      "The award matches the bid. In the crew room this counts as a miracle, and is treated with suspicion.",
+      { text: "Beach layovers. You pack the factor 50 and the good shirt.", when: { award: ["carib", "capetown"] } },
+      { text: "Tokyo. You set an alarm for 03:00 local, the ramen hour.", when: { award: ["tokyo"] } },
+      { text: "Innsbruck in winter. It is the best view you get at work all year.", when: { award: ["ski"] } },
+      { text: "Every overtime trip in the building. The bank is delighted and the sofa is concerned.", when: { award: ["hoover"] } },
+      { text: "You bid for the earlies on purpose. Your alarm clock takes it personally.", when: { award: ["earlies"] } },
+      { text: "Half the flying. You plan to do something with the other half, and you will, mainly sleep.", when: { award: ["parttime"] } }
+    ],
+    "bid.fallback": [
+      "Not your first choice, but it was on your list, so you have only yourself to blame.",
+      "Second best. You tell yourself it was always second best, and nearly believe it.",
+      "Your first choice went to someone more senior. You know who. They know you know.",
+      "Crewing awards your backup. The email says CONGRATULATIONS, which feels strong.",
+      "A fallback line. Same aircraft, same coffee, different disappointment."
+    ],
+    "bid.reserve": [
+      "Every line went to someone with a smaller number. One day you will have one too.",
+      "Reserve. You hang the uniform on the door handle, where it can keep an eye on you.",
+      "Nothing you bid for came your way. The fairness points arrive like a consolation biscuit.",
+      "No lines left for you. A month of being available, which is a job of its own.",
+      { text: "At this end of the list, Reserve is not a result. It is a lifestyle.", when: { catSen: [0, 20] } }
+    ],
+    "bid.reserveChosen": [
+      "You bid for Reserve on purpose. Crewing checks the form for a mistake.",
+      "Reserve by choice. The phone is now a member of the household.",
+      "You chose Reserve. Colleagues assume you know something about this month.",
+      "Reserve, first choice. Nobody bid against you."
+    ],
+    "roster.end": [
+      "Another month in the logbook. From a distance, the pages all look the same.",
+      "You collect your post from the crew room: a pension statement and a pizza menu.",
+      "The month ends on a Tuesday, or possibly a Saturday.",
+      "You unpack, do one wash, and pack again. The suitcase no longer closes all the way.",
+      { text: "You get home and fall asleep in your coat. The payslip waits on the mat.", when: { fatigue: [75, 100] } },
+      { text: "You drive home with the radio off and the window down, to stay awake.", when: { fatigue: [75, 100] } },
+      { text: "The house is quiet when you get in. There is a plate in the oven and no note.", when: { home: [0, 30], partner: ["partnered"] } },
+      { text: "Your post is mostly takeaway menus for the previous tenant.", when: { home: [0, 30], partner: ["single", "divorced"] } },
+      { text: "The payslip arrives. You read the bottom line first, then sit down.", when: { cash: [-1e9, -1] } },
+      { text: "A good month. You hum on the crew bus, and the driver joins in.", when: { morale: [75, 100] } },
+      { text: "The stairs at home are steeper than they used to be. They are the same stairs.", when: { health: [0, 35] } }
+    ],
+    "shop.headset": [
+      "The world goes quiet. You can hear your own thoughts, which is a mixed blessing.",
+      "It cancels the engines, the galley and most of the captain.",
+      "You wear it on the train home. The train is still there, but quieter.",
+      "The box says studio quality. The studio is a flight deck at 39,000 feet."
+    ],
+    "shop.curtains": [
+      "Your bedroom is now darker than Helsinki in December.",
+      "Noon looks like midnight. Your body clock stops arguing.",
+      "Fitting them takes an afternoon and a drill borrowed from the neighbour.",
+      "According to your partner, they block light, sound and the concept of morning."
+    ],
+    "shop.insurance": [
+      "You sign the policy. The small print is long, and the fruit basket is not mentioned.",
+      "The broker asks about your hobbies, slowly, writing each one down.",
+      "You are insured against the one thing you try never to think about. Now you think about it.",
+      "The first premium leaves your account with the sound of a door closing gently."
+    ],
+    "shop.espresso": [
+      "It makes a noise like a small jet starting up. You love it.",
+      "The first shot is perfect. So is the fourth, and it is still before nine.",
+      "The kitchen smells like a cafe, and your hands vibrate faintly.",
+      "You descale it before you descale yourself."
+    ],
+    "shop.counselling": [
+      "The counsellor has a plant, a box of tissues and a copy of your roster.",
+      "You learn the phrase 'I hear you'. You try it at home, and it works once.",
+      "First session: forty minutes about the bins. It turns out not to be about the bins.",
+      "The counsellor asks what you need. You say 'a weekend'. They write that down."
+    ],
+    "shop.earplugs": [
+      "Twelve euros. The cheapest peace you will ever buy.",
+      "The eye mask says DO NOT DISTURB, in a font nobody can read in the dark.",
+      "You test them in the shop. The cashier says something you will never know.",
+      "They are high-visibility orange, so you can find them in a bunk at 3 a.m."
+    ],
+    "shop.porsche": [
+      "It is red, low and fifteen years old. The insurance quote comes as a phone number.",
+      "In the crew car park it sits between two estate cars and a bicycle.",
+      "Your partner asks where the shopping goes. Under the bonnet, it turns out.",
+      "The neighbours have opinions about it. The exhaust has louder ones."
+    ],
+    "shop.wheelie": [
+      "The wheels work. You glide through the terminal like someone with somewhere to be.",
+      "It has a laptop sleeve, a pen loop and a compartment that holds exactly one sandwich.",
+      "The old bag goes in the loft. It still smells of a Frankfurt hotel.",
+      "It rolls quietly across the apron. A ground handler nods at it, with respect."
+    ],
+    "shop.pillow": [
+      "It is shaped like a horseshoe and works like one, on alternate days.",
+      "You fall asleep on the crew bus before the doors close.",
+      "It came in a carry bag larger than the pillow.",
+      "You inflate it on the jump seat. The captain looks away, politely."
+    ],
+    "shop.cake": [
+      "{crewing} accepts the cake and says this changes nothing. It is gone by Friday.",
+      "You leave it on the rostering desk with a note. The note is ignored and the cake is not.",
+      "Crewing thanks you and offers you a Sunday early, as a joke. You think it was a joke.",
+      "The cake says THANK YOU in icing. Crewing reads it as THANK YOU, AND?"
+    ],
+    "shop.flashcards": [
+      "Memory items, laminated. You read them in the supermarket queue.",
+      "The flashcards are colour-coded. The red ones are about fire.",
+      "At the lights, the driver beside you watches you recite a memory item to the windscreen.",
+      "You laminate the shopping list too. The machine was not cheap."
+    ],
+    "shop.pen": [
+      "Your reports now arrive with a flourish. Safety can tell, somehow, even through the online form.",
+      "It writes beautifully and leaks in the cruise, as fountain pens do.",
+      "You sign the tech log with it. Engineering asks if you are getting married.",
+      "The nib is gold. The reports are still about birds."
+    ],
+    "shop.flowers": [
+      "The florist now knows your roster, and sends lilies before the long trips.",
+      "The card says 'Thinking of you, from 39,000 feet'. The florist added the altitude.",
+      "Fresh flowers in the hall every month. The house looks lived in, even when it is not.",
+      "The first bunch arrives while you are in Boston. A photo of it arrives an hour later."
+    ],
+    "shop.union": [
+      "The welcome pack has a diary, a pen and a strongly worded calendar.",
+      "Your first branch meeting is two hours about car parking.",
+      "Your rep sends a membership card and a list of things not to sign.",
+      "The newsletter arrives. Page three is about pensions, and so is page four."
+    ],
+    "shop.meal_prep": [
+      "Seven identical lunches arrive in labelled boxes. The labels know what day it is.",
+      "The crew-room fridge now has a shelf with your name on it.",
+      "Quinoa again. Your body is grateful in a way you cannot taste.",
+      "A captain asks what you are eating. You say 'Wednesday'."
+    ],
+    "shop.coach": [
+      "Your coach was a pilot once. She asks how that makes you feel, and listens to the answer.",
+      "Week one is gratitude. You are grateful the session ends at six.",
+      "Your vision board has a beach, a dog and a roster with weekends.",
+      "You learn to say no. You practise on Crewing, in your head."
+    ],
+    "shop.ebike": [
+      "You ride it to the crew car park and arrive less tired than if you had driven. Nobody believes you.",
+      "The battery lasts exactly one commute and a short argument with a hill.",
+      "It used to belong to a dentist. It is very clean.",
+      "You overtake the crew bus on the perimeter road. The driver files a complaint with nobody."
+    ],
+    "shop.metal_card": [
+      "It lands on the counter with a satisfying clunk. The clunk is extra.",
+      "The bank calls it premium. You find out why on page six.",
+      "Three thousand euros arrive at once. Four and a half thousand will leave slowly.",
+      "It is heavier than your licence and opens more doors, briefly."
+    ],
+    "pay.debt": [
+      "The loan shrinks a little. Somewhere, a bank manager feels a small, cold pang.",
+      "Debt paid down. The type rating is now slightly more yours.",
+      "You make an extra payment. The interest notices, and sulks.",
+      "The statement thanks you in the font size it saves for good news."
+    ],
+    "report.t": [
+      "Three pages, a timeline and a diagram with arrows. Safety files it in the good drawer.",
+      "Someone in Safety reads it all the way to the end, which is rare.",
+      "The report has an appendix, and the appendix has a footnote.",
+      "You attach the weather, the NOTAMs and a sketch. Safety thanks you, slightly alarmed."
+    ],
+    "report.b": [
+      "NIL FURTHER. Concise, accurate, and likely to come back.",
+      "One line. It is a very good line.",
+      "You file the minimum. The form looks under-dressed.",
+      "Brief, and done before the crew bus leaves."
+    ],
+    "report.c": [
+      "You file it with a turn of phrase. Safety will either print it or call you in.",
+      "Accurate, witty and slightly too long. The last sentence lands well.",
+      "You find the perfect word for the captain's landing. The word is 'decisive'.",
+      "You write it as a short story with a moral. The moral is the SOPs."
+    ],
+    "report.s": [
+      "The form goes in the drawer with the others. The drawer closes, just.",
+      "You will do it later. Later is a big place.",
+      "Skipped. You feel lighter now, and will feel heavier later.",
+      "No report. The event remembers anyway."
+    ],
+    "skip.grind": [
+      "The years go by in early starts. You remember them as one long Tuesday.",
+      "Christmas in Malaga, Easter in Oslo, birthdays by video call. The logbook is very full.",
+      "You become the name Crewing calls first. You are not sure it is a compliment.",
+      "You fly every overtime trip going. The house is paid for by people you rarely see."
+    ],
+    "skip.bal": [
+      "Some good trips, some bad, and most of the birthdays. It passes quickly.",
+      "You keep a careful balance. Nobody notices, which means it works.",
+      "You swap a Christmas, keep a summer, and lose track of which year was which.",
+      "The years pass on an even keel, with a few layovers worth telling."
+    ],
+    "skip.home": [
+      "You bid the quiet lines and go to every parents' evening. The logbook gets thinner and the photo albums thicker.",
+      "Fewer hours, more dinners. The neighbours stop asking if you have moved out.",
+      "You learn the names of the neighbours' children, and their dogs.",
+      "The payslips are lighter. So are you."
+    ],
+    "flash.grind": [
+      "You fly until the rules say stop. On your last day the crew bus waits an extra minute.",
+      "The last years go by in sunrises over somewhere. You stop counting them.",
+      "You grind to the end. The pension is large and your knees are not.",
+      "Every trip to the last. Crewing sends a card and asks if you would do one more."
+    ],
+    "flash.home": [
+      "You wind down: fewer trips, longer lunches, the occasional Cape Town.",
+      "You fly the lines you want, because at last you can.",
+      "You start ending trips with 'see you next month', and meaning it.",
+      "Your last landings are your best. Nobody is filming, which is how you like it."
+    ],
+    "flash.coast": [
+      "You take a desk job. The desk does not move, which takes some getting used to.",
+      "You still look up at every contrail and guess the type.",
+      "The uniform stays in the wardrobe, just in case.",
+      "The new job has weekends. At first you do not know what to do with them."
+    ],
+    "cross.stay": [
+      "You stay put. Your number keeps creeping towards the front of the list.",
+      "No move this time. The crew room keeps your mug where it was.",
+      "You stay. You know this seat, this roster and this coffee.",
+      "Staying. The devil you know has a roster you understand."
+    ],
+    "cross.move": [
+      "New job, new uniform, new number on the list.",
+      { text: "You join the airline proper. New uniform, new list, and you start at the bottom of it.", when: { position: ["M-SH-FO"] } },
+      { text: "Command at the Shuttle. The fourth stripe is sewn on slightly crooked, and you will not fix it.", when: { position: ["X-SH-CPT"] } },
+      { text: "Widebody conversion. You learn where the bunks are, and how to sleep in a cupboard over the Atlantic.", when: { position: ["M-LH-FO"] } },
+      { text: "Command, back on short haul. Four sectors a day, and every decision on them is yours.", when: { position: ["M-SH-CPT"] } },
+      { text: "Long-haul command. The A350 is yours, and so is every 03:00 decision over the ocean.", when: { position: ["M-LH-CPT"] } }
+    ],
+    "cross.quit": [
+      "You hand in your ID. The crew car park barrier lifts for the last time.",
+      "Your logbook goes in a drawer, then out again, then back in.",
+      "Your last day is a Tuesday. You know it is a Tuesday.",
+      "Crewing sends an automated email asking you to confirm your availability for March."
+    ]
+  },
+
+  // Tap-to-explain text, keyed by term. `title` is the label as shown; text gives the gist, never the formula.
+  glossary: {
+    roster: { title: "Roster", text: "One month of flying. You bid for it, fly it, get paid and spend the days off. A career is 23 of them." },
+    stage: { title: "Stage", text: "A chapter of your career, a few rosters long. Each ends with a stage-end board, then years pass and you reach a crossroads." },
+    board: { title: "Stage-end board", text: "The exam for your next career step: a sim, a quiz and an interview. Pass it and that move opens at the crossroads. Study days help." },
+    crossroads: { title: "Crossroads", text: "Between stages you decide where the career goes: move up, move across, stay put or leave. Each move has requirements." },
+    fat: { title: "FAT", text: "Fatigue: how tired you are. Lower is better. Flying adds it and rest takes it off. Let it run high and you crash through your days off, your health suffers, and colleagues start to worry." },
+    hp: { title: "HP", text: "Health. Heavy fatigue, long-haul nights and age wear it down; sleep and the gym help. At zero your medical is suspended and the career ends." },
+    home: { title: "HOME", text: "How things are with your partner, family and friends. Time away wears it down and days at home rebuild it. At zero you lose the people you came home to." },
+    mor: { title: "MOR", text: "Morale: how much you still like the job. Good trips, hobbies and small wins raise it; bad lines and Reserve lower it. At zero you resign, by PA." },
+    file: { title: "FILE", text: "Your personnel file: management's view of you. Higher is better. Good reports, passed checks and sound calls raise it; skipped paperwork and incidents lower it. Moving to the main airline needs a decent one. At zero you are fired." },
+    cash: { title: "Cash", text: "Money in the bank. Payday adds pay and takes bills and loan repayments. You can go overdrawn for a while, but far enough below zero and the bank ends the career." },
+    debt: { title: "Debt", text: "Your training loan. It grows with interest every month, and each payslip takes a repayment. Paying extra from cash means less interest overall." },
+    gw: { title: "GW", text: "Goodwill: favours owed to you by crew and Crewing. Earned by helping out, spent to push a first-choice bid or get out of an awkward moment. You can only hold so much." },
+    fairness: { title: "Fairness points", text: "When none of your bid choices comes up, you land on Reserve and earn a fairness point. They improve your odds on later bids, up to three, and winning your first choice uses them up." },
+    seniority: { title: "Seniority", text: "Your number on the pilot list. No. 1 is the most senior, so a smaller number is better: No. 300 to No. 290 is good news. Only time in the job moves you up, and a Reserve month counts for a little less. Joining a new airline or fleet puts you on a different list, often near the bottom." },
+    senscore: { title: "Seniority score", text: "The same seniority as a score out of 100, used in requirements. Higher is better. It is your company seniority, which only time builds, measured against your current fleet." },
+    scale: { title: "Pay scale", text: "Your step on the pay scale: years in the job add to your basic pay. Moving to a new airline starts you on its scale from the bottom." },
+    buyout: { title: "Buyout", text: "The Shuttle paid for your training. Leave it early for the airline proper and it wants some of that money back, in cash." },
+    prep: { title: "PREP", text: "Study points for your next sim check and stage-end board. Earn them by opening the manuals on days off. They help, up to a point, and reset each stage." },
+    checkin: { title: "CHECK IN", text: "Rosters left until your next sim check." },
+    ambition: { title: "AMB", text: "The career you said you wanted. Meet it at retirement for a large score bonus. You may change it once, at a price. Quitting forfeits it." },
+    prof: { title: "Proficiency", text: "How good you are at the flying and the checks. It grows slowly with experience and study, and many rolls depend on it." },
+    skeletons: { title: "Filing cabinet", text: "Reports you skipped and things you kept quiet. They rattle louder as they pile up, Safety may come asking, and each costs score at the end." },
+    crash: { title: "Crash", text: "When fatigue is very high at payday, you sleep through some of your days off. You lose the day, but wake a little less tired." },
+    alert: { title: "Alert", text: "A stat is close to a level that ends the run. A final warning means one bad roster could do it." },
+    reserve: { title: "Reserve", text: "A month on call instead of a fixed line. Crewing may ring for anything or nothing. It pays a little less and builds seniority a little slower. You get it by losing every bid, or by bidding for it." },
+    line: { title: "Line", text: "A month's pattern of flying you can bid for, such as earlies or a Caribbean rotation. Each shows its pay, tiredness and days off." },
+    odds: { title: "Odds", text: "How likely you are to win a line. Seniority, fairness points and goodwill help; popular lines are harder. Fallback choices are a bit less likely than your first." },
+    payx: { title: "Pay x", text: "Pay compared with a standard line. x1.10 is ten per cent more, x0.75 a quarter less." },
+    daysoff: { title: "Days off", text: "Free days this month. Busy lines leave fewer. You spend them all on one thing at payday." },
+    xmas: { title: "Christmas", text: "In December the unpopular lines fly over Christmas, which hurts at home. Popular ones are harder to win." },
+    ftl: { title: "FTL", text: "Flight time limitations: the legal caps on how much a pilot may fly in a month and a year. A line marked FTL would take you over them, so you cannot bid for it." },
+    haul: { title: "SH / LH", text: "Short haul: several flights a day around Europe on a narrowbody like the A320, home most nights. Long haul: intercontinental flights on a widebody like the A350, with nights abroad and jet lag." },
+    poscode: { title: "Position code", text: "Pilot shorthand for a job: airline, fleet, seat. X is Ptarmigan Shuttle, M is Ptarmigan Airways (the main airline). SH is short haul, LH long haul. FO is first officer, CPT captain. M-SH-FO is an Airways short-haul first officer." },
+    fo: { title: "FO", text: "First officer: the pilot in the right seat. Fully qualified and shares the flying, but the captain has the final say." },
+    cpt: { title: "CPT", text: "Captain: the commander, in the left seat, with four stripes. Final authority on board, and the paperwork that comes with it." },
+    command: { title: "Command", text: "Promotion to captain. Airlines usually make new captains on short haul, so long-haul first officers often go back to short haul to get it." },
+    widebody: { title: "Widebody", text: "A large twin-aisle jet such as the A350, flown on long haul." },
+    a320: { title: "A320 / A350", text: "The aircraft. The A320 is the short-haul narrowbody; the A350 is the long-haul widebody." },
+    typerating: { title: "Type rating", text: "The qualification to fly one aircraft type. Changing type means a course and a check." },
+    ccq: { title: "CCQ", text: "Cross-crew qualification: a short course that lets an Airbus pilot move between types in days instead of weeks." },
+    atpl: { title: "ATPL", text: "Airline transport pilot licence, the full licence. A new first officer's is 'frozen' until they log enough hours, then it thaws. Some moves need it." },
+    hours: { title: "Hours", text: "Total flying hours in your logbook. Some promotions need a minimum, and the final score counts them." },
+    sectors: { title: "Sector", text: "One flight, from take-off to landing. A four-sector day is four flights." },
+    base: { title: "Base", text: "The airport where your duties start and end. Commuters live somewhere else and travel in for each trip." },
+    standby: { title: "Standby", text: "Waiting to be called out, at home near the phone or in uniform at the airport. Airport standby counts as duty." },
+    nightstop: { title: "Nightstop", text: "A short-haul trip that ends away from base, with a night in a hotel." },
+    layover: { title: "Layover", text: "Rest time away from home between flights. Sometimes a beach, sometimes a ring road." },
+    positioning: { title: "Positioning", text: "Travelling as a passenger, in or out of uniform, to start or finish duty somewhere else. Also called deadheading. It counts as work but pays less here." },
+    crewrest: { title: "Crew rest", text: "On long flights an extra pilot lets the crew take turns in bunks, usually tucked above the cabin. The bunks are close to the passengers." },
+    crashpad: { title: "Crash pad", text: "A shared cheap flat near the airport where commuting crew sleep between duties." },
+    discretion: { title: "Commander's discretion", text: "The captain's power to extend a duty beyond its normal limit, by a little, when it is safe. It comes with a report." },
+    jumpseat: { title: "Jump seat", text: "The fold-down extra seat on the flight deck, used by examiners, trainees and pilots travelling to work." },
+    purser: { title: "Purser", text: "The senior cabin crew member, in charge of the cabin." },
+    crewing: { title: "Crewing", text: "The department that builds and changes rosters, and rings you on your day off." },
+    simcheck: { title: "Sim check (OPC)", text: "Operator proficiency check: a regular simulator session where an examiner hands you failures. Fail once and you retake it; fail twice and you lose your job." },
+    linecheck: { title: "Line check", text: "A check flown on a normal flight, with an examiner watching from the jump seat." },
+    medical: { title: "Class 1 medical", text: "The health certificate every airline pilot needs, renewed every year, and more often as you get older. Fail it and you are off the roster on reduced pay." },
+    report: { title: "Report", text: "Paperwork after an event. Thorough is safe and tiring, brief is a gamble, creative can be published or backfire, and skipping it piles up trouble for later." },
+    published: { title: "Published", text: "A report so good the airline circulates it as a lesson. Each adds to your final score." },
+    techlog: { title: "Tech log", text: "The aircraft's defect book. Pilots write faults in it and engineers sign them off." },
+    asr: { title: "ASR", text: "Air safety report: the form for anything that affected, or could have affected, safety." },
+    mel: { title: "MEL", text: "Minimum equipment list: what may legally be broken on departure, and for how long." },
+    fdm: { title: "FDM", text: "Flight data monitoring: the airline's routine review of recorded flight data, looking for trends such as firm landings." },
+    qrh: { title: "QRH", text: "Quick reference handbook: the checklists for when things go wrong." },
+    sop: { title: "SOP", text: "Standard operating procedures: the airline's agreed way of doing everything." },
+    fms: { title: "FMS", text: "Flight management system: the computer that holds the route and the performance figures." },
+    apu: { title: "APU", text: "Auxiliary power unit: a small engine in the tail that runs the electrics and air conditioning on the ground." },
+    airac: { title: "AIRAC", text: "The fixed 28-day cycle on which aviation navigation data is updated worldwide." },
+    atc: { title: "ATC", text: "Air traffic control." },
+    slot: { title: "Slot", text: "A take-off time allocated to manage busy airspace. Miss it and you may wait a long time for another." },
+    pa: { title: "PA", text: "An announcement to the passengers over the speakers." },
+    tier: { title: "Tier", text: "How strange an event is. T3 is the strangest and rarest." },
+    regard: { title: "Regard", text: "How a crew member feels about you. It helps in some rolls, especially with examiners." },
+    casttype: { title: "Crew type", text: "A crew member's personality. Checkers are picky about procedure, legends are worth learning from, monologuers talk all flight, and the silent ones do not." },
+    skipyears: { title: "Years pass", text: "Between stages the game fast-forwards. Your setting picks the pace: earn more and wear out faster, or earn less and stay well." },
+    score: { title: "Score", text: "Your career in one number at retirement: position, hours, money, home, health and morale, plus bonuses and penalties." }
   }
 };
+
 
 typeof module === "object" ? (module.exports = PILOT_CONTENT) : (globalThis.PILOT_CONTENT = PILOT_CONTENT);
