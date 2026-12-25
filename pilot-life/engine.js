@@ -120,11 +120,13 @@
     return null;
   }
   const holds = (s, c, ctx) => failedCond(s, c, ctx) === null;
+  const JARGON = { COSEN: "COMPANY SENIORITY", CATSEN: "FLEET SENIORITY", ABSMIN: "ABSURDITY SETTING", FILE: "FILE", PROF: "PROFICIENCY", GOODWILL: "GOODWILL", SKEL: "SKELETONS" };
+  const nice = (k) => JARGON[k.toUpperCase()] || k.toUpperCase();
   function lockedText(key, c) {
     if (key === "never") return "THE MAINFRAME IS NOT THAT KIND OF GAME.";
     const r = c[key];
-    if (RANGE_KEYS.includes(key)) return `NEEDS ${key.toUpperCase()} ${r[0]}-${r[1] >= 1e9 ? "+" : r[1]}`;
-    return `NEEDS ${key.toUpperCase()} ${JSON.stringify(r).replace(/["\[\]]/g, "")}`;
+    if (RANGE_KEYS.includes(key)) return `NEEDS ${nice(key)} ${r[0]}${r[1] >= 99999 ? "+" : "-" + r[1]}`;
+    return `NEEDS ${nice(key)} ${JSON.stringify(r).replace(/["\[\]]/g, "")}`;
   }
 
   // ---------------------------------------------------------------- effects
@@ -211,7 +213,7 @@
       simDue: 6, medDue: 12, simFails: 0, cast: [], ambition: null, ambChanged: false,
       items: [], traits: [], flags: {}, mods: [], eventLog: {}, pending: [], queue: [], event: null,
       sheet: [], award: null, rk: 0, rkKind: "e", logbook: [], log: [], setting: null, ending: null, score: null,
-      background: null, unlocked: [], offer: null, skipYears: 0, slip: null, lastEvent: null,
+      background: null, unlocked: [], offer: null, skipYears: 0, slip: null, lastEvent: null, jokesUsed: [],
     };
   }
   function drawCast(s) {
@@ -273,6 +275,7 @@
   }
 
   // ---------------------------------------------------------------- BID
+  const JUNIOR_EDGE = 15;
   const ftlLeft = (s) => Math.min(1000 - sum(s.hist.slice(-11)), 900 - s.yearHours);
   const isBlocked = (s, line) => line.hours > ftlLeft(s);
   const isDecember = (s) => s.month === 11;
@@ -282,7 +285,13 @@
   function drawSheet(s) {
     const fleet = posParts(s.position).fleet;
     const pool = fleetTable(fleet, s.month).filter((l) => !l.months || l.months.includes(s.month));
-    return shuffle(s, pool).slice(0, 4).map((l) => l.id).concat("reserve");
+    const sheet = shuffle(s, pool).slice(0, 4);
+    const easy = (l) => bidP(s, l, 0, 0) >= 0.5;
+    if (!sheet.some(easy)) {
+      const best = pool.filter((l) => !sheet.includes(l)).sort((a, b) => a.pop - b.pop)[0];
+      if (best && easy(best)) sheet[3] = best;
+    }
+    return sheet.map((l) => l.id).concat("reserve");
   }
   function enterBid(s) {
     s.phase = "BID";
@@ -293,7 +302,7 @@
   }
   const sheetLine = (s, id) => (id === "reserve" ? reserveLine(s) : fleetTable(posParts(s.position).fleet, s.month).find((l) => l.id === id));
   function bidP(s, line, k, favour) {
-    const p = 0.5 + (catSen(s) - effPop(s, line)) / 40 - 0.2 * k + 0.1 * s.karma
+    const p = 0.5 + (catSen(s) + JUNIOR_EDGE - effPop(s, line)) / 40 - 0.2 * k + 0.1 * s.karma
       + (k === 0 ? 0.2 * favour : 0) + 0.05 * crewingAtt(s) + (s.background === "dynasty" ? 0.1 : 0);
     return clamp(p, 0.05, 0.98);
   }
@@ -304,7 +313,7 @@
     let o = outs[outs.length - 1];
     for (const c of outs) { if (r < c.p) { o = c; break; } r -= c.p; }
     const cap = Math.max(0, ftlLeft(s));
-    return { fat: o.fat, slots: o.slots, hours: Math.min(o.hrs, cap), reserveText: o.text };
+    return { fat: o.fat, slots: o.slots, hours: Math.min(o.hrs, cap), reserveText: o.text, reserveKind: o.id };
   }
   function makeAward(s, line) {
     const isRes = line.id === "reserve";
@@ -360,7 +369,8 @@
     const due = s.pending.filter((p) => p.due <= s.turn);
     s.pending = s.pending.filter((p) => p.due > s.turn);
     for (const p of due) if (!q.includes(p.id)) q.push(p.id);
-    const drawn = drawEvent(s, s.award.tags);
+    const busy = q.length > 0 && rnd(s) < 0.6;
+    const drawn = busy ? null : drawEvent(s, s.award.tags);
     if (drawn) q.push(drawn);
     s.queue = q;
   }
@@ -435,9 +445,12 @@
     if (e.id === "skeleton_surfaces" && i === 0) addBar(s, "file", -Math.min(30, 3 * s.skel));
     const lines = [];
     if (c.log) lines.push(c.log);
+    if (!c.roll && c.out) lines.push(c.out);
     if (c.roll) {
       const ok = rnd(s) < rollP(s, c.roll, ctx);
       const out = ok ? c.ok : c.fail;
+      const rolledText = ok ? c.outOk : c.outFail;
+      if (rolledText) lines.push(rolledText);
       if (out) { applyFx(s, out.fx, ctx); if (out.log) lines.push(out.log); parts.push(out); }
     }
     const ev = s.event;
@@ -497,12 +510,15 @@
       + (hasItem(s, "espresso") ? -2 : 0) + (flag(s, "commuter") ? 6 : 0));
     if (s.fatigue > 70) addBar(s, "health", -Math.floor((s.fatigue - 70) / 4) * (hasTrait(s, "iron") ? 0.7 : 1));
     if (s.fatigue < 35) addBar(s, "health", 2);
+    if (s.fatigue >= 95) { addBar(s, "file", -4); addBar(s, "morale", -3); s.log.push("FATIGUE 95+: A COLLEAGUE FILED A CONCERN ABOUT YOU. FILE -4."); }
     if (lh) addBar(s, "health", -1);
     if (s.age > 50) addBar(s, "health", -1);
     if (hasItem(s, "espresso") && s.turn % 3 === 0) addBar(s, "health", -1);
     const cut = hasItem(s, "counselling") ? 0.6 : 1;
     addBar(s, "home", -(((4 - a.slots) * 3 + s.stage + 2 * s.kids) * cut) + modSum(s, "homePerRoster") - (hasTrait(s, "dog") ? 1 : 0));
     let mo = a.morale - 1 + modSum(s, "moralePerRoster") + (hasItem(s, "wheelie") ? 1 : 0) + (hasItem(s, "porsche") ? 1 : 0) + (hasTrait(s, "dog") ? 1 : 0);
+    const call = { mixed: [1, 2], busy: [4, 4] }[a.reserveKind];
+    if (call) { addBar(s, "home", -call[0]); mo -= call[1]; }
     if (catSen(s) < 20) mo -= 2;
     if (mo < 0 && s.background === "military") mo *= 0.75;
     addBar(s, "morale", mo);
@@ -514,12 +530,16 @@
   }
   function autoFile(s) {
     const n = Math.round(s.award.hours / 2);
-    const jokes = C.jokes.filter((j) => j.absMin <= s.absurdity);
-    s.log.push(C.reports.autoFileFormat.replace("{n}", (4200 + s.reportsFiled).toLocaleString("en-US")).replace("{joke}", pick(s, jokes).text));
+    const level = (j) => (j.abs !== undefined ? j.abs : j.absMin || 1);
+    let pool = C.jokes.map((j, i) => i).filter((i) => level(C.jokes[i]) <= s.absurdity && !s.jokesUsed.includes(i));
+    if (!pool.length) { s.jokesUsed = []; pool = C.jokes.map((j, i) => i).filter((i) => level(C.jokes[i]) <= s.absurdity); }
+    const idx = pick(s, pool);
+    s.jokesUsed.push(idx);
+    s.log.push(C.reports.autoFileFormat.replace("{n}", (4200 + s.reportsFiled).toLocaleString("en-US")).replace("{joke}", C.jokes[idx].text));
     s.reportsFiled += n;
   }
   function payCounters(s) {
-    s.coSen = Math.min(100, s.coSen + 1);
+    s.coSen = Math.min(100, s.coSen + (s.award.id === "reserve" ? 0.5 : 1));
     s.yearsOnScale = Math.min(15, s.yearsOnScale + 1 / 12);
     s.hours += s.award.hours;
     s.yearHours += s.award.hours;
@@ -570,6 +590,7 @@
   }
 
   // ---------------------------------------------------------------- PAYSLIP
+  const crashText = (s) => C.strings.crash.replace(/\d+ H/, 12 + (cyrb53(s.seed + s.turn + "crash") % 8) + " H");
   const crashAdj = (s) => (hasTrait(s, "sleeper") ? 10 : 0) + (hasItem(s, "curtains") ? 10 : 0) - (hasTrait(s, "lightsleeper") ? 10 : 0);
   const crashSlots = (s) => (s.fatigue >= 60 + crashAdj(s) ? 1 : 0) + (s.fatigue >= 85 + crashAdj(s) ? 1 : 0);
   function applyPick(s, id, n) {
@@ -585,7 +606,7 @@
   function closeRoster(s, pickId) {
     const crash = crashSlots(s);
     const free = Math.max(0, s.award.slots - crash);
-    if (crash) { applyPick(s, "sleep", crash * 0.5); s.log.push(C.strings.crash); logOnce(s, "crash", "First crash: slept 19 hours, day of week unknown."); }
+    if (crash) { applyPick(s, "sleep", crash * 0.5); s.log.push(crashText(s)); logOnce(s, "crash", "First crash: " + crashText(s)); }
     applyPick(s, pickId, free);
     s.award = null;
     s.slip = null;
@@ -608,6 +629,7 @@
       ? Math.max(1, Math.round(retireAge(s) - s.age))
       : Math.min(rint(s, 2, 4), Math.max(1, Math.floor((64 - s.age) / (5 - s.stage))));
   }
+  const QUIT_YEAR = { cash: 6000, hours: 0, fatigueTo: 20, health: 0, home: 2, morale: 1 };
   const setting = (id) => byId(C.skipSettings, id);
   function driftYear(s, set) {
     s.cash += set.cash;
@@ -628,6 +650,7 @@
     if (!flag(s, "atpl") && s.hours >= 1500) s.flags.atpl = 1;
   }
   function onCourseRoll(s, set) {
+    if (quit(s)) return;
     const next = s.ambition && TOWARD[s.ambition] && TOWARD[s.ambition][s.position];
     if (!next) return;
     const rule = CROSS.find((r) => r.to === next && r.from.includes(s.position));
@@ -636,7 +659,7 @@
   }
   function doSkip(s, id) {
     s.setting = id;
-    const set = setting(id);
+    const set = s.phase !== "FLASH" ? setting(id) : quit(s) ? QUIT_YEAR : setting(id);
     for (let y = 0; y < s.skipYears; y++) driftYear(s, set);
     if (s.phase === "FLASH") {
       onCourseRoll(s, set);
@@ -654,7 +677,7 @@
     const out = [];
     for (const k of RANGE_KEYS) {
       const r = rule.cond[k];
-      if (r) out.push({ text: `${k.toUpperCase()} ${r[0]}${r[1] >= 999999 || r[1] === 100 ? "+" : "-" + r[1]}`, met: holds(s, { [k]: r }, {}) });
+      if (r) out.push({ text: `${nice(k)} ${r[0]}${r[1] >= 999999 || r[1] === 100 ? "+" : "-" + r[1]}`, met: holds(s, { [k]: r }, {}) });
     }
     for (const f of rule.cond.flagsAll || []) out.push({ text: f === "atpl" ? "ATPL (1,500 H)" : f.toUpperCase(), met: flag(s, f) > 0 });
     out.push({ text: "BOARD PASSED", met: flag(s, "boss_ok:" + rule.to) > 0 });
@@ -669,7 +692,7 @@
     });
     opts.push({ to: "stay", name: "Stay put", reqs: [], legal: true, effectText: "MORALE +5" });
     if (s.hours >= 5000 && flag(s, "gulf_offer")) opts.push({ to: "gulf", name: "Take the Gulf offer", reqs: [], legal: true, effectText: "Tax-free. Ends the run." });
-    opts.push({ to: "quit", name: "Leave the airline", reqs: [], legal: true, effectText: "Coast to retirement." });
+    opts.push({ to: "quit", name: "Leave the airline", reqs: [], legal: true, effectText: "Ends your flying career: ambition missed, score -300, modest income to retirement." });
     return opts;
   }
   function moveTo(s, rule) {
@@ -723,7 +746,7 @@
   }
   function ambitionMet(s) {
     const g = s.ambition && byId(C.ambitions, s.ambition).goal;
-    if (!g || byId(C.endings, s.ending).kind === "fail") return false;
+    if (!g || quit(s) || byId(C.endings, s.ending).kind === "fail") return false;
     const pp = posParts(s.position);
     return (!g.position || s.position === g.position) && (!g.seat || pp.seat === g.seat)
       && (!g.ending || s.ending === g.ending) && (!g.homeMin || (s.home >= g.homeMin && !flag(s, "divorced")))
@@ -732,7 +755,7 @@
   function scoreOf(s) {
     const fail = byId(C.endings, s.ending).kind === "fail";
     return posInfo(s.position).career + Math.floor(s.hours / 50) + clamp(Math.floor(netWorth(s) / 1000), -100, 300)
-      + s.home + s.health + s.morale + 25 * s.published - 10 * s.skel + (ambitionMet(s) ? 500 : 0) - (fail ? 150 : 0);
+      + s.home + s.health + s.morale + 25 * s.published - 10 * s.skel + (ambitionMet(s) ? 500 : 0) - (fail ? 150 : 0) - (quit(s) ? 300 : 0);
   }
   function finish(s) {
     if (!s.ending) s.ending = endOfRunEnding(s);
@@ -754,6 +777,7 @@
     const rank = (C.score.ranks.find((r) => r.below === null || s.score < r.below)).name;
     const stamps = C.score.stamps.filter((x) => flag(s, x.flag) > 0 || (x.flag === "ash" && s.eventLog.ash_cloud !== undefined)).map((x) => x.text);
     return {
+      position: s.position, positionName: posInfo(s.position).name, finalAge: Math.floor(s.age),
       ending: { id: e.id, name: e.name, verdict }, ambition: amb ? { id: amb.id, name: amb.name, met: ambitionMet(s) } : null,
       score: s.score, rank, stamps, logbook: s.logbook.slice(0, C.score.logbookMax),
       cast: s.cast.map((m) => ({ name: m.name, att: m.att })), reportsFiled: s.reportsFiled, seed: s.seed,
@@ -789,7 +813,8 @@
     else if (ph === "CROSSROADS") {
       for (const o of crossOptions(s)) if (o.legal) A.push({ t: "cross", to: o.to });
       if (!s.ambChanged) for (const a of C.ambitions) if (a.id !== s.ambition) A.push({ t: "amb", id: a.id });
-    } else if (isFlashOrSkip(s)) for (const k of C.skipSettings) A.push({ t: "skip", setting: k.id });
+    } else if (ph === "FLASH") for (const k of quit(s) ? ["home"] : ["grind", "home"]) A.push({ t: "skip", setting: k });
+    else if (ph === "SKIP") for (const k of C.skipSettings) A.push({ t: "skip", setting: k.id });
     return A;
   }
   const canon = (a) => JSON.stringify(Object.keys(a).sort().map((k) => [k, a[k]]));
@@ -879,7 +904,7 @@
     if (ctx.member) out.cast = { name: ctx.member.name, slot: ctx.member.slot, type: ctx.member.type, att: ctx.member.att };
     if (!ev.resolved) {
       out.choices = effectiveChoices(s, e).map((c, i) => {
-        const o = { i, label: fillTpl(s, c.label, ctx) };
+        const o = { i, label: fillTpl(s, c.label, ctx) + (e.id === "boss" && i === effectiveChoices(s, e).length - 1 ? " (NO BOARD: next career step stays locked until a later board)" : "") };
         const lock = choiceLock(s, c, ctx);
         if (lock) o.locked = lock;
         const b = rollBadge(s, c, ctx);
@@ -910,9 +935,9 @@
     const crash = crashSlots(s);
     return {
       lines: s.slip.lines, net: s.slip.net,
-      crash: { slots: crash, text: crash ? C.strings.crash : "" }, free: Math.max(0, s.award.slots - crash),
+      crash: { slots: crash, text: crash ? crashText(s) : "" }, free: Math.max(0, s.award.slots - crash),
       picks: C.picks.map((p) => ({ id: p.id, label: p.id === "home" && s.partner !== "partnered" ? p.singleLabel : p.label, perSlotText: p.perSlotText })),
-      shop: C.items.map((i) => ({ id: i.id, name: i.name, price: i.price, owned: hasItem(s, i.id), affordable: s.cash >= i.price })),
+      shop: C.items.map((i) => ({ id: i.id, name: i.name, blurb: i.blurb, price: i.price, monthly: i.monthly || 0, owned: hasItem(s, i.id), affordable: s.cash >= i.price })),
       debtMin: 900,
     };
   }
@@ -925,9 +950,15 @@
       case "BID": return { bid: bidView(s) };
       case "MONTH": return { month: { award: { id: s.award.id, name: s.award.name, reserveText: s.award.reserveText }, queueLeft: s.queue.length, event: eventView(s) } };
       case "PAYSLIP": return { payslip: slipView(s) };
-      case "AMBITION": return { ambition: { options: C.ambitions.map((a) => ({ id: a.id, name: a.name, blurb: a.blurb })), current: s.ambition } };
+      case "AMBITION": return { ambition: { options: C.ambitions.map((a) => ({ id: a.id, name: a.name, blurb: a.blurb, payoff: "+" + C.score.ambitionBonus + " SCORE IF MET AT RETIREMENT. QUITTING MISSES IT." })), current: s.ambition, scoreNote: "Score = career rank + hours + net worth + home + health + morale + published reports - skeletons + ambition bonus." } };
       case "SKIP": case "FLASH": {
-        const k = { years: s.skipYears, flash: s.phase === "FLASH", settings: C.skipSettings.map((x) => ({ id: x.id, label: x.label, perYearText: x.perYearText })) };
+        const flash = s.phase === "FLASH";
+        const settings = flash
+          ? (quit(s) ? [{ id: "home", label: "Coast to retirement", perYearText: "A modest non-aviation income (+6k a year, no flying hours)." }]
+            : [{ id: "grind", label: "Keep grinding", perYearText: setting("grind").perYearText + ". Net worth points cap at 300, so this is for the ending, not the score." },
+              { id: "home", label: "Wind down", perYearText: setting("home").perYearText }])
+          : C.skipSettings.map((x) => ({ id: x.id, label: x.label, perYearText: x.perYearText }));
+        const k = { years: s.skipYears, flash, settings };
         if (s.event) k.event = eventView(s);
         return { skip: k };
       }
@@ -939,10 +970,24 @@
       default: return { end: result(s) };
     }
   }
+  const WARN_AT = { health: 25, morale: 25, home: 30, file: 25 };
+  function warningsOf(s) {
+    const w = [];
+    const single = s.partner !== "partnered";
+    if (s.health <= WARN_AT.health) w.push(`HEALTH ${s.health}: the Class 1 doctor has started using your first name. At 0 your medical is suspended.`);
+    if (s.morale <= WARN_AT.morale) w.push(`MORALE ${s.morale}: you have drafted a resignation PA. At 0 you read it out.`);
+    if (s.home <= WARN_AT.home) w.push(single ? `HOME ${s.home}: reception knows your name and nobody else does. At 0 you are a Ghost.` : `HOME ${s.home}: your partner has started a spreadsheet. At 0 comes The Settlement.`);
+    if (s.file <= WARN_AT.file) w.push(`FILE ${s.file}: HR has bought a bigger folder. At 0 your badge stops opening doors.`);
+    if (s.cash < -6000) w.push(`CASH ${money(s.cash)}: the bank is calling. Below -€15,000 it stops calling.`);
+    if (s.simFails === 1) w.push("SIM: one failed check on record. A second one ends your employment.");
+    if (s.fatigue >= 90) w.push(`FATIGUE ${s.fatigue}: you are one coffee from a very long sleep. At 95 colleagues file concerns.`);
+    if (flag(s, "med_concealed")) w.push("MEDICAL: you left things out. Each Class 1 renewal now risks a licence offence.");
+    return w;
+  }
   function getView(s) {
     return Object.assign({
       v: 1, phase: s.phase, seed: s.seed, absurdity: s.absurdity, turn: Math.min(s.turn, 23), stage: s.stage,
-      turnInStage: s.turnInStage, rostersInStage: ROSTERS[s.stage], header: headerOf(s), log: s.log.slice(), actions: actionsOf(s),
+      turnInStage: s.turnInStage, rostersInStage: ROSTERS[s.stage], header: headerOf(s), warnings: s.phase === "END" ? [] : warningsOf(s), log: s.log.slice(), actions: actionsOf(s),
     }, viewBody(s));
   }
 

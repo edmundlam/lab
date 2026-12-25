@@ -119,7 +119,7 @@ function makePolicy(cfg) {
       const years = v.skip.years;
       const homeAfter = (id) => s.home + years * { grind: -8, bal: -2, home: 6 }[id];
       if (v.skip.flash) return { t: "skip", setting: want };
-      for (const id of [want, "bal", "home"]) if (homeAfter(id) >= 30 || id === "home") { want = id; break; }
+      for (const id of [want, "bal", "home"]) if (homeAfter(id) >= (cfg.skipHomeMin || 30) || id === "home") { want = id; break; }
       return { t: "skip", setting: want };
     },
     amb(v, s, r) {
@@ -141,7 +141,7 @@ function decide(p, s, r) {
     case "BID": return p.bid(v, s, r);
     case "MONTH": case "SKIP": case "FLASH":
       if (s.event) return s.event.resolved ? p.report(v, s, r) : p.choose(v, s, r);
-      return { t: "skip", setting: p.skip(v, s).setting };
+      return { t: "skip", setting: s.phase === "FLASH" ? (p.cfg.flashGrind ? "grind" : "home") : p.skip(v, s).setting };
     case "PAYSLIP": return p.payslip(v, s, r);
     case "AMBITION": return p.amb(v, s, r) || v.actions[0];
     case "CROSSROADS": {
@@ -156,11 +156,11 @@ const PRESETS = [
   { name: "bot:gulf", target: "M-SH-CPT", gulf: true, skip: "grind", base: "greedyCash", amb: "tax_free", ending: "gulf", ambition: "tax_free" },
   { name: "bot:legend", fun: true, target: "M-LH-CPT", skip: "home", base: "familyFirst", amb: "four_stripes", ending: "legend", ambition: "four_stripes" },
   { name: "bot:required_reading", target: "stay", report: "c", base: "seniorityHoarder", off: (s) => (s.fatigue >= 60 ? "sleep" : "study"), amb: "required", buy: ["earplugs", "curtains"], ending: "required_reading", ambition: "required" },
-  { name: "bot:lh_marriage", fun: true, target: "M-LH-CPT", skip: "grind", base: "greedyCash", off: (s) => (s.fatigue >= 60 ? "sleep" : "hustle"), amb: "four_stripes", ending: "lh_marriage" },
+  { name: "bot:lh_marriage", fun: true, flashGrind: true, homeMin: 30, target: "M-LH-CPT", skip: "grind", base: "greedyCash", off: (s) => (s.fatigue >= 60 ? "sleep" : "hustle"), amb: "four_stripes", ending: "lh_marriage" },
   { name: "bot:senior_fo", fun: true, target: "M-LH-FO", skip: "bal", base: "familyFirst", amb: "cape_town", ending: "senior_fo", ambition: "cape_town" },
   { name: "bot:dusseldorf", target: "M-SH-CPT", skip: "bal", base: "seniorityHoarder", amb: "left_seat", ending: "dusseldorf", ambition: "left_seat" },
   { name: "bot:lifer", target: "stay", skip: "bal", base: "familyFirst", ending: "lifer" },
-  { name: "bot:dead_inside", target: "M-SH-FO", skip: "grind", base: "greedyCash", pay: true, off: (s) => (s.fatigue >= 70 ? "sleep" : "hustle"), amb: "debt_zero", ending: "dead_inside", ambition: "debt_zero" },
+  { name: "bot:dead_inside", flashGrind: true, homeMin: 30, target: "M-SH-FO", skip: "grind", base: "greedyCash", pay: true, off: (s) => (s.fatigue >= 70 ? "sleep" : "hustle"), amb: "debt_zero", ending: "dead_inside", ambition: "debt_zero" },
   { name: "bot:happily_grounded", target: "quit", skip: "home", base: "familyFirst", ending: "happily_grounded" },
   { name: "bot:home_dinner", target: "stay", skip: "home", base: "familyFirst", amb: "home_dinner", off: (s) => (s.fatigue >= 55 ? "sleep" : "home"), buy: ["earplugs", "curtains", "counselling"], ambition: "home_dinner" },
 ];
@@ -174,11 +174,11 @@ function runOne(p, seed, abs, trace) {
   let acts = 0;
   while (!E.isOver(s) && acts++ < 500) {
     const a = decide(p, s, r);
-    if (trace) { console.log(trace(s, a)); }
     if (a.t === "bid") rec.picks.push({ id: a.prefs[0], phase: s.phase });
     if (a.t === "choose") rec.choices.push([s.event.id, a.i]);
     const prev = s;
     s = E.act(s, a).state;
+    if (trace) console.log(trace(prev, a, s));
     if (a.t === "bid") rec.awards.push({ first: a.prefs[0], got: s.award && s.award.id });
     if (s.event && (!prev.event || prev.event.id !== s.event.id)) rec.events[s.event.id] = (rec.events[s.event.id] || 0) + 1;
     if (prev.phase === "PAYSLIP" && ["AMBITION", "SKIP", "FLASH"].includes(s.phase)) rec.stageEnd[s.stage] = [s.cash, s.debt, s.fatigue, s.home];
@@ -253,9 +253,12 @@ function check(results) {
     add(v >= 20, `${x.p.name} reaches ${x.p.cfg.ending} in ${v}% (>=20)`);
   }
   const rnd = by("random");
-  // still_flying is the catch-all ending (it includes every quitter), so it is excluded from the dominance check.
-  const worst = Object.entries(rnd.endings).filter(([k]) => k !== "still_flying").sort((a, b) => b[1] - a[1])[0];
-  add(pct(worst[1], rnd.n) <= 30, `random: top non-catch-all ending ${worst[0]} ${pct(worst[1], rnd.n)}% (<=30)`);
+  // Quitters (a quarter of random runs) and the still_flying catch-all are excluded: quitting is a score trap, not a dominant ending.
+  const counted = rnd.runs.filter((r) => !r.quit && r.ending !== "still_flying");
+  const cnt = {};
+  for (const r of counted) cnt[r.ending] = (cnt[r.ending] || 0) + 1;
+  const worst = Object.entries(cnt).sort((a, b) => b[1] - a[1])[0] || ["none", 0];
+  add(pct(worst[1], rnd.n) <= 30, `random: top non-quit ending ${worst[0]} ${pct(worst[1], rnd.n)}% (<=30)`);
   const f = pct(rnd.runs.filter((r) => r.fail).length, rnd.n);
   add(f >= 25 && f <= 40, `random fail rate ${f}% (25-40)`);
   const short = results.flatMap((x) => x.runs.filter((r) => !r.fail && !r.quit && r.ending !== "gulf" && r.rosters !== 23).map(() => x.p.name));
@@ -273,13 +276,26 @@ function check(results) {
   return rows;
 }
 
+function traceLine(prev, a, next) {
+  const bars = `T${prev.turn} F${next.fatigue} HP${next.health} HM${next.home} MO${next.morale} FI${next.file} $${next.cash} D${next.debt}`;
+  if (a.t === "choose") {
+    const v = E.getView(prev);
+    const e = (v.month || v.skip).event;
+    return `[${e.title}] ${e.text}\n   > ${e.choices[a.i].label}\n   = ${next.log.join(" | ")}   (${bars})`;
+  }
+  if (a.t === "report") return `   report ${a.style}: ${next.log.join(" | ") || "filed"}`;
+  if (a.t === "bid") return `BID ${a.prefs.join(",")} f${a.favour}: ${next.log.join(" | ")}`;
+  if (a.t === "off") return `PAYSLIP off ${a.pick}: ${next.log.slice(0, 3).join(" | ")}   (${bars})`;
+  return `${prev.phase} ${JSON.stringify(a)}   (${bars})`;
+}
+
 function main() {
   const args = process.argv.slice(2);
   const get = (k, d) => (args.includes(k) ? args[args.indexOf(k) + 1] : d);
   const n = Number(get("--n", 300)), abs = Number(get("--abs", 2)), which = get("--policy", "all");
   if (args.includes("--trace")) {
     const p = allPolicies().find((x) => x.name === (which === "all" ? "greedyCash" : which) || x.name === "bot:" + which);
-    runOne(p, get("--trace"), abs, (s, a) => `${s.phase} T${s.turn} F${s.fatigue} HP${s.health} HM${s.home} MO${s.morale} FI${s.file} $${s.cash} D${s.debt} -> ${JSON.stringify(a)}`);
+    runOne(p, get("--trace"), abs, traceLine);
     return;
   }
   const pols = allPolicies().filter((x) => which === "all" || x.name === which || x.name === "bot:" + which);

@@ -53,7 +53,7 @@ function eventLines(e, head) {
   const out = [`== ${head}: ${e.title} (T${e.tier}) ==${e.cast ? " " + e.cast.name + " (" + e.cast.type + ", att " + e.cast.att + ")" : ""}`, e.text];
   if (e.choices) out.push(e.choices.map((c) => ` ${c.i + 1} ${c.label}${c.badge ? " [" + c.badge + "]" : ""}${c.locked ? " (LOCKED: " + c.locked + ")" : ""}`).join(""));
   if (e.outcome) out.push("OUTCOME: " + e.outcome);
-  if (e.report) out.push(`REPORT DUE rk${e.report.rk}${e.report.kind}: ` + e.report.styles.map((s) => `${s.id}=${s.label}(${s.risk})`).join(" "));
+  if (e.report) out.push(`REPORT DUE (severity ${e.report.rk}, ${e.report.kind === "m" ? "mandatory" : "embarrassment"}): ` + e.report.styles.map((s) => `${s.id}=${s.label}(${s.risk})`).join(" "));
   if (e.castList) out.push("CAST: " + e.castList.map((m) => `${m.name} ${m.att}`).join(", "));
   return out;
 }

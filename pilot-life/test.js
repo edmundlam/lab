@@ -182,7 +182,7 @@ test("a partner leaves at home 0: cash halves and the settlement is logged", () 
   assert.equal(t.partner, "divorced");
   assert.equal(t.phase, "PAYSLIP");
   assert.ok(t.cash < 9000);
-  assert.ok(t.log.includes("The Settlement."));
+  assert.ok(t.log.some((l) => l.startsWith("The Settlement.")));
 });
 
 test("ending priority: quitters never get a captain ending", () => {
@@ -236,7 +236,7 @@ const TAGS = "any sh lh early late biz party winter layover ot pt beach us asia 
 const COND = "fatigue health home morale file prof goodwill cash debt kids coSen catSen hours age skel published slots att position fleet seat airline months stageMin stageMax partner flagsAll flagsNone items trait absMin never".split(" ");
 const FX = "fatigue health home morale file prof goodwill cash debt kids published skel prep karma simFails att flag unflag follow mod item set end".split(" ");
 const MODS = "payMult cashPerRoster homePerRoster fatPerRoster moralePerRoster popAdj".split(" ");
-const CHOICE = "label req fx rk kind own log roll ok fail".split(" ");
+const CHOICE = "label req fx rk kind own log roll ok fail out outOk outFail".split(" ");
 const OUTCOME = "fx rk kind own log".split(" ");
 const EVENT = "id title tier tags when cast weight once cooldown scheduled text choices".split(" ");
 const branches = (c) => [c.fx, c.ok && c.ok.fx, c.fail && c.fail.fx].filter(Boolean);
@@ -301,3 +301,114 @@ test("engine.js stays pure: no Math.random, Date or document", () => {
   const src = fs.readFileSync(path.join(__dirname, "engine.js"), "utf8").replace(/\/\/.*|\/\*[\s\S]*?\*\//g, "");
   assert.ok(!/Math\.random|\bDate\b|\bdocument\b/.test(src));
 });
+
+// ---------------------------------------------------------------- round 2
+test("quitting is penalised: no ambition, -300 score, no flying hours in the flash", () => {
+  const base = toMonth("q1");
+  base.queue = [];
+  base.event = null;
+  base.position = "M-SH-CPT";
+  base.ambition = "left_seat";
+  const end = (quit) => { const t = clone(base); if (quit) t.flags.quit = 1; E._internals.finish(t); return E.result(t); };
+  const stay = end(false), left = end(true);
+  assert.equal(stay.ambition.met, true);
+  assert.equal(left.ambition.met, false);
+  assert.equal(stay.score - left.score, 500 + 300);
+
+  const flash = clone(base);
+  flash.phase = "FLASH"; flash.flags.quit = 1; flash.skipYears = 10; flash.age = 40;
+  const hours = flash.hours;
+  assert.deepEqual(E.getView(flash).actions, [{ t: "skip", setting: "home" }]);
+  assert.equal(E.act(flash, { t: "skip", setting: "home" }).state.hours, hours);
+});
+
+test("retirement flash offers a real trade-off, or a single option for quitters", () => {
+  const f = clone(toMonth("fl"));
+  f.phase = "FLASH"; f.event = null; f.queue = []; f.skipYears = 5;
+  assert.deepEqual(E.getView(f).actions.map((a) => a.setting), ["grind", "home"]);
+});
+
+test("fail states are announced in view warnings before they arrive", () => {
+  const s = toPhase("PAYSLIP");
+  const warn = (patch) => E.getView(Object.assign(clone(s), patch)).warnings.join(" ");
+  assert.match(warn({ home: 20, partner: "partnered" }), /HOME 20.*spreadsheet/);
+  assert.match(warn({ home: 20, partner: "single" }), /Ghost/);
+  assert.match(warn({ morale: 20 }), /MORALE/);
+  assert.match(warn({ health: 20 }), /HEALTH/);
+  assert.match(warn({ file: 20 }), /FILE/);
+  assert.match(warn({ simFails: 1 }), /SIM/);
+  assert.match(warn({ fatigue: 92 }), /FATIGUE/);
+  assert.equal(warn({ home: 80, morale: 80, health: 80, file: 80, fatigue: 30, simFails: 0, cash: 5000 }), "");
+});
+
+test("random runs that fail were warned on the last roster before the end", () => {
+  const need = { ghost: /HOME/, burnout: /MORALE/, fired: /FILE|SIM/, bankrupt: /CASH/, grounded: /HEALTH|MEDICAL/ };
+  let fails = 0, warned = 0;
+  for (let i = 0; i < 200; i++) {
+    const r = rng("warn" + i);
+    let s = E.newGame("w" + i), recent = [];
+    while (!E.isOver(s)) {
+      const v = E.getView(s);
+      recent.push(v.warnings.join(" "));
+      if (recent.length > 12) recent.shift();
+      s = E.act(s, v.actions[Math.floor(r() * v.actions.length)]).state;
+    }
+    const id = s.ending;
+    if (need[id]) { fails++; if (need[id].test(recent.join(" "))) warned++; }
+  }
+  assert.ok(fails > 20, "enough fails sampled");
+  assert.ok(warned / fails >= 0.9, `warned ${warned}/${fails}`);
+});
+
+test("choice.out, outOk and outFail text reaches the act log", () => {
+  const ev = C.events.find((e) => e.id === "roster_change_2300");
+  const c = ev.choices[0], saved = { out: c.out, roll: c.roll };
+  try {
+    c.out = "TEST OUT"; delete c.roll;
+    const s = clone(toMonth("out"));
+    s.event = { id: ev.id, who: null, resolved: false, outcome: null, rk: 0, kind: "e", own: false };
+    s.queue = [];
+    assert.ok(E.act(s, { t: "choose", i: 0 }).log.join(" ").includes("TEST OUT"));
+    c.roll = { p: 1 }; c.outOk = "OK TEXT"; c.outFail = "FAIL TEXT"; c.ok = { fx: {} };
+    assert.ok(E.act(s, { t: "choose", i: 0 }).log.join(" ").includes("OK TEXT"));
+  } finally {
+    c.out = saved.out; c.roll = saved.roll; delete c.outOk; delete c.outFail; delete c.ok;
+  }
+});
+
+test("auto-filed report jokes do not repeat within a run", () => {
+  const seen = [];
+  const r = rng("jokes");
+  let s = E.newGame("jk", OPTS);
+  for (let i = 0; i < 400 && !E.isOver(s) && seen.length < 14; i++) {
+    const acts = E.getView(s).actions.filter((x) => x.to !== "quit" && x.id !== "porsche");
+    const res = E.act(s, acts[Math.floor(r() * acts.length)]);
+    s = res.state;
+    seen.push(...res.log.filter((l) => /^#[\d,]+ /.test(l)).map((l) => l.replace(/^#[\d,]+ /, "")));
+  }
+  assert.ok(seen.length >= 8);
+  assert.equal(new Set(seen).size, seen.length);
+});
+
+test("the berth story is reachable from a stage-1 short-haul line", () => {
+  let hits = 0;
+  for (let i = 0; i < 80; i++) {
+    const s = E.newGame("bf" + i, Object.assign({ absurdity: 3 }, OPTS));
+    s.sheet = ["ferry", "reserve"]; s.coSen = 100; s.fatigue = 55;
+    const m = E.act(s, E.parseMove("bid ferry")).state;
+    if (m.award.id === "ferry" && (m.queue.includes("berth_fart") || m.event.id === "berth_fart")) hits++;
+  }
+  assert.ok(hits >= 5, "berth_fart drawn " + hits + "/80");
+});
+
+test("junior pilots always have an EVEN line at the first-choice rank", () => {
+  for (const pos of Object.keys(CAREER)) {
+    for (let i = 0; i < 30; i++) {
+      const s = E.newGame("ev" + i, OPTS);
+      s.position = pos; s.coSen = Math.max(...[0].concat(C.positions.filter((p) => p.id === pos).map((p) => p.floor + 5)));
+      E._internals.enterBid(s);
+      assert.ok(E.getView(s).bid.lines.some((l) => l.id !== "reserve" && l.badges[0] !== "DREAM ON" && l.badges[0] !== "LONG SHOT"), `${pos} seed ${i}`);
+    }
+  }
+});
+const CAREER = { "X-SH-FO": 1, "M-SH-FO": 1, "M-LH-FO": 1, "X-SH-CPT": 1, "M-SH-CPT": 1, "M-LH-CPT": 1 };
