@@ -314,7 +314,7 @@ const store = {
 const SPEED = { instant: 0, fast: 7, normal: 16, slow: 34 };
 const THEMES = ["amber", "green"];
 const REVEALS = ["check", "ticker", "off"];
-const SAVE_V = 2;
+const SAVE_V = 3;
 const asInt = (x, lo, hi, d) => (Number.isFinite(Number(x)) && x !== null && x !== "" ? Math.min(hi, Math.max(lo, Math.round(Number(x)))) : d);
 function loadSettings(raw) {
   const r = raw && typeof raw === "object" ? raw : {};

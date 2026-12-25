@@ -360,6 +360,15 @@ function plan() {
     await page.goto(PAGE);
     await page.waitForSelector("#seedIn");
     if (await page.evaluate(() => /CONTINUE RUN/.test(document.body.innerText))) problems.push(`storage: a stale save was offered on ${sizeName}`);
+    // a save from another version (here: one that no longer replays) is dropped without naming its family, and an old replay link fails without a crash
+    await page.evaluate(() => localStorage.setItem("pilotlife.save", JSON.stringify({ v: 2, seed: "1", abs: 2, moves: ["fam lufthastig", "bg nope"], sandbox: false })));
+    await page.goto(PAGE);
+    await page.waitForSelector("#seedIn");
+    const stale = await page.evaluate(() => ({ cont: /CONTINUE RUN/.test(document.body.innerText), sys: document.querySelector("#sys").textContent, kept: localStorage.getItem("pilotlife.save") }));
+    if (stale.cont || stale.sys !== "CREW SCHEDULING" || stale.kept) problems.push(`storage: a stale save leaked its family or stayed on ${sizeName} (${JSON.stringify(stale)})`);
+    await page.goto(`${PAGE}?seed=1&abs=2&moves=${encodeURIComponent("bg nope;trait nope")}`);
+    await page.waitForSelector("#seedIn");
+    if (!(await page.evaluate(() => /REPLAY FAILED/.test(document.body.innerText)))) problems.push(`replay: an unplayable link did not fail gracefully on ${sizeName}`);
     await page.fill("#seedIn", "7");
     await page.press("#seedIn", "Enter");
     await page.waitForSelector("#screen .opt");
