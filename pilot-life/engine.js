@@ -966,7 +966,7 @@
   function eventView(s) {
     const ev = s.event, e = eventById(ev.id), ctx = evCtx(s);
     const out = { id: e.id, title: e.title, tier: e.tier, text: fillTpl(s, eventText(s, e), ctx) };
-    if (ctx.member) out.cast = { name: ctx.member.name, slot: ctx.member.slot, type: ctx.member.type, att: ctx.member.att };
+    if (ctx.member) out.cast = { name: ctx.member.name, slot: ctx.member.slot, type: ctx.member.type, att: ctx.member.att, bio: C.cast.pool[ctx.member.slot].find((m) => m.name === ctx.member.name).bio };
     if (!ev.resolved) {
       out.choices = effectiveChoices(s, e).map((c, i) => {
         const o = { i, k: c.k, to: c.to, label: fillTpl(s, c.label, ctx) + (e.id === "boss" && i === effectiveChoices(s, e).length - 1 ? " (NO BOARD: next career step stays locked until a later board)" : "") };

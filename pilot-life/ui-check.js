@@ -57,6 +57,7 @@ function walk(seed, pick, want) {
       : v.phase === "SKIP" && v.skip.event ? "skip-event" : v.phase.toLowerCase();
     if (!found[kind]) found[kind] = moves.slice();
     if (v.month && v.month.event.choices && v.month.event.choices.some((c) => /\([XM]-\w+-\w+\)/.test(c.label)) && !found.apply) found.apply = moves.slice();
+    if (v.month && v.month.event.cast && !v.month.event.outcome && !found.cast) found.cast = moves.slice();
     if (v.warnings && v.warnings.length && !found.warning) found.warning = moves.slice();
     if (v.warnings.some((w) => w.tier === 2) && !found["alert-hi"]) found["alert-hi"] = moves.slice();
     if (v.warnings.some((w) => w.tier === 3) && !found.alert3) found.alert3 = moves.slice();
@@ -74,7 +75,7 @@ function plan() {
   Object.assign(screens, base);
   if (base.fail) screens.failSeed = "42";
   if (base.end) screens.endSeed = "42";
-  const WANT = ["apply", "report", "warning", "alert-hi", "alert3", "skip-event", "fail", "end", "crossroads", "ambition"], kindSeed = {};
+  const WANT = ["apply", "report", "warning", "alert-hi", "alert3", "skip-event", "fail", "end", "crossroads", "ambition", "cast"], kindSeed = {};
   for (const k of Object.keys(base)) kindSeed[k] = "42";
   for (let i = 1; i <= 300 && WANT.some((k) => !screens[k]); i++) {
     const r = E.makeRng("ui" + i), f = walk("r" + i, (v) => { const L = v.actions.filter((a) => a.t !== "buy" && a.t !== "pay"); return L[Math.floor(r() * L.length)]; });
@@ -317,6 +318,14 @@ function plan() {
     await page.screenshot({ path: path.join(OUT, `gloss-${sizeName}.png`) });
     await page.keyboard.press("Escape");
     if (await page.evaluate(() => !document.getElementById("gloss").hidden)) problems.push(`gloss: Escape did not close the note on ${sizeName}`);
+    // a cast name chip opens that person's four-line bio, Escape closes it
+    await page.goto(`${PAGE}?seed=${screens.kindSeed.cast}&abs=2&moves=${encodeURIComponent(screens.cast.join(";"))}`);
+    await page.click("#screen .cast .gl");
+    const bio = await page.evaluate(() => ({ open: !document.getElementById("gloss").hidden, lines: document.querySelectorAll("#gloss p").length, title: document.querySelector("#gloss .gt").textContent }));
+    if (!bio.open || bio.lines !== 4 || !/^\S.* \(\w+\)$/.test(bio.title)) problems.push(`gloss: cast chip did not open a four-line bio on ${sizeName}: ${JSON.stringify(bio)}`);
+    await page.screenshot({ path: path.join(OUT, `cast-bio-${sizeName}.png`) });
+    await page.keyboard.press("Escape");
+    if (await page.evaluate(() => !document.getElementById("gloss").hidden)) problems.push(`gloss: Escape did not close the bio on ${sizeName}`);
     // briefing opens from the menu
     await page.keyboard.press("m");
     await page.click("text=CREW BRIEFING");

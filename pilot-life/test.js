@@ -1102,6 +1102,35 @@ test("the bid reveal timeline stays within its budget for both modes, any number
   assert.equal(R.timeline(d).steps.some((x) => /TAKEN by No/.test(x.stamp || "")), false, "nobody ranks above No. 1");
 });
 
+test("a check reveal lasts at least 2.5 s even when the first choice wins", () => {
+  const R = require("./reveal.js");
+  const d = R.describe({ prefs: ["p0"], awardId: "p0", awardName: "x", names: (id) => id, n: 1, of: 420, turn: 3, seed: "s", mode: "check", fair: true }, E.cyrb53);
+  assert.equal(R.timeline(d).steps.filter((x) => x.op === "row").length, 1);
+  assert.ok(R.timeline(d).total >= 2500, `${R.timeline(d).total} ms`);
+});
+
+test("every cast member has a four-line bio in the file-card format, in the game's voice", () => {
+  const labels = ["SERVICE", "KNOWN FOR", "ON FILE", "QUOTE"];
+  for (const m of Object.values(C.cast.pool).flat()) {
+    assert.equal(m.bio.length, 4, m.name);
+    m.bio.forEach((line, i) => {
+      assert.ok(line.startsWith(labels[i] + ": "), `${m.name}: ${line}`);
+      assert.ok(line.length <= 120, `${m.name}: ${line.length} chars`);
+      assert.deepEqual((line.match(/\{[^}]*\}/g) || []).filter((p) => p !== "{main}"), [], `${m.name}: placeholder`);
+      if (i < 3) assert.doesNotMatch(line, /\b(he|she|his|her|him|hers)\b/i, `${m.name}: pronoun in ${line}`);
+    });
+  }
+});
+
+test("a cast event's view carries the bio of the member it names", () => {
+  const ev = C.events.find((e) => e.cast && e.cast.slot === "captain");
+  const s = E.newGame("bio", OPTS);
+  const m = E.act(s, E.getView(s).actions.find((a) => a.t === "bid" && a.prefs[0] !== "reserve")).state;
+  const who = m.cast.find((c) => c.slot === "captain");
+  m.event = { id: ev.id, who: who.id, resolved: false, outcome: null, rk: 0, kind: "e", own: false };
+  assert.deepEqual(E.getView(m).month.event.cast.bio, C.cast.pool.captain.find((p) => p.name === who.name).bio);
+});
+
 test("a choice reports its own effects, hidden stats included, apart from the roster's", () => {
   let seen = 0;
   for (let i = 0; i < 400 && !seen; i++) {

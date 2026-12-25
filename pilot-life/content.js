@@ -74,33 +74,128 @@ const PILOT_CONTENT = {
     perSeed: { captain: 3, fo: 2, purser: 1, crewing: 1, examiner: 1 },
     pool: {
       captain: [
-        { name: "Brandt", type: "checker" },
-        { name: "Okafor", type: "legend" },
-        { name: "Lindqvist", type: "silent" },
-        { name: "Moreau", type: "monologuer" },
-        { name: "Vasquez", type: "legend" },
-        { name: "Hughes", type: "monologuer" },
-        { name: "Kowalczyk", type: "checker" },
-        { name: "Abernathy", type: "legend", note: "Over 60 and multi-pilot only." }
+        { name: "Brandt", type: "checker", bio: [
+          "SERVICE: 22 years and one minor incident, which Brandt reported, then re-reported with corrections.",
+          "KNOWN FOR: Correcting read-backs, including read-backs of read-backs.",
+          "ON FILE: Submitted 14 amendments to the ops manual. Eleven were commas. All 14 were accepted.",
+          "QUOTE: \"Say again the part you got right.\""
+        ] },
+        { name: "Okafor", type: "legend", bio: [
+          "SERVICE: 31 years. Once landed so gently in a gale that row 20 asked when they would be taking off.",
+          "KNOWN FOR: One piece of advice per trip, given once and usually right.",
+          "ON FILE: Coffee preference not recorded. No purser has needed it.",
+          "QUOTE: \"Fly the aircraft first. Everything else can wait, and if it can't, it will call.\""
+        ] },
+        { name: "Lindqvist", type: "silent", bio: [
+          "SERVICE: 19 years. The cockpit voice recorder has twice been sent for repair and found serviceable.",
+          "KNOWN FOR: Four words between Frankfurt and anywhere. Two of them are usually \"gear up\".",
+          "ON FILE: Annual leave request reads, in full, \"August.\" Granted.",
+          "QUOTE: \"Page four.\""
+        ] },
+        { name: "Moreau", type: "monologuer", bio: [
+          "SERVICE: 24 years, mostly long-haul, which leaves time for the boat to be explained properly.",
+          "KNOWN FOR: The boat. Its name, its engine and its insurance history, in that order.",
+          "ON FILE: Three first officers have asked crewing what the boat is called. None of them meant to.",
+          "QUOTE: \"She's not a big boat. That's rather the point of her.\""
+        ] },
+        { name: "Vasquez", type: "legend", bio: [
+          "SERVICE: 28 years, 12 as a training captain. Signed off half the captains in the crew room.",
+          "KNOWN FOR: Drawing approaches on napkins. Several are framed in the training department.",
+          "ON FILE: Has declined a management post three times. The third refusal was a shrug.",
+          "QUOTE: \"You'll be fine. I've seen worse, and I trained them.\""
+        ] },
+        { name: "Hughes", type: "monologuer", bio: [
+          "SERVICE: 26 years, most of them spent deciding which boat to buy on retirement.",
+          "KNOWN FOR: Comparing hull shapes aloud from top of climb to top of descent.",
+          "ON FILE: Flight bag 4 kg over the limit. The excess is boat brochures.",
+          "QUOTE: \"The question isn't which boat. The question is which boat, and why.\""
+        ] },
+        { name: "Kowalczyk", type: "checker", bio: [
+          "SERVICE: 17 years and two fleet conversions. Kept the laminated checklist cards from both.",
+          "KNOWN FOR: Checking the loadsheet, the fuel docket, and then whoever checked them.",
+          "ON FILE: Returned own roster to crewing with two errors circled. Both were real.",
+          "QUOTE: \"I'm not doubting you. I'm doubting everyone, and you happen to be here.\""
+        ] },
+        { name: "Abernathy", type: "legend", note: "Over 60 and multi-pilot only.", bio: [
+          "SERVICE: 38 years. Over 60, so must fly with a younger pilot by regulation and with you by luck.",
+          "KNOWN FOR: Describing every airport as it was in 1989, including the ones that have since moved.",
+          "ON FILE: Retirement date set three times. Withdrawn three times, by the captain.",
+          "QUOTE: \"The rules say I need someone under 60 up here. Don't let it go to your head.\""
+        ] }
       ],
       fo: [
-        { name: "Sanne", type: "cool" },
-        { name: "Tobias", type: "nervous" },
-        { name: "Priya", type: "cool" },
-        { name: "Dimitri", type: "nervous" },
-        { name: "Kev", type: "cool" }
+        { name: "Sanne", type: "cool", bio: [
+          "SERVICE: 3 years. Converted to the A320 in record time and has never mentioned it.",
+          "KNOWN FOR: Knowing a karaoke bar in every layover city, including two that do not have one.",
+          "ON FILE: Sings 'Africa' word-perfect. Clerk requests this not be encouraged.",
+          "QUOTE: \"One song. Then bed. I am serious about the bed.\""
+        ] },
+        { name: "Tobias", type: "nervous", bio: [
+          "SERVICE: 18 months. Still carries their type-rating certificate in a plastic sleeve.",
+          "KNOWN FOR: Asking whether the checklist is complete after the checklist says COMPLETE.",
+          "ON FILE: Has requested a quieter seat on the crew bus. There is no quieter seat.",
+          "QUOTE: \"Sorry. Was that 'set' or 'check'? Sorry.\""
+        ] },
+        { name: "Priya", type: "cool", bio: [
+          "SERVICE: 4 years. Holds the base record for the shortest turnaround that nobody noticed.",
+          "KNOWN FOR: Never raising their voice, because they have never needed to.",
+          "ON FILE: Three captains asked to fly with them again. One asked to swap seats.",
+          "QUOTE: \"Fine. We'll do it properly, then.\""
+        ] },
+        { name: "Dimitri", type: "nervous", bio: [
+          "SERVICE: 2 years. Passed every sim check, then asked the examiner to check the result.",
+          "KNOWN FOR: Writing the brief out longhand, in two colours, the night before.",
+          "ON FILE: Reports for duty 75 minutes early. Has been asked to wait outside.",
+          "QUOTE: \"I've read the notice for this airport four times. Should I read it again?\""
+        ] },
+        { name: "Kev", type: "cool", bio: [
+          "SERVICE: 5 years. Nobody has seen their full name. The lanyard says KEV.",
+          "KNOWN FOR: Sunglasses at 07:00 report, every report, in any weather.",
+          "ON FILE: Unbothered by delays, diversions and crewing. Clerk finds this unsettling.",
+          "QUOTE: \"Mate. It's a holding pattern. Enjoy the view.\""
+        ] }
       ],
       purser: [
-        { name: "Bernadette", type: "chicken keeper" },
-        { name: "Luca", type: "unflappable" }
+        { name: "Bernadette", type: "chicken keeper", bio: [
+          "SERVICE: 22 years, all of them in the forward galley, which they consider theirs.",
+          "KNOWN FOR: The rubber chicken. Its custody history is disputed and they will not comment.",
+          "ON FILE: Engineering has three NO FAULT FOUND reports concerning poultry. All laminated.",
+          "QUOTE: \"I have no idea how that got in your bag. Wear it with pride.\""
+        ] },
+        { name: "Luca", type: "unflappable", bio: [
+          "SERVICE: 15 years. Has worked four diversions and a proposal in row 12.",
+          "KNOWN FOR: Finding 180 hotel beds before the captain has found the phone number.",
+          "ON FILE: Heart rate during the 03:10 fire alarm logged as resting. Was wearing a dressing gown.",
+          "QUOTE: \"Leave it with me. Have a coffee. I've ordered you a coffee.\""
+        ] }
       ],
       crewing: [
-        { name: "Gerald", type: "biscuits" },
-        { name: "Mireille", type: "spreadsheets" }
+        { name: "Gerald", type: "biscuits", bio: [
+          "SERVICE: 31 years in crewing. Remembers when the roster was a whiteboard and preferred it.",
+          "KNOWN FOR: Guarding the good biscuits. Pilots get the plain ones, and only after a sigh.",
+          "ON FILE: Accepts cake. Cake has not been shown to change the roster.",
+          "QUOTE: \"I'm not saying no. I'm saying it'll be a Sunday.\""
+        ] },
+        { name: "Mireille", type: "spreadsheets", bio: [
+          "SERVICE: 9 years. Rebuilt the leave system in a spreadsheet that only they can open.",
+          "KNOWN FOR: Colour-coding every pilot. Nobody has been told what their colour means.",
+          "ON FILE: Dislikes pilots who calculate their own bid odds. Has a tab for them.",
+          "QUOTE: \"You're in cell F114. F114 is not having a good month.\""
+        ] }
       ],
       examiner: [
-        { name: "Dr Hollis", type: "interesting" },
-        { name: "Captain Ng", type: "silent" }
+        { name: "Dr Hollis", type: "interesting", bio: [
+          "SERVICE: 12 years as an examiner. The doctorate is in human factors. You are a human factor.",
+          "KNOWN FOR: The word \"interesting\", in at least five tones. One of them means you passed.",
+          "ON FILE: Accepts biscuits during checks. Records them under 'malfunctions handled'.",
+          "QUOTE: \"Interesting. Let's see that again, with the other engine.\""
+        ] },
+        { name: "Captain Ng", type: "silent", bio: [
+          "SERVICE: 26 years, 14 of them in the jump seat with a clipboard and a sandwich.",
+          "KNOWN FOR: Saying almost nothing in the sim and writing for a very long time afterwards.",
+          "ON FILE: Has read every training file in full. Has declined every coffee.",
+          "QUOTE: \"Again.\""
+        ] }
       ]
     }
   },
