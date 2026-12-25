@@ -941,14 +941,14 @@
       legend: `ODDS: 1st choice, then fallbacks 2nd (-20%) and 3rd (-40%). FAIRNESS: each month in which none of your choices comes up adds +10% next time (${s.karma}/${C.pacing.fairnessMax}). ${s.goodwill} goodwill in hand. ${C.strings.seniorityLine}`,
     };
   }
-  const priceText = (i) => (i.price ? money(i.price) : i.monthly ? "" : "FREE") + (i.monthly ? (i.price ? " + " : "") + money(i.monthly) + "/MONTH" : "");
+  const priceText = (i) => (i.price ? money(i.price) : i.monthly ? "" : i.onBuy && (i.onBuy.cash || i.onBuy.debt) ? ["cash", "debt"].filter((k) => i.onBuy[k]).map((k) => "+" + money(i.onBuy[k]) + " " + k).join(", ") : "FREE") + (i.monthly ? (i.price ? " + " : "") + money(i.monthly) + "/MONTH" : "");
   function slipView(s) {
     const crash = crashSlots(s);
     return {
       lines: s.slip.lines, net: s.slip.net,
       crash: { slots: crash, text: crash ? crashText(s) : "" }, free: Math.max(0, s.award.slots - crash),
       picks: s.offers.map((id) => byId(C.picks, id)).map((p) => ({ id: p.id, label: p.id === "home" && s.partner !== "partnered" ? p.singleLabel : p.label, perSlotText: p.perSlotText, slotsText: `x${Math.max(0, s.award.slots - crash)} free day${s.award.slots - crash === 1 ? "" : "s"}. All of them go on this.` })),
-      shop: C.items.map((i) => ({ id: i.id, name: i.name, blurb: i.blurb, price: i.price, monthly: i.monthly || 0, priceText: priceText(i), owned: hasItem(s, i.id), affordable: s.cash >= i.price })),
+      shop: C.items.map((i) => ({ id: i.id, name: i.name, blurb: i.blurb, price: i.price, monthly: i.monthly || 0, priceText: priceText(i), owned: hasItem(s, i.id), affordable: s.cash >= i.price, cashFx: (i.onBuy && i.onBuy.cash) || 0, debtFx: (i.onBuy && i.onBuy.debt) || 0 })),
       debtMin: 900,
     };
   }
