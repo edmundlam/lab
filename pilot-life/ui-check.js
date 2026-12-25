@@ -12,6 +12,29 @@ const OUT = (process.argv.includes("--out") ? process.argv[process.argv.indexOf(
 const PAGE = "file://" + path.resolve(__dirname, "index.html");
 const SIZES = [["375", { width: 375, height: 740 }], ["1280", { width: 1280, height: 800 }]];
 
+// The outcome page shows the result text alone: no stat header, a CONTINUE button, and nothing advances until it is used.
+async function checkOutcomePage(page, size, problems, what) {
+  const at = `${what}@${size}`;
+  await page.waitForSelector("#screen .receipt .fine", { state: "attached" });
+  const st = await page.evaluate(() => ({
+    h1: document.querySelector("#screen h1").textContent, text: document.querySelector("#screen .nar").textContent.trim().length,
+    hdr: !document.querySelector("#hdr").hidden, alerts: !document.querySelector("#alerts").hidden,
+    cont: /CONTINUE/.test((document.querySelector('#screen [data-key="enter"]') || {}).textContent || ""), choices: document.querySelectorAll("#screen .opt, #screen .bidrow, #screen .item").length,
+    saved: JSON.parse(localStorage.getItem("pilotlife.save")).moves.length }));
+  if (!/RESULT|FILED/.test(st.h1)) problems.push(`outcome(${at}): not an outcome page (${st.h1})`);
+  if (!st.text) problems.push(`outcome(${at}): no result text`);
+  if (!st.cont) problems.push(`outcome(${at}): no CONTINUE button`);
+  if (st.hdr || st.alerts) problems.push(`outcome(${at}): stat header or alerts shown beside the result`);
+  if (st.choices) problems.push(`outcome(${at}): other options shown on the result page`);
+  await page.keyboard.press("1");
+  if (!(await page.evaluate(() => /RESULT|FILED/.test(document.querySelector("#screen h1").textContent)))) problems.push(`outcome(${at}): a number key advanced past the result`);
+  if (what === "choice") await page.screenshot({ path: path.join(OUT, `outcome-${size}.png`), fullPage: true });
+  await page.keyboard.press("Enter");
+  await page.waitForTimeout(100);
+  if (await page.evaluate(() => /RESULT|FILED/.test(document.querySelector("#screen h1").textContent))) problems.push(`outcome(${at}): Enter did not continue`);
+  if (await page.evaluate(() => document.querySelector("#hdr").hidden)) problems.push(`outcome(${at}): stat header missing after continuing`);
+}
+
 function loadPlaywright() {
   try { return require("playwright"); } catch (e) { /* fall through */ }
   const root = path.join(os.homedir(), ".npm/_npx");
@@ -120,8 +143,19 @@ function plan() {
     const beat = await page.evaluate(() => document.querySelector("#screen h1").textContent);
     await page.waitForTimeout(600);
     await page.screenshot({ path: path.join(OUT, `beat-${sizeName}.png`), fullPage: true });
-    if (!/RESULT|FILED/.test(beat)) { /* event had a report: outcome shown inline, acceptable */ }
-    else { await page.keyboard.press("Enter"); await page.waitForTimeout(100); if (await page.evaluate(() => /RESULT|FILED/.test(document.querySelector("#screen h1").textContent))) problems.push(`beat: Enter did not continue on ${sizeName}`); }
+    if (!/RESULT|FILED/.test(beat)) problems.push(`beat: no outcome page after a choice on ${sizeName} (${beat})`);
+    else await checkOutcomePage(page, sizeName, problems, "choice");
+    // a bid, then a payslip confirm, each end on the same outcome page
+    await page.goto(`${PAGE}?seed=42&abs=2&moves=${encodeURIComponent(screens.bid.join(";"))}`);
+    await page.waitForSelector("#screen .bidrow");
+    await page.keyboard.press("1");
+    await page.keyboard.press("b");
+    await checkOutcomePage(page, sizeName, problems, "bid");
+    await page.goto(`${PAGE}?seed=42&abs=2&moves=${encodeURIComponent(screens.payslip.join(";"))}`);
+    await page.waitForSelector("#screen .order");
+    await page.keyboard.press("1");
+    await page.keyboard.press("Enter");
+    await checkOutcomePage(page, sizeName, problems, "days off");
     if (screens.report) {
       await page.goto(`${PAGE}?seed=${screens.kindSeed.report}&abs=2&moves=${encodeURIComponent(screens.report.join(";"))}`);
       await page.waitForSelector("#screen .form .opt");

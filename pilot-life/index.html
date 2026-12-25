@@ -202,7 +202,10 @@ input[type=text]{background:var(--bg);border:1px solid var(--line);padding:8px 1
 .tele .lv{display:inline-block;min-width:13ch}
 .receipt{font-size:14px}
 .receipt h2{margin-bottom:6px}
-.receipt .nar{min-height:2.6em;color:var(--ink);font-weight:bold}
+.receipt .nar{min-height:2.6em;color:var(--ink);font-weight:bold;font-size:19px;line-height:1.4;margin:14px 0}
+.receipt .kick{font-size:12px;letter-spacing:.04em;margin:0}
+.receipt .fine{font-size:12.5px;margin-top:14px}
+.receipt .more p{margin:2px 0}
 .receipt .ln{display:flex;gap:6px;align-items:baseline}
 .receipt .ln .dots{flex:1;border-bottom:2px dotted var(--inkdim);transform:translateY(-3px)}
 .receipt .ln .up{color:var(--stampok);font-weight:bold} .receipt .ln .down{color:var(--stamp);font-weight:bold}
@@ -358,11 +361,7 @@ function doAct(action, pre = []) {
   r.state.log = logged.concat(r.state.log);
   G.story = said.concat(r.state.story);
   G.skipLog = false;
-  G.beat = null;
-  if ((action.t === "choose" || action.t === "report") && pev) {
-    const lab = action.t === "choose" ? (pev.choices.find((c) => c.i === action.i) || {}).label : (pev.report.styles.find((s) => s.id === action.style) || {}).label;
-    G.beat = { title: pev.title, label: lab, lines: r.log.filter(Boolean), report: action.t === "report", style: action.style };
-  }
+  G.beat = beatFor(action, pv, pev, G.story, r.state.log.filter(Boolean));
   G.prev = G.view.header;
   G.state = r.state; G.moves.push(...pre.map(E.formatMove), E.formatMove(action)); G.view = E.getView(G.state);
   G.deltas = diffHeader(G.prev, G.view.header);
@@ -371,6 +370,22 @@ function doAct(action, pre = []) {
   beep(bad ? 180 : 520, 0.07);
   if (G.view.phase === "END") onEnd();
   render();
+}
+// What the player chose, for the outcome page. Setup and ambition picks have no outcome text, so they get none.
+const BEATS = {
+  choose: (a, pv, ev) => ({ title: ev.title, label: (ev.choices.find((c) => c.i === a.i) || {}).label }),
+  report: (a, pv, ev) => ({ title: ev.title, label: (ev.report.styles.find((x) => x.id === a.style) || {}).label, report: true, style: a.style }),
+  bid: (a, pv) => ({ title: "ROSTER BID", label: a.prefs.map((id) => (pv.bid.lines.find((l) => l.id === id) || {}).name).join(", then ") }),
+  off: (a, pv) => ({ title: "DAYS OFF", label: (pv.payslip.picks.find((k) => k.id === a.pick) || {}).label }),
+  skip: (a, pv) => ({ title: pv.skip.flash ? "FLASH TO RETIREMENT" : "YEARS PASS", label: (pv.skip.settings.find((x) => x.id === a.setting) || {}).label }),
+  cross: (a, pv) => ({ title: "CROSSROADS", label: (pv.crossroads.options.find((o) => o.to === a.to) || {}).name }),
+};
+// The quip is the story lines when the action has them, else the first log line; the rest of the log is small print.
+function beatFor(action, pv, pev, story, log) {
+  const make = BEATS[action.t];
+  if (!make || ((action.t === "choose" || action.t === "report") && !pev)) return null;
+  const text = story.length ? story : log.slice(0, 1), notes = story.length ? log : log.slice(1);
+  return text.length || notes.length ? { kind: action.t, ...make(action, pv, pev), text: text.length ? text : ["NOTED."], notes } : null;
 }
 function diffHeader(a, b) {
   const d = {};
@@ -564,7 +579,8 @@ const VERDICT = /^(SIM CHECK|RETEST|BOARD|MEDICAL): /;
 const DICE = /needed <= \d+, rolled \d+/;
 const storyOf = () => G.story || (G.view && G.view.story) || [];
 const storyBox = () => storyOf().length ? h("div", { class: "story" }, storyOf().map((l) => h("p", {}, rich(l)))) : null;
-const logBox = (lines) => (lines.length || storyOf().length) && !G.skipLog ? h("div", { class: "logwrap" }, storyBox(), lines.length ? h("div", { class: "log", "aria-label": "Teletype" }, lines.map((l) => h("p", { class: DICE.test(l) ? "dice" : VERDICT.test(l) ? "verdict" : "" }, DICE.test(l) ? "dice: " + l.replace(/^[^:]*: /, "").replace("needed <=", "needed").replace(/\.$/, "") + " (" + l.split(":")[0] + ")" : rich(l)))) : null) : null;
+const logLine = (l) => h("p", { class: DICE.test(l) ? "dice" : VERDICT.test(l) ? "verdict" : "" }, DICE.test(l) ? "dice: " + l.replace(/^[^:]*: /, "").replace("needed <=", "needed").replace(/\.$/, "") + " (" + l.split(":")[0] + ")" : rich(l));
+const logBox = (lines) => (lines.length || storyOf().length) && !G.skipLog ? h("div", { class: "logwrap" }, storyBox(), lines.length ? h("div", { class: "log", "aria-label": "Teletype" }, lines.map(logLine)) : null) : null;
 const letters = "abcdefghijkl";
 const PAY_KEYS = "zxv";
 const SHOP_KEYS = "abcdefghijklopqrstuwy"; // no m (menu), n, v, x, z (pay)
@@ -872,26 +888,27 @@ function stampFor(b, dl) {
   if (net <= -8) return ["NOTED WITH CONCERN", false];
   return ["LOGGED", true];
 }
+// The outcome page: the quip alone and typed in, stat changes as small print under it. Every choice ends here before the next screen.
 function beatScreen() {
-  const b = G.beat, dl = G.deltas || {}, lines = b.lines.length ? b.lines : ["NOTED."];
+  const b = G.beat, dl = G.deltas || {};
   const nar = h("p", { class: "nar", "aria-hidden": "true" }), body = h("div"), stampBox = h("div", { class: "stampbox", "aria-hidden": "true" });
   const rows = DLAB.filter(([k]) => dl[k]).map(([k, lab, goodUp]) => {
     const d = dl[k], good = (d > 0) === goodUp, money = k === "cash" || k === "debt";
     return h("div", { class: "ln" }, h("span", {}, rich(lab)), h("span", { class: "dots" }), h("span", { class: good ? "up" : "down", text: sgn(d) + (money ? eur(Math.abs(d)) : Math.abs(Math.round(d))) }));
   });
   if (dl.n) rows.push(h("div", { class: "ln" }, h("span", {}, gl("seniority", "SENIORITY")), h("span", { class: "dots" }), h("span", { class: dl.n < 0 ? "up" : "down", text: `${dl.n < 0 ? "\u25B2 up" : "\u25BC down"} ${Math.abs(dl.n)} place${Math.abs(dl.n) === 1 ? "" : "s"} (No. ${G.view.header.seniority.n})` })));
+  const stamped = b.kind === "choose" || b.kind === "report", [txt, ok] = stamped ? stampFor(b, dl) : [];
   const reveal = () => {
-    if (storyOf().length) body.append(storyBox());
-    body.append(...rows);
-    if (lines.length > 1) body.append(h("div", { class: "more" }, lines.slice(1).map((l) => h("div", {}, rich(l)))));
-    const [txt, ok] = stampFor(b, dl);
-    stampBox.append(h("span", { class: "stamp big2 stampin " + (ok ? "ok" : ""), text: txt }));
+    body.append(...b.text.slice(1).map((l) => h("p", { class: "nar" }, rich(l))));
+    if (b.notes.length) body.append(h("div", { class: "more" }, b.notes.map(logLine)));
+    body.append(h("div", { class: "fine" }, rows));
+    if (stamped) stampBox.append(h("span", { class: "stamp big2 stampin " + (ok ? "ok" : ""), text: txt }));
   };
   const btn = h("button", { class: "go", type: "button", "data-key": "enter", text: "CONTINUE [ENTER]", onclick: () => { stopTyping(); G.beat = null; G.story = null; G.skipLog = true; render(); } });
-  typeInto(nar, lines[0], reveal);
-  live("Result: " + lines.join(" ") + " " + stampFor(b, dl)[0]);
+  typeInto(nar, b.text[0], reveal);
+  live("Result: " + b.text.join(" ") + " " + b.notes.join(" ") + (stamped ? " " + txt : ""));
   return [h("h1", { class: "scr", text: b.report ? "FILED" : "RESULT" }),
-    h("div", { class: "paper receipt" }, h("h2", {}, rich("RECEIPT: " + b.title)), h("p", { class: "dim" }, rich("ACTION TAKEN: " + (b.label || "..."))), nar, body, stampBox),
+    h("div", { class: "paper receipt" }, h("p", { class: "dim kick" }, rich(b.title + ": " + (b.label || "..."))), nar, body, stampBox),
     h("div", { class: "row" }, btn)];
 }
 // ------------------------------------------------------------ render
@@ -908,7 +925,8 @@ function render() {
   if (!G.view) { $("#hdr").hidden = true; $("#alerts").replaceChildren(); scr.append(...title()); $("#keys").textContent = "N boots a new run. C continues."; $("#filed").textContent = ""; lastPhase = "TITLE"; return; }
   const v = G.view;
   renderHeader(); renderAlerts(v);
-  scr.append(h("div", { id: "errline", class: "err", role: "alert", hidden: true }), ...(G.beat && v.phase !== "END" ? beatScreen() : SCREENS[v.phase](v)).filter(Boolean));
+  $("#hdr").hidden = $("#alerts").hidden = !!G.beat;
+  scr.append(h("div", { id: "errline", class: "err", role: "alert", hidden: true }), ...(G.beat ? beatScreen() : SCREENS[v.phase](v)).filter(Boolean));
   addTermNotes();
   $("#keys").textContent = (G.beat ? "Enter continues. Space skips typing." : HINT[v.phase]) + " M: menu.";
   const phase = (G.beat ? "BEAT" : "") + v.phase + (v.month && v.month.event.report ? "R" : "") + (v.skip && v.skip.event ? "E" : "");
