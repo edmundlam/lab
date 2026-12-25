@@ -42,9 +42,9 @@ const PILOT_CONTENT = {
   reserve: {
     id: "reserve", fleet: "both", name: "Reserve", payMult: 0.95, morale: -4, pop: 0, tags: ["sh", "lh", "reserve"],
     outcomes: [
-      { id: "quiet", p: 0.2, fat: 5, slots: 3, hrs: 20, text: "The phone never rang." },
-      { id: "mixed", p: 0.5, fat: 18, slots: 2, hrs: 60, text: "Two call-outs and a great deal of looking at the phone." },
-      { id: "busy", p: 0.3, fat: 30, slots: 1, hrs: 85, text: "Called at 02:00 for a city you cannot pronounce." }
+      { id: "quiet", p: 0.2, fat: 5, slots: 3, hrs: 20, text: ["The phone never rang.", "The phone stays silent all month. You check it anyway.", "A month on call and one wrong number."] },
+      { id: "mixed", p: 0.5, fat: 18, slots: 2, hrs: 60, text: ["Two call-outs and a great deal of looking at the phone.", "Two call-outs, one cancelled on the way to the airport.", "Crewing rings twice, once by mistake.", "Two call-outs and a sandwich eaten standing up."] },
+      { id: "busy", p: 0.3, fat: 30, slots: 1, hrs: 85, text: ["Called at 02:00 for a city you cannot pronounce.", "Crewing rings at 02:00, 04:00 and 05:30, each time with a worse offer.", "Three call-outs, each to a city further from your bed."] }
     ]
   },
 
@@ -923,7 +923,10 @@ const PILOT_CONTENT = {
       "SLEPT 16 H. DAY OF WEEK: BIN DAY? IT WAS NOT.",
       "SLEPT 12 H, THEN 6 ON THE SOFA. DINNER WAS BREAKFAST.",
       "SLEPT 18 H. WOKE UP SAYING \"CHECKED\".",
-      "SLEPT 21 H. THE PHONE HAS 3 MISSED CALLS FROM CREWING AND 1 FROM YOUR MOTHER, ABOUT CREWING."
+      "SLEPT 21 H. THE PHONE HAS 3 MISSED CALLS FROM CREWING AND 1 FROM YOUR MOTHER, ABOUT CREWING.",
+      "SLEPT 17 H. THE ALARM WENT OFF 4 TIMES AND WAS BLAMED EACH TIME.",
+      "SLEPT 13 H. WOKE IN THE WRONG ROOM. IT WAS YOUR ROOM.",
+      "SLEPT 20 H. YOUR NEIGHBOUR LEFT A NOTE ASKING IF YOU WERE ALIVE."
     ],
     settlementLog: "The Settlement: half the cash went with them.",
     divorce: "The Settlement. Your ex gets the house. You keep the roster.",

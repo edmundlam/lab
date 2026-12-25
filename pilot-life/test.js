@@ -597,14 +597,15 @@ test("auto-filed report jokes do not repeat within a run", () => {
   const seen = [];
   const r = rng("jokes");
   let s = E.newGame("jk", OPTS);
-  for (let i = 0; i < 400 && !E.isOver(s) && seen.length < 14; i++) {
+  for (let i = 0; i < 400 && !E.isOver(s); i++) {
     const acts = E.getView(s).actions.filter((x) => x.to !== "quit" && x.id !== "porsche");
     const res = E.act(s, acts[Math.floor(r() * acts.length)]);
     s = res.state;
     seen.push(...res.log.filter((l) => /^#[\d,]+ /.test(l)).map((l) => l.replace(/^#[\d,]+ /, "")));
   }
-  assert.ok(seen.length >= 8);
+  assert.ok(seen.length >= 4, "the report line shows on about one roster in three");
   assert.equal(new Set(seen).size, seen.length);
+  assert.equal(new Set(s.jokesUsed).size, s.jokesUsed.length);
 });
 
 test("the bunk story is reachable from the stage-1 positioning line", () => {

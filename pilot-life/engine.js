@@ -227,7 +227,7 @@
     let o = outs[outs.length - 1];
     for (const c of outs) { if (r < c.p) { o = c; break; } r -= c.p; }
     const cap = Math.max(0, ftlLeft(s));
-    return { fat: o.fat, slots: o.slots, hours: Math.min(o.hrs, cap), reserveText: o.text, reserveKind: o.id };
+    return { fat: o.fat, slots: o.slots, hours: Math.min(o.hrs, cap), reserveText: Array.isArray(o.text) ? o.text[cyrb53(s.seed + ":res:" + s.turn) % o.text.length] : o.text, reserveKind: o.id };
   }
   function makeAward(s, line) {
     const isRes = line.id === "reserve";
@@ -474,7 +474,8 @@
     if (!pool.length) { s.jokesUsed = []; pool = C.jokes.map((j, i) => i).filter((i) => level(C.jokes[i]) <= s.absurdity); }
     const idx = pick(s, pool);
     s.jokesUsed.push(idx);
-    s.log.push(C.reports.autoFileFormat.replace("{n}", (4200 + s.reportsFiled).toLocaleString("en-US")).replace("{joke}", C.jokes[idx].text));
+    // The count always rises; the report line is shown on one roster in three so it does not become a refrain.
+    if (cyrb53(s.seed + ":file:" + s.turn) % 3 === 0) s.log.push(C.reports.autoFileFormat.replace("{n}", (4200 + s.reportsFiled).toLocaleString("en-US")).replace("{joke}", C.jokes[idx].text));
     s.reportsFiled += n;
   }
   function payCounters(s) {
