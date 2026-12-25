@@ -11,7 +11,7 @@ function hotelBar(slot, seat, opener) {
     bar("single", ["single", "divorced"], ".", [
       { label: "Go up to bed", fx: { fatigue: -10, morale: -2 }, roll: { p: 0.5 }, outOk: "You are asleep by 00:10. The group chat reports a karaoke version of the safety briefing, and you miss it.", outFail: "You are in bed by midnight, which is when the story you missed starts." },
       { label: "One drink, then bed", fx: { fatigue: 2, morale: 10 }, roll: { p: 0.5 }, outOk: "One drink, one good story, bed by 00:30. Nobody can fault the plan.", outFail: "The one drink becomes a tour of every crew room's worst moments. You are in bed by 00:40 and almost human." },
-      { label: "See where the night goes", fx: { fatigue: 15, morale: 15 }, roll: { p: 0.5 }, outOk: "The night goes somewhere pleasant and files no report. You arrive at 07:00 in sunglasses and a good mood." + deck, outFail: "The night goes to a second bar, a taxi and a kebab. The rest arrives in pieces over breakfast, and you are pleased with most of it." + deck }
+      { label: "See where the night goes", fx: { fatigue: 15, morale: 15 }, roll: { p: 0.5 }, outOk: "The night goes somewhere pleasant and files no report. You arrive at 07:00 in sunglasses and a good mood." + deck, outFail: "The night goes to a second bar, a taxi and a kebab. You switch to water at midnight and are pleased with most of the rest." + deck }
     ]),
     bar("partnered", ["partnered"], ", and your phone is face up on the bar with a photo of home on it.", [
       { label: "Go up to bed", fx: { fatigue: -10, morale: -2, home: 2 }, roll: { p: 0.5 }, outOk: "You send a goodnight message and are asleep by 00:10. The group chat reports a karaoke version of the safety briefing, and you miss it.", outFail: "You are in bed by midnight, with a call home on the way. Nobody at the bar remembers you left." },
@@ -579,7 +579,7 @@ const PILOT_CONTENT = {
       ] },
     ...hotelBar("purser", null, "{purser}, from the cabin crew, is buying and has been looking your way since the starters."),
     ...hotelBar("captain", "FO", "Captain {captain} has bought a round and keeps finding reasons to sit next to you."),
-    ...hotelBar("fo", "CPT", "{fo} has stayed on after everyone else and keeps refilling your glass."),
+    ...hotelBar("fo", "CPT", "{fo} has stayed on after everyone else and keeps finding one more thing to tell you."),
     { id: "bar_secret", title: "A PHOTO FROM THE HOTEL BAR", tier: 2, tags: ["follow"], when: { partner: ["partnered"] },
       text: "Your phone buzzes at breakfast. Someone from the other crew has sent your partner a photo of the hotel bar, in good faith.",
       choices: [
