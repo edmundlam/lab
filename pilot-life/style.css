@@ -195,8 +195,8 @@ input[type=text]{background:var(--bg);border:1px solid var(--line);padding:8px 1
 .receipt{font-size:14px}
 .receipt h2{margin-bottom:6px}
 .receipt .nar{color:var(--ink);font-weight:bold;font-size:19px;line-height:1.4;margin:14px 0}
-.receipt .rrow{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;border-bottom:1px dotted var(--inkdim);padding:6px 0;min-height:30px;font-size:14px}
-.receipt .rst{text-align:right;font-size:12px;color:var(--inkdim)} .receipt .rrow .stamp{margin:0}
+.receipt .rrow{display:flex;justify-content:space-between;align-items:center;gap:8px;border-bottom:1px dotted var(--inkdim);padding:6px 0;min-height:30px;font-size:14px}
+.receipt .rrow>:first-child{min-width:0;overflow-wrap:break-word} .receipt .rst{flex:none;white-space:nowrap;text-align:right;font-size:12px;color:var(--inkdim)} .receipt .rrow .stamp{margin:0}
 /* line printer: the slip feeds out of the housing's slot, top line first */
 .prt{max-width:588px;margin:12px 0}
 .prt .printer{position:relative;height:46px;background:linear-gradient(180deg,#2a2218,#15100a);border:1px solid var(--line);border-bottom:0;border-radius:4px 4px 0 0}

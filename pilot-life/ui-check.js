@@ -529,6 +529,8 @@ async function checkPrinter(browser, { screens, problems, consoleErrors }) {
     if (took > 6500) problems.push(`printer(normal bid): took ${took} ms, over the 6 s budget`);
     const end = await state(page);
     if (!end.stamps.some((s) => /^AWARDED/.test(s)) || end.checking || !end.full) problems.push(`printer(normal bid): the finished slip is not complete (${JSON.stringify(end)})`);
+    const wrapped = await page.evaluate(() => [...document.querySelectorAll("#screen .rrow")].filter((r) => r.lastElementChild.getBoundingClientRect().top >= r.firstElementChild.getBoundingClientRect().bottom).map((r) => r.textContent));
+    if (wrapped.length) problems.push(`printer(normal bid): a stamp wrapped under its line name: ${wrapped.join(" | ")}`);
     await page.screenshot({ path: path.join(OUT, "printer-done-375.png"), fullPage: true });
     await checkOutcomePage(page, "375", problems, "printed bid");
     await ctx.close();

@@ -693,7 +693,7 @@ function beatScreen() {
     paper.append(line(h("p", { class: "dim kick", text: "CREWING SYSTEM 87.4 / AWARD RUN" })), line(h("p", { class: "dim kick", text: b.run.flavour })));
     for (const r of Printer.rows(b.run)) {
       const st = h("span", { class: "rst", text: r.stamp ? "CHECKING..." : r.status });
-      paper.append(line(h("div", { class: "rrow" }, h("span", { text: r.label }), st), r.stamp ? "check" : "line", r.stamp && stampInto(st, "sm" + (r.ok ? " ok" : ""), r.stamp)));
+      paper.append(line(h("div", { class: "rrow" }, h("span", { text: r.label.replace(/\//g, "/\u200B") }), st), r.stamp ? "check" : "line", r.stamp && stampInto(st, "sm" + (r.ok ? " ok" : ""), r.stamp)));
     }
   } else paper.append(line(h("p", { class: "dim kick" }, rich(b.title + ": " + (b.label || "...")))));
   paper.append(...b.text.map((l) => line(h("p", { class: "nar" }, rich(l)), "nar")));
