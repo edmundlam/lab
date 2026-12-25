@@ -922,7 +922,7 @@
     return {
       lines: s.slip.lines, net: s.slip.net,
       crash: { slots: crash, text: crash ? crashText(s) : "" }, free: Math.max(0, s.award.slots - crash),
-      picks: s.offers.map((id) => byId(C.picks, id)).map((p) => ({ id: p.id, label: p.id === "home" && s.partner !== "partnered" ? p.singleLabel : p.label, perSlotText: p.perSlotText, slotsText: `x${Math.max(0, s.award.slots - crash)} free day${s.award.slots - crash === 1 ? "" : "s"}, all spent on this` })),
+      picks: s.offers.map((id) => byId(C.picks, id)).map((p) => ({ id: p.id, label: p.id === "home" && s.partner !== "partnered" ? p.singleLabel : p.label, perSlotText: p.perSlotText, slotsText: `x${Math.max(0, s.award.slots - crash)} free day${s.award.slots - crash === 1 ? "" : "s"}. All of them go on this.` })),
       shop: C.items.map((i) => ({ id: i.id, name: i.name, blurb: i.blurb, price: i.price, monthly: i.monthly || 0, priceText: priceText(i), owned: hasItem(s, i.id), affordable: s.cash >= i.price })),
       debtMin: 900,
     };

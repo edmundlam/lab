@@ -446,6 +446,8 @@ const PILOT_CONTENT = {
       ] },
     { id: "mel_christmas_tree", title: "MEL CHRISTMAS TREE", tier: 1, tags: ["any"],
       text: "The aircraft arrives with 11 deferred defects, and the MEL says it can go. The 12th is the APU, at a hot outstation.",
+      variants: [{ text: "The tech log is thicker than the menu. Eleven items are deferred, all legal, and the twelfth is the APU at 36 degrees." },
+        { text: "Eleven deferred defects, all legal. The twelfth is the APU, at an outstation whose ground power unit is also deferred." }],
       choices: [
         { label: "Accept it", fx: { morale: -10 }, out: "You take it. 180 passengers board a cabin at 38 degrees, and you hear from every one of them." },
         { label: "Refuse the 12th defect", fx: { file: 5, fatigue: 10 }, rk: 1, kind: "m", out: "Engineering fixes the APU in four hours with a part from another aircraft. That aircraft now has twelve defects." }
@@ -453,7 +455,7 @@ const PILOT_CONTENT = {
     { id: "diversion_no_handling", title: "NO HANDLING AGENT", tier: 2, tags: ["any"], when: { seat: "CPT" }, cast: { slot: "purser" },
       text: "You have diverted to a field where the airline has no handling, and 180 people need hotels.",
       choices: [
-        { label: "Cover the hotel deposit yourself", fx: { cash: -9000, mod: { key: "cashPerRoster", v: 3000, turns: 3 } }, out: "Ops will pay the 180 rooms, but the hotel wants a deposit tonight and only your card is at the desk. Ops repays you over three months, without interest. TODO: writer polish." },
+        { label: "Cover the hotel deposit yourself", fx: { cash: -9000, mod: { key: "cashPerRoster", v: 3000, turns: 3 } }, out: "The hotel wants a deposit tonight for 180 rooms, and yours is the only card at the desk. Ops repays it over three months, without interest." },
         { label: "{purser} sorts it out", fx: { att: 1, goodwill: 2, fatigue: 10 }, out: "By 01:00 {purser} has found 180 beds, two coaches and a vegetarian option. You carry bags." }
       ] },
     { id: "airac_midnight", title: "AIRAC AT MIDNIGHT", tier: 2, tags: ["lh"],
@@ -503,7 +505,7 @@ const PILOT_CONTENT = {
         { label: "Fly", fx: { fatigue: 10 }, roll: { p: 0.75 }, fail: { fx: { skel: 3 }, rk: 2, kind: "m", own: true }, outOk: "Nothing happens. You land 90% sure that nothing happened.", outFail: "You miss a level-off by 300 feet. ATC notices before you do." },
         { label: "Call in sick", fx: { fatigue: -25, skel: 1 }, out: "You are not sick, you are tired, and the form knows the difference." }
       ] },
-    { id: "sim_check", title: "OPC: ENGINE FIRE AT V1", tier: 1, tags: ["any"], scheduled: true, verdict: { ok: "SIM CHECK: PASSED. Your record is clear.", fail: "SIM CHECK: FAILED. FILE -10. Retest next roster; a second failure ends your employment." }, cast: { slot: "examiner" },
+    { id: "sim_check", title: "OPC: ENGINE FIRE AT V1", tier: 1, tags: ["any"], scheduled: true, verdict: { ok: "SIM CHECK: PASSED. Your record is clear, and so is your evening.", fail: "SIM CHECK: FAILED. FILE -10. Retest next roster, and a second failure ends your employment." }, cast: { slot: "examiner" },
       text: "OPC with {examiner}: an engine fire at V1, at 03:00 on your body clock.",
       choices: [
         { label: "Study the night before", fx: { fatigue: 10, home: -5 }, roll: { stat: "check", mod: 10 },
@@ -513,13 +515,13 @@ const PILOT_CONTENT = {
         { label: "Biscuits for the examiner", req: { absMin: 2 }, fx: { goodwill: -1, att: 1 }, roll: { stat: "check" },
           ok: { fx: { set: { simFails: 0 }, file: 5 } }, fail: { fx: { simFails: 1, file: -10, follow: { id: "sim_retest", in: 1 } } }, outOk: "{examiner} eats one per malfunction. You pass, and the packet is empty.", outFail: "{examiner} eats them and fails your go-around anyway." }
       ] },
-    { id: "sim_retest", title: "THE RETEST", tier: 1, tags: ["follow"], verdict: { ok: "RETEST: PASSED. Your record is clear.", fail: "RETEST: FAILED. Two failures on record: your employment ends at payday." }, cast: { slot: "examiner" },
+    { id: "sim_retest", title: "THE RETEST", tier: 1, tags: ["follow"], verdict: { ok: "RETEST: PASSED. Your record is clear. Nobody mentions the first attempt again, except you.", fail: "RETEST: FAILED. Two failures on record: your employment ends at payday. Your badge works until then." }, cast: { slot: "examiner" },
       text: "The retest. {examiner} says \"interesting\".",
       choices: [
         { label: "Study", fx: { fatigue: 10 }, roll: { stat: "check", mod: 15 }, ok: { fx: { set: { simFails: 0 }, file: 5 } }, fail: { fx: { simFails: 1 } }, outOk: "You pass. {examiner} says \"interesting\" again, in a different tone.", outFail: "{examiner} says \"interesting\" a third time. Your training file now has a second chapter." },
         { label: "Ask {examiner} for advice first", fx: { att: 1 }, roll: { stat: "check", mod: 5 }, ok: { fx: { set: { simFails: 0 } } }, fail: { fx: { simFails: 1 } }, outOk: "{examiner} says, \"Slow down.\" You do, and pass.", outFail: "{examiner} gives you excellent advice. You follow most of it." }
       ] },
-    { id: "medical", title: "CLASS 1 RENEWAL", tier: 1, tags: ["any"], scheduled: true, verdict: { ok: "MEDICAL: PASSED. You are fit to fly.", fail: "MEDICAL: TEMPORARILY UNFIT. Pay is cut 40% for two rosters." },
+    { id: "medical", title: "CLASS 1 RENEWAL", tier: 1, tags: ["any"], scheduled: true, verdict: { ok: "MEDICAL: PASSED. You are fit to fly. The doctor would still like you to drink less coffee.", fail: "MEDICAL: TEMPORARILY UNFIT. Pay is cut 40% for two rosters, and you discover daytime television." },
       text: "Class 1 renewal. The doctor asks about your back, your sleep and how things are.",
       variants: [{ text: "Class 1 renewal. The waiting room has the same magazine as last year, open at the same page." },
 { text: "Class 1 renewal. The doctor takes your blood pressure twice and writes the second reading down slowly." }],
@@ -552,7 +554,7 @@ const PILOT_CONTENT = {
         { label: "Apply: {to}", fx: { home: -8, flag: ["track:{to}"], follow: { id: "boss_test", in: 0 } }, out: "The application is in. Training sends a date and a reading list." },
         { label: "Don't apply this time", fx: { morale: 10, fatigue: -10 }, out: "You let this one go. Someone two numbers below you does not." }
       ] },
-    { id: "boss_test", title: "SIM, QUIZ, INTERVIEW", tier: 1, tags: ["follow"], verdict: { ok: "BOARD: PASSED. The next career step is open at the crossroads.", fail: "BOARD: FAILED. The step stays locked. MORALE -10; your next board gets +10." }, cast: { slot: "examiner" },
+    { id: "boss_test", title: "SIM, QUIZ, INTERVIEW", tier: 1, tags: ["follow"], verdict: { ok: "BOARD: PASSED. The next career step is open at the crossroads. Training sends a uniform order form.", fail: "BOARD: FAILED. The step stays locked. MORALE -10, and your next board gets +10 for the practice." }, cast: { slot: "examiner" },
       text: "The board: a sim, a technical quiz, and {examiner} asking, \"Tell us about a time you disagreed with a captain.\"",
       variants: [{ text: "Board day. The quiz asks for the hydraulic system's pressures, and {examiner} asks what you would change about the airline." },
 { text: "The board: a sim with a surprise, a quiz with no surprises, and {examiner}, who has read your training file in full." }],
@@ -692,11 +694,13 @@ const PILOT_CONTENT = {
     { id: "flat_or_rent", title: "PILOTS ARE LOW RISK", tier: 1, tags: ["skip"], once: true,
       text: "The bank says pilots are \"low risk\".",
       choices: [
-        { label: "Buy a flat (EUR 20,000 deposit, EUR 200,000 mortgage). Net worth -220,000 (the flat itself does not count), HOME +10", req: { cash: [20000, 999999] }, fx: { debt: 200000, cash: -20000, home: 10, flag: ["owner"] }, out: "The flat has a view of the approach. Every landing rattles the cups." },
+        { label: "Buy a flat: EUR 20,000 down, EUR 200,000 mortgage. Net worth -220,000 (the flat does not count), HOME +10", req: { cash: [20000, 999999] }, fx: { debt: 200000, cash: -20000, home: 10, flag: ["owner"] }, out: "The flat has a view of the approach. Every landing rattles the cups." },
         { label: "Keep renting", fx: { cash: 5000, morale: -5 }, out: "You keep the deposit and the landlord. The landlord keeps the damp." }
       ] },
     { id: "standby_own_flight", title: "NO. 14 ON THE LIST", tier: 1, tags: ["any"], cast: { slot: "crewing" },
       text: "You are commuting in on staff travel. You are No. 14 on the standby list for the only flight that gets you to your 06:00 report.",
+      variants: [{ text: "You are No. 11 on the standby list for the flight to your report. Numbers 1 to 10 are a school trip." },
+        { text: "Commuting in on staff travel, No. 14 on the list again. The gate agent recognises you and looks sorry in advance." }],
       choices: [
         { label: "Buy a full-fare ticket", fx: { cash: -600 }, out: "The ticket costs more than the trip pays. The seat is beside the lavatory." },
         { label: "Call {crewing} now", fx: { goodwill: -2 }, out: "{crewing} finds a standby pilot and makes a note. The note mentions where you live." },
@@ -714,7 +718,7 @@ const PILOT_CONTENT = {
       text: "A cadet asks you to sponsor their type rating. Their loan statement looks like yours did, down to the font.",
       choices: [
         { label: "Sponsor the cadet (EUR 30,000)", req: { cash: [30000, 1e9] }, fx: { cash: -30000, goodwill: 2, morale: 15, flag: ["sponsor"] }, out: "A year later the cadet sends a video of their first landing. It is firmer than yours were, and you watch it eleven times." },
-        { label: "Wish them luck", fx: { morale: -10 }, out: "You wish them luck. They thank you and ask if you know anyone at the bank. TODO: writer polish." }
+        { label: "Wish them luck", fx: { morale: -10 }, out: "You wish them luck. They thank you, and ask whether luck can be paid in instalments." }
       ] },
     { id: "school_fees", sink: true, title: "SCHOOL FEES", tier: 1, tags: ["skip"], when: { kids: [1, 3], stageMin: 3 }, once: true, weight: 6,
       text: "The school year starts. The private school's brochure has a rowing boat on it, like the pension brochure.",
@@ -724,12 +728,16 @@ const PILOT_CONTENT = {
       ] },
     { id: "roster_swap", sink: true, title: "A SWAP, FOR A PRICE", tier: 1, tags: ["any"], when: { stageMin: 2, cash: [3000, 1e9] }, cooldown: 12, weight: 4,
       text: "A colleague offers to take your worst trip of the month, a four-sector early via Bilbao, for a price.",
+      variants: [{ text: "The crew-room noticeboard says \"Will fly your earlies. Rates on request.\" It is your colleague's handwriting." },
+        { text: "A colleague offers to take your Sunday Bilbao for cash. They have done this before, and they have a price list." }],
       choices: [
         { label: "Pay for the swap (EUR 1,500)", req: { cash: [1500, 1e9] }, fx: { cash: -1500, fatigue: -15, home: 8 }, out: "The early is someone else's now. Your phone gets a thumbs-up and a payment request." },
         { label: "Fly it", fx: { fatigue: 12, morale: 5 }, out: "You fly it. It is exactly as bad as the roster promised, and the roster is never wrong about that." }
       ] },
     { id: "sh_reserve", title: "RESERVE FROM 04:00", tier: 1, tags: ["reserve"], when: { fleet: "SH" },
       text: "Short-haul reserve from 04:00. You are dressed, shaved and two minutes from the car, in case the phone rings.",
+      variants: [{ text: "Short-haul reserve again. Your flight bag has stood by the door so long that the cat sleeps on it." },
+        { text: "Reserve from 04:00. Crewing has your number, your address and, since last month, your dentist's." }],
       choices: [
         { label: "Sit by the phone in uniform", fx: { fatigue: 10, home: -10 }, out: "The phone rings once. It is a survey about your last flight." },
         { label: "Breakfast out, phone face up", roll: { p: 0.6 }, ok: { fx: { home: 10 } }, fail: { fx: { fatigue: 15, home: -5 } }, outOk: "You finish breakfast with your partner. The phone stays face up and silent through two coffees.", outFail: "The call comes as the toast arrives. You eat it in the car, on the way to a Billund." },
@@ -875,7 +883,7 @@ const PILOT_CONTENT = {
   },
 
   strings: {
-    seniorityLine: "SENIORITY: your place on the pilot list, No. 1 is the top. It grows with time in the job, and it sets your bid odds and promotions. Requirements show it as a score out of 100.",
+    seniorityLine: "SENIORITY: your number on the pilot list, where No. 1 is the top. Only time moves it, and it decides your bids and promotions. Requirements show it as a score out of 100.",
     coastDesc: "A desk job until retirement. You still wake at 04:30, for nobody.",
     awardReserve: "AWARDED: RESERVE. CONGRATULATIONS ON YOUR FLEXIBILITY. FAIRNESS POINTS +1.",
     atplThaw: "YOUR LICENCE HAS THAWED. NO CAPTAIN VACANCIES DETECTED.",
