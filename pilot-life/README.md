@@ -16,7 +16,9 @@ sets the absurdity. A link with `&moves=...` replays a run as a sandbox, which n
 | `content.js` | All data and text: events, lines, cast, backgrounds, endings. Edit content here. |
 | `format.js` | The closed condition and effect language that content uses. |
 | `engine.js` | The pure, seeded engine: `newGame`, `getView`, `act`, `parseMove`, `formatMove`. |
+| `view.js` | The pure state-to-view projection that the engine exposes as `getView`. |
 | `index.html` | The UI. It renders `getView` and sends `act`. |
+| `style.css` | The page styles. |
 | `cli.js` | A stateless text frontend for agent playtests. |
 | `sim.js` | Bot policies and the balance report. `--check` gates the balance targets. |
 | `test.js` | node:test behaviour tests, including a lint of the content. |
