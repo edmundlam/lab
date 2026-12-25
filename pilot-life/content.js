@@ -153,7 +153,7 @@ const PILOT_CONTENT = {
     default: 2
   },
 
-  pacing: { fairnessMax: 3, goodMonth: 0, badMonth: -16, crashAt: 60, crashDouble: 25, easeRosters: 6, easeHomeDecay: 0.85, stageEntryRosters: 2, stageEntryHomeDecay: 1, reserveFreeSlots: 1, prepCap: 4, prepCheck: 6, offers: 3, offerBoost: 4, oldAge: 45, longHaulNightHealth: 2, healthFatigueFrom: 45, idleCash: 40000, sinkBoost: 3 },
+  pacing: { fairnessMax: 3, goodMonth: 0, badMonth: -16, crashAt: 60, crashDouble: 25, easeRosters: 6, easeHomeDecay: 0.85, stageEntryRosters: 2, stageEntryHomeDecay: 1, reserveFreeSlots: 1, crashHomeShare: 0.5, lastChanceHome: 10, prepCap: 4, prepCheck: 6, offers: 3, offerBoost: 4, oldAge: 45, longHaulNightHealth: 2, healthFatigueFrom: 45, idleCash: 40000, sinkBoost: 3 },
 
   picks: [
     { id: "sleep", label: "Sleep it off", perSlotText: "Fatigue -10, Health +1", perSlot: { fatigue: -10, health: 1 }, need: { fatigue: [55, 100] }, must: { fatigue: [66, 100] } },
@@ -646,6 +646,14 @@ const PILOT_CONTENT = {
         { label: "Take a month of leave", fx: { mod: { key: "payMult", v: -0.5, turns: 1 }, morale: 20, home: 10 }, out: "You take the month. The roster copes without you, which turns out to be good news." },
         { label: "Push through", fx: { morale: -5, fatigue: 10 }, out: "You push through. The fridge contains a lime and a hotel mini-jam." }
       ] },
+    { id: "last_chance", title: "AN INTERVENTION", tier: 1, tags: ["follow"], textWhen: { partner: ["single", "divorced"] },
+      text: "Your sister arrives with a casserole and a whiteboard. The whiteboard says HOME, underlined twice. Your friends have stopped inviting you to things you would miss anyway.",
+      variants: [{ when: { partner: ["partnered"] }, text: "Your partner has booked a table for two and a meeting for three. The third chair is for a solicitor, \"just to chat\"." }],
+      choices: [
+        { label: "Take a month off at half pay", fx: { mod: { key: "payMult", v: -0.5, turns: 1 }, home: 25, morale: 5 }, out: "You take the month. Nobody at the airline notices, which is the point and also slightly hurtful." },
+        { label: "Ask crewing for lighter lines", fx: { mod: { key: "homeDecay", v: -0.5, turns: 6 }, home: 12, file: -4 }, out: "Crewing puts you on the quiet list and HR writes \"change in commitment\" on your folder. You are home for tea twice a week." },
+        { label: "Promise it will be better next month", fx: { home: 10, mod: { key: "homeDecay", v: 0.5, turns: 4 } }, out: "You promise. Everybody has heard it before, including you. From now on they are counting." }
+      ] },
     { id: "please_elaborate", title: "PLEASE ELABORATE", tier: 1, tags: ["follow"],
       text: "Safety would like you to elaborate on \"NIL FURTHER.\"",
       choices: [
@@ -896,6 +904,8 @@ const PILOT_CONTENT = {
   strings: {
     seniorityLine: "SENIORITY: your number on the pilot list, where No. 1 is the top. Only time moves it, and it decides your bids and promotions. Requirements show it as a score out of 100.",
     coastDesc: "A desk job until retirement. You still wake at 04:30, for nobody.",
+    homeFix: "To save it: spend days off at home, and bid lines with low FAT so the days off are not slept through.",
+    fatigueFix: "To stop it: bid a line with lower FAT, or spend a day off asleep.",
     awardReserve: "AWARDED: RESERVE. CONGRATULATIONS ON YOUR FLEXIBILITY. FAIRNESS POINTS +1.",
     atplThaw: "YOUR LICENCE HAS THAWED. NO CAPTAIN VACANCIES DETECTED.",
     crashLines: [

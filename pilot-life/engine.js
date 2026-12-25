@@ -492,8 +492,16 @@
     if (rnd(s) < Math.min(0.5, 0.04 * s.skel)) s.pending.push({ id: "skeleton_surfaces", due: s.turn + 1 });
     if (s.morale <= 25) s.pending.push({ id: "low_month", due: s.turn + 1 });
   }
+  // One warning shot before HOME ends the run (Ghost) or the marriage (The Settlement): HOME holds at 1 and an event offers a way back.
+  function lastChance(s) {
+    if (s.home > C.pacing.lastChanceHome || flag(s, "last_chance")) return;
+    s.flags.last_chance = 1;
+    s.home = Math.max(s.home, 1);
+    s.pending.push({ id: "last_chance", due: s.turn + 1 });
+  }
   function checkDivorce(s) {
     if (s.home > 0 || s.partner !== "partnered") return;
+    delete s.flags.last_chance;
     if (s.cash > 0) s.cash = Math.round(s.cash / 2);
     s.partner = "divorced";
     s.flags.divorced = 1;
@@ -532,6 +540,7 @@
     payChristmas(s, lines);
     payCounters(s);
     payQueueNext(s);
+    lastChance(s);
     checkDivorce(s);
     s.slip = { lines, net };
     const before = s.story.length;
@@ -557,10 +566,17 @@
       else s[k] += per[k] * n;
     }
   }
+  // A day off lost to a crash is still spent at home if that was the plan: it keeps part of the pick's HOME.
+  function crashedHome(s, pickId, crash) {
+    const per = byId(C.picks, pickId).perSlot.home || 0;
+    return per > 0 ? Math.round(per * Math.min(crash, s.award.slots) * C.pacing.crashHomeShare) : 0;
+  }
   function closeRoster(s, pickId) {
     const crash = crashSlots(s);
     const free = Math.max(s.award.id === "reserve" ? C.pacing.reserveFreeSlots : 0, s.award.slots - crash);
     if (crash) { applyPick(s, "sleep", crash * 0.5); s.log.push(crashText(s)); logOnce(s, "crash", "First crash: " + crashText(s)); s.crashIdx = crashIdx(s); }
+    const crashHome = crashedHome(s, pickId, crash);
+    if (crashHome) addBar(s, "home", crashHome);
     applyPick(s, pickId, free);
     say(s, crash ? "off.crashed" : free ? "off." + pickId : "off.none");
     s.award = null;
@@ -963,7 +979,10 @@
     return {
       lines: s.slip.lines, net: s.slip.net,
       crash: { slots: crash, text: crash ? crashText(s) : "" }, free: Math.max(0, s.award.slots - crash),
-      picks: s.offers.map((id) => byId(C.picks, id)).map((p) => ({ id: p.id, label: p.id === "home" && s.partner !== "partnered" ? p.singleLabel : p.label, perSlotText: p.perSlotText, slotsText: `x${Math.max(0, s.award.slots - crash)} free day${s.award.slots - crash === 1 ? "" : "s"}. All of them go on this.` })),
+      picks: s.offers.map((id) => byId(C.picks, id)).map((p) => {
+        const kept = crashedHome(s, p.id, crash);
+        return { id: p.id, label: p.id === "home" && s.partner !== "partnered" ? p.singleLabel : p.label, perSlotText: p.perSlotText, slotsText: `x${Math.max(0, s.award.slots - crash)} free day${s.award.slots - crash === 1 ? "" : "s"}. All of them go on this.` + (kept ? ` The crashed day${crash > 1 ? "s" : ""} still give HOME +${kept}: you slept at home.` : "") };
+      }),
       shop: C.items.map((i) => ({ id: i.id, name: i.name, blurb: i.blurb, price: i.price, monthly: i.monthly || 0, priceText: priceText(i), owned: hasItem(s, i.id), affordable: s.cash >= i.price, cashFx: (i.onBuy && i.onBuy.cash) || 0, debtFx: (i.onBuy && i.onBuy.debt) || 0 })),
       debtMin: 900,
     };
@@ -1009,8 +1028,8 @@
     const t = C.pacing.crashAt + modSum(s, "crashAdj");
     if (s.phase === "MONTH" && s.award) {
       const proj = s.fatigue + s.award.fat - 10 + modSum(s, "fatPerRoster") + (posParts(s.position).fleet === "LH" ? modSum(s, "lhFatPerRoster") : 0);
-      if (proj >= t) return { text: `CRASH AHEAD: fatigue ${s.fatigue} will be about ${proj} at payday. From ${t} you lose a free day to sleep, from ${t + C.pacing.crashDouble} two.`, tier: 2 };
-    } else if (s.phase === "BID" && s.fatigue >= t - 10) return { text: `FATIGUE ${s.fatigue}: a heavy roster will crash you. From ${t} a free day goes to sleep.`, tier: 1 };
+      if (proj >= t) return { text: `CRASH AHEAD: fatigue ${s.fatigue} will be about ${proj} at payday. From ${t} you lose a free day to sleep, from ${t + C.pacing.crashDouble} two. ${C.strings.fatigueFix}`, tier: 2 };
+    } else if (s.phase === "BID" && s.fatigue >= t - 10) return { text: `FATIGUE ${s.fatigue}: a heavy roster will crash you. From ${t} a free day goes to sleep. ${C.strings.fatigueFix}`, tier: 1 };
     return null;
   }
   function warningsOf(s) {
@@ -1018,13 +1037,13 @@
     const single = s.partner !== "partnered";
     if (s.health <= WARN_AT.health) add(`HEALTH ${s.health}: the Class 1 doctor has started using your first name. At 0 your medical is suspended.`, barTier(s.health));
     if (s.morale <= WARN_AT.morale) add(`MORALE ${s.morale}: you have drafted a resignation PA. At 0 you read it out.`, barTier(s.morale));
-    if (s.home <= WARN_AT.home) add(single ? `HOME ${s.home}: reception knows your name and nobody else does. At 0 you are a Ghost.` : `HOME ${s.home}: your partner has started a spreadsheet. At 0 comes The Settlement.`, barTier(s.home));
+    if (s.home <= WARN_AT.home) add((single ? `HOME ${s.home}: reception knows your name and nobody else does. At 0 you are a Ghost.` : `HOME ${s.home}: your partner has started a spreadsheet. At 0 comes The Settlement.`) + " " + C.strings.homeFix, barTier(s.home));
     if (s.file <= WARN_AT.file) add(`FILE ${s.file}: HR has bought a bigger folder. At 0 your badge stops opening doors.`, barTier(s.file));
     if (s.cash < WARN_CASH) add(`CASH ${money(s.cash)}: the bank is calling. Below -€15,000 it stops calling.`, s.cash <= -13000 ? 3 : s.cash <= -10000 ? 2 : 1);
     if (s.simFails === 0 && s.prep < 2 && s.simDue - s.turn <= 2 && s.stage < 5) add(`SIM CHECK in ${Math.max(0, s.simDue - s.turn)} roster(s) and PREP is ${s.prep}. Study on your days off: each point adds +${C.pacing.prepCheck} to the roll.`, 1);
     if (s.simFails === 1) add("SIM: one failed check on record. A second one ends your employment.", 2);
     if (s.simFails >= 2) add("SIM: two failed checks on record. Your employment ends at payday.", 3);
-    if (s.fatigue >= 90) add(`FATIGUE ${s.fatigue}: you are one coffee from a very long sleep. At 95 colleagues file concerns.`, s.fatigue >= 98 ? 3 : s.fatigue >= 95 ? 2 : 1);
+    if (s.fatigue >= 90) add(`FATIGUE ${s.fatigue}: you are one coffee from a very long sleep. At 95 colleagues file concerns. ${C.strings.fatigueFix}`, s.fatigue >= 98 ? 3 : s.fatigue >= 95 ? 2 : 1);
     if (flag(s, "med_concealed")) add("MEDICAL: you left things out. Each Class 1 renewal now risks a licence offence.", 2);
     const crash = crashWarning(s);
     if (crash) w.push(crash);

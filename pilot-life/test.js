@@ -198,8 +198,8 @@ test("each fail state ends the run, and the first listed wins when several hold 
     ["bankrupt", (t) => { t.cash = -20000; }],
     ["fired", (t) => { t.file = 0; }],
     ["fired", (t) => { t.simFails = 2; }],
-    ["ghost", (t) => { t.home = 0; t.partner = "single"; }],
-    ["ghost", (t) => { t.home = 0; t.partner = "divorced"; }],
+    ["ghost", (t) => { t.home = 0; t.partner = "single"; t.flags.last_chance = 1; }],
+    ["ghost", (t) => { t.home = 0; t.partner = "divorced"; t.flags.last_chance = 1; }],
     ["grounded", (t) => { t.health = 0; t.fatigue = 99; t.cash = -20000; t.morale = 0; t.background = "x"; }],
     ["grounded_insured", (t) => { t.flags.nondisclosure = 1; t.items = ["insurance"]; t.morale = 0; t.background = "x"; }],
     ["burnout", (t) => { t.morale = 0; t.background = "x"; t.cash = -20000; t.file = 0; }],
@@ -246,11 +246,52 @@ test("Union Rep grants goodwill at every stage, not only at setup", () => {
 });
 
 test("a partner leaves at home 0: cash halves and the settlement is logged", () => {
-  const t = afterPayday((x) => { x.home = 0; x.partner = "partnered"; x.cash = 10000; });
+  const t = afterPayday((x) => { x.home = 0; x.partner = "partnered"; x.cash = 10000; x.flags.last_chance = 1; });
   assert.equal(t.partner, "divorced");
   assert.equal(t.phase, "PAYSLIP");
   assert.ok(t.cash < 9000);
   assert.ok(t.log.some((l) => l.startsWith("The Settlement.")));
+});
+
+test("the first time HOME runs out there is a last chance, with a real choice, before Ghost", () => {
+  const t = afterPayday((x) => { x.home = 0; x.partner = "single"; });
+  assert.equal(t.phase, "PAYSLIP");
+  assert.equal(t.home, 1);
+  let s = E.act(t, { t: "off", pick: "home" }).state;
+  s = E.act(s, E.getView(s).actions.find((a) => a.t === "bid" && a.prefs[0] === "reserve" && a.favour === 0)).state;
+  while (s.event && s.event.id !== "last_chance") s = E.act(s, E.getView(s).actions[0]).state;
+  assert.equal(s.event && s.event.id, "last_chance");
+  const v = E.getView(s).month.event;
+  assert.match(v.text, /sister/);
+  assert.equal(v.choices.filter((c) => !c.locked).length, 3);
+  const homes = v.choices.map((c) => E.act(s, { t: "choose", i: c.i }).state.home);
+  assert.ok(Math.max(...homes) - Math.min(...homes) >= 10, "the options differ: " + homes);
+  const again = clone(s);
+  again.queue = [];
+  again.event = null;
+  again.home = 0;
+  E._internals.advance(again);
+  assert.equal(E.result(again).ending.id, "ghost", "the second time it is final");
+});
+
+test("a partner gets the last chance too, before The Settlement", () => {
+  const t = afterPayday((x) => { x.home = 0; x.partner = "partnered"; x.cash = 10000; });
+  assert.equal(t.partner, "partnered");
+  assert.equal(t.cash >= 9000, true);
+  assert.ok(t.pending.some((p) => p.id === "last_chance"));
+});
+
+test("a day off lost to a crash still gives half the HOME of a home pick", () => {
+  const s = clone(afterPayday(() => {}));
+  s.award.slots = 2;
+  s.home = 50;
+  s.offers = ["home", "sleep", "gym"];
+  s.fatigue = 0;
+  while (E._internals.crashSlots(s) < 1) s.fatigue += 1;
+  const home = E.act(s, { t: "off", pick: "home" }).state.home;
+  const sleep = E.act(s, { t: "off", pick: "sleep" }).state.home;
+  assert.equal(home - sleep, 6 + 3, "one free day at +6, the crashed day at +3");
+  assert.match(E.getView(s).payslip.picks.find((p) => p.id === "home").slotsText, /HOME \+3/);
 });
 
 test("ending priority: quitters never get a captain ending", () => {
@@ -364,7 +405,7 @@ test("effect floor: every choice has one significant branch", () => {
 
 test("every follow-up event can be reached from some choice", () => {
   const targets = new Set(C.events.flatMap((e) => e.choices.flatMap(branches)).filter((fx) => fx.follow).map((fx) => fx.follow.id));
-  for (const e of C.events.filter((x) => x.tags.includes("follow"))) assert.ok(targets.has(e.id) || ["skeleton_surfaces", "low_month", "please_elaborate"].includes(e.id), e.id + " is unreachable");
+  for (const e of C.events.filter((x) => x.tags.includes("follow"))) assert.ok(targets.has(e.id) || ["skeleton_surfaces", "low_month", "please_elaborate", "last_chance"].includes(e.id), e.id + " is unreachable");
 });
 
 test("no non-reserve line dominates another in its table", () => {
@@ -623,7 +664,7 @@ test("bunk text follows the line: deadhead on positioning, crew rest on long hau
 });
 
 test("the divorce settlement is logged once in the logbook, with its own short entry", () => {
-  const t = afterPayday((x) => { x.home = 0; x.partner = "partnered"; x.cash = 10000; });
+  const t = afterPayday((x) => { x.home = 0; x.partner = "partnered"; x.cash = 10000; x.flags.last_chance = 1; });
   assert.deepEqual(t.logbook.filter((l) => /Settlement/.test(l)), [C.strings.settlementLog]);
   assert.notEqual(C.strings.settlementLog, C.strings.divorce);
 });

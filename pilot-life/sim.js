@@ -56,6 +56,7 @@ function makePolicy(cfg) {
       const line = (id) => v.bid.lines.find((l) => l.id === id);
       let order;
       if (cfg.base === "random") order = ids.slice().sort(() => r() - 0.5).slice(0, 1 + Math.floor(r() * 3));
+      else if (cfg.newcomer) order = ids.filter((id) => !line(id).blocked).sort((x, y) => line(y).slots - line(x).slots || line(y).odds - line(x).odds).slice(0, 3);
       else {
         const wp = cfg.base === "greedyCash" ? 1.5 : 0.6, ws = s.home < 40 ? 14 : s.home < 60 || cfg.base === "familyFirst" ? 7 : 2.5;
         const wf = s.fatigue > 60 ? 0.7 : s.fatigue > 45 ? 0.35 : 0.15;
@@ -77,7 +78,7 @@ function makePolicy(cfg) {
       }
       if (cfg.pickEvent === "first") return take(legal[0]);
       if (cfg.pickEvent === "last") return take(legal[legal.length - 1]);
-      if (cfg.base === "random") return take(pickOf(r, legal));
+      if (cfg.base === "random" || cfg.newcomer) return take(pickOf(r, legal));
       if (ev.id === "berth_fart" && cfg.fun) return take(ev.choices.find((c) => c.k === 1));
       if (ev.id === "gulf_offer" && cfg.gulf) return take(ev.choices.find((c) => c.k === 0));
       const content = C.events.find((e) => e.id === ev.id);
@@ -95,6 +96,7 @@ function makePolicy(cfg) {
       return { t: "report", style: cfg.report || (cfg.base === "greedyCash" ? "b" : "t") };
     },
     off(v, s) {
+      if (cfg.newcomer) return "home";
       if (s.home < (cfg.homeMin || 50)) return "home";
       if (s.fatigue >= 58) return "sleep";
       if (s.health < 50) return "gym";
@@ -108,6 +110,7 @@ function makePolicy(cfg) {
       const pay = byT(v, "pay").filter((a) => a.amount >= 100 && s.cash - a.amount >= 2500).pop();
       if (pay && cfg.pay) return pay;
       const offered = byT(v, "off").map((a) => a.pick), want = policy.off(v, s);
+      if (cfg.newcomer) return { t: "off", pick: offered.includes(want) ? want : offered.find((id) => id !== "sleep") || offered[0] };
       return { t: "off", pick: [want, "sleep", "home", "gym", "study"].find((id) => offered.includes(id)) || offered[0] };
     },
     cross(v, s, r) {
@@ -167,6 +170,8 @@ const PRESETS = [
   { name: "bot:dead_inside", flashGrind: true, homeMin: 30, target: "M-SH-FO", skip: "grind", base: "greedyCash", pay: true, off: (s) => (s.fatigue >= 70 ? "sleep" : "hustle"), amb: "debt_zero", ending: "dead_inside", ambition: "debt_zero" },
   { name: "sensible", target: "M-SH-CPT", skip: "bal", base: "familyFirst", amb: "left_seat", pay: true, buy: ["earplugs", "curtains"],
     off: (s) => (s.fatigue >= 55 ? "sleep" : s.home < 50 ? "home" : s.health < 50 ? "gym" : s.simDue - s.turn <= 2 && s.prep < 2 ? "study" : "home") },
+  // A first-timer: bids the line with the most days off whatever its fatigue, and spends every day off at home.
+  { name: "newcomer", newcomer: true, target: "M-LH-CPT", skip: "bal", base: "familyFirst", buy: [] },
   { name: "casual", fun: true, target: "stay", skip: "bal", base: "familyFirst" },
   { name: "bot:happily_grounded", target: "quit", skip: "home", base: "familyFirst", ending: "happily_grounded" },
   { name: "bot:home_dinner", target: "stay", skip: "home", base: "familyFirst", amb: "home_dinner", off: (s) => (s.fatigue >= 55 ? "sleep" : "home"), buy: ["earplugs", "curtains", "counselling"], ambition: "home_dinner" },
@@ -284,13 +289,21 @@ function check(results) {
     add(failP <= 15, `sensible fails ${failP}% of runs (<=15)`);
     add(capP >= 50, `sensible reaches captain in ${capP}% of runs (>=50)`);
   }
+  const nc = by("newcomer");
+  if (nc) {
+    // r12 baseline before the crash-home share and the last chance: fail 29%, ghost 16%. A newcomer plays worse than sensible (<=15), so 20 is the ceiling.
+    const failP = pct(nc.runs.filter((r) => r.fail).length, nc.n), ghostP = pct(nc.runs.filter((r) => r.ending === "ghost").length, nc.n);
+    add(failP <= 20, `newcomer fails ${failP}% of runs (<=20)`);
+    add(ghostP <= 5, `newcomer ends as Ghost in ${ghostP}% of runs (<=5)`);
+  }
   const casual = by("casual");
   if (casual) {
     const bunk = pct(casual.runs.filter((r) => ["berth_fart", "berth_snore", "rest_seat"].some((id) => r.events[id])).length, casual.n);
     add(bunk >= 60, `casual policy meets a bunk story in ${bunk}% of runs (>=60)`);
   }
   const f = pct(rnd.runs.filter((r) => r.fail).length, rnd.n);
-  add(f >= 15 && f <= 40, `random fail rate ${f}% (15-40)`);
+  // r12: lowered from 15 to 10. The last-chance event and the crash-home share cut random's Ghost endings from 11% to 4%; that trap was the bug, not the danger we want.
+  add(f >= 10 && f <= 40, `random fail rate ${f}% (10-40)`);
   const short = results.flatMap((x) => x.runs.filter((r) => !r.fail && !r.quit && r.ending !== "gulf" && r.rosters !== 23).map(() => x.p.name));
   add(!short.length, `non-failing runs complete 23 rosters (${short.length} exceptions${short.length ? ", e.g. " + short[0] : ""})`);
   const g = by("greedyCash"), picks = {};
