@@ -278,11 +278,12 @@ dialog h2{margin-bottom:10px}
 <div id="gloss" role="dialog" aria-label="Explanation" hidden></div>
 <script src="content.js"></script>
 <script src="format.js"></script>
+<script src="reveal.js"></script>
 <script src="engine.js"></script>
 <script>
 (() => {
 "use strict";
-const E = globalThis.PilotEngine, C = globalThis.PILOT_CONTENT;
+const E = globalThis.PilotEngine, C = globalThis.PILOT_CONTENT, R = globalThis.PilotReveal;
 const $ = (s) => document.querySelector(s);
 const h = (t, a, ...k) => {
   const e = document.createElement(t);
@@ -366,10 +367,10 @@ function doAct(action, pre = []) {
   r.state.log = logged.concat(r.state.log);
   G.story = said.concat(r.state.story);
   G.skipLog = false;
-  G.beat = beatFor(action, pv, pev, G.story, r.state.log.filter(Boolean));
   G.prev = G.view.header;
   G.state = r.state; G.moves.push(...pre.map(E.formatMove), E.formatMove(action)); G.view = E.getView(G.state);
-  if (G.beat && G.beat.kind === "bid") G.beat.reveal = revealFor(action, pv, G.view);
+  G.beat = beatFor(action, pv, pev, G.view, G.story, r.state.log.filter(Boolean));
+  G.beatStage = G.beat && G.beat.reveal ? "reveal" : "result";
   G.deltas = diffHeader(G.prev, G.view.header);
   save();
   const bad = Object.entries(G.deltas).some(([k, d]) => d && (k === "fatigue" ? d > 0 : ["health", "home", "morale", "file"].includes(k) ? d < 0 : false));
@@ -378,20 +379,21 @@ function doAct(action, pre = []) {
   render();
 }
 // What the player chose, for the outcome page. Setup and ambition picks have no outcome text, so they get none.
+// A maker returns null when the action lacks what it needs (its event), else the page's title, label and options: `stamp` adds a verdict stamp, `reveal` a suspense slip first.
 const BEATS = {
-  choose: (a, pv, ev) => ({ title: ev.title, label: (ev.choices.find((c) => c.i === a.i) || {}).label }),
-  report: (a, pv, ev) => ({ title: ev.title, label: (ev.report.styles.find((x) => x.id === a.style) || {}).label, report: true, style: a.style }),
-  bid: (a, pv) => ({ title: "ROSTER BID", label: a.prefs.map((id) => (pv.bid.lines.find((l) => l.id === id) || {}).name).join(", then ") }),
+  choose: (a, pv, ev) => ev && { title: ev.title, label: (ev.choices.find((c) => c.i === a.i) || {}).label, stamp: true },
+  report: (a, pv, ev) => ev && { title: ev.title, label: (ev.report.styles.find((x) => x.id === a.style) || {}).label, stamp: true, style: a.style },
+  bid: (a, pv, ev, view) => ({ title: "ROSTER BID", label: a.prefs.map((id) => (pv.bid.lines.find((l) => l.id === id) || {}).name).join(", then "), reveal: revealFor(a, pv, view) }),
   off: (a, pv) => ({ title: "DAYS OFF", label: (pv.payslip.picks.find((k) => k.id === a.pick) || {}).label }),
   skip: (a, pv) => ({ title: pv.skip.flash ? "FLASH TO RETIREMENT" : "YEARS PASS", label: (pv.skip.settings.find((x) => x.id === a.setting) || {}).label }),
   cross: (a, pv) => ({ title: "CROSSROADS", label: (pv.crossroads.options.find((o) => o.to === a.to) || {}).name }),
 };
 // The quip is the story lines when the action has them, else the first log line; the rest of the log is small print.
-function beatFor(action, pv, pev, story, log) {
-  const make = BEATS[action.t];
-  if (!make || ((action.t === "choose" || action.t === "report") && !pev)) return null;
+function beatFor(action, pv, pev, view, story, log) {
+  const made = BEATS[action.t] && BEATS[action.t](action, pv, pev, view);
+  if (!made) return null;
   const text = story.length ? story : log.slice(0, 1), notes = story.length ? log : log.slice(1);
-  return text.length || notes.length ? { kind: action.t, ...make(action, pv, pev), text: text.length ? text : ["NOTED."], notes } : null;
+  return text.length || notes.length ? { kind: action.t, ...made, text: text.length ? text : ["NOTED."], notes } : null;
 }
 function diffHeader(a, b) {
   const d = {};
@@ -423,7 +425,7 @@ function typeInto(node, text, done) {
   const tn = document.createTextNode(""), cur = h("span", { class: "cursor", "aria-hidden": "true" });
   node.textContent = ""; node.append(tn, cur);
   let over = false;
-  const finish = (announce = true) => { if (over) return; over = true; clearTimeout(timer); show(); typing = null; done && done(); };
+  const finish = () => { if (over) return; over = true; clearTimeout(timer); show(); typing = null; done && done(); };
   const tick = () => {
     i += /[ ,.]/.test(text[i] || "") ? 1 : 2; tn.data = text.slice(0, i);
     if (i >= text.length) return finish();
@@ -718,9 +720,8 @@ function eventBlock(ev, intro) {
   out.push(text);
   let ann = ev.title + ". " + ev.text;
   const after = h("div");
-  const body = ev.outcome ? ev.text : ev.text;
   const outEl = ev.outcome && !G.skipLog ? h("p", { class: "ev out", "aria-hidden": "true" }) : null;
-  typeInto(text, body, outEl ? () => typeInto(outEl, ev.outcome) : null);
+  typeInto(text, ev.text, outEl ? () => typeInto(outEl, ev.outcome) : null);
   if (ev.castList) after.append(h("div", { class: "box" }, h("span", { class: "cap", text: "CREW MANIFEST" }), ev.castList.map((m) => h("div", { text: `${m.name} (${m.slot}): regard ${m.att}` }))));
   if (ev.choices) {
     const P = picker();
@@ -892,7 +893,7 @@ function quitToTitle() { stopTyping(); G.beat = null; G.state = null; G.view = n
 
 const DLAB = [["fatigue", "FATIGUE", false], ["health", "HEALTH", true], ["home", "HOME", true], ["morale", "MORALE", true], ["file", "PERSONNEL FILE", true], ["cash", "CASH", true], ["debt", "DEBT", false], ["goodwill", "GOODWILL", true]];
 function stampFor(b, dl) {
-  if (b.report) return b.style === "s" ? ["SKIPPED", false] : b.style === "c" ? ["FILED, CREATIVELY", true] : ["FILED", true];
+  if (b.kind === "report") return b.style === "s" ? ["SKIPPED", false] : b.style === "c" ? ["FILED, CREATIVELY", true] : ["FILED", true];
   const net = ["health", "home", "morale"].reduce((a, k) => a + (dl[k] || 0), 0) - (dl.fatigue || 0) + 2 * (dl.file || 0);
   if ((dl.file || 0) <= -3) return ["REPRIMANDED", false];
   if ((dl.file || 0) >= 3) return ["COMMENDED", true];
@@ -900,81 +901,45 @@ function stampFor(b, dl) {
   if (net <= -8) return ["NOTED WITH CONCERN", false];
   return ["LOGGED", true];
 }
-// ------------------------------------------------------------ bid reveal (suspense before the bid outcome page)
-// Pure UI over the finished bid: nothing here touches the game RNG, and cosmetic numbers come from cyrb53 of the seed.
-const REVEAL_BUDGET = 4500, REVEAL_INTRO = 400, REVEAL_HOLD = 500;
+// ------------------------------------------------------------ bid reveal (suspense before the bid outcome page; the slip itself is in reveal.js)
+// ?reveal= overrides the saved setting for this visit only.
+let revealOverride = null;
+const revealMode = () => revealOverride || S.reveal;
 function revealFor(action, pv, view) {
-  if (S.reveal === "off" || action.prefs[0] === "reserve" || !view.month) return null;
-  const award = view.month.award.id, won = action.prefs.indexOf(award), sen = view.header.seniority;
-  const name = (id) => ((pv.bid.lines.find((l) => l.id === id) || {}).name || id).split(" (")[0].toUpperCase();
-  const lost = (won < 0 ? action.prefs : action.prefs.slice(0, won)).map((id) => ({ id, name: name(id), no: sen.n > 1 ? 1 + (E.cyrb53(`${G.seed}:rev:${view.turn}:${id}`) % (sen.n - 1)) : 0 }));
-  return { mode: S.reveal, n: sen.n, of: sen.of, lost, unpicked: action.prefs.slice(lost.length + (won < 0 ? 0 : 1)).map(name), award: view.month.award.name.toUpperCase(), reserve: won < 0, turn: view.turn };
+  const mode = revealMode();
+  if (mode === "off" || reduced() || action.prefs[0] === "reserve" || !view.month) return null;
+  const sen = view.header.seniority;
+  return R.describe({ prefs: action.prefs, awardId: view.month.award.id, awardName: view.month.award.name, names: (id) => (pv.bid.lines.find((l) => l.id === id) || {}).name || id,
+    n: sen.n, of: sen.of, turn: view.turn, seed: G.seed, mode, fair: view.header.fairness > pv.header.fairness }, E.cyrb53);
 }
-let revealTimers = [];
-const stopReveal = () => { revealTimers.forEach((t) => { clearTimeout(t); clearInterval(t); }); revealTimers = []; };
-const pad4 = (n) => String(n).padStart(4, "0");
-// Builds the slip. Returns the timeline (ms, action) and its total length, always within REVEAL_BUDGET.
-function revealSlip(r) {
-  const flav = C.strings.revealFlavour, f = flav[E.cyrb53(`${G.seed}:revf:${r.turn}`) % flav.length].replace("{of}", r.of);
-  const rows = h("div", { class: "rrows" }), slip = h("div", { class: "paper receipt rev", "aria-hidden": "true" }, h("p", { class: "dim kick", text: "CREWING SYSTEM 87.4 / AWARD RUN" }), h("p", { class: "nar", text: f }), rows);
-  const row = (label, status) => { const st = h("span", { class: "rst", text: status || "" }); rows.append(h("div", { class: "rrow" }, h("span", { text: label }), st)); return st; };
-  const stampOn = (st, text, ok) => st.replaceChildren(h("span", { class: "stamp sm stampin" + (ok ? " ok" : ""), text }));
-  const taken = (l) => (r.n > 1 ? `TAKEN by No. ${l.no}` : "CANCELLED BY THE OPERATOR");
-  const awarded = (st) => stampOn(st, r.reserve ? "AWARDED +1 FAIRNESS" : "AWARDED", true);
-  const steps = [], at = (t, fn) => steps.push([t, fn]);
-  let total, tick;
-  if (r.mode === "ticker") {
-    const D = r.n > 1 ? Math.round(1000 + 1000 * Math.min(1, r.n / r.of)) : 300;
-    const counter = h("div", { class: "rcount", text: "No. " + pad4(1) }); slip.insertBefore(counter, rows);
-    for (const l of r.lost.slice().sort((a, b) => a.no - b.no)) {
-      let st; at(r.n > 1 ? Math.round(D * (1 - Math.pow(1 - l.no / r.n, 1 / 3))) : 100, () => { st = row(r.n > 1 ? `No. ${pad4(l.no)}  ${l.name}` : l.name); stampOn(st, taken(l)); });
-    }
-    at(D, () => { counter.textContent = "No. " + pad4(r.n) + "  YOU"; });
-    at(D + 500, () => awarded(row(r.reserve ? "RESERVE" : r.award)));
-    total = D + 500 + REVEAL_HOLD;
-    tick = (ms) => { if (ms < D) counter.textContent = "No. " + pad4(Math.max(1, Math.round(r.n * (1 - Math.pow(1 - ms / D, 3))))); };
-  } else {
-    const seq = r.lost.length + 1, step = Math.min(700, (REVEAL_BUDGET - REVEAL_INTRO - REVEAL_HOLD) / seq);
-    const labels = r.lost.map((l) => l.name).concat(r.reserve ? ["RESERVE"] : [r.award]);
-    labels.forEach((lab, i) => {
-      let st; const t = REVEAL_INTRO + i * step;
-      at(t, () => { st = row(lab, "CHECKING..."); });
-      at(t + step * 0.8, () => (i < r.lost.length ? stampOn(st, taken(r.lost[i])) : awarded(st)));
-    });
-    total = REVEAL_INTRO + seq * step + REVEAL_HOLD;
-  }
-  const finalNote = () => { if (r.unpicked.length) rows.append(h("div", { class: "rrow dim" }, h("span", { text: r.unpicked.join(", ") }), h("span", { text: "NOT NEEDED" }))); };
-  return { slip, steps, total, finalNote, tick };
-}
+let revealTimers = { interval: 0, timeout: 0 };
+const stopReveal = () => { clearInterval(revealTimers.interval); clearTimeout(revealTimers.timeout); };
 function revealScreen(b) {
-  const r = b.reveal, rv = revealSlip(r);
+  const r = b.reveal, tl = R.timeline(r), flav = C.strings.revealFlavour;
+  const rv = R.render(r, tl, h, flav[E.cyrb53(`${G.seed}:revf:${r.turn}`) % flav.length].replace("{of}", r.of));
   let done = false, played = 0;
-  const timeline = rv.steps.slice().sort((x, y) => x[0] - y[0]);
-  const proceed = () => { stopReveal(); b.revealed = true; render(); };
+  const proceed = () => { stopReveal(); G.beatStage = "result"; render(); };
   const btn = h("button", { class: "go", type: "button", "data-key": "enter", text: "SKIP [ENTER]", onclick: () => { done ? proceed() : finish(); } });
   const finish = (announce = true) => {
     stopReveal();
-    while (played < timeline.length) timeline[played++][1]();
-    if (rv.tick) rv.tick(1e9);
-    rv.finalNote(); done = true; btn.textContent = "CONTINUE [ENTER]";
+    while (played < tl.steps.length) rv.apply(tl.steps[played++]);
+    rv.finish(); done = true; btn.textContent = "CONTINUE [ENTER]";
     if (announce) live(r.reserve ? "Nothing on your list came up. Reserve awarded." : "Awarded: " + r.award + ".");
   };
   rv.slip.addEventListener("click", () => { if (!done) finish(); });
-  if (reduced()) finish();
-  else {
-    const t0 = performance.now();
-    revealTimers.push(setInterval(() => {
-      const ms = performance.now() - t0;
-      if (rv.tick) rv.tick(ms);
-      while (played < timeline.length && timeline[played][0] <= ms) timeline[played++][1]();
-    }, 40));
-    revealTimers.push(setTimeout(() => { finish(false); proceed(); }, rv.total));
-  }
+  const t0 = performance.now();
+  revealTimers.interval = setInterval(() => {
+    const ms = performance.now() - t0;
+    rv.tick(ms);
+    while (played < tl.steps.length && tl.steps[played].at <= ms) rv.apply(tl.steps[played++]);
+  }, 40);
+  // A dialog opened during the slip keeps it on the end state instead of advancing underneath.
+  revealTimers.timeout = setTimeout(() => { if ($("#dlg").open) finish(); else { finish(false); proceed(); } }, tl.total);
   return [h("h1", { class: "scr", text: "AWARD RUN" }), rv.slip, h("div", { class: "row" }, btn)];
 }
 // The outcome page: the quip alone and typed in, stat changes as small print under it. Every choice ends here before the next screen.
 function beatScreen() {
-  if (G.beat.reveal && !G.beat.revealed) return revealScreen(G.beat);
+  if (G.beatStage === "reveal") return revealScreen(G.beat);
   const b = G.beat, dl = G.deltas || {};
   const nar = h("p", { class: "nar", "aria-hidden": "true" }), body = h("div"), stampBox = h("div", { class: "stampbox", "aria-hidden": "true" });
   const rows = DLAB.filter(([k]) => dl[k]).map(([k, lab, goodUp]) => {
@@ -982,7 +947,7 @@ function beatScreen() {
     return h("div", { class: "ln" }, h("span", {}, rich(lab)), h("span", { class: "dots" }), h("span", { class: good ? "up" : "down", text: sgn(d) + (money ? eur(Math.abs(d)) : Math.abs(Math.round(d))) }));
   });
   if (dl.n) rows.push(h("div", { class: "ln" }, h("span", {}, gl("seniority", "SENIORITY")), h("span", { class: "dots" }), h("span", { class: dl.n < 0 ? "up" : "down", text: `${dl.n < 0 ? "\u25B2 up" : "\u25BC down"} ${Math.abs(dl.n)} place${Math.abs(dl.n) === 1 ? "" : "s"} (No. ${G.view.header.seniority.n})` })));
-  const stamped = b.kind === "choose" || b.kind === "report", [txt, ok] = stamped ? stampFor(b, dl) : [];
+  const stamped = b.stamp, [txt, ok] = stamped ? stampFor(b, dl) : [];
   const reveal = () => {
     body.append(...b.text.slice(1).map((l) => h("p", { class: "nar" }, rich(l))));
     if (b.notes.length) body.append(h("div", { class: "more" }, b.notes.map(logLine)));
@@ -992,7 +957,7 @@ function beatScreen() {
   const btn = h("button", { class: "go", type: "button", "data-key": "enter", text: "CONTINUE [ENTER]", onclick: () => { stopTyping(); G.beat = null; G.story = null; G.skipLog = true; render(); } });
   typeInto(nar, b.text[0], reveal);
   live("Result: " + b.text.join(" ") + " " + b.notes.join(" ") + (stamped ? " " + txt : ""));
-  return [h("h1", { class: "scr", text: b.report ? "FILED" : "RESULT" }),
+  return [h("h1", { class: "scr", text: b.kind === "report" ? "FILED" : "RESULT" }),
     h("div", { class: "paper receipt" }, h("p", { class: "dim kick" }, rich(b.title + ": " + (b.label || "..."))), nar, body, stampBox),
     h("div", { class: "row" }, btn)];
 }
@@ -1010,12 +975,12 @@ function render() {
   scr.replaceChildren();
   if (!G.view) { $("#hdr").hidden = true; $("#alerts").replaceChildren(); scr.append(...title()); $("#keys").textContent = "N boots a new run. C continues."; $("#filed").textContent = ""; lastPhase = "TITLE"; return; }
   const v = G.view;
-  renderHeader(); renderAlerts(v);
-  $("#hdr").hidden = $("#alerts").hidden = !!G.beat;
+  if (G.beat) $("#hdr").hidden = $("#alerts").hidden = true;
+  else { $("#alerts").hidden = false; renderHeader(); renderAlerts(v); }
   scr.append(h("div", { id: "errline", class: "err", role: "alert", hidden: true }), ...(G.beat ? beatScreen() : SCREENS[v.phase](v)).filter(Boolean));
   addTermNotes();
   $("#keys").textContent = (G.beat ? "Enter continues. Space skips typing." : HINT[v.phase]) + " M: menu.";
-  const phase = (G.beat ? "BEAT" : "") + v.phase + (v.month && v.month.event.report ? "R" : "") + (v.skip && v.skip.event ? "E" : "");
+  const phase = (G.beat ? (G.beatStage === "reveal" ? "REV" : "BEAT") : "") + v.phase + (v.month && v.month.event.report ? "R" : "") + (v.skip && v.skip.event ? "E" : "");
   if (phase !== lastPhase) { scr.focus({ preventScroll: true }); window.scrollTo(0, 0); }
   lastPhase = phase;
 }
@@ -1074,6 +1039,7 @@ document.addEventListener("keydown", (e) => {
   const tapped = t.dataset && t.dataset.tapped === "1";
   if (tapped) delete t.dataset.tapped;
   const k = e.key.toLowerCase();
+  if (e.repeat && (k === "enter" || k === " ")) return;
   if (t.classList && t.classList.contains("gl") && (k === "enter" || k === " ")) { e.preventDefault(); return openGloss(t); }
   if (k === "escape" && closeGloss(true)) { e.preventDefault(); return; }
   if (k === " " && typing) { e.preventDefault(); stopTyping(); return; }
@@ -1102,7 +1068,7 @@ document.addEventListener("click", syncNotes);
 (function boot() {
   applySettings();
   const q = new URLSearchParams(location.search);
-  if (REVEALS.includes(q.get("reveal"))) { S.reveal = q.get("reveal"); applySettings(); }
+  if (REVEALS.includes(q.get("reveal"))) revealOverride = q.get("reveal");
   if (q.get("unlocked")) devUnlocked.push(...q.get("unlocked").split(","));
   if (q.has("seed")) {
     const moves = parseMoves(q.get("moves"));

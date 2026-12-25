@@ -1059,3 +1059,26 @@ test("the family move is optional, so older move lists keep their default family
   assert.equal(withFam.family, without.family);
   assert.equal(withFam.rng, without.rng);
 });
+
+test("the reserve award only claims a fairness point when it was given", () => {
+  const lose = (karma) => { let s = E.newGame("res1", OPTS); s.karma = karma;
+    const bid = E.getView(s).actions.find((a) => a.t === "bid" && a.prefs[0] !== "reserve" && a.favour === 0);
+    for (let i = 0; i < 60; i++) { const t = structuredClone(s); t.rng = i * 7919 + 1; const r = E.act(t, bid); if (r.log.some((l) => /RESERVE/.test(l))) return r.log.join(" "); }
+    return ""; };
+  assert.match(lose(0), /FAIRNESS POINTS \+1/);
+  const full = lose(C.pacing.fairnessMax);
+  assert.match(full, /RESERVE/);
+  assert.doesNotMatch(full, /POINTS \+1/);
+});
+
+test("the bid reveal timeline stays within its budget for both modes, any number of picks, and the No. 1 case", () => {
+  const R = require("./reveal.js"), cy = E.cyrb53;
+  const input = (mode, picks, won, n, of) => ({ prefs: Array.from({ length: picks }, (_, i) => "p" + i), awardId: won < 0 ? "reserve" : "p" + won, awardName: "x", names: (id) => id, n, of, turn: 3, seed: "s", mode, fair: true });
+  for (const mode of ["check", "ticker"]) for (let picks = 1; picks <= 12; picks++) for (const won of [-1, 0, picks - 1]) for (const [n, of] of [[1, 420], [2, 420], [210, 420], [420, 420], [900, 900]]) {
+    const tl = R.timeline(R.describe(input(mode, picks, won, n, of), cy));
+    assert.ok(tl.total <= R.BUDGET, `${mode} picks=${picks} won=${won} n=${n}: ${tl.total} ms`);
+    assert.ok(tl.steps.every((x, i) => x.at <= tl.total && (!i || x.at >= tl.steps[i - 1].at)), `${mode} steps out of order or past the total`);
+  }
+  const d = R.describe(input("check", 2, -1, 1, 420), cy);
+  assert.equal(R.timeline(d).steps.some((x) => /TAKEN by No/.test(x.stamp || "")), false, "nobody ranks above No. 1");
+});

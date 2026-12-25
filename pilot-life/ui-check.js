@@ -165,18 +165,21 @@ function plan() {
     const fam = await page.evaluate(() => ({ sys: document.querySelector("#sys").textContent, body: document.body.innerText, moves: JSON.parse(localStorage.getItem("pilotlife.save")).moves }));
     if (!/LUFTHASTIG/.test(fam.sys) || /FROUSSE/i.test(fam.body) || fam.moves.join() !== "fam lufthastig") problems.push(`family: Lufthastig not applied on ${sizeName} (${fam.sys}, ${fam.moves})`);
     // bid reveal: both variants finish by themselves within 5 s, a key skips to the end state, and "off" goes straight to the result
-    for (const mode of ["check", "ticker"]) {
+    const isResult = () => /RESULT|FILED/.test(document.querySelector("#screen h1").textContent);
+    const openBid = async (mode, keys) => {
       await page.goto(`${PAGE}?seed=42&abs=2&reveal=${mode}&moves=${encodeURIComponent(screens.bid.join(";"))}`);
       await page.waitForSelector("#screen .bidrow");
-      for (const k of ["1", "2", "3", "b"]) await page.keyboard.press(k);
+      for (const k of keys) await page.keyboard.press(k);
+    };
+    for (const mode of ["check", "ticker"]) {
+      await openBid(mode, ["1", "2", "3", "b"]);
       const t0 = Date.now();
       await page.waitForSelector("#screen .rev", { timeout: 1500 });
-      await page.waitForFunction(() => /RESULT|FILED/.test(document.querySelector("#screen h1").textContent), null, { timeout: 8000 });
+      await page.waitForFunction(isResult, null, { timeout: 8000 });
       const took = Date.now() - t0;
       if (took > 5000) problems.push(`reveal(${mode}@${sizeName}): took ${took} ms, over the 5 s cap`);
-      await page.goto(`${PAGE}?seed=42&abs=2&reveal=${mode}&moves=${encodeURIComponent(screens.bid.join(";"))}`);
-      await page.waitForSelector("#screen .bidrow");
-      for (const k of ["1", "2", "3", "b"]) await page.keyboard.press(k);
+      if (!(await page.evaluate(() => document.activeElement && document.activeElement.closest("#screen")))) problems.push(`reveal(${mode}@${sizeName}): focus not on the screen after the hand-off`);
+      await openBid(mode, ["1", "2", "3", "b"]);
       await page.waitForSelector("#screen .rev");
       await page.keyboard.press("Enter");
       const hold = await page.evaluate(() => ({ h1: document.querySelector("#screen h1").textContent, btn: document.querySelector('#screen [data-key="enter"]').textContent, award: /AWARDED/.test(document.querySelector("#screen .rev").textContent) }));
@@ -185,13 +188,18 @@ function plan() {
       await page.waitForTimeout(500);
       await page.screenshot({ path: path.join(OUT, `reveal-${mode}-${sizeName}.png`), fullPage: true });
       await page.keyboard.press("Enter");
-      if (!(await page.evaluate(() => /RESULT|FILED/.test(document.querySelector("#screen h1").textContent)))) problems.push(`reveal(${mode}@${sizeName}): second press did not reach the result page`);
+      if (!(await page.evaluate(isResult))) problems.push(`reveal(${mode}@${sizeName}): second press did not reach the result page`);
     }
-    await page.goto(`${PAGE}?seed=42&abs=2&reveal=off&moves=${encodeURIComponent(screens.bid.join(";"))}`);
-    await page.waitForSelector("#screen .bidrow");
-    for (const k of ["1", "b"]) await page.keyboard.press(k);
-    await page.waitForFunction(() => /RESULT|FILED/.test(document.querySelector("#screen h1").textContent), null, { timeout: 1000 });
-    await page.goto(`${PAGE}?seed=42&abs=2&reveal=check&moves=`);
+    await openBid("off", ["1", "b"]);
+    await page.waitForFunction(isResult, null, { timeout: 1000 });
+    // ?reveal= applies to that visit only; it never overwrites the saved setting
+    await page.goto(`${PAGE}?seed=42&abs=2&moves=`);
+    if ((await page.evaluate(() => (JSON.parse(localStorage.getItem("pilotlife.settings")) || {}).reveal)) === "off") problems.push(`reveal: ?reveal=off was saved on ${sizeName}`);
+    // reduced motion: no slip, the bid goes straight to the result page
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await openBid("check", ["1", "b"]);
+    await page.waitForFunction(isResult, null, { timeout: 1000 });
+    await page.emulateMedia({ reducedMotion: "no-preference" });
     if (screens.report) {
       await page.goto(`${PAGE}?seed=${screens.kindSeed.report}&abs=2&moves=${encodeURIComponent(screens.report.join(";"))}`);
       await page.waitForSelector("#screen .form .opt");
