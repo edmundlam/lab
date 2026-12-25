@@ -796,7 +796,7 @@
     if (ph === "SETUP") {
       if (!s.background) {
         for (const b of C.backgrounds) { if (!b.locked || s.unlocked.includes(b.id)) A.push({ t: "bg", id: b.id }); }
-        for (const f of C.families) A.push({ t: "fam", id: f.id });
+        if (!s.famPicked) for (const f of C.families) A.push({ t: "fam", id: f.id });
       }
       else for (const id of s.offer.perks) A.push({ t: "trait", id });
     } else if (ph === "BID") {

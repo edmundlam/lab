@@ -1059,7 +1059,7 @@ test("each airline family resolves every placeholder and never shows another fam
     let s = E.replay("fam1", { absurdity: 3 }, ["fam " + f.id]);
     const seen = [];
     for (let n = 0; n < 400 && !E.isOver(s); n++) {
-      const v = E.getView(s), L = v.actions.filter((a) => a.t !== "buy" && a.t !== "pay" && a.t !== "fam");
+      const v = E.getView(s), L = v.actions.filter((a) => a.t !== "buy" && a.t !== "pay");
       seen.push(JSON.stringify(v));
       const a = L[Math.floor(r() * L.length)], out = E.act(s, a);
       seen.push(JSON.stringify([out.log, out.state.story]));
@@ -1156,7 +1156,7 @@ test("the ending result and every view fill the family names, and no sentence pu
   }
   const raw = JSON.stringify(C);
   assert.doesNotMatch(raw, /\b[Aa]n? \{(main|low)\}/, "a/an before a family name breaks for some families");
-  const end = (() => { let s = E.newGame("endr", { absurdity: 2, family: "errways" }); for (let i = 0; i < 500 && !E.isOver(s); i++) { const L = E.getView(s).actions.filter((a) => a.t !== "buy" && a.t !== "pay" && a.t !== "fam"); s = E.act(s, L[i % L.length]).state; } return s; })();
+  const end = (() => { let s = E.newGame("endr", { absurdity: 2, family: "errways" }); for (let i = 0; i < 500 && !E.isOver(s); i++) { const L = E.getView(s).actions.filter((a) => a.t !== "buy" && a.t !== "pay"); s = E.act(s, L[i % L.length]).state; } return s; })();
   assert.ok(E.isOver(end));
   assert.doesNotMatch(JSON.stringify(E.result(end)), /\{(main|low|MAIN|LOW)\}/);
 });
@@ -1217,4 +1217,12 @@ test("the view has no brand until the airline family or a background is picked",
   assert.equal(E.getView(picked).brand.main, "British Errways");
   const skipped = E.act(fresh, { t: "bg", id: "selfsponsored" }).state;
   assert.equal(E.getView(skipped).brand.id, C.families[0].id);
+});
+
+test("the family action is offered only until a family is picked", () => {
+  const fresh = E.newGame("fam3", { absurdity: 2 });
+  assert.ok(E.getView(fresh).actions.some((a) => a.t === "fam"));
+  const picked = E.act(fresh, { t: "fam", id: "errways" }).state;
+  assert.ok(!E.getView(picked).actions.some((a) => a.t === "fam"));
+  assert.throws(() => E.act(picked, { t: "fam", id: "lufthastig" }), /illegal/);
 });
