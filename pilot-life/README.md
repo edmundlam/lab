@@ -45,7 +45,7 @@ The page sends Umami custom events through `track()` in `index.html`. It does no
 | `stage` | stage, roster | when setup ends and when each later stage begins; the last one a run sends shows how far it got |
 | `event_choice` | event (id), choice (index in the event's choice list) | on every event choice |
 | `run_end` | ending (id), rosters, failed, score (bucket: `<250`, `250-500`, `500-1000`, `1000+`) | when a run ends |
-| `gloss_tap` | term | when a dotted term is opened |
+| `gloss_tap` | term (a glossary key, or `cast:<Name>` for a crew name chip; the names are fictional) | when a dotted term is opened |
 
 ## Playtest with agents
 
