@@ -18,6 +18,7 @@ sets the absurdity. A link with `&moves=...` replays a run as a sandbox, which n
 | `engine.js` | The pure, seeded engine: `newGame`, `getView`, `act`, `parseMove`, `formatMove`. |
 | `view.js` | The pure state-to-view projection that the engine exposes as `getView`. |
 | `index.html` | The UI. It renders `getView` and sends `act`. |
+| `printer.js` | The line printer's pure part: a bid slip's rows and the print timings for the PRINTING setting. |
 | `gloss.js` | The tap-to-explain terms: dotted words in the text open a glossary note. Browser only. |
 | `style.css` | The page styles. |
 | `cli.js` | A stateless text frontend for agent playtests. |
@@ -46,7 +47,6 @@ The page sends Umami custom events through `track()` in `index.html`. It does no
 | `event_choice` | event (id), choice (index in the event's choice list) | on every event choice |
 | `run_end` | ending (id), rosters, failed, score (bucket: `<250`, `250-500`, `500-1000`, `1000+`) | when a run ends |
 | `gloss_tap` | term | when a dotted term is opened |
-| `reveal_mode` | mode | when the BID REVEAL setting changes in the menu |
 
 ## Playtest with agents
 
