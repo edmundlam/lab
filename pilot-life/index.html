@@ -267,7 +267,7 @@ dialog h2{margin-bottom:10px}
 </head>
 <body>
 <div id="wrap">
-  <div class="top"><b>CREWTRAK/87</b><span class="dim">AIR FROUSSE CREW SCHEDULING</span><span class="tools"><button class="tbtn" id="btnMenu" aria-haspopup="dialog">[M] MENU</button></span></div>
+  <div class="top"><b>CREWTRAK/87</b><span class="dim" id="sys"></span><span class="tools"><button class="tbtn" id="btnMenu" aria-haspopup="dialog">[M] MENU</button></span></div>
   <div id="hdr" hidden></div>
   <div id="alerts" aria-live="off"></div>
   <main id="screen" tabindex="-1" aria-label="Game screen"></main>
@@ -436,14 +436,16 @@ const live = (t) => { $("#live").textContent = ""; setTimeout(() => { $("#live")
 
 // ------------------------------------------------------------ tap-to-explain terms
 // One table: C.glossary. An entry's optional `match` lists the case-sensitive surface forms that link in text; position codes link via C.positions.
-const GL = C.glossary, FORM = {}, POSBY = Object.fromEntries(C.positions.map((p) => [p.id, p]));
-for (const [k, e] of Object.entries(GL)) for (const m of e.match || []) FORM[m] = k;
+// Names of the airline family are placeholders in content; text read straight from content is resolved here for the run's family.
+const nm = (t) => E.fillNames((G.state && G.state.family) || C.families[0].id, t);
+const GL = new Proxy(C.glossary, { get: (t, k) => t[k] && { ...t[k], title: nm(t[k].title), text: nm(t[k].text) } }), FORM = {}, POSBY = Object.fromEntries(C.positions.map((p) => [p.id, p]));
+for (const [k, e] of Object.entries(C.glossary)) for (const m of e.match || []) FORM[m] = k;
 const TERM_RE = new RegExp("\\b(?:" + Object.keys(POSBY).concat(Object.keys(FORM)).sort((a, b) => b.length - a.length).map((x) => x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|") + ")\\b", "g");
 const termKey = (m) => (POSBY[m] ? m : FORM[m]);
 const termsIn = (text) => [...new Set((String(text).match(TERM_RE) || []).map(termKey))];
 function glossEntry(term) {
   const p = POSBY[term];
-  return p ? { title: term, text: `${p.name}. ${GL.poscode.text}` } : GL[term];
+  return p ? { title: term, text: `${nm(p.name)}. ${GL.poscode.text}` } : GL[term];
 }
 let glossFrom = null;
 // Refocus the term only for Escape and GOT IT; an outside tap has already moved the focus to what was tapped.
@@ -504,7 +506,7 @@ function delta(d, goodUp, fmt) {
 function renderHeader() {
   const v = G.view, hd = v.header, box = $("#hdr"), dl = G.deltas || {};
   box.hidden = false; box.replaceChildren();
-  const en = v.end, pos = h("span", { class: "pos", text: en ? `${en.positionName} (retired age ${Math.round(en.finalAge)})` : `${hd.airline} ${hd.positionName.replace(/^(Transavachi|Air Frousse) /, "")}` });
+  const en = v.end, pos = h("span", { class: "pos", text: en ? `${en.positionName} (retired age ${Math.round(en.finalAge)})` : `${hd.airline} ${hd.positionName.slice(hd.airline.length + 1)}` });
   box.append(h("div", { class: "hl1" },
     h("span", { text: `ROSTER ${String(v.turn).padStart(2, "0")}/23` }),
     h("span", { text: `${hd.month} Y${hd.year} ${hd.weekday}` , "aria-label": "Date: " + hd.month + " year " + hd.year + ", " + hd.weekday }),
@@ -612,13 +614,13 @@ function title() {
   const go = () => { startRun(seedIn.value.trim() || "1", abs); render(); if (!meta.briefed) briefing(); };
   seedIn.addEventListener("keydown", (e) => { if (e.key === "Enter") go(); });
   const W = 46, row = (s) => "| " + s.padEnd(W - 4) + " |";
-  const art = ["+" + "-".repeat(W - 2) + "+", row("CREWTRAK/87    AIR FROUSSE CREW SCHEDULING"), "|" + "-".repeat(W - 2) + "|",
+  const art = ["+" + "-".repeat(W - 2) + "+", row(nm("CREWTRAK/87    {MAIN} CREW SCHEDULING")), "|" + "-".repeat(W - 2) + "|",
     row("USER: PILOT       TERMINAL: 04    LINE: 1"), row("STATUS: AWAITING BID     CURSOR: BLINKING"), "+" + "-".repeat(W - 2) + "+"].join("\n");
   return [
     h("div", { class: "title" },
       h("pre", { "aria-hidden": "true", text: art }),
       h("h1", { class: "scr big", text: "PILOT LIFE" }),
-      h("p", { class: "sub", text: "Air Frousse Crew Scheduling System, release 87.4. You bid, file, sleep and sign. The mainframe is mildly disappointed in you. Bon courage." }),
+      h("p", { class: "sub", text: nm("{main} Crew Scheduling System, release 87.4. You bid, file, sleep and sign. The mainframe is mildly disappointed in you. Bon courage.") }),
       cont ? h("div", { class: "opts" }, cont) : null,
       h("div", { class: "box" }, h("span", { class: "cap", text: "NEW RUN" }),
         h("div", { class: "field" }, h("label", { for: "seedIn", text: "SEED" }), seedIn, h("span", { class: "faint", text: "same seed, same career" })),
@@ -998,6 +1000,7 @@ const HINT = {
 let lastPhase = null;
 function render() {
   const scr = $("#screen"); stopTyping(); stopReveal();
+  $("#sys").textContent = nm("{MAIN} CREW SCHEDULING");
   scr.replaceChildren();
   if (!G.view) { $("#hdr").hidden = true; $("#alerts").replaceChildren(); scr.append(...title()); $("#keys").textContent = "N boots a new run. C continues."; $("#filed").textContent = ""; lastPhase = "TITLE"; return; }
   const v = G.view;

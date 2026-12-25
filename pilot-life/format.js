@@ -101,6 +101,13 @@
       return bound ? bound.name : m;
     });
   };
+  const familyOf = (id) => C.families.find((f) => f.id === id) || C.families[0];
+  const fillNames = (famId, str) => {
+    const f = familyOf(famId);
+    return str.replace(/\{(main|low|MAIN|LOW)\}/g, (m, k) => (k === k.toUpperCase() ? f[k.toLowerCase()].toUpperCase() : f[k]));
+  };
+  const fillNamesDeep = (famId, x) => typeof x === "string" ? fillNames(famId, x) : Array.isArray(x) ? x.map((y) => fillNamesDeep(famId, y))
+    : x && typeof x === "object" ? Object.fromEntries(Object.entries(x).map(([k, v]) => [k, fillNamesDeep(famId, v)])) : x;
   function logOnce(s, key, line) {
     if (flag(s, "lb:" + key)) return;
     s.flags["lb:" + key] = 1;
@@ -143,7 +150,7 @@
   const PilotFormat = {
     BARS, RANGE_KEYS, COND_KEYS, FX_KEYS, MOD_KEYS, RULE_KEYS,
     clamp, sum, byId, posParts, posInfo, hasItem, hasTrait, flag, castBy, catSen, netWorth, rule, modSum,
-    rangeValue, failedCond, holds, nice, lockedText, tracer, setBar, addBar, fillTpl, logOnce, queueFollow, applyFx,
+    rangeValue, failedCond, holds, nice, lockedText, tracer, setBar, addBar, fillTpl, familyOf, fillNames, fillNamesDeep, logOnce, queueFollow, applyFx,
   };
   typeof module === "object" ? (module.exports = PilotFormat) : (globalThis.PilotFormat = PilotFormat);
 })();

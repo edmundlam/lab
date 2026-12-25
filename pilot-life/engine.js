@@ -3,7 +3,7 @@
   "use strict";
   const C = typeof module === "object" && module.exports ? require("./content.js") : globalThis.PILOT_CONTENT;
   const F = typeof module === "object" && module.exports ? require("./format.js") : globalThis.PilotFormat;
-  const { BARS, RANGE_KEYS, clamp, sum, byId, posParts, posInfo, hasItem, hasTrait, flag, castBy, catSen, netWorth, rule, modSum, holds, nice, lockedText, tracer, addBar, fillTpl, logOnce, queueFollow, applyFx, failedCond } = F;
+  const { BARS, RANGE_KEYS, clamp, sum, byId, posParts, posInfo, hasItem, hasTrait, flag, castBy, catSen, netWorth, rule, modSum, holds, nice, lockedText, tracer, addBar, fillTpl, familyOf, fillNames, fillNamesDeep, logOnce, queueFollow, applyFx, failedCond } = F;
 
   // ---------------------------------------------------------------- utils
   function cyrb53(str) {
@@ -69,8 +69,8 @@
   const BANKRUPT_LINE = -15000;
   // Crossroads graph: from -> [{to, req(non-boss), effect}]
   const CROSS = [
-    { from: ["X-SH-FO"], to: "M-SH-FO", cond: { flagsAll: ["atpl"], file: [40, 100] }, text: "Move to Air Frousse: SENIORITY starts again at the bottom of a longer list, and your pay SCALE restarts", reset: true },
-    { from: ["X-SH-FO"], to: "X-SH-CPT", cond: { hours: [3000, 1e9], coSen: [45, 100] }, text: "Left seat at Transavachi" },
+    { from: ["X-SH-FO"], to: "M-SH-FO", cond: { flagsAll: ["atpl"], file: [40, 100] }, text: "Move to {main}: SENIORITY starts again at the bottom of a longer list, and your pay SCALE restarts", reset: true },
+    { from: ["X-SH-FO"], to: "X-SH-CPT", cond: { hours: [3000, 1e9], coSen: [45, 100] }, text: "Left seat at {low}" },
     { from: ["X-SH-CPT"], to: "M-SH-FO", cond: { flagsAll: ["atpl"], file: [40, 100] }, text: "Give up the left seat for the airline: MORALE -15", reset: true, morale: -15 },
     { from: ["M-SH-FO"], to: "M-LH-FO", cond: { coSen: [25, 100] }, text: "Widebody conversion", conv: true },
     { from: ["M-SH-FO", "M-LH-FO"], to: "M-SH-CPT", cond: { hours: [4500, 1e9], coSen: [55, 100] }, text: "Command, back on short haul", convFromLH: true },
@@ -137,6 +137,7 @@
   function newGame(seed, opts) {
     opts = opts || {};
     const s = blankState(seed, opts.absurdity);
+    s.family = familyOf(opts.family).id;
     s.unlocked = (opts.unlocked || []).slice();
     s.partner = rnd(s) < 0.6 ? "partnered" : "single";
     drawCast(s);
@@ -849,6 +850,7 @@
     s.guard = { cash: s.cash >= WARN_CASH };
     for (const k of Object.keys(WARN_AT)) s.guard[k] = s[k] > WARN_AT[k];
     try { apply(s, action); } finally { var trace = tracer.log; tracer.log = null; delete s.guard; }
+    s.log = s.log.map((l) => fillNames(s.family, l)); s.story = s.story.map((l) => fillNames(s.family, l));
     const out = { state: s, log: s.log };
     if (trace) out.trace = trace;
     return out;
@@ -928,7 +930,7 @@
     const amb = s.ambition && byId(C.ambitions, s.ambition);
     return {
       month: MONTHS[s.month], year: careerYear(s), weekday: weekdayShown(s),
-      position: s.position, positionName: info.name, airline: info.airline === "X" ? "Transavachi" : "Air Frousse", type: info.type,
+      position: s.position, positionName: info.name, airline: info.airline === "X" ? "{low}" : "{main}", type: info.type,
       bars: { fatigue: s.fatigue, health: s.health, home: s.home, morale: s.morale, file: s.file },
       cash: s.cash, debt: s.debt, goodwill: s.goodwill, fairness: s.karma, fairnessMax: C.pacing.fairnessMax, seniority: { n: seniorityN(s), of: info.size, label: "SENIORITY", text: C.strings.seniorityLine },
       rattle: rattle(s), ambition: amb ? { id: amb.id, name: amb.name, needs: ambitionNeeds(s, amb) } : null,
@@ -1074,12 +1076,12 @@
     };
   }
   function getView(s) {
-    return Object.assign({
+    return fillNamesDeep(s.family, Object.assign({
       v: 1, phase: s.phase, seed: s.seed, absurdity: s.absurdity, turn: Math.min(s.turn, 23), stage: s.stage,
       turnInStage: s.turnInStage, rostersInStage: ROSTERS[s.stage], header: headerOf(s), prep: prepView(s), warnings: s.phase === "END" ? [] : warningsOf(s), log: s.log.slice(), story: s.story.slice(), monthEnd: s.monthEnd || null, actions: actionsOf(s),
-    }, viewBody(s));
+    }, viewBody(s)));
   }
 
-  const PilotEngine = { newGame, getView, act, isOver, result, parseMove, formatMove, replay, cyrb53, makeRng, money, _internals: { HOOKS, payday, advance, buildQueue, finish, catSen, enterBid, crashSlots, drawEvent, CROSS } };
+  const PilotEngine = { newGame, getView, act, isOver, result, parseMove, formatMove, replay, cyrb53, family: familyOf, fillNames, makeRng, money, _internals: { HOOKS, payday, advance, buildQueue, finish, catSen, enterBid, crashSlots, drawEvent, CROSS } };
   typeof module === "object" ? (module.exports = PilotEngine) : (globalThis.PilotEngine = PilotEngine);
 })();

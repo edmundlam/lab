@@ -1032,3 +1032,18 @@ test("the board's underprepared line only shows below PREP 2", () => {
   const boss = C.events.find((e) => e.id === "boss_test"), c = boss.choices[1];
   assert.ok(c.outFailStudied && !/underprepared/.test(c.outFailStudied));
 });
+
+test("airline names resolve from the run's family and never leak as placeholders", () => {
+  const dump = (family) => {
+    const s = E.newGame("fam1", { absurdity: 2, family });
+    return JSON.stringify(E.getView(s)) + JSON.stringify(E.getView(E.act(s, { t: "bg", id: "bonded" }).state));
+  };
+  assert.doesNotMatch(dump(undefined), /\{(main|low|MAIN|LOW)\}/);
+  assert.match(dump(undefined), /Transavachi/);
+  C.families.push({ id: "test", main: "Mainline Air", low: "Lowfare Air" });
+  try {
+    const out = dump("test");
+    assert.match(out, /Lowfare Air/);
+    assert.doesNotMatch(out, /Transavachi|Air Frousse/);
+  } finally { C.families.pop(); }
+});
