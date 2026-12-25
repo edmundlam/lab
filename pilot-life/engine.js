@@ -85,6 +85,8 @@
   const seniorityN = (s) => 1 + Math.round(posInfo(s.position).size * (1 - catSen(s) / 100));
   const rattle = (s) => (s.skel <= 0 ? 0 : s.skel <= 5 ? 1 : 2);
   const monthsElapsed = (s) => Math.round((s.age - s.startAge) * 12);
+  // Calendar year of the career, rolling in January: the first year runs from the start month to DEC.
+  const careerYear = (s) => { const m = monthsElapsed(s); return 1 + Math.floor((((s.month - m) % 12 + 12) % 12 + m) / 12); };
   function weekdayShown(s) {
     if (s.fatigue > 70) return DAYS[cyrb53(s.seed + s.turn) % 7] + "?";
     return DAYS[(cyrb53(s.seed + "wd") + Math.floor(monthsElapsed(s) * 30.44)) % 7];
@@ -912,7 +914,7 @@
     const info = posInfo(s.position);
     const amb = s.ambition && byId(C.ambitions, s.ambition);
     return {
-      month: MONTHS[s.month], year: 1 + Math.floor(monthsElapsed(s) / 12), weekday: weekdayShown(s),
+      month: MONTHS[s.month], year: careerYear(s), weekday: weekdayShown(s),
       position: s.position, positionName: info.name, airline: info.airline === "X" ? "Transavachi" : "Air Frousse", type: info.type,
       bars: { fatigue: s.fatigue, health: s.health, home: s.home, morale: s.morale, file: s.file },
       cash: s.cash, debt: s.debt, goodwill: s.goodwill, fairness: s.karma, fairnessMax: C.pacing.fairnessMax, seniority: { n: seniorityN(s), of: info.size, label: "SENIORITY", text: C.strings.seniorityLine },

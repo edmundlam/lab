@@ -322,6 +322,16 @@ test("Reserve listed as a choice is always awarded as that choice, with no fairn
   }
 });
 
+test("the year label rolls in January, not on the career anniversary", () => {
+  const s = E.newGame("yr", OPTS);
+  const at = (months) => { const t = clone(s); t.month = (s.month + months) % 12; t.age = s.startAge + months / 12; return E.getView(t).header; };
+  assert.deepEqual([at(0).month, at(0).year], ["MAR", 1]);
+  assert.deepEqual([at(9).month, at(9).year], ["DEC", 1]);
+  assert.deepEqual([at(10).month, at(10).year], ["JAN", 2]);
+  assert.deepEqual([at(12).month, at(12).year], ["MAR", 2]);
+  assert.deepEqual([at(22).month, at(22).year], ["JAN", 3]);
+});
+
 test("ending priority: quitters never get a captain ending", () => {
   const end = (m) => { const t = clone(toMonth("e")); t.queue = []; t.event = null; m(t); E._internals.finish(t); return E.result(t).ending.id; };
   assert.equal(end((t) => { t.position = "M-LH-CPT"; t.home = 80; t.health = 80; }), "legend");
