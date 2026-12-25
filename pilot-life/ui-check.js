@@ -103,6 +103,11 @@ function plan() {
     await page.waitForSelector("#screen .opt");
     const before = await page.evaluate(() => document.querySelector("#screen h2").textContent);
     await page.keyboard.press("1");
+    await page.waitForTimeout(100);
+    const early = await page.evaluate(() => JSON.parse(localStorage.getItem("pilotlife.save")).moves.length);
+    if (early !== screens.month.length) problems.push(`confirm: pressing 1 committed without Enter on ${sizeName}`);
+    if (await page.evaluate(() => document.querySelector("#screen .opt[aria-pressed=true]") === null)) problems.push(`confirm: pressing 1 did not select an option on ${sizeName}`);
+    await page.keyboard.press("Enter");
     await page.waitForTimeout(150);
     const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("pilotlife.save")).moves.length);
     if (saved !== screens.month.length + 1) problems.push(`keyboard: pressing 1 did not act on ${sizeName} (${before})`);
@@ -110,6 +115,7 @@ function plan() {
     await page.goto(`${PAGE}?seed=42&abs=2&moves=${encodeURIComponent(screens.month.join(";"))}`);
     await page.waitForSelector("#screen .opt");
     await page.keyboard.press("1");
+    await page.keyboard.press("Enter");
     await page.waitForSelector("#screen h1");
     const beat = await page.evaluate(() => document.querySelector("#screen h1").textContent);
     await page.waitForTimeout(600);
@@ -121,12 +127,36 @@ function plan() {
       await page.waitForSelector("#screen .form .opt");
       await page.screenshot({ path: path.join(OUT, `form-${sizeName}.png`), fullPage: true });
       await page.keyboard.press("1");
+      await page.keyboard.press("Enter");
       await page.waitForSelector(".receipt .stamp");
       const ov = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
       if (sizeName === "375" && ov > 0) problems.push(`beat-report@375: horizontal overflow ${ov}px`);
       await page.waitForTimeout(600);
       await page.screenshot({ path: path.join(OUT, `beat-report-${sizeName}.png`), fullPage: true });
     }
+    // payslip: picking days off only selects; basket lists items and total; Enter commits the order
+    await page.goto(`${PAGE}?seed=42&abs=2&moves=${encodeURIComponent(screens.payslip.join(";"))}`);
+    await page.waitForSelector("#screen .order");
+    const n0 = screens.payslip.length;
+    const movesNow = () => page.evaluate(() => JSON.parse(localStorage.getItem("pilotlife.save")).moves.length);
+    await page.keyboard.press("1");
+    if ((await movesNow()) !== n0) problems.push(`payslip: choosing days off committed at once on ${sizeName}`);
+    const shopBtn = await page.$("#screen .item:not([disabled])");
+    if (shopBtn) {
+      await shopBtn.click();
+      if (!/Spending today/.test(await page.innerText("#screen .order"))) problems.push(`payslip: order summary missing on ${sizeName}`);
+      if ((await movesNow()) !== n0) problems.push(`payslip: tapping a shop item bought it at once on ${sizeName}`);
+    }
+    await page.screenshot({ path: path.join(OUT, `payslip-order-${sizeName}.png`), fullPage: true });
+    await page.keyboard.press("Enter");
+    await page.waitForTimeout(150);
+    if ((await movesNow()) < n0 + 1) problems.push(`payslip: Enter did not confirm on ${sizeName}`);
+    // tap-to-explain: a header stat opens a note, Escape closes it
+    await page.click("#hdr .gl >> nth=0");
+    if (!(await page.evaluate(() => !document.getElementById("gloss").hidden && document.getElementById("gloss").innerText.length > 20))) problems.push(`gloss: tapping a stat showed no note on ${sizeName}`);
+    await page.screenshot({ path: path.join(OUT, `gloss-${sizeName}.png`) });
+    await page.keyboard.press("Escape");
+    if (await page.evaluate(() => !document.getElementById("gloss").hidden)) problems.push(`gloss: Escape did not close the note on ${sizeName}`);
     // briefing opens from the menu
     await page.keyboard.press("m");
     await page.click("text=CREW BRIEFING");
