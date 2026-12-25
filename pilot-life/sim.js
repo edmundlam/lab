@@ -72,7 +72,7 @@ function makePolicy(cfg) {
       const take = (c) => { policy.lastK = c.k; return { t: "choose", i: c.i }; };
       if (ev.id === "boss") {
         const hop = cfg.target && nextHop(s.position, cfg.target);
-        const want = legal.find((c) => hop && c.label === "Apply: " + hop) || legal[legal.length - 1];
+        const want = legal.find((c) => hop && c.label.endsWith("(" + hop + ")")) || legal[legal.length - 1];
         return take(want);
       }
       if (cfg.pickEvent === "first") return take(legal[0]);

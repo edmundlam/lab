@@ -142,7 +142,7 @@
   const PilotFormat = {
     BARS, RANGE_KEYS, COND_KEYS, FX_KEYS, MOD_KEYS, RULE_KEYS,
     clamp, sum, byId, posParts, posInfo, hasItem, hasTrait, flag, castBy, catSen, netWorth, rule, modSum,
-    failedCond, holds, nice, lockedText, tracer, setBar, addBar, fillTpl, logOnce, queueFollow, applyFx,
+    rangeValue, failedCond, holds, nice, lockedText, tracer, setBar, addBar, fillTpl, logOnce, queueFollow, applyFx,
   };
   typeof module === "object" ? (module.exports = PilotFormat) : (globalThis.PilotFormat = PilotFormat);
 })();

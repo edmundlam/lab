@@ -32,6 +32,22 @@
   }
   const rint = (s, lo, hi) => lo + Math.floor(rnd(s) * (hi - lo + 1));
   const pick = (s, arr) => arr[Math.floor(rnd(s) * arr.length)];
+  // Commentary: one flavour line per resolved choice. Every key an action can say must exist in C.commentary and vice versa (test.js).
+  const HOOKS = ["bid.won", "bid.fallback", "bid.reserve", "bid.reserveChosen", "roster.end", "pay.debt", "cross.stay", "cross.move", "cross.quit", "flash.coast", "flash.grind", "flash.home"]
+    .concat(C.picks.map((p) => "off." + p.id), C.items.map((i) => "shop." + i.id), C.reports.styles.map((r) => "report." + r.id), C.skipSettings.map((x) => "skip." + x.id));
+  // Picks from the lines whose condition holds now, skipping lines already said until all of them have been. Hashed from the seed, not the game rng, so it never shifts a roll.
+  function say(s, key) {
+    if (!HOOKS.includes(key) || !C.commentary[key]) throw new Error("no commentary pool: " + key);
+    const lines = C.commentary[key].map((l, i) => ({ i, text: l.text || l, when: l.when })).filter((l) => holds(s, l.when || {}, {}));
+    s.said = s.said || {};
+    let used = (s.said[key] || []).slice();
+    let fresh = lines.filter((l) => !used.includes(l.i));
+    if (!fresh.length) { used = used.filter((i) => !lines.some((l) => l.i === i)); fresh = lines; }
+    if (!fresh.length) return;
+    const l = fresh[cyrb53(s.seed + ":say:" + key + ":" + s.turn + ":" + used.length) % fresh.length];
+    s.said[key] = used.concat(l.i);
+    s.story.push(fillTpl(s, l.text, {}));
+  }
   function pickWeighted(s, items, weightOf) {
     const total = items.reduce((a, it) => a + weightOf(it), 0);
     let r = rnd(s) * total;
@@ -53,7 +69,7 @@
   const BANKRUPT_LINE = -15000;
   // Crossroads graph: from -> [{to, req(non-boss), effect}]
   const CROSS = [
-    { from: ["X-SH-FO"], to: "M-SH-FO", cond: { flagsAll: ["atpl"], file: [40, 100] }, text: "Move to the airline proper: coSen resets, scale resets", reset: true },
+    { from: ["X-SH-FO"], to: "M-SH-FO", cond: { flagsAll: ["atpl"], file: [40, 100] }, text: "Move to the airline proper: SENIORITY starts again at the bottom of a longer list, and your pay SCALE restarts", reset: true },
     { from: ["X-SH-FO"], to: "X-SH-CPT", cond: { hours: [3000, 1e9], coSen: [45, 100] }, text: "Left seat at the Shuttle" },
     { from: ["X-SH-CPT"], to: "M-SH-FO", cond: { flagsAll: ["atpl"], file: [40, 100] }, text: "Give up the left seat for the airline: MORALE -15", reset: true, morale: -15 },
     { from: ["M-SH-FO"], to: "M-LH-FO", cond: { coSen: [25, 100] }, text: "Widebody conversion", conv: true },
@@ -240,6 +256,7 @@
     }
     logOnce(s, "award", "First award: " + s.award.name + ".");
     if (catSen(s) < 20) s.log.push("You are No. " + seniorityN(s).toLocaleString("en-US") + " of " + posInfo(s.position).size.toLocaleString("en-US") + ".");
+    say(s, won < 0 ? "bid.reserve" : s.award.id === "reserve" && won === 0 ? "bid.reserveChosen" : won === 0 ? "bid.won" : "bid.fallback");
     s.phase = "MONTH";
     buildQueue(s);
     advance(s);
@@ -315,7 +332,7 @@
   // ---------------------------------------------------------------- choices
   function bossChoices(s) {
     const tpl = JSON.stringify(eventById("boss").choices[0]);
-    return CROSS.filter((r) => r.from.includes(s.position)).map((r) => JSON.parse(tpl.split("{to}").join(r.to)));
+    return CROSS.filter((r) => r.from.includes(s.position)).map((r) => JSON.parse(tpl.split("{toName}").join(posInfo(r.to).name).split("{to}").join(r.to)));
   }
   // Choices as displayed: shuffled deterministically per seed and showing, so position carries no signal. `k` is the content index.
   function effectiveChoices(s, e) {
@@ -390,6 +407,7 @@
       addBar(s, "fatigue", f.fatigue);
       s.skel += rk * (ev.kind === "m" ? f.skelM : f.skelE);
     }
+    say(s, "report." + style);
     advance(s);
   }
 
@@ -507,6 +525,7 @@
     payQueueNext(s);
     checkDivorce(s);
     s.slip = { lines, net };
+    say(s, "roster.end");
     s.offers = drawOffers(s);
     const fail = failState(s);
     if (fail) { s.ending = fail; return finish(s); }
@@ -516,7 +535,7 @@
   // ---------------------------------------------------------------- PAYSLIP
   const crashIdx = (s) => { const n = C.strings.crashLines.length; return ((s.crashIdx || 0) + 1 + (cyrb53(s.seed + s.turn + "crash") % (n - 1))) % n; };
   const crashText = (s) => C.strings.crashLines[crashIdx(s)];
-  const crashSlots = (s) => (s.fatigue >= 60 + modSum(s, "crashAdj") ? 1 : 0) + (s.fatigue >= 85 + modSum(s, "crashAdj") ? 1 : 0);
+  const crashSlots = (s) => (s.fatigue >= C.pacing.crashAt + modSum(s, "crashAdj") ? 1 : 0) + (s.fatigue >= C.pacing.crashAt + C.pacing.crashDouble + modSum(s, "crashAdj") ? 1 : 0);
   function applyPick(s, id, n) {
     if (!n) return;
     const per = byId(C.picks, id).perSlot;
@@ -532,6 +551,7 @@
     const free = Math.max(s.award.id === "reserve" ? C.pacing.reserveFreeSlots : 0, s.award.slots - crash);
     if (crash) { applyPick(s, "sleep", crash * 0.5); s.log.push(crashText(s)); logOnce(s, "crash", "First crash: " + crashText(s)); s.crashIdx = crashIdx(s); }
     applyPick(s, pickId, free);
+    say(s, "off." + pickId);
     s.award = null;
     s.slip = null;
     s.offers = [];
@@ -546,6 +566,7 @@
     s.cash -= item.price;
     s.items.push(id);
     applyFx(s, item.onBuy);
+    say(s, "shop." + id);
   }
 
   // ---------------------------------------------------------------- SKIP / FLASH
@@ -587,6 +608,7 @@
     s.setting = id;
     const set = s.phase !== "FLASH" ? setting(id) : quit(s) ? QUIT_YEAR : setting(id);
     for (let y = 0; y < s.skipYears; y++) driftYear(s, set);
+    say(s, (s.phase === "FLASH" ? "flash." : "skip.") + (s.phase === "FLASH" && quit(s) ? "coast" : id));
     if (s.phase === "FLASH") {
       onCourseRoll(s, set);
       if (flag(s, "pension") && s.cash > 0) s.cash = Math.round(s.cash * 1.3);
@@ -603,7 +625,7 @@
     const out = [];
     for (const k of RANGE_KEYS) {
       const r = rule.cond[k];
-      if (r) out.push({ text: `${nice(k)} ${r[0]}${r[1] >= 999999 || r[1] === 100 ? "+" : "-" + r[1]}`, met: holds(s, { [k]: r }, {}) });
+      if (r) out.push({ text: `${nice(k)} ${r[0]}${r[1] >= 999999 || r[1] === 100 ? "+" : "-" + r[1]}`, you: Math.round(F.rangeValue(s, k, {})), met: holds(s, { [k]: r }, {}) });
     }
     for (const f of rule.cond.flagsAll || []) out.push({ text: f === "atpl" ? "ATPL (1,500 H)" : f.toUpperCase(), met: flag(s, f) > 0 });
     out.push({ text: "BOARD PASSED", met: flag(s, "boss_ok:" + rule.to) > 0 });
@@ -639,6 +661,7 @@
   function doCross(s, to) {
     clearBoss(s);
     if (to === "gulf") { s.ending = "gulf"; return finish(s); }
+    say(s, to === "quit" ? "cross.quit" : to === "stay" ? "cross.stay" : "cross.move");
     if (to === "quit") { s.flags.quit = 1; s.phase = "FLASH"; return enterSkip(s); }
     if (to === "stay") addBar(s, "morale", 5);
     else moveTo(s, CROSS.find((r) => r.to === to && r.from.includes(s.position)));
@@ -762,7 +785,7 @@
       case "choose": resolveChoice(s, a.i); break;
       case "report": fileReport(s, a.style); break;
       case "buy": buyItem(s, a.id); break;
-      case "pay": s.cash -= a.amount; s.debt -= a.amount; break;
+      case "pay": s.cash -= a.amount; s.debt -= a.amount; say(s, "pay.debt"); break;
       case "off": closeRoster(s, a.pick); break;
       case "amb":
         if (s.phase === "AMBITION") { s.ambition = a.id; if (s.stage === 1) { s.phase = "SKIP"; enterSkip(s); } else enterBid(s); } else changeAmbition(s, a.id);
@@ -775,6 +798,7 @@
     const s = structuredClone(state);
     if (!isLegal(s, action)) throw new Error("illegal: " + JSON.stringify(action) + " in " + s.phase);
     s.log = [];
+    s.story = [];
     tracer.log = opts && opts.debug ? [] : null;
     s.guard = { cash: s.cash >= WARN_CASH };
     for (const k of Object.keys(WARN_AT)) s.guard[k] = s[k] > WARN_AT[k];
@@ -966,10 +990,10 @@
   // Tier: 1 advisory, 2 warning, 3 final warning, by distance to the fail line.
   const barTier = (v) => (v <= 5 ? 3 : v <= 15 ? 2 : 1);
   function crashWarning(s) {
-    const t = 60 + modSum(s, "crashAdj");
+    const t = C.pacing.crashAt + modSum(s, "crashAdj");
     if (s.phase === "MONTH" && s.award) {
       const proj = s.fatigue + s.award.fat - 10 + modSum(s, "fatPerRoster") + (posParts(s.position).fleet === "LH" ? modSum(s, "lhFatPerRoster") : 0);
-      if (proj >= t) return { text: `CRASH AHEAD: fatigue ${s.fatigue} will be about ${proj} at payday. From ${t} you lose a free day to sleep, from ${t + 25} two.`, tier: 2 };
+      if (proj >= t) return { text: `CRASH AHEAD: fatigue ${s.fatigue} will be about ${proj} at payday. From ${t} you lose a free day to sleep, from ${t + C.pacing.crashDouble} two.`, tier: 2 };
     } else if (s.phase === "BID" && s.fatigue >= t - 10) return { text: `FATIGUE ${s.fatigue}: a heavy roster will crash you. From ${t} a free day goes to sleep.`, tier: 1 };
     return null;
   }
@@ -1000,10 +1024,10 @@
   function getView(s) {
     return Object.assign({
       v: 1, phase: s.phase, seed: s.seed, absurdity: s.absurdity, turn: Math.min(s.turn, 23), stage: s.stage,
-      turnInStage: s.turnInStage, rostersInStage: ROSTERS[s.stage], header: headerOf(s), prep: prepView(s), warnings: s.phase === "END" ? [] : warningsOf(s), log: s.log.slice(), actions: actionsOf(s),
+      turnInStage: s.turnInStage, rostersInStage: ROSTERS[s.stage], header: headerOf(s), prep: prepView(s), warnings: s.phase === "END" ? [] : warningsOf(s), log: s.log.slice(), story: (s.story || []).slice(), actions: actionsOf(s),
     }, viewBody(s));
   }
 
-  const PilotEngine = { newGame, getView, act, isOver, result, parseMove, formatMove, replay, cyrb53, makeRng, money, _internals: { payday, advance, buildQueue, finish, catSen, enterBid, crashSlots, drawEvent, CROSS } };
+  const PilotEngine = { newGame, getView, act, isOver, result, parseMove, formatMove, replay, cyrb53, makeRng, money, _internals: { HOOKS, payday, advance, buildQueue, finish, catSen, enterBid, crashSlots, drawEvent, CROSS } };
   typeof module === "object" ? (module.exports = PilotEngine) : (globalThis.PilotEngine = PilotEngine);
 })();

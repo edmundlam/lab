@@ -153,7 +153,7 @@ const PILOT_CONTENT = {
     default: 2
   },
 
-  pacing: { easeRosters: 6, easeHomeDecay: 0.85, stageEntryRosters: 2, stageEntryHomeDecay: 1, reserveFreeSlots: 1, prepCap: 4, prepCheck: 6, offers: 3, offerBoost: 4, oldAge: 45, longHaulNightHealth: 2, healthFatigueFrom: 45, idleCash: 40000, sinkBoost: 3 },
+  pacing: { crashAt: 60, crashDouble: 25, easeRosters: 6, easeHomeDecay: 0.85, stageEntryRosters: 2, stageEntryHomeDecay: 1, reserveFreeSlots: 1, prepCap: 4, prepCheck: 6, offers: 3, offerBoost: 4, oldAge: 45, longHaulNightHealth: 2, healthFatigueFrom: 45, idleCash: 40000, sinkBoost: 3 },
 
   picks: [
     { id: "sleep", label: "Sleep it off", perSlotText: "Fatigue -10, Health +1", perSlot: { fatigue: -10, health: 1 }, need: { fatigue: [55, 100] }, must: { fatigue: [66, 100] } },
@@ -551,7 +551,7 @@ const PILOT_CONTENT = {
       variants: [{ text: "Applications for the next step close Friday. The form asks for your seniority number twice, in case you forgot it." },
 { text: "Training has opened the next board. The email says \"no preparation required\" and attaches 140 pages." }],
       choices: [
-        { label: "Apply: {to}", fx: { home: -8, flag: ["track:{to}"], follow: { id: "boss_test", in: 0 } }, out: "The application is in. Training sends a date and a reading list." },
+        { label: "Apply: {toName} ({to})", fx: { home: -8, flag: ["track:{to}"], follow: { id: "boss_test", in: 0 } }, out: "The application is in. Training sends a date and a reading list." },
         { label: "Don't apply this time", fx: { morale: 10, fatigue: -10 }, out: "You let this one go. Someone two numbers below you does not." }
       ] },
     { id: "boss_test", title: "SIM, QUIZ, INTERVIEW", tier: 1, tags: ["follow"], verdict: { ok: "BOARD: PASSED. The next career step is open at the crossroads. Training sends a uniform order form.", fail: "BOARD: FAILED. The step stays locked. MORALE -10, and your next board gets +10 for the practice." }, cast: { slot: "examiner" },

@@ -795,3 +795,41 @@ test("health sinks with age, fatigue and long-haul nights", () => {
   E._internals.payday(m);
   assert.ok(m.health < 100, "health stayed " + m.health);
 });
+
+test("every commentary pool has a live hook and every hook has a pool", () => {
+  const hooks = E._internals.HOOKS.slice().sort(), pools = Object.keys(C.commentary).sort();
+  assert.deepEqual(hooks, pools);
+});
+
+test("each resolved choice yields a commentary line, without repeating inside a pool until it is exhausted", () => {
+  const seen = {};
+  for (let k = 0; k < 40; k++) {
+    let s = toPhase("PAYSLIP", "story" + k);
+    const id = E.getView(s).payslip.picks[0].id, key = "off." + id;
+    s = E.act(s, { t: "off", pick: id }).state;
+    assert.equal(s.story.length, 1, key);
+    assert.equal(E.getView(s).story[0], s.story[0]);
+  }
+  let s = toPhase("PAYSLIP", "repeat1");
+  const lines = [];
+  for (let k = 0; k < 4; k++) {
+    s = toPhase("PAYSLIP", "repeat1");
+    s.said = { "pay.debt": lines.map((l) => C.commentary["pay.debt"].findIndex((x) => (x.text || x) === l)) };
+    s.cash = 5000; s.debt = 5000;
+    const out = E.act(s, { t: "pay", amount: 100 }).state.story[0];
+    assert.ok(!lines.includes(out));
+    lines.push(out);
+  }
+});
+
+test("the stage-end board offers a human name and keeps the position code for the explain chip", () => {
+  const s = randomRun("boss1", 3, (st) => st.event && st.event.id === "boss").s;
+  const labels = E.getView(s).month.event.choices.map((c) => c.label);
+  assert.ok(labels.some((l) => /^Apply: .+ \([XM]-(SH|LH)-(FO|CPT)\)$/.test(l)), labels.join(" | "));
+});
+
+test("the briefing's crash number comes from the engine's config", () => {
+  const s = toPhase("PAYSLIP");
+  const slots = (f) => E.getView(Object.assign(clone(s), { fatigue: f, traits: [], items: [] })).payslip.crash.slots;
+  assert.equal(slots(C.pacing.crashAt - 1) + 1, slots(C.pacing.crashAt));
+});
