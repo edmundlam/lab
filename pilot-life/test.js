@@ -975,16 +975,21 @@ test("glossary: every entry has text, match forms are unique, and the UI's heade
   for (const m of ["MEL", "APU", "FDM", "PA", "FAT", "Fatigue"]) assert.ok(seen[m], m);
 });
 
-const poolLines = (key) => C.commentary[key].map((l) => l.text || l);
+const poolLines = (key) => C.commentary[key].map((l) => E.fillNames(C.families[0].id, l.text || l));
 const inPool = (key, line) => poolLines(key).includes(line);
 
-test("a crash or a roster with no free days never gets a day-off line from a chosen pick", () => {
+test("a roster with every free day lost to a crash, or none, never gets a day-off line from a chosen pick", () => {
   for (let k = 0; k < 20; k++) {
     const base = toPhase("PAYSLIP", "noff" + k);
     const id = E.getView(base).payslip.picks[0].id;
     const crashed = Object.assign(clone(base), { fatigue: 100 });
+    crashed.award.slots = 2; crashed.award.id = "x";
     const c = E.act(crashed, { t: "off", pick: id }).state.story[0];
     assert.ok(inPool("off.crashed", c), "crash: " + c);
+    const partial = Object.assign(clone(base), { fatigue: 100 });
+    partial.award.slots = 3; partial.award.id = "x";
+    const p = E.act(partial, { t: "off", pick: id }).state.story[0];
+    assert.ok(inPool("off." + id, p), "a crash that leaves a free day still gets the pick's line: " + p);
     const none = clone(base); none.fatigue = 0; none.award.slots = 0; none.award.id = "x";
     const n = E.act(none, { t: "off", pick: id }).state.story[0];
     assert.ok(inPool("off.none", n), "0 free days: " + n);
@@ -1100,4 +1105,16 @@ test("a choice reports its own effects, hidden stats included, apart from the ro
     seen++;
   }
   assert.ok(seen, "captain_legend never drawn in 400 seeds");
+});
+
+test("the ending result and every view fill the family names, and no sentence puts an article before them", () => {
+  for (const f of C.families) {
+    const s = E.replay("res" + f.id, { absurdity: 2 }, ["fam " + f.id]);
+    assert.doesNotMatch(JSON.stringify(E.getView(s)), /\{(main|low|MAIN|LOW|lang|bye)\}/);
+  }
+  const raw = JSON.stringify(C);
+  assert.doesNotMatch(raw, /\b[Aa]n? \{(main|low)\}/, "a/an before a family name breaks for some families");
+  const end = (() => { let s = E.newGame("endr", { absurdity: 2, family: "errways" }); for (let i = 0; i < 500 && !E.isOver(s); i++) { const L = E.getView(s).actions.filter((a) => a.t !== "buy" && a.t !== "pay" && a.t !== "fam"); s = E.act(s, L[i % L.length]).state; } return s; })();
+  assert.ok(E.isOver(end));
+  assert.doesNotMatch(JSON.stringify(E.result(end)), /\{(main|low|MAIN|LOW)\}/);
 });

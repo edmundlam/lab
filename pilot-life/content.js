@@ -839,7 +839,7 @@ const PILOT_CONTENT = {
   ],
 
   ambitions: [
-    { id: "four_stripes", name: "Four Stripes, Long Haul", blurb: "End as an {main} long-haul captain. The fourth stripe is, apparently, a lifestyle.", goal: { position: "M-LH-CPT" } },
+    { id: "four_stripes", name: "Four Stripes, Long Haul", blurb: "End as a long-haul captain at {main}. The fourth stripe is, apparently, a lifestyle.", goal: { position: "M-LH-CPT" } },
     { id: "left_seat", name: "Any Left Seat", blurb: "Command of anything with a left seat. The aircraft may be small and the coffee may be bad.", goal: { seat: "CPT" } },
     { id: "cape_town", name: "Every Cape Town in February", blurb: "Fly long haul as a senior first officer. Never upgrade. Nobody will understand.", goal: { ending: "senior_fo" } },
     { id: "home_dinner", name: "Home for Dinner", blurb: "End with home at 70 or more and never divorced. Dinner will be reheated.", goal: { homeMin: 70, neverDivorced: true } },
@@ -1004,7 +1004,7 @@ const PILOT_CONTENT = {
       "You pick up the guitar. Your fingers remember two chords and an apology.",
       "You finish a jigsaw of an aircraft. Two pieces are missing, both from the tail.",
       "You bake bread. It takes eleven hours, and Crewing calls during none of them.",
-      "The allotment has gone wild while you were in Tokyo. The courgettes are in charge now.",
+      "The allotment has gone wild while you were away. The courgettes are in charge now.",
       "The model railway runs exactly to time. For one afternoon, you are Crewing."
     ],
     "off.visit_parents": [
@@ -1189,7 +1189,7 @@ const PILOT_CONTENT = {
     "shop.flowers": [
       "The card says 'Thinking of you, from 39,000 feet'. The florist added the altitude.",
       "Fresh flowers in the hall every month. The house looks lived in, even when it is not.",
-      "The first bunch arrives while you are in Boston. A photo of it arrives an hour later."
+      "The first bunch arrives while you are away. A photo of it arrives an hour later."
     ],
     "shop.union": [
       "The welcome pack has a diary, a pen and a strongly worded calendar.",
@@ -1343,7 +1343,7 @@ const PILOT_CONTENT = {
     xmas: { title: "Christmas", text: "In December the unpopular lines fly over Christmas, which hurts at home. Popular ones are harder to win." },
     ftl: { title: "FTL", match: ["FTL"], text: "Flight time limitations: the legal caps on how much a pilot may fly in a month and a year. A line marked FTL would take you over them, so you cannot bid for it." },
     haul: { title: "SH / LH", match: ["SHORT HAUL", "LONG HAUL", "short haul", "long haul"], text: "Short haul: several short flights a day around Europe, home most nights. Long haul: long intercontinental flights, with nights abroad and jet lag." },
-    poscode: { title: "Position code", text: "Pilot shorthand for a job: airline, fleet, seat. X is {low} and M is {main}, the main airline. SH is short haul and LH long haul. FO is first officer and CPT captain. M-SH-FO is an {main} short-haul first officer." },
+    poscode: { title: "Position code", text: "Pilot shorthand for a job: airline, fleet, seat. X is {low} and M is {main}, the main airline. SH is short haul and LH long haul. FO is first officer and CPT captain. M-SH-FO is a short-haul first officer at {main}." },
     fo: { title: "FO", match: ["FO"], text: "First officer: the pilot in the right seat. They are fully qualified and share the flying, but the captain has the final say." },
     cpt: { title: "CPT", match: ["CPT"], text: "Captain: the commander, in the left seat, with four stripes. Final authority on board, and the paperwork that comes with it." },
     command: { title: "Command", text: "Promotion to captain. Airlines usually make new captains on short haul, so long-haul first officers often go back to short haul to get it." },

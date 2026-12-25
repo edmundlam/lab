@@ -601,7 +601,7 @@
     const crashHome = crashedHome(s, pickId, crash);
     if (crashHome) addBar(s, "home", crashHome);
     applyPick(s, pickId, free);
-    say(s, crash ? "off.crashed" : free ? "off." + pickId : "off.none");
+    say(s, free ? "off." + pickId : crash ? "off.crashed" : "off.none");
     s.award = null;
     s.slip = null;
     s.monthEnd = null;
@@ -779,12 +779,12 @@
     const band = C.score.ranks.find((r) => r.below === null || s.score < r.below);
     const rank = band.name;
     const stamps = C.score.stamps.filter((x) => flag(s, x.flag) > 0 || (x.flag === "ash" && s.eventLog.ash_cloud !== undefined)).map((x) => x.text);
-    return {
+    return fillNamesDeep(s.family, {
       position: s.position, positionName: posInfo(s.position).name, finalAge: Math.floor(s.age),
       ending: { id: e.id, name: e.name, kind: e.kind, verdict }, unlocks: C.backgrounds.filter((b) => (b.unlockedBy || []).includes(e.id)).map((b) => b.id), ambition: amb ? { id: amb.id, name: amb.name, met: ambitionMet(s) } : null,
       score: s.score, breakdown: scoreParts(s).filter((p, i) => i < 6 || p.points !== 0), rank, rankLine: band.line, stamps, logbook: s.logbook.slice(0, C.score.logbookMax),
       cast: s.cast.map((m) => ({ name: m.name, att: m.att })), reportsFiled: s.reportsFiled, seed: s.seed,
-    };
+    });
   }
 
   // ---------------------------------------------------------------- actions

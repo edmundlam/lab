@@ -173,6 +173,10 @@ function plan() {
     await page.keyboard.press("Enter");
     await page.waitForSelector("#screen .opt");
     const fam = await page.evaluate(() => ({ sys: document.querySelector("#sys").textContent, body: document.body.innerText, moves: JSON.parse(localStorage.getItem("pilotlife.save")).moves }));
+    await page.goto(PAGE);
+    await page.waitForSelector("#screen .title");
+    const resumed = await page.evaluate(() => document.body.innerText);
+    if (!/LUFTHASTIG/i.test(resumed) || /FROUSSE/i.test(resumed)) problems.push(`title: a resumed Lufthastig run is not shown with its family on ${sizeName}`);
     if (!/LUFTHASTIG/.test(fam.sys) || /FROUSSE/i.test(fam.body) || fam.moves.join() !== "fam lufthastig") problems.push(`family: Lufthastig not applied on ${sizeName} (${fam.sys}, ${fam.moves})`);
     // bid reveal: both variants finish by themselves within 5 s, a key skips to the end state, and "off" goes straight to the result
     const isResult = () => /RESULT|FILED/.test(document.querySelector("#screen h1").textContent);
@@ -369,6 +373,11 @@ function plan() {
     const page = await ctx.newPage();
     page.on("pageerror", (e) => consoleErrors.push(`390: ${e.message}`));
     page.on("dialog", (d) => d.accept());
+    // the title has no airline until one is picked
+    await page.goto(PAGE);
+    await page.waitForSelector("#screen .title");
+    const neutral = await page.evaluate(() => ({ body: document.body.innerText, sys: document.querySelector("#sys").textContent }));
+    if (/frousse|lufthastig|errways|courage/i.test(neutral.body) || neutral.sys !== "CREW SCHEDULING") problems.push(`title: airline branding before a pick (${neutral.sys})`);
     for (const kind of ["end", "fail"]) {
       if (!screens[kind]) continue;
       await page.goto(`${PAGE}?seed=${screens.kindSeed[kind]}&abs=2&moves=${encodeURIComponent(screens[kind].join(";"))}`);
