@@ -1,0 +1,845 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pilot Life: CREWTRAK/87</title>
+<meta name="description" content="A crew-scheduling mainframe from 1987 is mildly disappointed in your career. A short airline-pilot life game.">
+<script defer src="https://umami-taupe-gamma.vercel.app/script.js" data-website-id="a1be0c78-139e-413a-bb3c-e28b3b9dbe5c" data-domains="edmundlam.github.io"></script>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="wrap">
+  <div class="top"><b>CREWTRAK/87</b><span class="dim" id="sys"></span><span class="tools"><button class="tbtn" id="btnMenu" aria-haspopup="dialog">[M] MENU</button></span></div>
+  <div id="hdr" hidden></div>
+  <div id="alerts" aria-live="off"></div>
+  <main id="screen" tabindex="-1" aria-label="Game screen"></main>
+</div>
+<div class="foot"><span class="keys" id="keys">Number keys select, Enter confirms. Space skips typing. M opens the menu.</span><span id="filed">Reports filed: 0</span></div>
+<div class="sr" id="live" aria-live="polite" aria-atomic="false"></div>
+<dialog id="dlg" aria-labelledby="dlgT"></dialog>
+<div id="gloss" role="dialog" aria-label="Explanation" hidden></div>
+<script src="content.js"></script>
+<script src="format.js"></script>
+<script src="printer.js"></script>
+<script src="view.js"></script>
+<script src="engine.js"></script>
+<script src="gloss.js"></script>
+<script>
+(() => {
+"use strict";
+const E = globalThis.PilotEngine, C = globalThis.PILOT_CONTENT, Printer = globalThis.PilotPrinter;
+const $ = (s) => document.querySelector(s);
+const h = (t, a, ...k) => {
+  const e = document.createElement(t);
+  if (a) for (const [n, v] of Object.entries(a)) {
+    const aria = n.startsWith("aria-");
+    if (v == null || (v === false && !aria)) continue;
+    if (n === "class") e.className = v; else if (n === "text") e.textContent = v;
+    else if (n.startsWith("on")) e.addEventListener(n.slice(2), v); else e.setAttribute(n, v === true && !aria ? "" : v);
+  }
+  for (const c of k.flat()) if (c != null && c !== false) e.append(c);
+  return e;
+};
+const eur = (n) => (n < 0 ? "-" : "") + "€" + Math.abs(Math.round(n)).toLocaleString("en-GB");
+const sg = (n) => (n > 0 ? "+" + n : n < 0 ? "-" + -n : "0");
+const sgn = (n) => (n > 0 ? "+" : n < 0 ? "-" : "");
+const reduced = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+// ------------------------------------------------------------ storage
+const store = {
+  get(k, d) { try { return JSON.parse(localStorage.getItem("pilotlife." + k)) ?? d; } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem("pilotlife." + k, JSON.stringify(v)); } catch (e) { /* private mode */ } },
+  del(k) { try { localStorage.removeItem("pilotlife." + k); } catch (e) { /* ignore */ } },
+};
+const SPEED = { instant: 0, fast: 7, normal: 16, slow: 34 };
+const THEMES = ["amber", "green"];
+const PRINTS = ["normal", "fast", "off"];
+const SAVE_V = 4;
+const asInt = (x, lo, hi, d) => (Number.isFinite(Number(x)) && x !== null && x !== "" ? Math.min(hi, Math.max(lo, Math.round(Number(x)))) : d);
+function loadSettings(raw) {
+  const r = raw && typeof raw === "object" ? raw : {};
+  return { abs: asInt(r.abs, 1, 3, 2), speed: r.speed in SPEED ? r.speed : "normal", sound: r.sound === true, theme: THEMES.includes(r.theme) ? r.theme : "amber", scan: r.scan !== false, print: PRINTS.includes(r.print) ? r.print : "normal" };
+}
+function loadMeta(raw) {
+  const r = raw && typeof raw === "object" ? raw : {};
+  return { unlocked: Array.isArray(r.unlocked) ? r.unlocked.filter((x) => typeof x === "string") : [], best: asInt(r.best, 0, 1e9, 0), runs: asInt(r.runs, 0, 1e9, 0), briefed: r.briefed === true };
+}
+const S = loadSettings(store.get("settings", null));
+const meta = loadMeta(store.get("meta", null));
+const devUnlocked = [];
+const unlockedNow = () => [...new Set([...meta.unlocked, ...devUnlocked])];
+const ABS_NAMES = { 1: "Plausible", 2: "Mildly Unlikely", 3: "Layover Legend" };
+function applySettings() {
+  document.documentElement.dataset.theme = S.theme;
+  document.body.classList.toggle("noscan", !S.scan);
+  store.set("settings", S);
+}
+
+// ------------------------------------------------------------ sound (off by default)
+let actx = null;
+function beep(f, d = 0.06, type = "square") {
+  if (!S.sound) return;
+  try {
+    actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+    const o = actx.createOscillator(), g = actx.createGain();
+    o.type = type; o.frequency.value = f; g.gain.value = 0.03;
+    o.connect(g); g.connect(actx.destination); o.start(); o.stop(actx.currentTime + d);
+  } catch (e) { /* no audio */ }
+}
+
+// ------------------------------------------------------------ game session
+const G = { seed: null, abs: 2, moves: [], sandbox: false, state: null, view: null, deltas: null, prev: null };
+const parseMoves = (s) => (s || "").split(";").map((x) => x.trim()).filter(Boolean);
+
+const ALL_BACKGROUNDS = C.backgrounds.map((b) => b.id);
+function startRun(seed, abs, moves, sandbox, story) {
+  G.seed = String(seed); G.abs = abs; G.sandbox = !!sandbox; G.newUnlocks = null; G.prevBest = null; G.beat = null; G.story = null; G.skipLog = false; G.deltas = null; G.prev = null;
+  G.state = E.newGame(G.seed, { absurdity: abs, unlocked: G.sandbox ? ALL_BACKGROUNDS : unlockedNow() });
+  G.moves = [];
+  for (const m of moves || []) { G.state = E.act(G.state, E.parseMove(m)).state; G.moves.push(m); }
+  G.view = E.getView(G.state);
+  if (story && story.length) G.story = story;
+  save();
+}
+const save = () => store.set("save", { v: SAVE_V, seed: G.seed, abs: G.abs, moves: G.moves, sandbox: G.sandbox, story: storyOf() });
+
+function doAct(action, pre = []) {
+  stopTyping(); closeGloss();
+  let r, st = G.state;
+  const pv = G.view, pev = pv.month ? pv.month.event : pv.skip ? pv.skip.event : null;
+  const said = [], logged = [];
+  try { for (const a of pre) { st = E.act(st, a).state; said.push(...st.story); logged.push(...st.log); } r = E.act(st, action); } catch (e) { return flashErr(e.message); }
+  r.state.log = logged.concat(r.state.log);
+  G.story = said.concat(r.state.story);
+  G.skipLog = false;
+  G.prev = G.view.header;
+  G.state = r.state; G.moves.push(...pre.map(E.formatMove), E.formatMove(action)); G.view = E.getView(G.state);
+  G.beat = beatFor(action, pv, pev, G.view, G.story, r.state.log.filter(Boolean));
+  G.deltas = diffHeader(G.prev, G.view.header);
+  save();
+  const bad = Object.entries(G.deltas).some(([k, d]) => d && (k === "fatigue" ? d > 0 : ["health", "home", "morale", "file"].includes(k) ? d < 0 : false));
+  beep(bad ? 180 : 520, 0.07);
+  trackAction(action, pv, pev);
+  if (G.view.phase === "END") onEnd();
+  render();
+}
+// ------------------------------------------------------------ analytics (Umami custom events; see README)
+// One helper: it does nothing without Umami and in replay sandboxes, never throws, and sends no seed or personal data.
+function track(name, data) {
+  if (G.sandbox) return;
+  try { if (window.umami && typeof window.umami.track === "function") window.umami.track(name, data); } catch (e) { /* analytics must never break play */ }
+}
+const scoreBucket = (n) => (n < 250 ? "<250" : n < 500 ? "250-500" : n < 1000 ? "500-1000" : "1000+");
+// Called once per live action, after the state moves on. Replays and resumed runs never reach doAct.
+function trackAction(a, pv, pev) {
+  const v = G.view;
+  if (a.t === "bg") track("run_start", { family: v.brand.id, background: a.id });
+  if (a.t === "trait" || (a.t !== "bg" && v.stage > pv.stage)) track("stage", { stage: v.stage, roster: v.turn });
+  if (a.t === "choose" && pev) track("event_choice", { event: pev.id, choice: (pev.choices.find((c) => c.i === a.i) || {}).k });
+}
+// What the player chose, for the outcome page. Setup and ambition picks have no outcome text, so they get none.
+// A maker returns null when the action lacks what it needs (its event), else the page's title, label and options: `stamp` adds a verdict stamp, `run` the bid's AWARD RUN rows.
+const BEATS = {
+  choose: (a, pv, ev) => ev && { title: ev.title, label: (ev.choices.find((c) => c.i === a.i) || {}).label, stamp: true },
+  report: (a, pv, ev) => ev && { title: ev.title, label: (ev.report.styles.find((x) => x.id === a.style) || {}).label, stamp: true, style: a.style },
+  bid: (a, pv, ev, view) => ({ title: "ROSTER BID", label: a.prefs.map((id) => (pv.bid.lines.find((l) => l.id === id) || {}).name).join(", then "), run: bidRun(a, pv, view) }),
+  off: (a, pv) => ({ title: "DAYS OFF", label: (pv.payslip.picks.find((k) => k.id === a.pick) || {}).label }),
+  skip: (a, pv) => ({ title: pv.skip.flash ? "FLASH TO RETIREMENT" : "YEARS PASS", label: (pv.skip.settings.find((x) => x.id === a.setting) || {}).label }),
+  cross: (a, pv) => ({ title: "CROSSROADS", label: (pv.crossroads.options.find((o) => o.to === a.to) || {}).name }),
+};
+// The quip is the story lines when the action has them, else the first log line; the rest of the log is small print.
+function beatFor(action, pv, pev, view, story, log) {
+  const made = BEATS[action.t] && BEATS[action.t](action, pv, pev, view);
+  if (!made) return null;
+  log = shown(log);
+  const text = story.length ? story : log.slice(0, 1), notes = story.length ? log : log.slice(1);
+  return text.length || notes.length ? { kind: action.t, ...made, text: text.length ? text : ["NOTED."], notes } : null;
+}
+function diffHeader(a, b) {
+  const d = {};
+  for (const k of Object.keys(b.bars)) d[k] = b.bars[k] - a.bars[k];
+  d.cash = b.cash - a.cash; d.debt = b.debt - a.debt; d.goodwill = b.goodwill - a.goodwill; d.n = b.seniority.n - a.seniority.n;
+  return d;
+}
+function onEnd() {
+  if (G.sandbox) return;
+  const e = G.view.end;
+  G.prevBest = meta.best;
+  G.newUnlocks = e.unlocks.filter((x) => !meta.unlocked.includes(x));
+  meta.unlocked.push(...G.newUnlocks);
+  meta.best = Math.max(meta.best, e.score); meta.runs++;
+  store.set("meta", meta);
+  track("run_end", { ending: e.ending.id, rosters: G.view.turn, failed: e.ending.kind === "fail", score: scoreBucket(e.score) });
+}
+function flashErr(msg) {
+  const n = $("#errline"); if (n) { n.textContent = "ERROR: " + msg; n.hidden = false; }
+}
+
+// ------------------------------------------------------------ typewriter
+let typing = null;
+function stopTyping() { if (typing) typing.skip(); }
+function typeInto(node, text, done) {
+  const ms = SPEED[S.speed];
+  const show = () => node.replaceChildren(...rich(text, true));
+  if (!ms || reduced()) { show(); done && done(); return; }
+  let i = 0, timer;
+  const tn = document.createTextNode(""), cur = h("span", { class: "cursor", "aria-hidden": "true" });
+  node.textContent = ""; node.append(tn, cur);
+  let over = false;
+  const finish = () => { if (over) return; over = true; clearTimeout(timer); show(); typing = null; done && done(); };
+  const tick = () => {
+    i += /[ ,.]/.test(text[i] || "") ? 1 : 2; tn.data = text.slice(0, i);
+    if (i >= text.length) return finish();
+    timer = setTimeout(tick, ms * (/[.!?]/.test(text[i - 1]) ? 8 : 1));
+  };
+  typing = { skip: finish }; node.addEventListener("click", finish, { once: true });
+  timer = setTimeout(tick, ms);
+}
+// `clear` empties the region a second after it speaks, for text the page also shows readable; screen readers have queued it by then.
+// Other announcements stay, because the region is the only readable copy of aria-hidden typed text.
+let liveT;
+const live = (t, clear) => { const n = $("#live"); clearTimeout(liveT); n.textContent = ""; liveT = setTimeout(() => { n.textContent = t; if (clear) liveT = setTimeout(() => { n.textContent = ""; }, 1000); }, 30); };
+
+const { rich, gl, termsIn, openGloss, closeGloss, glossaryDialog, addTermNotes, syncNotes } = globalThis.PilotGloss.createGloss({ $, h, track, view: () => G.view });
+// A pointer tap leaves a toggle focused. It keeps the focus, but is marked so that the next Enter confirms instead of toggling it again.
+const ptr = (e) => {
+  if (!e.detail) return;
+  const b = e.currentTarget;
+  b.dataset.tapped = "1";
+  b.addEventListener("blur", () => delete b.dataset.tapped, { once: true });
+};
+
+// ------------------------------------------------------------ header
+const BARS = [["fatigue", "FAT", true], ["health", "HP", false], ["home", "HOME", false], ["morale", "MOR", false], ["file", "FILE", false]];
+const FULL = { fatigue: "Fatigue", health: "Health", home: "Home life", morale: "Morale", file: "Personnel file" };
+function delta(d, goodUp, fmt) {
+  if (!d) return h("span", { class: "d" });
+  const good = (d > 0) === goodUp;
+  return h("span", { class: "d " + (d > 0 ? "up " : "down ") + (good ? "good" : "bad"), text: sgn(d) + (fmt ? fmt(Math.abs(d)) : Math.abs(Math.round(d))) });
+}
+function renderHeader() {
+  const v = G.view, hd = v.header, box = $("#hdr"), dl = G.deltas || {};
+  box.hidden = false; box.replaceChildren();
+  const en = v.end, pos = h("span", { class: "pos", text: en ? `${en.positionName} (retired age ${Math.round(en.finalAge)})` : v.setup && v.setup.step === "family" ? "" : hd.positionName });
+  box.append(h("div", { class: "hl1" },
+    h("span", { text: `ROSTER ${String(v.turn).padStart(2, "0")}/23` }),
+    h("span", { text: `${hd.month} Y${hd.year} ${hd.weekday}` , "aria-label": "Date: " + hd.month + " year " + hd.year + ", " + hd.weekday }),
+    pos,
+    v.phase === "END" ? null : h("span", { class: "sen", title: hd.seniority.text }, gl("seniority", "SENIORITY"), ` No. ${hd.seniority.n}/${hd.seniority.of}`),
+    v.phase === "END" || !dl.n ? null : h("span", { class: "d chg " + (dl.n < 0 ? "good" : "bad"), text: `${dl.n < 0 ? "\u25B2 up" : "\u25BC down"} ${Math.abs(dl.n)}` })));
+  const bars = h("div", { class: "bars" });
+  for (const [k, lab, inv] of BARS) {
+    const val = Math.round(hd.bars[k]), f = Math.max(0, Math.min(10, Math.round(val / 10)));
+    const low = inv ? val >= 75 : val <= 25;
+    bars.append(h("div", { class: "bar" + (low ? " low" : "") + (dl[k] ? " chg" : "") },
+      h("span", { class: "n gl", role: "button", tabindex: "0", "data-term": lab.toLowerCase(), "aria-haspopup": "dialog", "aria-label": FULL[k] + " (tap to explain)", text: lab }),
+      h("span", { role: "meter", "aria-label": FULL[k], "aria-valuemin": 0, "aria-valuemax": 100, "aria-valuenow": val, class: "mtr" },
+        h("span", { class: "m", "aria-hidden": "true", text: "[" + "█".repeat(f) + "░".repeat(10 - f) + "]" }), h("span", { class: "v", text: String(val) })),
+      delta(dl[k], !inv)));
+  }
+  box.append(bars);
+  const gw = hd.goodwill;
+  const needsText = (n) => " | " + n.join(" ");
+  box.append(h("div", { class: "hl2" },
+    h("span", {}, gl("cash", "CASH"), " " + eur(hd.cash)), delta(dl.cash, true, eur),
+    h("span", {}, gl("debt", "DEBT"), " " + eur(hd.debt)), delta(dl.debt, false, eur),
+    h("span", { "aria-label": "Goodwill " + gw }, gl("gw", "GW"), " ", h("span", { class: "gw", text: gw ? "●".repeat(Math.min(gw, 8)) : "-" })),
+    v.phase === "END" ? null : h("span", { "aria-label": `Fairness points ${hd.fairness} of ${hd.fairnessMax}` }, gl("fairness", "FAIR"), " ", h("span", { class: "gw", text: hd.fairness ? "●".repeat(hd.fairness) : "-" })),
+    hd.rattle ? h("span", { class: "rattle", text: hd.rattle === 2 ? "FILING CABINET: LOUD" : "FILING CABINET: RATTLING" }) : null,
+    hd.ambition && v.phase !== "END" ? h("span", { class: "amb", title: "AMB: " + hd.ambition.name + needsText(hd.ambition.needs), text: "AMB: " + hd.ambition.name + needsText(hd.ambition.needs) }) : null,
+    v.phase === "END" ? null : h("span", { title: v.prep.text }, gl("prep", "PREP"), " " + v.prep.value + ", ", gl("checkin", "CHECK IN"), " " + v.prep.checkIn)));
+  const nf = G.state ? G.state.reportsFiled : 0, fe = $("#filed");
+  fe.textContent = "Reports filed: " + nf;
+  if (G.filedPrev != null && nf > G.filedPrev) { fe.classList.remove("tick"); void fe.offsetWidth; fe.classList.add("tick"); }
+  G.filedPrev = nf;
+}
+
+const TIER_LABEL = { 1: "ADVISORY", 2: "WARNING", 3: "FINAL WARNING" };
+function renderAlerts(v) {
+  const box = $("#alerts"); box.replaceChildren();
+  const ws = (v.warnings || []).slice().sort((a, b) => b.tier - a.tier);
+  if (!ws.length) return;
+  const top = ws[0].tier;
+  box.append(h("div", { class: "tele tier" + top, role: "status" }, ws.map((w) => h("div", {}, h("span", { class: "lv" }, h("span", { class: w.tier === 3 ? "blink" : "", "aria-hidden": "true", text: "\u25B2 " }), TIER_LABEL[w.tier]), " ", rich(w.text)))));
+}
+
+// ------------------------------------------------------------ building blocks
+const badgeCls = (b) => b.replace(/\s+/g, "");
+function opt(o) {
+  const b = h("button", { class: "opt " + (o.cls || ""), type: "button", disabled: o.disabled, "data-key": o.key, "aria-keyshortcuts": o.key, "aria-pressed": o.pressed, onclick: o.onclick },
+    h("span", { class: "k", "aria-hidden": "true", text: o.key.toUpperCase() }),
+    h("span", { class: "t" }, rich(o.title, true)),
+    o.badge ? h("span", { class: "b " + (o.badgeCls || badgeCls(o.badge)), text: o.badge }) : h("span"),
+    o.sub ? h("span", { class: "x" }, rich(o.sub, true)) : null);
+  if (o.extra) b.append(o.extra);
+  b._tn = { terms: termsIn([o.title, o.sub, o.also].join(" ")), lock: o.disabled ? o.lock : null };
+  return b;
+}
+// Select-then-confirm: tapping an option only selects it. The CONFIRM button (Enter) commits the selection.
+function picker() {
+  const P = { cur: null }, entries = [];
+  const note = h("span", { class: "dim", "aria-live": "polite" });
+  const go = h("button", { class: "go", type: "button", disabled: true, "data-key": "enter", "data-confirm": "1", text: "SELECT ONE FIRST" });
+  go.addEventListener("click", () => { if (P.cur) P.cur.commit(); });
+  P.row = h("div", { class: "row confirm" }, go, note);
+  P.add = (btn, label, commit) => {
+    const e = { btn, label, commit }; entries.push(e);
+    btn.setAttribute("aria-pressed", "false");
+    btn.addEventListener("click", () => {
+      P.cur = e;
+      for (const x of entries) { x.btn.classList.toggle("sel", x === e); x.btn.setAttribute("aria-pressed", x === e); }
+      go.disabled = false; go.textContent = "CONFIRM [ENTER]"; note.textContent = "Selected: " + label;
+    });
+    return btn;
+  };
+  P.opt = (spec, commit) => P.add(opt(spec), spec.title, commit);
+  return P;
+}
+const act = (a) => () => doAct(a);
+const has = (a) => G.view.actions.some((x) => JSON.stringify(x) === JSON.stringify(a));
+const VERDICT = /^(SIM CHECK|RETEST|BOARD|MEDICAL): /;
+const DICE = /needed <= \d+, rolled \d+/;
+const storyOf = () => G.story || (G.view && G.view.story) || [];
+const storyBox = () => storyOf().length ? h("div", { class: "story" }, storyOf().map((l) => h("p", {}, rich(l)))) : null;
+const logLine = (l) => h("p", { class: VERDICT.test(l) ? "verdict" : "" }, rich(l));
+// The dice lines are for the CLI and the balance sim; the page shows the quip and the verdicts.
+const shown = (lines) => lines.filter((l) => !DICE.test(l));
+const logBox = (all) => { const lines = shown(all); return (lines.length || storyOf().length) && !G.skipLog ? h("div", { class: "logwrap" }, storyBox(), lines.length ? h("div", { class: "log", "aria-label": "Teletype" }, lines.map(logLine)) : null) : null; };
+const letters = "abcdefghijkl";
+const PAY_KEYS = "zxv";
+const SHOP_KEYS = "abcdefghijklopqrstuwy"; // no m (menu), n, v, x, z (pay)
+
+// ------------------------------------------------------------ screens
+// The saved run with its replayed view, or null when there is none or it no longer plays (which drops it).
+function savedRun() {
+  const sv = store.get("save", null);
+  if (!sv) return null;
+  try {
+    if (sv.v !== SAVE_V || !Array.isArray(sv.moves)) throw new Error("old save");
+    return { sv, view: E.getView(E.replay(sv.seed, { absurdity: sv.abs, unlocked: sv.sandbox ? ALL_BACKGROUNDS : unlockedNow() }, sv.moves)) };
+  } catch (e) { store.del("save"); return null; }
+}
+// The one place the airline shows in the page's own chrome. It is neutral until a family is picked.
+const brandLine = (brand) => (brand ? brand.main + " crew scheduling" : "Crew scheduling");
+function title(saved) {
+  let cont = null;
+  if (saved) {
+    const { sv, view: v } = saved;
+    const where = v.phase === "END" ? "FINISHED: " + v.end.ending.name : `ROSTER ${v.turn}/23`;
+    cont = opt({ key: "c", title: "CONTINUE RUN", sub: `${where}, seed ${sv.seed}`, onclick: () => { startRun(sv.seed, sv.abs, sv.moves, sv.sandbox, sv.story); render(); } });
+  }
+  const brand = saved && saved.view.brand;
+  const seedIn = h("input", { type: "text", id: "seedIn", value: String(Math.floor(Math.random() * 90000) + 10000), "aria-label": "Seed", autocomplete: "off", spellcheck: "false" });
+  let abs = S.abs;
+  const seg = h("div", { class: "seg", role: "group", "aria-label": "Absurdity" });
+  [1, 2, 3].forEach((n) => seg.append(h("button", { type: "button", "aria-pressed": n === abs, title: ABS_NAMES[n], text: n + " " + ABS_NAMES[n], onclick: (e) => {
+    abs = n; S.abs = n; applySettings(); seg.querySelectorAll("button").forEach((b, i) => b.setAttribute("aria-pressed", i + 1 === n));
+  } })));
+  const go = () => { startRun(seedIn.value.trim() || "1", abs); render(); if (!meta.briefed) briefing(); };
+  seedIn.addEventListener("keydown", (e) => { if (e.key === "Enter") go(); });
+  const W = 46, row = (s) => "| " + s.padEnd(W - 4) + " |";
+  const art = ["+" + "-".repeat(W - 2) + "+", row("CREWTRAK/87    " + brandLine(brand).toUpperCase()), "|" + "-".repeat(W - 2) + "|",
+    row("USER: PILOT       TERMINAL: 04    LINE: 1"), row("STATUS: AWAITING BID     CURSOR: BLINKING"), "+" + "-".repeat(W - 2) + "+"].join("\n");
+  return [
+    h("div", { class: "title" },
+      h("pre", { "aria-hidden": "true", text: art }),
+      h("h1", { class: "scr big", text: "PILOT LIFE" }),
+      h("p", { class: "sub", text: brandLine(brand) + " system, release 87.4. You bid, file, sleep and sign. The mainframe is mildly disappointed in you." + (brand ? " " + brand.bye : "") }),
+      cont ? h("div", { class: "opts" }, cont) : null,
+      h("div", { class: "box" }, h("span", { class: "cap", text: "NEW RUN" }),
+        h("div", { class: "field" }, h("label", { for: "seedIn", text: "SEED" }), seedIn, h("span", { class: "faint", text: "same seed, same career" })),
+        h("div", { class: "field" }, h("span", { class: "dim", style: "min-width:11ch", text: "ABSURDITY" }), seg),
+        h("div", { class: "row" }, h("button", { class: "go", "data-key": "n", type: "button", onclick: go, text: "BOOT NEW RUN [N]" }))),
+      h("p", { class: "faint", text: meta.runs ? `Runs completed: ${meta.runs}. Best logbook score: ${meta.best}.` : "About 15 to 30 minutes. 23 rosters, one retirement." })),
+  ];
+}
+
+function setup(v) {
+  const s = v.setup;
+  if (s.step === "family") {
+    const P = picker();
+    return [h("h1", { class: "scr", text: "CREW ID CARD: AIRLINE" }), h("p", { class: "sub", text: "Which flag do you fly under? It changes the names and nothing else." }),
+      h("div", { class: "opts" }, s.families.map((f, i) => P.opt({ key: String(i + 1), title: f.name, sub: `${f.blurb} You start at ${f.low}.` }, () => doAct({ t: "fam", id: f.id })))), P.row];
+  }
+  if (s.step === "background") {
+    const P = picker();
+    return [h("h1", { class: "scr", text: "CREW ID CARD: ORIGIN" }), h("p", { class: "sub", text: "How did you get a licence, and who is owed money for it?" }),
+      h("div", { class: "opts" }, s.backgrounds.map((b, i) => P.opt({ key: String(i + 1), title: b.name, sub: b.locked ? "LOCKED: " + b.unlockHint : b.blurb, disabled: b.locked, lock: b.unlockHint }, () => doAct({ t: "bg", id: b.id })))), P.row];
+  }
+  const P = picker();
+  return [h("h1", { class: "scr", text: "CREW ID CARD: TRAITS" }), h("p", { class: "sub", text: "Pick one perk. The quirk was assigned without consulting you." }),
+    h("div", { class: "opts" }, s.perks.map((p, i) => P.opt({ key: String(i + 1), title: p.name, sub: p.blurb }, () => doAct({ t: "trait", id: p.id })))), P.row,
+    h("div", { class: "box" }, h("span", { class: "cap", text: "ASSIGNED QUIRK" }), h("div", { class: "hi", text: s.quirk.name }), h("div", { class: "dim", text: s.quirk.blurb }))];
+}
+
+function bid(v) {
+  const b = v.bid, sel = [];
+  let fav = 0;
+  const out = [h("h1", { class: "scr", text: "ROSTER BID" }),
+    h("p", { class: "sub" }, rich(`Each line is SHORT HAUL (home most nights) or LONG HAUL (nights abroad). Rank up to ${b.maxPrefs} lines in order. Crewing rolls your 1st choice, then your 2nd, then your 3rd, and awards the first one that comes up. If none does, you get RESERVE, the unpopular standby line, with a fairness point as an apology.`)),
+    h("details", { class: "box legend", open: v.turn === 1 && matchMedia("(min-width:641px)").matches }, h("summary", { text: "HOW ODDS WORK" }),
+      h("p", { class: "dim" }, rich("LIKELY: 80% or better. EVEN: 50 to 79%. LONG SHOT: 20 to 49%. DREAM ON: under 20%.")),
+      h("p", { class: "dim" }, rich("Each line shows its odds as your 1st, 2nd and 3rd choice. Every step down the list rolls about 20 points worse, so rank your realistic line first.")),
+      h("p", { class: "dim" }, rich("Goodwill (GW): spend 1 or 2 to add about 20 points per GW to your 1st choice only. Each fairness point adds 10 points to every roll, and you earn them by losing.")),
+      h("p", { class: "dim" }, rich("Popular lines pay more or hurt less, so seniors win them. Juniors win the unglamorous ones."))),
+    logBox(v.log)];
+  const submit = h("button", { class: "go", type: "button", disabled: true, "data-key": "b", onclick: () => doAct({ t: "bid", prefs: sel.slice(), favour: sel[0] === "reserve" ? 0 : fav }) });
+  let favNote = null;
+  const favRow = h("div", { class: "favour" });
+  const btns = new Map();
+  const refresh = () => {
+    btns.forEach((btn, id) => {
+      const i = sel.indexOf(id), line = b.lines.find((l) => l.id === id);
+      btn.classList.toggle("sel", i >= 0); btn.setAttribute("aria-pressed", i >= 0);
+      const t = btn.querySelector(".ordx"); t.textContent = i >= 0 ? `CHOICE ${i + 1}` : "";
+      btn.querySelectorAll(".odds").forEach((n, k) => { n.style.fontWeight = k + 1 === i ? "bold" : ""; n.style.textDecoration = k + 1 === i ? "underline" : ""; });
+      const kk = btn.querySelector(".k"); kk.textContent = i >= 0 ? ["1ST", "2ND", "3RD"][i] : kk.dataset.n; kk.classList.toggle("big", i >= 0);
+      btn.disabled = !!line.blocked;
+    });
+    const resFirst = sel[0] === "reserve";
+    favRow.querySelectorAll("button:not([hidden])").forEach((x, f) => { x.disabled = resFirst && f > 0; });
+    if (favNote) favNote.textContent = resFirst ? "SPEND GOODWILL: not needed, Reserve always comes up." : "SPEND GOODWILL (F cycles):";
+    submit.disabled = !sel.length; submit.textContent = sel.length ? `SUBMIT BID [B] (${sel.length})` : "PICK A LINE FIRST";
+  };
+  const list = h("div", { class: "opts" });
+  b.lines.forEach((l, n) => {
+    const odds = l.badges.map((x, k) => k === 0 ? null : h("span", { class: "odds", text: `${["1st", "2nd", "3rd"][k]}: ${x}${l.exact ? " " + Math.round(l.exact[k] * 100) + "%" : ""}` }));
+    const chips = h("div", { class: "chips" },
+      h("span", { class: "haul", text: l.haul }), h("span", {}, "pay ", h("b", { text: "x" + l.payMult })), h("span", {}, "fatigue ", h("b", { text: l.fatText || sg(l.fat) })),
+      h("span", {}, "days off ", h("b", { text: l.slotsText || String(l.slots) })), h("span", {}, "morale ", h("b", { text: sg(l.morale) })),
+      l.xmas ? h("span", { class: "good", text: "XMAS OFF" }) : null, ...odds.filter(Boolean));
+    const btn = opt({ key: String(n + 1), title: l.name, cls: "bidrow", disabled: !!l.blocked, extra: null,
+      badge: l.blocked ? "FTL BLOCKED" : "1ST: " + l.badges[0] + " " + l.odds + "%", badgeCls: l.blocked ? "RISKHIGH" : badgeCls(l.badges[0]), onclick: (e) => {
+        const i = sel.indexOf(l.id);
+        if (i >= 0) sel.splice(i, 1); else if (sel.length < b.maxPrefs) sel.push(l.id); else { sel.shift(); sel.push(l.id); }
+        refresh(); ptr(e);
+      } });
+    btn.querySelector(".k").dataset.n = String(n + 1);
+    btn.append(chips, h("span", { class: "x ordx", style: "color:inherit;font-weight:bold" }));
+    btn.querySelector(".chips").style.gridColumn = "2/4";
+    btns.set(l.id, btn); list.append(btn);
+  });
+  out.push(list);
+  if (b.favourMax > 0) {
+    favNote = h("span", { class: "dim", text: "SPEND GOODWILL (F cycles):" });
+    favRow.append(favNote);
+    for (let f = 0; f <= b.favourMax; f++) favRow.append(h("button", { type: "button", class: "ghost", "aria-pressed": f === 0, text: f === 0 ? "NONE" : `GW -${f} (1st choice +${Math.round(100 * b.favour.boost * f)}%)`, onclick: (e) => { ptr(e); fav = f; favRow.querySelectorAll("button").forEach((x, i) => x.setAttribute("aria-pressed", i === f)); } }));
+    favRow.append(h("button", { type: "button", hidden: true, "data-key": "f", onclick: () => favRow.querySelectorAll("button")[(fav + 1) % (b.favourMax + 1)].click() }));
+    out.push(favRow);
+  }
+  out.push(h("div", { class: "row" }, submit, h("button", { class: "ghost", type: "button", "data-key": "escape", text: "CLEAR [ESC]", onclick: () => { sel.length = 0; refresh(); } }), h("span", { class: "dim" }, gl("fairness", "Fairness points"), `: ${b.karma} (+${10 * b.karma}% on every roll)`)));
+  refresh();
+  return out;
+}
+
+function eventBlock(ev, intro) {
+  const out = [];
+  if (intro) out.push(intro);
+  const head = h("h2", {}, rich(ev.title));
+  out.push(head);
+  if (ev.cast) out.push(h("div", { class: "cast" }, gl("cast:" + ev.cast.name, ev.cast.name), ` (${ev.cast.slot})`));
+  const text = h("p", { class: "ev", "aria-hidden": "true" });
+  out.push(text);
+  let ann = ev.title + ". " + ev.text;
+  const after = h("div");
+  const outEl = ev.outcome && !G.skipLog ? h("p", { class: "ev out", "aria-hidden": "true" }) : null;
+  typeInto(text, ev.text, outEl ? () => typeInto(outEl, ev.outcome) : null);
+  if (ev.castList) after.append(h("div", { class: "box" }, h("span", { class: "cap", text: "CREW MANIFEST" }), ev.castList.map((m) => h("div", { text: `${m.name} (${m.slot}): regard ${m.att}` }))));
+  if (ev.choices) {
+    const P = picker();
+    after.append(h("div", { class: "opts", role: "group", "aria-label": "Choices" }, ev.choices.map((c) => P.opt({ key: String(c.i + 1), title: c.label, badge: c.badge || (c.locked ? null : "SAFE"), sub: c.locked ? "LOCKED: " + c.locked : null, disabled: !!c.locked, lock: c.locked }, () => doAct({ t: "choose", i: c.i })))), P.row);
+  } else {
+    if (outEl) ann += " Outcome: " + ev.outcome;
+    if (outEl) after.append(outEl);
+    if (ev.verdict) { ann += " " + ev.verdict; after.append(h("p", { class: "verdict", text: ev.verdict })); }
+    if (ev.report) {
+      const r = ev.report;
+      const mand = r.kind === "m";
+      const RP = picker();
+      after.append(h("div", { class: "paper form" }, h("span", { class: "corner", text: mand ? "DUE IN 72 H" : "DUE: WHENEVER, REALLY" }),
+        h("h2", { text: mand ? "MANDATORY OCCURRENCE REPORT" : "VOYAGE REPORT (EMBARRASSMENT)" }),
+        h("div", { class: "fld" }, h("b", { text: "EVENT" }), h("span", { text: ev.title })),
+        h("div", { class: "fld" }, h("b", { text: "SEVERITY" }), h("span", { text: `${r.rk}, ${mand ? "mandatory" : "embarrassment"}` })),
+        h("div", { class: "fld" }, h("b", { text: "FILED BY" }), h("span", { text: "F/O (YOU), AGAIN" })),
+        h("p", { class: "dim", text: "Skipping costs file points and leaves a skeleton in the cabinet." }),
+        h("div", { class: "opts" }, r.styles.map((s, i) => RP.opt({ key: String(i + 1), title: s.label, badge: "RISK " + s.risk.toUpperCase() }, () => doAct({ t: "report", style: s.id })))), RP.row));
+    }
+  }
+  out.push(after);
+  live(ann);
+  return out;
+}
+
+function month(v) {
+  const m = v.month;
+  const award = h("div", { class: "award" }, "ROSTER AWARDED: ", h("b", { text: m.award.name }), m.award.reserveText ? " | " + m.award.reserveText : "", m.queueLeft ? ` | ${m.queueLeft} more on the board` : "");
+  return [h("h1", { class: "scr", text: "THE MONTH" }), award, logBox(v.log), ...eventBlock(m.event)];
+}
+
+function payslip(v) {
+  const p = v.payslip;
+  const slip = h("div", { class: "paper" },
+    h("h2", { text: "PAYSLIP, " + v.header.month + " Y" + v.header.year }),
+    p.lines.map((l) => h("div", { class: "slip" }, h("span", { text: l.label }), h("span", { class: l.amount < 0 ? "neg" : "", text: (l.amount < 0 ? "-" : "") + eur(Math.abs(l.amount)).replace("-", "") }))),
+    h("div", { class: "slip net" }, h("span", { text: "NET" }), h("span", { class: p.net < 0 ? "neg" : "", text: eur(p.net) })),
+    v.monthEnd ? h("p", { class: "logbook" }, h("span", { class: "dim", text: `LOGBOOK, ${v.header.month} Y${v.header.year}: ` }), rich(v.monthEnd)) : null,
+    p.crash.slots ? h("div", { class: "crash", text: `${p.crash.text} (${p.crash.slots} day${p.crash.slots > 1 ? "s" : ""} lost)` }) : null);
+  const free = h("p", {}, "Free days off: ", h("span", { class: "pips freeslots", "aria-label": p.free + " free", text: p.free ? "■".repeat(p.free) : "none" }), h("span", { class: "dim", text: p.free ? "  Pick one way to spend them, then confirm." : "  Pick anyway. The mainframe wants a form." }));
+  // Everything on this page is chosen first and committed together by one CONFIRM: days off, shop basket, debt payment.
+  const cash = v.header.cash, st = { off: null, basket: [], pay: 0, cancel: [] };
+  const spent = () => st.basket.reduce((a, it) => a + it.price, 0) + st.pay;
+  const order = h("div", { class: "box order", "aria-live": "polite" }, h("span", { class: "cap", text: "YOUR ORDER" }));
+  const go = h("button", { class: "go", type: "button", disabled: true, "data-key": "enter", "data-confirm": "1" });
+  const sum = h("div", { class: "sum" });
+  const itemBtns = p.shop.map((it, i) => {
+    const b = h("button", { type: "button", class: "item" + (it.owned ? " owned" : ""), "aria-pressed": "false", "data-key": SHOP_KEYS[i], disabled: it.owned || !it.affordable || !has({ t: "buy", id: it.id }), onclick: (e) => { ptr(e);
+      const at = st.basket.indexOf(it);
+      if (at >= 0) st.basket.splice(at, 1); else st.basket.push(it);
+      refresh();
+    } },
+      h("span", { class: "ih" }, h("span", {}, SHOP_KEYS[i] ? h("span", { class: "k", "aria-hidden": "true", text: SHOP_KEYS[i].toUpperCase() }) : null, it.name),
+        h("span", { text: it.owned ? "OWNED" : it.priceText })),
+      it.blurb ? h("span", { class: "ib", text: it.blurb }) : null);
+    return b;
+  });
+  const pays = v.actions.filter((a) => a.t === "pay");
+  const subs = p.owned.filter((it) => it.monthly);
+  const cancelBtns = subs.map((it) => h("button", { class: "ghost", type: "button", "aria-pressed": "false", onclick: (e) => { ptr(e); const at = st.cancel.indexOf(it); if (at >= 0) st.cancel.splice(at, 1); else st.cancel.push(it); refresh(); } }));
+  const owned = h("div", { class: "row owned" }, h("span", { class: "dim", text: "Owned: " + (p.owned.length ? p.owned.map((it) => it.name + (it.monthly ? ` (${eur(it.monthly)}/month)` : "")).join(", ") : "nothing yet") + "." }), cancelBtns);
+  const payBtns = pays.map((a, i) => h("button", { class: "ghost", type: "button", "aria-pressed": "false", "data-key": PAY_KEYS[i], onclick: (e) => { ptr(e); st.pay = st.pay === a.amount ? 0 : a.amount; refresh(); }, text: `[${PAY_KEYS[i].toUpperCase()}] PAY ${eur(a.amount)}` }));
+  const pickBtns = p.picks.map((k, i) => opt({ key: String(i + 1), title: "DAYS OFF: " + k.label, sub: k.perSlotText + " per day, " + k.slotsText, onclick: () => { st.off = k; refresh(); } }));
+  const line = (l, r, cls) => h("div", { class: "oln " + (cls || "") }, h("span", { text: l }), h("span", { text: r }));
+  function refresh() {
+    const total = spent();
+    p.shop.forEach((it, i) => {
+      const on = st.basket.includes(it), b = itemBtns[i];
+      b.classList.toggle("sel", on); b.setAttribute("aria-pressed", on);
+      b.disabled = it.owned || !it.affordable || !has({ t: "buy", id: it.id }) || (!on && it.price > 0 && total + it.price > cash + fx("cashFx") + it.cashFx);
+    });
+    pays.forEach((a, i) => { const on = st.pay === a.amount; payBtns[i].setAttribute("aria-pressed", on); payBtns[i].disabled = !on && total - st.pay + a.amount > cash + fx("cashFx"); });
+    subs.forEach((it, i) => { const on = st.cancel.includes(it); cancelBtns[i].setAttribute("aria-pressed", on); cancelBtns[i].textContent = on ? `KEEP ${it.name}` : `CANCEL ${it.name} (${eur(it.monthly)}/MONTH)`; });
+    p.picks.forEach((k, i) => { const on = st.off === k; pickBtns[i].classList.toggle("sel", on); pickBtns[i].setAttribute("aria-pressed", on); });
+    const cashAfter = cash - total + fx("cashFx"), monthly = fx("monthly") - st.cancel.reduce((a, it) => a + it.monthly, 0);
+    order.replaceChildren(order.firstChild,
+      line("Days off", st.off ? st.off.label : "choose one above", st.off ? "" : "dim"),
+      ...st.basket.map((it) => line(it.name, it.priceText)),
+      ...(st.pay ? [line("Debt payment", eur(st.pay))] : []),
+      line("Spending today", eur(total), "tot"),
+      ...st.cancel.map((it) => line("Cancel " + it.name, "-" + eur(it.monthly) + "/month")),
+      ...(monthly ? [line("Monthly from next payslip", (monthly > 0 ? "+" : "-") + eur(Math.abs(monthly)))] : []),
+      line("Cash after", eur(cashAfter), cashAfter < 0 ? "bad" : ""),
+      ...(fx("debtFx") ? [line("Debt after", eur(v.header.debt - st.pay + fx("debtFx")))] : []));
+    const perMonth = monthly ? ` ${monthly > 0 ? "+" : "-"}${eur(Math.abs(monthly))}/MONTH` : "";
+    sum.textContent = `${st.off ? st.off.label : "Days off: not chosen"} | spending ${eur(total)}${perMonth ? " |" + perMonth.toLowerCase() : ""} | cash after ${eur(cashAfter)}`;
+    go.disabled = !st.off || cashAfter < Math.min(0, cash);
+    go.textContent = st.off ? `CONFIRM${total ? " " + eur(total) : ""}${perMonth} AND END MONTH [ENTER]` : "CHOOSE YOUR DAYS OFF FIRST";
+  }
+  const fx = (k) => st.basket.reduce((a, it) => a + it[k], 0);
+  const buys = () => st.basket.slice().sort((a, b) => b.cashFx - a.cashFx).map((it) => ({ t: "buy", id: it.id }));
+  go.addEventListener("click", () => { if (st.off) doAct({ t: "off", pick: st.off.id }, [...st.cancel.map((it) => ({ t: "cancel", id: it.id })), ...buys(), ...(st.pay ? [{ t: "pay", amount: st.pay }] : [])]); });
+  const payRow = h("div", { class: "row" }, h("span", { class: "dim", text: `Debt payment (minimum ${eur(p.debtMin)} already taken):` }), payBtns.length ? payBtns : h("span", { class: "faint", text: "no spare cash" }));
+  refresh();
+  return [h("h1", { class: "scr", text: "PAYSLIP AND DAYS OFF" }), logBox(v.log), slip, free, h("h2", { text: "Spend the days" }), h("div", { class: "opts", role: "group", "aria-label": "Days off" }, pickBtns),
+    h("h2", { text: "Crew shop" }), h("p", { class: "dim", text: "This month's stock: five things you do not own. It changes every payslip. Nothing is bought until you confirm. Subscriptions can be cancelled on any payslip." }), h("div", { class: "shop" }, itemBtns), owned, payRow, order, h("div", { class: "orderbar" }, sum, h("div", { class: "row confirm" }, go))];
+}
+
+function ambition(v) {
+  const P = picker();
+  return [h("h1", { class: "scr", text: "AMBITION" }), h("p", { class: "sub", text: v.stage === 1 ? "Stage 1 is over. Write down what you want from the next thirty years. It is scored at the end, in front of everyone." : "You are starting late. Write down what you want from what is left. It is scored at the end, in front of everyone." }),
+    h("div", { class: "opts" }, v.ambition.options.map((a, i) => P.opt({ key: String(i + 1), title: a.name, sub: a.blurb }, () => doAct({ t: "amb", id: a.id })))), P.row,
+    h("p", { class: "dim", text: ((v.ambition.options[0] || {}).payoff || "") }),
+    v.ambition.scoreNote ? h("p", { class: "faint", text: v.ambition.scoreNote }) : null];
+}
+
+function skip(v) {
+  const k = v.skip;
+  if (k.event) return [h("h1", { class: "scr", text: k.flash ? "THE LONG CRUISE" : "YEARS PASS" }), logBox(v.log), ...eventBlock(k.event)];
+  const head = k.flash ? "FLASH TO RETIREMENT" : `SKIP: ${k.years} YEARS`;
+  const note = k.flash ? "This is the final stage. Choose a setting and the mainframe fast-forwards to age 65." : "The pages of the logbook turn by themselves. Choose how you spend them.";
+  const P = picker();
+  return [h("h1", { class: "scr", text: head }), h("p", { class: "sub", text: note }), logBox(v.log),
+    h("div", { class: "opts" }, k.settings.map((s, i) => P.opt({ key: String(i + 1), title: s.label, sub: [s.desc, s.perYearText + (k.flash ? "" : " per year"), s.preview].filter(Boolean).join(" ") }, () => doAct({ t: "skip", setting: s.id })))), P.row];
+}
+
+function crossroads(v) {
+  const c = v.crossroads, P = picker();
+  const out = [h("h1", { class: "scr", text: "CROSSROADS" }), h("p", { class: "sub", text: "Unmet requirements are shown in red. They are not negotiable. Crewing checked." }), logBox(v.log),
+    h("div", { class: "opts" }, c.options.map((o, i) => P.opt({ key: String(i + 1), title: o.name, sub: o.effectText, disabled: !o.legal, lock: o.reqs.filter((r) => !r.met).map((r) => r.text).join(", "), also: o.reqs.map((r) => r.text).join(" "),
+      extra: o.reqs.length ? h("div", { class: "reqs x", style: "grid-column:2/4" }, o.reqs.map((r) => h("span", { class: "req " + (r.met ? "met" : "unmet") }, rich((r.met ? "OK " : "NO ") + r.text, true), r.you !== undefined ? ` (you: ${r.you.toLocaleString("en-US")})` : null))) : null }, () => doAct({ t: "cross", to: o.to }))))];
+  if (c.ambitionChange) {
+    out.push(h("div", { class: "box" }, h("span", { class: "cap", text: "CHANGE AMBITION (ONCE) COST " + c.ambitionChange.cost }),
+      h("div", { class: "shop" }, c.ambitionChange.options.map((a, i) => P.add(h("button", { type: "button", class: "item", "data-key": letters[i] }, h("span", {}, h("span", { class: "k", "aria-hidden": "true", text: letters[i].toUpperCase() }), a.name)), "Change ambition: " + a.name, () => doAct({ t: "amb", id: a.id }))))));
+  }
+  out.push(P.row);
+  return out;
+}
+
+function linkFor(withMoves) {
+  const u = new URL(location.href.split("#")[0].split("?")[0]);
+  u.searchParams.set("seed", G.seed); u.searchParams.set("abs", G.abs);
+  let s = u.toString();
+  if (withMoves) s += "&moves=" + encodeURIComponent(G.moves.join(";"));
+  return s;
+}
+function copy(text, btn, label) {
+  const done = () => { btn.textContent = "COPIED"; setTimeout(() => { btn.textContent = label; }, 1500); };
+  (navigator.clipboard ? navigator.clipboard.writeText(text) : Promise.reject()).then(done, () => { prompt("Copy this link:", text); });
+}
+function ending(v) {
+  const e = v.end, fail = e.ending.kind === "fail";
+  live(`${e.ending.name}. ${e.ending.verdict} Score ${e.score}, ${e.rank}.`);
+  const seedBtn = h("button", { class: "ghost", type: "button", "data-key": "c", text: "COPY SEED LINK [C]", onclick: (ev) => copy(linkFor(false), ev.currentTarget, "COPY SEED LINK [C]") });
+  const moveBtn = h("button", { class: "ghost", type: "button", "data-key": "r", text: "COPY REPLAY LINK [R]", onclick: (ev) => copy(linkFor(true), ev.currentTarget, "COPY REPLAY LINK [R]") });
+  const pass = h("div", { class: "pass" + (fail ? " fail" : "") },
+    h("div", { class: "main" },
+      h("span", { class: "lab", text: (fail ? "CAREER TERMINATED" : "FINAL APPROACH: RETIREMENT") + (e.positionName ? ", " + e.positionName.toUpperCase() + ", AGE " + Math.round(e.finalAge) : "") }),
+      h("h2", { text: e.ending.name }), h("p", { class: "verdict", text: e.ending.verdict }), h("p", { class: "rank", text: e.rank + ". " + (e.rankLine || "") }),
+      e.ambition ? h("div", {}, h("span", { class: "lab", text: "AMBITION: " + e.ambition.name }), h("span", { class: "stamp " + (e.ambition.met ? "ok" : ""), text: e.ambition.met ? "ACHIEVED" : "MISSED" })) : null,
+      e.stamps.length ? h("div", {}, h("span", { class: "lab", text: "PASSPORT STAMPS" }), e.stamps.map((s) => h("span", { class: "stamp sm ok", text: s }))) : null,
+      e.logbook.length ? h("div", {}, h("span", { class: "lab", text: "LOGBOOK" }), h("ul", {}, e.logbook.map((l) => h("li", { text: l })))) : null,
+      h("span", { class: "lab", text: "CREW MANIFEST (REGARD FOR YOU)" }),
+      h("div", { class: "castl" }, e.cast.map((m) => h("span", { text: `${m.name} ${sgn(m.att)}${Math.abs(m.att)}` }))),
+      G.newUnlocks && G.newUnlocks.length ? h("p", { class: "stamp ok sm", text: "UNLOCKED: " + G.newUnlocks.map((id) => (C.backgrounds.find((b) => b.id === id) || {}).name).join(", ") }) : null),
+    h("div", { class: "stub" },
+      h("div", {}, h("span", { class: "lab", text: "LOGBOOK SCORE" }), h("div", { class: "big", text: String(e.score) }), h("div", { class: "rank", text: e.rank }), h("ul", { class: "dim", "aria-label": "Score breakdown" }, e.breakdown.map((p) => h("li", { text: `${p.label} ${p.points >= 0 ? "+" : ""}${p.points}` }))),
+        h("div", { class: "pb", text: G.sandbox ? "SANDBOX RUN: NOT RECORDED" : G.prevBest != null && e.score > G.prevBest ? "NEW PERSONAL BEST (was " + G.prevBest + ")" : "PERSONAL BEST " + Math.max(meta.best, e.score) }),
+        h("div", { class: "ranks", text: C.score.ranks.map((r) => r.name + (r.below ? " <" + r.below : " +")).join(" / ") })),
+      h("div", {}, h("span", { class: "lab", text: "REPORTS FILED" }), h("div", { class: "big", text: String(e.reportsFiled) })),
+      h("div", {}, h("span", { class: "lab", text: "SEED" }), h("div", { class: "seed", text: e.seed }), h("div", { class: "pb", text: "Absurdity " + G.abs + " (" + ABS_NAMES[G.abs] + ")" })),
+      h("div", { class: "barcode", "aria-hidden": "true" }), seedBtn, moveBtn));
+  return [h("h1", { class: "scr", text: fail ? "THE END, SORT OF" : "THE END" }), pass,
+    h("div", { class: "row" }, h("button", { class: "go", type: "button", "data-key": "n", text: "NEW RUN [N]", onclick: () => { quitToTitle(); } }))];
+}
+
+function quitToTitle() { stopTyping(); G.beat = null; G.sandbox = false; G.state = null; G.view = null; G.deltas = null; store.del("save"); render(); }
+
+// Stats a choice changes out of sight: shown as a label and an arrow. A label function can return null to hide the row.
+const HIDDEN = [["prof", "FLYING SKILL"], ["att", (cd) => cd.who && `${cd.who.toUpperCase()} RATES YOU`], ["prep", "PREP"], ["skel", "FILING CABINET", false], ["published", "PUBLISHED"], ["karma", "FAIRNESS POINTS"]];
+const DLAB = [["fatigue", "FATIGUE", false], ["health", "HEALTH", true], ["home", "HOME", true], ["morale", "MORALE", true], ["file", "PERSONNEL FILE", true], ["cash", "CASH", true], ["debt", "DEBT", false], ["goodwill", "GOODWILL", true]];
+function stampFor(b, dl) {
+  if (b.kind === "report") return b.style === "s" ? ["SKIPPED", false] : b.style === "c" ? ["FILED, CREATIVELY", true] : ["FILED", true];
+  const net = ["health", "home", "morale"].reduce((a, k) => a + (dl[k] || 0), 0) - (dl.fatigue || 0) + 2 * (dl.file || 0);
+  if ((dl.file || 0) <= -3) return ["REPRIMANDED", false];
+  if ((dl.file || 0) >= 3) return ["COMMENDED", true];
+  if (net >= 8) return ["APPROVED", true];
+  if (net <= -8) return ["NOTED WITH CONCERN", false];
+  return ["LOGGED", true];
+}
+// ------------------------------------------------------------ line printer (every result slip feeds out of it; the rows and pacing are in printer.js)
+// The bid's AWARD RUN for its slip, or null when the bid led out of the month with no award to show.
+function bidRun(action, pv, view) {
+  if (!view.month) return null;
+  const sen = view.header.seniority;
+  return { ...Printer.describe({ prefs: action.prefs, awardId: view.month.award.id, awardName: view.month.award.name, names: (id) => (pv.bid.lines.find((l) => l.id === id) || {}).name || id,
+    n: sen.n, of: sen.of, turn: view.turn, seed: G.seed, fair: view.header.fairness > pv.header.fairness }, E.cyrb53),
+    flavour: E.hashPick(`${G.seed}:revf:${view.turn}`, C.strings.revealFlavour).replace("{of}", sen.of) };
+}
+let stopPrint = () => {}, finishPrint = () => {};
+const SCROLL_KEYS = /^(Arrow(Up|Down)|Page(Up|Down)|Home|End)$/;
+// Feeds `paper` out of the printer, stepping the paper down to the bottom of each line in turn. Lines are { el, wait, stamp }, where `stamp(animate)` lands that line's stamp.
+// The page follows the paper's leading edge until the player scrolls. `finish()` jumps to the whole slip; a null pace (printing off) starts there.
+// While it prints, `finishPrint()` finishes it; `stopPrint()` cancels it without finishing. The paper is inert until it finishes, so neither the
+// CHECKING... rows nor the unprinted lines are read or focused; the live region announces the result meanwhile.
+function printSlip(paper, lines, pace, onDone) {
+  const feed = h("div", { class: "feed" }, paper, h("div", { class: "tear" }));
+  const head = h("div", { class: "printer", "aria-hidden": "true" }, h("span", { class: "lbl", text: "CREWTRAK/87 LINE PRINTER" }), h("span", { class: "led" }), h("span", { class: "slot" }));
+  const pr = { el: h("div", { class: "prt" }, head, feed), done: false }, { steps, total } = Printer.plan(lines, pace), landed = new Set(), timers = [];
+  let following = true;
+  const manual = (e) => { if (e.type !== "keydown" || SCROLL_KEYS.test(e.key)) following = false; };
+  const listen = (on) => ["wheel", "touchmove", "keydown"].forEach((t) => (on ? addEventListener(t, manual, { passive: true }) : removeEventListener(t, manual)));
+  // How tall the feed must be to show `el` in full.
+  const reach = (el) => Math.max(feed.offsetHeight, el.getBoundingClientRect().bottom - feed.getBoundingClientRect().top + 4);
+  const land = (l, animate) => {
+    if (landed.has(l)) return;
+    landed.add(l); l.stamp(animate);
+    // A landed stamp can be taller than its CHECKING... placeholder (a verdict wraps at 375px), so a feeding slip grows to keep it in view.
+    if (feed.style.height) { feed.style.transition = "none"; feed.style.height = reach(l.el) + "px"; }
+    if (animate) { feed.classList.remove("shake"); void feed.offsetWidth; feed.classList.add("shake"); }
+  };
+  stopPrint = () => { timers.forEach(clearTimeout); listen(false); finishPrint = () => {}; };
+  pr.finish = () => {
+    stopPrint();
+    for (const l of lines) if (l.stamp) land(l, !!pace);
+    feed.style.height = ""; head.classList.remove("on"); paper.inert = false; pr.done = true; onDone();
+  };
+  if (!pace) { pr.finish(); return pr; }
+  feed.style.height = "0px"; head.classList.add("on"); paper.inert = true; listen(true); finishPrint = pr.finish;
+  const follow = () => { const r = feed.getBoundingClientRect(); if (following && r.bottom > innerHeight - 72) scrollBy({ top: r.bottom - innerHeight + 72, behavior: "smooth" }); };
+  steps.forEach((s, i) => {
+    const l = lines[i];
+    timers.push(setTimeout(() => {
+      const y = reach(l.el);
+      feed.style.transition = `height ${s.feed}ms steps(${Math.max(1, Math.round((y - feed.offsetHeight) / 7))})`;
+      feed.style.height = y + "px";
+    }, s.at), setTimeout(follow, s.at + s.feed));
+    if (l.stamp) timers.push(setTimeout(() => land(l, true), s.stampAt));
+  });
+  timers.push(setTimeout(pr.finish, total));
+  return pr;
+}
+// The outcome page: the quip alone and typed in, stat changes as small print under it. Every choice ends here before the next screen.
+function beatScreen() {
+  const b = G.beat, dl = G.deltas || {};
+  const statRows = (d) => DLAB.filter(([k]) => d[k]).map(([k, lab, goodUp]) => {
+    const v = d[k], good = (v > 0) === goodUp, money = k === "cash" || k === "debt";
+    return h("div", { class: "ln" }, h("span", {}, rich(lab)), h("span", { class: "dots" }), h("span", { class: good ? "up" : "down", text: sgn(v) + (money ? eur(Math.abs(v)) : Math.abs(Math.round(v))) }));
+  });
+  // The choice's own effects, hidden stats as plain words with an arrow instead of a number.
+  const cd = b.stamp && G.view.choiceDelta && Object.keys(G.view.choiceDelta.d).length ? G.view.choiceDelta : null;
+  const arrow = (label, v, goodUp = true) => h("div", { class: "ln" }, h("span", { text: label }), h("span", { class: "dots" }), h("span", { class: (v > 0) === goodUp ? "up" : "down", text: v > 0 ? "\u25B2" : "\u25BC" }));
+  const hidden = cd ? HIDDEN.map(([k, lab, goodUp]) => { const label = typeof lab === "function" ? lab(cd) : lab; return cd.d[k] && label && arrow(label, cd.d[k], goodUp); }).filter(Boolean) : [];
+  const rest = cd ? Object.fromEntries(Object.entries(dl).map(([k, v]) => [k, v - (cd.d[k] || 0)])) : dl;
+  const rows = statRows(rest);
+  if (rest.n) rows.push(h("div", { class: "ln" }, h("span", {}, gl("seniority", "SENIORITY")), h("span", { class: "dots" }), h("span", { class: rest.n < 0 ? "up" : "down", text: `${rest.n < 0 ? "\u25B2 up" : "\u25BC down"} ${Math.abs(rest.n)} place${Math.abs(rest.n) === 1 ? "" : "s"} (No. ${G.view.header.seniority.n})` })));
+  const choiceRows = cd ? [...statRows(cd.d), ...hidden] : [];
+  const stamped = b.stamp, [txt, ok] = stamped ? stampFor(b, dl) : [];
+  // Every line goes onto the paper in print order; `line` also queues it for the printer.
+  const lines = [], line = (el, wait = "line", stamp) => { lines.push({ el, wait, stamp }); return el; };
+  const stampInto = (box, cls, text) => (animate) => box.replaceChildren(h("span", { class: "stamp " + cls + (animate ? " stampin" : ""), text }));
+  const paper = h("div", { class: "paper receipt" });
+  if (b.run) {
+    paper.append(line(h("p", { class: "dim kick", text: "CREWING SYSTEM 87.4 / AWARD RUN" })), line(h("p", { class: "dim kick", text: b.run.flavour })));
+    for (const r of Printer.rows(b.run)) {
+      const st = h("span", { class: "rst", text: r.stamp ? "CHECKING..." : r.status });
+      paper.append(line(h("div", { class: "rrow" }, h("span", { text: r.label.replace(/\//g, "/\u200B") }), st), r.stamp ? "check" : "line", r.stamp && stampInto(st, "sm" + (r.ok ? " ok" : ""), r.stamp)));
+    }
+  } else paper.append(line(h("p", { class: "dim kick" }, rich(b.title + ": " + (b.label || "...")))));
+  paper.append(...b.text.map((l) => line(h("p", { class: "nar" }, rich(l)), "nar")));
+  if (b.notes.length) paper.append(h("div", { class: "more" }, b.notes.map((l) => line(logLine(l)))));
+  const sec = (text) => line(h("div", { class: "sec", text }));
+  paper.append(h("div", { class: "fine" }, choiceRows.length ? [sec("YOUR CHOICE"), h("div", { class: "pick" }, choiceRows.map((r) => line(r)))] : null, choiceRows.length && rows.length ? sec("THIS ROSTER") : null, h("div", { class: choiceRows.length ? "rest" : "" }, rows.map((r) => line(r)))));
+  if (stamped) { const box = h("div", { class: "stampbox" }); paper.append(line(box, "check", stampInto(box, "big2" + (ok ? " ok" : ""), txt))); }
+  const btn = h("button", { class: "go", type: "button", "data-key": "enter", text: "SKIP [ENTER]", onclick: () => { if (!pr.done) return pr.finish(); G.beat = null; G.story = null; G.skipLog = true; render(); } });
+  const pr = printSlip(paper, lines, Printer.paceFor(S.print, b.run), () => { btn.textContent = "CONTINUE [ENTER]"; });
+  pr.el.addEventListener("click", () => { if (!pr.done) pr.finish(); });
+  live("Result: " + b.text.join(" ") + " " + b.notes.join(" ") + (stamped ? " " + txt : ""), true);
+  return [h("h1", { class: "scr", text: b.kind === "report" ? "FILED" : "RESULT" }), pr.el, h("div", { class: "row" }, btn)];
+}
+// ------------------------------------------------------------ render
+const SCREENS = { SETUP: setup, BID: bid, MONTH: month, PAYSLIP: payslip, AMBITION: ambition, SKIP: skip, FLASH: skip, CROSSROADS: crossroads, END: ending };
+const HINT = {
+  SETUP: "Number keys select, Enter confirms.", BID: "Number keys toggle lines in order. F favour, B submit, Esc clear.", MONTH: "Number keys select, Enter confirms. Space skips typing.",
+  PAYSLIP: "1-3 pick days off. The letter on each shop item adds it. Z X V pay debt. Enter confirms and ends the month.", AMBITION: "Number keys select, Enter confirms.", SKIP: "Number keys select, Enter confirms.", FLASH: "Number keys select, Enter confirms.",
+  CROSSROADS: "Number keys select a move. A-F changes ambition. Enter confirms.", END: "N new run. C copy seed link.",
+};
+let lastPhase = null;
+function render() {
+  const scr = $("#screen"); stopTyping(); stopPrint();
+  const saved = G.view ? null : savedRun(), shown = G.view || (saved && saved.view);
+  $("#sys").textContent = brandLine(shown && shown.brand).toUpperCase();
+  scr.replaceChildren();
+  if (!G.view) { $("#hdr").hidden = true; $("#alerts").replaceChildren(); scr.append(...title(saved)); $("#keys").textContent = "N boots a new run. C continues."; $("#filed").textContent = ""; lastPhase = "TITLE"; return; }
+  const v = G.view;
+  if (G.beat) $("#hdr").hidden = $("#alerts").hidden = true;
+  else { $("#alerts").hidden = false; renderHeader(); renderAlerts(v); }
+  scr.append(h("div", { id: "errline", class: "err", role: "alert", hidden: true }), ...(G.beat ? beatScreen() : SCREENS[v.phase](v)).filter(Boolean));
+  addTermNotes();
+  $("#keys").textContent = (G.beat ? "Enter skips the printer, then continues." : HINT[v.phase]) + " M: menu.";
+  const phase = (G.beat ? "BEAT" : "") + v.phase + (v.month && v.month.event.report ? "R" : "") + (v.skip && v.skip.event ? "E" : "");
+  if (phase !== lastPhase) { scr.focus({ preventScroll: true }); window.scrollTo(0, 0); }
+  lastPhase = phase;
+}
+
+function briefing() {
+  const d = $("#dlg");
+  const li = (a, b) => h("li", {}, h("b", { class: "hi", text: a }), " " + b);
+  d.replaceChildren(h("h2", { id: "dlgT", text: "CREW BRIEFING" }),
+    h("p", { text: "You are a first officer with a training loan the size of a flat. You bid for rosters, answer events, file reports and spend days off. Then the game fast-forwards to retirement at 65." }),
+    h("p", { class: "hi", text: "GOAL: pick an Ambition after the first stage, survive, and reach 65 with the career you wanted. Score is shown only at the end." }),
+    h("ul", { class: "brief" },
+      li("FAT (fatigue)", `bad when high. From ${C.pacing.crashAt} you crash and lose a day off; from ${C.pacing.crashAt + C.pacing.crashDouble}, two.`),
+      li("HP (health)", "reach 0 and your medical is suspended."),
+      li("HOME", "reach 0 while single or divorced and you vanish. Partners leave if it stays low."),
+      li("MOR (morale)", "reach 0 and you resign by PA."),
+      li("FILE (personnel file)", "reach 0 and you are fired. Reports and sim checks move it."),
+      li("Seniority", "your place on the pilot list, where No. 1 is the top. It grows with time in the job, and it sets bid odds and promotions."),
+      li("Bidding", "rank up to 3 lines. Fail all and you get Reserve."),
+      li("GW (goodwill)", "tokens you can spend to push a bid or smooth things over."),
+      li("Alerts", "a blinking ALERT under the bars means a bar is near a fail state.")),
+    h("p", { class: "faint", text: "Number keys choose. Space skips typing. M opens the menu, where this briefing lives." }),
+    h("div", { class: "row" }, h("button", { class: "go", type: "button", text: "UNDERSTOOD [ESC]", onclick: () => d.close() })));
+  meta.briefed = true; store.set("meta", meta);
+  d.showModal();
+}
+// ------------------------------------------------------------ menu
+function menu() {
+  const d = $("#dlg"); if (d.open) return d.close();
+  finishPrint();
+  const mk = (key, label, opts, fmt) => h("div", { class: "field" }, h("span", { class: "dim", style: "min-width:11ch", text: label }),
+    h("div", { class: "seg", role: "group", "aria-label": label }, opts.map(([val, txt]) => h("button", { type: "button", "aria-pressed": S[key] === val, text: txt, onclick: (e) => {
+      S[key] = val; applySettings(); e.currentTarget.parentNode.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", b === e.currentTarget));
+      if (key === "sound" && val) beep(660, 0.1);
+    } }))));
+  d.replaceChildren(h("h2", { id: "dlgT", text: "MENU" }),
+    mk("abs", "ABSURDITY", [[1, "1"], [2, "2"], [3, "3"]]),
+    h("p", { class: "faint", text: G.view ? "Absurdity applies to the next run. This run keeps " + G.abs + "." : ABS_NAMES[S.abs] }),
+    mk("speed", "TEXT SPEED", [["instant", "Instant"], ["fast", "Fast"], ["normal", "Normal"], ["slow", "Slow"]]),
+    mk("print", "PRINTING", [["normal", "Normal"], ["fast", "Fast"], ["off", "Off"]]),
+    mk("sound", "SOUND", [[false, "Off"], [true, "On"]]),
+    mk("theme", "PHOSPHOR", [["amber", "Amber"], ["green", "Green"]]),
+    mk("scan", "SCANLINES", [[true, "On"], [false, "Off"]]),
+    h("div", { class: "row", style: "margin-top:12px" },
+      h("button", { class: "ghost", type: "button", text: "CREW BRIEFING", onclick: briefing }),
+      h("button", { class: "ghost", type: "button", text: "GLOSSARY", onclick: () => { glossaryDialog(); } }),
+      G.view ? h("button", { class: "ghost", type: "button", text: "ABANDON RUN", onclick: () => { d.close(); quitToTitle(); } }) : null,
+      G.view ? h("button", { class: "ghost", type: "button", text: "COPY REPLAY LINK", onclick: (e) => copy(linkFor(true), e.currentTarget, "COPY REPLAY LINK") }) : null,
+      h("button", { class: "go", type: "button", text: "CLOSE [ESC]", onclick: () => d.close() })));
+  d.showModal();
+}
+
+// ------------------------------------------------------------ keys and boot
+document.addEventListener("keydown", (e) => {
+  if (e.ctrlKey || e.metaKey || e.altKey || $("#dlg").open) return;
+  const t = e.target;
+  if (t.tagName === "INPUT") return;
+  const tapped = t.dataset && t.dataset.tapped === "1";
+  if (tapped) delete t.dataset.tapped;
+  const k = e.key.toLowerCase();
+  if (e.repeat && (k === "enter" || k === " ")) return;
+  if (t.classList && t.classList.contains("gl") && (k === "enter" || k === " ")) { e.preventDefault(); return openGloss(t); }
+  if (k === "escape" && closeGloss(true)) { e.preventDefault(); return; }
+  if (k === " " && typing) { e.preventDefault(); stopTyping(); return; }
+  if (k === " " && t.tagName !== "BUTTON") { const b = document.querySelector('#screen [data-key="enter"]:not([data-confirm])'); if (b) { e.preventDefault(); b.click(); return; } }
+  if (k === "m") { e.preventDefault(); return menu(); }
+  if (k === "enter") {
+    // Enter on a focused option acts on that option. It confirms only from a selected single choice or from outside the buttons.
+    const cl = t.classList || { contains: () => false };
+    const toggle = cl.contains("item") || cl.contains("bidrow");
+    if (!tapped && (toggle || (cl.contains("opt") && t.getAttribute("aria-pressed") !== "true") || (t.tagName === "BUTTON" && !cl.contains("opt")))) return;
+    const b = document.querySelector('#screen [data-key="enter"], #screen .go[data-key="b"]');
+    if (b && t !== b) { e.preventDefault(); if (!b.disabled) b.click(); return; }
+    if (t.tagName === "BUTTON" && !tapped) return;
+  }
+  const btn = document.querySelector(`#screen [data-key="${CSS.escape(k)}"]`);
+  if (btn && !btn.disabled) { e.preventDefault(); btn.click(); }
+});
+$("#btnMenu").addEventListener("click", menu);
+document.addEventListener("click", (e) => {
+  const g = e.target.closest && e.target.closest(".gl");
+  if (g && !g.closest("button")) { e.preventDefault(); e.stopPropagation(); openGloss(g); return; }
+  if (!e.target.closest("#gloss")) closeGloss(false);
+}, true);
+document.addEventListener("click", syncNotes);
+
+(function boot() {
+  applySettings();
+  const q = new URLSearchParams(location.search);
+  if (q.get("unlocked")) devUnlocked.push(...q.get("unlocked").split(","));
+  if (q.has("seed")) {
+    const moves = parseMoves(q.get("moves"));
+    const sv = store.get("save", null);
+    const replace = !(sv && sv.v === SAVE_V && Array.isArray(sv.moves)) || confirm("This link starts a different run. Replace your saved run?");
+    if (replace) {
+      try { startRun(q.get("seed"), asInt(q.get("abs"), 1, 3, S.abs), moves, moves.length > 0); }
+      catch (err) { G.view = null; render(); flashErr2(err.message); return; }
+    }
+    history.replaceState(null, "", location.pathname);
+  }
+  render();
+})();
+function flashErr2(m) { $("#screen").prepend(h("p", { class: "err", role: "alert", text: "REPLAY FAILED: " + m })); }
+})();
+</script>
+</body>
+</html>
