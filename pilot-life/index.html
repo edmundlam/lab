@@ -59,7 +59,7 @@ h1.scr{font-size:20px;color:var(--hi);letter-spacing:.04em;margin:14px 0 4px}
 h2{font-size:16px;color:var(--hi)}
 .sub{color:var(--dim);margin:0 0 10px;max-width:72ch}
 .log{margin:8px 0;color:var(--dim);border-left:2px solid var(--line);padding-left:10px;font-size:13px}
-.log p{margin:0}
+.log p{margin:0} .log p.dice{font-size:11px;opacity:.6} .verdict{font-weight:bold;margin:4px 0;color:var(--hi)}
 .ev{font-size:16px;max-width:68ch;min-height:3.2em;margin:8px 0}
 .ev .out{color:var(--hi)}
 .tier{border:1px solid var(--faint);padding:0 6px;margin-left:8px;font-size:12px;color:var(--dim);vertical-align:middle}
@@ -385,7 +385,7 @@ function renderHeader() {
     h("span", { text: `ROSTER ${String(v.turn).padStart(2, "0")}/23` }),
     h("span", { text: `${hd.month} Y${hd.year} ${hd.weekday}` , "aria-label": "Date: " + hd.month + " year " + hd.year + ", " + hd.weekday }),
     pos,
-    v.phase === "END" ? null : h("span", { text: `No. ${hd.seniority.n}/${hd.seniority.of}` }), v.phase === "END" ? null : delta(-dl.n || 0, true)));
+    v.phase === "END" ? null : h("span", { title: hd.seniority.text, text: `${hd.seniority.label} No. ${hd.seniority.n}/${hd.seniority.of}` }), v.phase === "END" ? null : delta(-dl.n || 0, true)));
   const bars = h("div", { class: "bars" });
   for (const [k, lab, inv] of BARS) {
     const val = Math.round(hd.bars[k]), f = Math.max(0, Math.min(10, Math.round(val / 10)));
@@ -432,7 +432,9 @@ function opt(o) {
 }
 const act = (a) => () => doAct(a);
 const has = (a) => G.view.actions.some((x) => JSON.stringify(x) === JSON.stringify(a));
-const logBox = (lines) => lines.length && !G.skipLog ? h("div", { class: "log", "aria-label": "Teletype" }, lines.map((l) => h("p", { text: l }))) : null;
+const VERDICT = /^(SIM CHECK|RETEST|BOARD|MEDICAL): /;
+const DICE = /needed <= \d+, rolled \d+/;
+const logBox = (lines) => lines.length && !G.skipLog ? h("div", { class: "log", "aria-label": "Teletype" }, lines.map((l) => h("p", { class: DICE.test(l) ? "dice" : VERDICT.test(l) ? "verdict" : "", text: DICE.test(l) ? "dice: " + l.replace(/^[^:]*: /, "").replace("needed <=", "needed").replace(/\.$/, "") + " (" + l.split(":")[0] + ")" : l }))) : null;
 const letters = "abcdefghijkl";
 const PAY_KEYS = "zxv";
 
@@ -514,8 +516,8 @@ function bid(v) {
   b.lines.forEach((l, n) => {
     const odds = l.badges.map((x, k) => k === 0 ? null : h("span", { class: "odds", text: `${["1st", "2nd", "3rd"][k]}: ${x}${l.exact ? " " + Math.round(l.exact[k] * 100) + "%" : ""}` }));
     const chips = h("div", { class: "chips" },
-      h("span", {}, "pay ", h("b", { text: "x" + l.payMult })), h("span", {}, "fatigue ", h("b", { text: sg(l.fat) })),
-      h("span", {}, "days off ", h("b", { text: String(l.slots) })), h("span", {}, "morale ", h("b", { text: sg(l.morale) })),
+      h("span", {}, "pay ", h("b", { text: "x" + l.payMult })), h("span", {}, "fatigue ", h("b", { text: l.fatText || sg(l.fat) })),
+      h("span", {}, "days off ", h("b", { text: l.slotsText || String(l.slots) })), h("span", {}, "morale ", h("b", { text: sg(l.morale) })),
       l.xmas ? h("span", { class: "good", text: "XMAS OFF" }) : null, ...odds.filter(Boolean));
     const btn = opt({ key: String(n + 1), title: l.name, cls: "bidrow", disabled: !!l.blocked, extra: null,
       badge: l.blocked ? "FTL BLOCKED" : "1ST: " + l.badges[0] + " " + l.odds + "%", badgeCls: l.blocked ? "RISKHIGH" : badgeCls(l.badges[0]), onclick: () => {
@@ -559,6 +561,7 @@ function eventBlock(ev, intro) {
   } else {
     if (outEl) ann += " Outcome: " + ev.outcome;
     if (outEl) after.append(outEl);
+    if (ev.verdict) { ann += " " + ev.verdict; after.append(h("p", { class: "verdict", text: ev.verdict })); }
     if (ev.report) {
       const r = ev.report;
       const mand = r.kind === "m";
@@ -597,7 +600,7 @@ function payslip(v) {
   const pays = v.actions.filter((a) => a.t === "pay");
   const payRow = h("div", { class: "row" }, h("span", { class: "dim", text: `Debt payment (minimum ${eur(p.debtMin)} already taken):` }),
     pays.length ? pays.map((a, i) => h("button", { class: "ghost", type: "button", "data-key": PAY_KEYS[i], onclick: act(a), text: `[${PAY_KEYS[i].toUpperCase()}] PAY ${eur(a.amount)}` })) : h("span", { class: "faint", text: "no spare cash" }));
-  const picks = h("div", { class: "opts", role: "group", "aria-label": "Days off" }, p.picks.map((k, i) => opt({ key: String(i + 1), title: "DAYS OFF: " + k.label, sub: k.perSlotText + " per day", onclick: act({ t: "off", pick: k.id }) })));
+  const picks = h("div", { class: "opts", role: "group", "aria-label": "Days off" }, p.picks.map((k, i) => opt({ key: String(i + 1), title: "DAYS OFF: " + k.label, sub: k.perSlotText + " per day, " + k.slotsText, onclick: act({ t: "off", pick: k.id }) })));
   return [h("h1", { class: "scr", text: "PAYSLIP AND DAYS OFF" }), logBox(v.log), slip, free, h("h2", { text: "Spend the days" }), picks, h("h2", { text: "Crew shop" }), shop, payRow];
 }
 
@@ -732,7 +735,7 @@ function briefing() {
       li("HOME", "reach 0 while single or divorced and you vanish. Partners leave if it stays low."),
       li("MOR (morale)", "reach 0 and you resign by PA."),
       li("FILE (personnel file)", "reach 0 and you are fired. Reports and sim checks move it."),
-      li("Seniority", "No. 1 is the top of the list. A lower number wins more bids and unlocks promotions."),
+      li("Seniority", "your place on the pilot list, No. 1 is the top. It grows with time in the job, and it sets bid odds and promotions. Requirements show it as a score out of 100."),
       li("Bidding", "rank up to 3 lines. A better odds badge means a better chance. Fail all and you get Reserve."),
       li("GW (goodwill)", "tokens you can spend to push a bid or smooth things over."),
       li("Alerts", "a blinking ALERT under the bars means a bar is near a fail state.")),

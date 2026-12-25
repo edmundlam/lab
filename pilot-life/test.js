@@ -304,7 +304,7 @@ test("the view carries the contract fields for every phase reached", () => {
 const TAGS = "any sh lh early late biz party winter layover ot pt beach us asia lockdown ulr berth night reserve skip follow position".split(" ");
 const CHOICE = "label req fx rk kind own log roll ok fail out outOk outFail".split(" ");
 const OUTCOME = "fx rk kind own log".split(" ");
-const EVENT = "id title tier tags when textWhen cast weight once cooldown scheduled text variants choices".split(" ");
+const EVENT = "id title tier tags when textWhen cast weight once cooldown scheduled text variants choices verdict sink".split(" ");
 const branches = (c) => [c.fx, c.ok && c.ok.fx, c.fail && c.fail.fx].filter(Boolean);
 const closed = (obj, keys, what) => { for (const k of Object.keys(obj)) assert.ok(keys.includes(k), `${what}: unknown key ${k}`); };
 
@@ -733,4 +733,65 @@ test("skip settings carry a description and a preview of what the years do", () 
   const k = toPhase("SKIP");
   const v = E.getView(k).skip;
   for (const x of v.settings) { assert.ok(x.desc); assert.match(x.preview, /^After \d+ years?: cash /); }
+});
+
+// ---------------------------------------------------------------- round 5
+test("days off always offer home when HOME < 30 and sleep when FATIGUE > 65", () => {
+  for (let i = 0; i < 60; i++) {
+    const m = clone(toMonth("must" + i)); m.queue = []; m.traits = [];
+    m.home = 5 + (i % 24); m.fatigue = 66 + (i % 30); m.partner = i % 2 ? "single" : "partnered";
+    E._internals.payday(m);
+    if (E.isOver(m)) continue;
+    const offered = E.getView(m).actions.filter((a) => a.t === "off").map((a) => a.pick);
+    if (m.fatigue > 65) assert.ok(offered.includes("sleep"), "sleep missing at fatigue " + m.fatigue);
+    if (m.home < 30) assert.ok(offered.includes("home"), "home missing at home " + m.home);
+  }
+});
+
+test("board and sim results are announced in the outcome line", () => {
+  const seen = new Set();
+  for (let i = 0; i < 40; i++) {
+    const m = clone(toMonth("verdict" + i)); m.queue = ["sim_check"];
+    E._internals.advance(m);
+    const c = E.getView(m).month.event.choices.find((x) => x.badge);
+    const out = E.act(m, { t: "choose", i: c.i }).log.join(" ");
+    const mm = /SIM CHECK: (PASSED|FAILED)/.exec(out);
+    assert.ok(mm, "no verdict in: " + out);
+    seen.add(mm[1]);
+  }
+  assert.equal(seen.size, 2);
+});
+
+test("reserve on the bid sheet shows its call-out fatigue range, not +0", () => {
+  const v = E.getView(E.newGame("resv", OPTS));
+  const r = v.bid.lines.find((l) => l.id === "reserve");
+  assert.match(r.fatText, /about \+19 \(call-outs: \+5 to \+30\)/);
+  assert.equal(v.header.seniority.label, "SENIORITY");
+  assert.ok(v.header.seniority.text);
+});
+
+test("positioning: capped at one award per stage, and the passenger sees no crew-decision events", () => {
+  const s = E.newGame("ferry1", OPTS);
+  for (let i = 0; i < 30; i++) {
+    const t = clone(s); t.ferryStage = t.stage; t.rng += i;
+    E._internals.enterBid(t);
+    assert.ok(!t.sheet.includes("ferry"));
+  }
+  const m = clone(toMonth("ferry2"));
+  m.award = { id: "ferry", tags: ["sh", "position", "layover"], slots: 2, fat: 18, hours: 40, payMult: 0.75, morale: 0 };
+  for (let i = 0; i < 80; i++) {
+    m.rng += 7919;
+    const id = E._internals.drawEvent(m, m.award.tags);
+    if (!id) continue;
+    const e = C.events.find((x) => x.id === id);
+    assert.ok(e.tags.includes("position") || e.tags.includes("layover"), id + " is a crew decision");
+  }
+  assert.ok(C.events.find((e) => e.id === "downturn").once);
+});
+
+test("health sinks with age, fatigue and long-haul nights", () => {
+  const m = clone(toMonth("hp")); m.queue = []; m.traits = [];
+  m.health = 100; m.fatigue = 60; m.age = 50; m.turn = 4;
+  E._internals.payday(m);
+  assert.ok(m.health < 100, "health stayed " + m.health);
 });

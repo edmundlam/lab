@@ -176,7 +176,7 @@
   }
   function drawSheet(s) {
     const fleet = posParts(s.position).fleet;
-    const pool = fleetTable(fleet, s.month).filter((l) => !l.months || l.months.includes(s.month));
+    const pool = fleetTable(fleet, s.month).filter((l) => (!l.months || l.months.includes(s.month)) && !(l.tags.includes("position") && s.ferryStage === s.stage));
     const sheet = shuffle(s, pool).slice(0, 4);
     const easy = (l) => bidP(s, l, 0, 0) >= 0.5;
     if (!sheet.some(easy)) {
@@ -233,6 +233,7 @@
     } else {
       const line = sheetLine(s, a.prefs[won]);
       s.award = makeAward(s, line);
+      if (line.tags.includes("position")) s.ferryStage = s.stage;
       if (won === 0) s.karma = 0;
       s.log.push("AWARDED: " + line.name.toUpperCase() + (won ? " (CHOICE " + (won + 1) + ")." : "."));
       if (line.id === "reserve") s.log.push(s.award.reserveText);
@@ -274,11 +275,13 @@
   }
   function eventWeight(s, e) {
     const w = e.weight !== undefined ? e.weight : 3;
-    return w * byId(C.absurdity.levels, s.absurdity).tier[e.tier] * (e.tags.length === 1 && e.tags[0] === "any" ? 1 : 1.5);
+    const sink = e.sink && s.cash > C.pacing.idleCash ? C.pacing.sinkBoost : 1;
+    return w * sink * byId(C.absurdity.levels, s.absurdity).tier[e.tier] * (e.tags.length === 1 && e.tags[0] === "any" ? 1 : 1.5);
   }
   function eligible(s, e, tags) {
     if (e.scheduled || e.tags.includes("follow") || e.tags.includes("skip") !== (tags === "skip")) return false;
     if (!holds(s, e.when, {})) return false;
+    if (s.award && s.award.tags.includes("position") && !e.tags.includes("position") && !e.tags.includes("layover")) return false; // passenger on a deadhead: no crew decisions
     if (tags !== "skip" && !e.tags.includes("any") && !e.tags.some((t) => tags.includes(t))) return false;
     const seen = s.eventLog[e.id];
     if (seen !== undefined && (e.once || s.turn - seen < (e.cooldown !== undefined ? e.cooldown : 8))) return false;
@@ -354,6 +357,7 @@
       const rolledText = ok ? c.outOk : c.outFail;
       if (rolledText) lines.push(rolledText);
       if (out) { applyFx(s, out.fx, ctx); if (out.log) lines.push(out.log); parts.push(out); }
+      if (e.verdict) s.event.verdict = ok ? e.verdict.ok : e.verdict.fail;
     }
     const ev = s.event;
     for (const p of parts) {
@@ -366,6 +370,7 @@
     ev.resolved = true;
     ev.outcome = fillTpl(s, lines.join(" ") || "NOTED.", ctx);
     s.log.push(ev.outcome);
+    if (ev.verdict) s.log.push(ev.verdict);
     if (ev.rk === 0 || s.ending) advance(s);
   }
   function fileReport(s, style) {
@@ -416,7 +421,11 @@
     const a = s.award, lh = posParts(s.position).fleet === "LH";
     addBar(s, "fatigue", a.fat - 10 + modSum(s, "fatPerRoster") + (lh ? modSum(s, "lhFatPerRoster") : 0));
     if (s.fatigue > 70) addBar(s, "health", -Math.floor((s.fatigue - 70) / 4) * (1 + modSum(s, "healthLoss")));
-    if (s.fatigue < 35) addBar(s, "health", 2);
+    if (s.fatigue < 30) addBar(s, "health", 1);
+    const p = C.pacing;
+    if (s.fatigue > p.healthFatigueFrom && s.fatigue <= 70) addBar(s, "health", -1);
+    if (s.age > p.oldAge) addBar(s, "health", -1);
+    if (lh && a.tags.some((t) => ["night", "ulr", "asia"].includes(t))) addBar(s, "health", -p.longHaulNightHealth);
     if (s.fatigue >= 95) { addBar(s, "file", -4); addBar(s, "morale", -3); s.log.push("FATIGUE 95+: A COLLEAGUE FILED A CONCERN ABOUT YOU. FILE -4."); }
     if (lh) addBar(s, "health", -1);
     if (s.age > 50) addBar(s, "health", -1);
@@ -833,7 +842,8 @@
       if (!hops.length) return ["In position. Hold it to retirement; quitting forfeits it."];
       const first = CROSS.find((r) => r.to === hops[0] && r.from.includes(s.position));
       const unmet = crossReqs(s, first).filter((x) => !x.met).map((x) => x.text);
-      return [`Next: ${posInfo(hops[0]).name}, ${unmet.length ? "still needs " + unmet.join(", ") : "ready, apply at the stage-end board"}.`].concat(hops.slice(1).map((p) => "Then: " + posInfo(p).name + "."));
+      const board = `Its board is at the end of this stage (PREP ${s.prep}; each point adds +8, so study on days off).`;
+      return [`Next: ${posInfo(hops[0]).name}, ${unmet.length ? "still needs " + unmet.join(", ") : "ready, apply at the stage-end board"}. ${board}`].concat(hops.slice(1).map((p) => "Then: " + posInfo(p).name + ". Its board is one stage later: start PREP in the stage before."));
     }
     if (g.homeMin) return [`HOME ${g.homeMin}+ at retirement (now ${s.home}), and never divorced.`];
     if (g.debt !== undefined) return [`DEBT 0 (now ${money(s.debt)}) and net worth ${money(g.netWorthMin)}+ (now ${money(netWorth(s))}).`];
@@ -848,7 +858,7 @@
       month: MONTHS[s.month], year: 1 + Math.floor(monthsElapsed(s) / 12), weekday: weekdayShown(s),
       position: s.position, positionName: info.name, airline: info.airline === "X" ? "Ptarmigan Shuttle" : "Ptarmigan Airways", type: info.type,
       bars: { fatigue: s.fatigue, health: s.health, home: s.home, morale: s.morale, file: s.file },
-      cash: s.cash, debt: s.debt, goodwill: s.goodwill, seniority: { n: seniorityN(s), of: info.size },
+      cash: s.cash, debt: s.debt, goodwill: s.goodwill, seniority: { n: seniorityN(s), of: info.size, label: "SENIORITY", text: C.strings.seniorityLine },
       rattle: rattle(s), ambition: amb ? { id: amb.id, name: amb.name, needs: ambitionNeeds(s, amb) } : null,
     };
   }
@@ -873,10 +883,19 @@
       });
     } else {
       out.outcome = ev.outcome;
+      if (ev.verdict) out.verdict = ev.verdict;
       if (ev.rk >= 1) out.report = { rk: ev.rk, kind: ev.kind, styles: C.reports.styles.map((r) => ({ id: r.id, label: r.label, risk: r.risk })) };
     }
     if (e.id === "last_line_check") out.castList = s.cast.map((m) => ({ name: m.name, slot: m.slot, att: m.att }));
     return out;
+  }
+  // What a reserve roster does to fatigue and days off: the mean over its call-out outcomes, and the range.
+  function reserveSpread(s) {
+    const reserveP = rule(s, "reserveP", null);
+    const outs = C.reserve.outcomes.map((o, i) => (reserveP ? Object.assign({}, o, { p: reserveP[i] }) : o));
+    const mean = Math.round(sum(outs.map((o) => o.p * o.fat)));
+    const fats = outs.map((o) => o.fat), sl = outs.map((o) => o.slots);
+    return { fatText: `about +${mean} (call-outs: +${Math.min(...fats)} to +${Math.max(...fats)})`, slotsText: `${Math.min(...sl)} to ${Math.max(...sl)}` };
   }
   function bidView(s) {
     const exact = hasTrait(s, "spreadsheet");
@@ -884,6 +903,7 @@
       const l = sheetLine(s, id);
       const ps = [0, 1, 2].map((k) => bidP(s, l, k, 0));
       const o = { id: l.id, name: l.name, payMult: l.payMult, fat: l.fat, slots: l.slots, morale: l.morale, tags: l.tags, xmas: isDecember(s) && l.pop < 50 && id !== "reserve" };
+      if (id === "reserve") Object.assign(o, reserveSpread(s));
       if (isBlocked(s, l)) o.blocked = "FTL";
       o.badges = ps.map(badge);
       o.odds = Math.round(ps[0] * 100);
@@ -893,7 +913,7 @@
     return {
       lines, maxPrefs: 3, favourMax: Math.min(2, s.goodwill), karma: s.karma,
       favour: { gwPerStep: 1, boost: FAVOUR_BOOST, text: `FAVOUR: each step costs 1 goodwill and adds +${Math.round(FAVOUR_BOOST * 100)}% to your 1st choice (up to ${Math.min(2, s.goodwill)} now).` },
-      legend: `ODDS: 1st choice, then fallbacks 2nd (-20%) and 3rd (-40%). FAIRNESS: each lost bid adds +10% next time (${s.karma}/3). ${s.goodwill} goodwill in hand.`,
+      legend: `ODDS: 1st choice, then fallbacks 2nd (-20%) and 3rd (-40%). FAIRNESS: each lost bid adds +10% next time (${s.karma}/3). ${s.goodwill} goodwill in hand. ${C.strings.seniorityLine}`,
     };
   }
   const priceText = (i) => (i.price ? money(i.price) : i.monthly ? "" : "FREE") + (i.monthly ? (i.price ? " + " : "") + money(i.monthly) + "/MONTH" : "");
@@ -902,7 +922,7 @@
     return {
       lines: s.slip.lines, net: s.slip.net,
       crash: { slots: crash, text: crash ? crashText(s) : "" }, free: Math.max(0, s.award.slots - crash),
-      picks: s.offers.map((id) => byId(C.picks, id)).map((p) => ({ id: p.id, label: p.id === "home" && s.partner !== "partnered" ? p.singleLabel : p.label, perSlotText: p.perSlotText })),
+      picks: s.offers.map((id) => byId(C.picks, id)).map((p) => ({ id: p.id, label: p.id === "home" && s.partner !== "partnered" ? p.singleLabel : p.label, perSlotText: p.perSlotText, slotsText: `x${Math.max(0, s.award.slots - crash)} free day${s.award.slots - crash === 1 ? "" : "s"}, all spent on this` })),
       shop: C.items.map((i) => ({ id: i.id, name: i.name, blurb: i.blurb, price: i.price, monthly: i.monthly || 0, priceText: priceText(i), owned: hasItem(s, i.id), affordable: s.cash >= i.price })),
       debtMin: 900,
     };

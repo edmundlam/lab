@@ -153,15 +153,15 @@ const PILOT_CONTENT = {
     default: 2
   },
 
-  pacing: { easeRosters: 6, easeHomeDecay: 0.85, stageEntryRosters: 2, stageEntryHomeDecay: 1, reserveFreeSlots: 1, prepCap: 4, prepCheck: 6, offers: 3, offerBoost: 4 },
+  pacing: { easeRosters: 6, easeHomeDecay: 0.85, stageEntryRosters: 2, stageEntryHomeDecay: 1, reserveFreeSlots: 1, prepCap: 4, prepCheck: 6, offers: 3, offerBoost: 4, oldAge: 45, longHaulNightHealth: 2, healthFatigueFrom: 45, idleCash: 40000, sinkBoost: 3 },
 
   picks: [
-    { id: "sleep", label: "Sleep it off", perSlotText: "Fatigue -10, Health +1", perSlot: { fatigue: -10, health: 1 }, need: { fatigue: [55, 100] }, must: { fatigue: [90, 100] } },
-    { id: "home", label: "Be at home", perSlotText: "Home +6, Morale +1", perSlot: { home: 6, morale: 1 }, singleLabel: "See your friends", need: { home: [0, 49] } },
+    { id: "sleep", label: "Sleep it off", perSlotText: "Fatigue -10, Health +1", perSlot: { fatigue: -10, health: 1 }, need: { fatigue: [55, 100] }, must: { fatigue: [66, 100] } },
+    { id: "home", label: "Be at home", perSlotText: "Home +6, Morale +1", perSlot: { home: 6, morale: 1 }, singleLabel: "See your friends", need: { home: [0, 49] }, must: { home: [0, 29] } },
     { id: "study", label: "Open the manuals", perSlotText: "Prof +3, Prep +1", perSlot: { prof: 3, prep: 1 }, need: { checkIn: [0, 2], prep: [0, 1] } },
     { id: "hustle", label: "Teach ground school", perSlotText: "Cash +350, Fatigue +5, Home -2", perSlot: { cash: 350, fatigue: 5, home: -2 } },
     { id: "gym", label: "Gym, briefly", perSlotText: "Health +3, Morale +2, Fatigue +2", perSlot: { health: 3, morale: 2, fatigue: 2 }, need: { health: [0, 55] } },
-    { id: "family_holiday", label: "Holiday, no uniform", perSlotText: "Home +10, Morale +2, Cash -400", perSlot: { home: 10, morale: 2, cash: -400 }, when: { cash: [2000, 1e9], partner: ["partnered"] } },
+    { id: "family_holiday", label: "Holiday, no uniform", perSlotText: "Home +12, Morale +3, Cash -1,200", perSlot: { home: 12, morale: 3, cash: -1200 }, when: { cash: [4000, 1e9] }, need: { cash: [40000, 1e9] } },
     { id: "hobby", label: "Your neglected hobby", perSlotText: "Morale +5, Fatigue -3, Cash -60", perSlot: { morale: 5, fatigue: -3, cash: -60 }, need: { morale: [0, 45] } },
     { id: "visit_parents", label: "Visit your parents", perSlotText: "Home +3, Morale +3, Health +1, Cash -100", perSlot: { home: 3, morale: 3, health: 1, cash: -100 } },
     { id: "crash_pad", label: "Crash pad lottery", perSlotText: "Fatigue -14, Home -3, Cash -80", perSlot: { fatigue: -14, home: -3, cash: -80 } }
@@ -356,7 +356,7 @@ const PILOT_CONTENT = {
         { label: "Take the pasta", fx: { morale: -5, att: 1 }, out: "The pasta is a beige rectangle. It is the safer rectangle." },
         { label: "You both have the fish", roll: { p: 0.85 }, ok: { fx: { morale: 10 } }, fail: { fx: { fatigue: 15, file: -10 }, rk: 2, kind: "m", own: true }, outOk: "The fish is fine. You both agree never to mention it.", outFail: "The fish is not fine. The report is titled 'Fish' and has an appendix." }
       ] },
-    { id: "galley_prank", title: "RUBBER CHICKEN", tier: 2, tags: ["any"], cast: { slot: "purser" },
+    { id: "galley_prank", title: "RUBBER CHICKEN", tier: 2, tags: ["any"], once: true, cast: { slot: "purser" },
       text: "There is a rubber chicken in your flight bag. {purser} is looking elsewhere, loudly.",
       choices: [
         { label: "Retaliate", fx: { morale: 10, att: 1 }, out: "The chicken turns up in {purser}'s crew bag, wearing a hi-vis vest." },
@@ -383,7 +383,7 @@ const PILOT_CONTENT = {
         { label: "Swap with a parent", fx: { goodwill: 2, home: -10 }, out: "A colleague's kids get their half-term. Your partner gets an explanation of seniority." },
         { label: "Take November", fx: { morale: 10, home: -5 }, out: "Lanzarote is lovely in November. Nobody you know can come." }
       ] },
-    { id: "bird_strike", title: "PIGEON, SMUG", tier: 1, tags: ["sh"],
+    { id: "bird_strike", title: "PIGEON, SMUG", tier: 1, tags: ["sh"], once: true,
       text: "A pigeon, looking smug, meets the radome.",
       choices: [
         { label: "Return to stand", fx: { fatigue: 10 }, rk: 1, kind: "m", out: "Engineering finds a dent, a feather and no pigeon. On the bird strike form you enter the species as SMUG." },
@@ -438,7 +438,7 @@ const PILOT_CONTENT = {
         { label: "Go around and divert", fx: { fatigue: 10, prof: 5, file: 10 }, rk: 1, kind: "m", out: "The stream's chat calls you a coward. Training sends a two-word email: \"Nice decision.\"" },
         { label: "Land it", roll: { stat: "prof" }, ok: { fx: { morale: 10 } }, fail: { fx: { file: -10, fatigue: 10 }, rk: 2, kind: "m" }, outOk: "It is the smoothest landing of your week. The stream gives it a seven.", outFail: "The landing is firm and on YouTube before you reach the gate. The FDM team watches it with the sound on." }
       ] },
-    { id: "laser", title: "GREEN LASER", tier: 1, tags: ["sh"],
+    { id: "laser", title: "GREEN LASER", tier: 1, tags: ["sh"], once: true,
       text: "A green laser hits the cockpit on short final.",
       choices: [
         { label: "Full report and police statement", fx: { fatigue: 12, file: 5 }, rk: 1, kind: "m", out: "The police find him from your timestamp. He says he was looking for his cat." },
@@ -453,7 +453,7 @@ const PILOT_CONTENT = {
     { id: "diversion_no_handling", title: "NO HANDLING AGENT", tier: 2, tags: ["any"], when: { seat: "CPT" }, cast: { slot: "purser" },
       text: "You have diverted to a field where the airline has no handling, and 180 people need hotels.",
       choices: [
-        { label: "Use your own credit card", fx: { cash: -9000, mod: { key: "cashPerRoster", v: 3000, turns: 3 } }, out: "The hotel takes your card for 180 rooms. Expenses repays it over three months, without interest." },
+        { label: "Cover the hotel deposit yourself", fx: { cash: -9000, mod: { key: "cashPerRoster", v: 3000, turns: 3 } }, out: "Ops will pay the 180 rooms, but the hotel wants a deposit tonight and only your card is at the desk. Ops repays you over three months, without interest. TODO: writer polish." },
         { label: "{purser} sorts it out", fx: { att: 1, goodwill: 2, fatigue: 10 }, out: "By 01:00 {purser} has found 180 beds, two coaches and a vegetarian option. You carry bags." }
       ] },
     { id: "airac_midnight", title: "AIRAC AT MIDNIGHT", tier: 2, tags: ["lh"],
@@ -462,7 +462,7 @@ const PILOT_CONTENT = {
         { label: "Cross-check with the other pilot", fx: { prof: 10, fatigue: 3 }, out: "You find a holding fix that moved overnight. Nobody else will ever know you were right." },
         { label: "Trust the engineer", roll: { p: 0.8 }, fail: { fx: { file: -5, morale: -10 }, rk: 1, kind: "m", log: "A navaid moved 400 m." }, outOk: "The changeover is seamless. Nobody notices, which is the point of an engineer.", outFail: "On the approach the new database disagrees with the chart." }
       ] },
-    { id: "left_licence_home", title: "LICENCE IN YESTERDAY'S SHIRT", tier: 1, tags: ["any"], cast: { slot: "crewing" },
+    { id: "left_licence_home", title: "LICENCE IN YESTERDAY'S SHIRT", tier: 1, tags: ["any"], once: true, cast: { slot: "crewing" },
       text: "Your licence is in yesterday's shirt.",
       choices: [
         { label: "Taxi home", fx: { cash: -90, fatigue: 10 }, out: "The shirt is in the wash. Fortunately the licence is laminated." },
@@ -503,7 +503,7 @@ const PILOT_CONTENT = {
         { label: "Fly", fx: { fatigue: 10 }, roll: { p: 0.75 }, fail: { fx: { skel: 3 }, rk: 2, kind: "m", own: true }, outOk: "Nothing happens. You land 90% sure that nothing happened.", outFail: "You miss a level-off by 300 feet. ATC notices before you do." },
         { label: "Call in sick", fx: { fatigue: -25, skel: 1 }, out: "You are not sick, you are tired, and the form knows the difference." }
       ] },
-    { id: "sim_check", title: "OPC: ENGINE FIRE AT V1", tier: 1, tags: ["any"], scheduled: true, cast: { slot: "examiner" },
+    { id: "sim_check", title: "OPC: ENGINE FIRE AT V1", tier: 1, tags: ["any"], scheduled: true, verdict: { ok: "SIM CHECK: PASSED. Your record is clear.", fail: "SIM CHECK: FAILED. FILE -10. Retest next roster; a second failure ends your employment." }, cast: { slot: "examiner" },
       text: "OPC with {examiner}: an engine fire at V1, at 03:00 on your body clock.",
       choices: [
         { label: "Study the night before", fx: { fatigue: 10, home: -5 }, roll: { stat: "check", mod: 10 },
@@ -513,13 +513,13 @@ const PILOT_CONTENT = {
         { label: "Biscuits for the examiner", req: { absMin: 2 }, fx: { goodwill: -1, att: 1 }, roll: { stat: "check" },
           ok: { fx: { set: { simFails: 0 }, file: 5 } }, fail: { fx: { simFails: 1, file: -10, follow: { id: "sim_retest", in: 1 } } }, outOk: "{examiner} eats one per malfunction. You pass, and the packet is empty.", outFail: "{examiner} eats them and fails your go-around anyway." }
       ] },
-    { id: "sim_retest", title: "THE RETEST", tier: 1, tags: ["follow"], cast: { slot: "examiner" },
+    { id: "sim_retest", title: "THE RETEST", tier: 1, tags: ["follow"], verdict: { ok: "RETEST: PASSED. Your record is clear.", fail: "RETEST: FAILED. Two failures on record: your employment ends at payday." }, cast: { slot: "examiner" },
       text: "The retest. {examiner} says \"interesting\".",
       choices: [
         { label: "Study", fx: { fatigue: 10 }, roll: { stat: "check", mod: 15 }, ok: { fx: { set: { simFails: 0 }, file: 5 } }, fail: { fx: { simFails: 1 } }, outOk: "You pass. {examiner} says \"interesting\" again, in a different tone.", outFail: "{examiner} says \"interesting\" a third time. Your training file now has a second chapter." },
         { label: "Ask {examiner} for advice first", fx: { att: 1 }, roll: { stat: "check", mod: 5 }, ok: { fx: { set: { simFails: 0 } } }, fail: { fx: { simFails: 1 } }, outOk: "{examiner} says, \"Slow down.\" You do, and pass.", outFail: "{examiner} gives you excellent advice. You follow most of it." }
       ] },
-    { id: "medical", title: "CLASS 1 RENEWAL", tier: 1, tags: ["any"], scheduled: true,
+    { id: "medical", title: "CLASS 1 RENEWAL", tier: 1, tags: ["any"], scheduled: true, verdict: { ok: "MEDICAL: PASSED. You are fit to fly.", fail: "MEDICAL: TEMPORARILY UNFIT. Pay is cut 40% for two rosters." },
       text: "Class 1 renewal. The doctor asks about your back, your sleep and how things are.",
       variants: [{ text: "Class 1 renewal. The waiting room has the same magazine as last year, open at the same page." },
 { text: "Class 1 renewal. The doctor takes your blood pressure twice and writes the second reading down slowly." }],
@@ -552,7 +552,7 @@ const PILOT_CONTENT = {
         { label: "Apply: {to}", fx: { home: -8, flag: ["track:{to}"], follow: { id: "boss_test", in: 0 } }, out: "The application is in. Training sends a date and a reading list." },
         { label: "Don't apply this time", fx: { morale: 10, fatigue: -10 }, out: "You let this one go. Someone two numbers below you does not." }
       ] },
-    { id: "boss_test", title: "SIM, QUIZ, INTERVIEW", tier: 1, tags: ["follow"], cast: { slot: "examiner" },
+    { id: "boss_test", title: "SIM, QUIZ, INTERVIEW", tier: 1, tags: ["follow"], verdict: { ok: "BOARD: PASSED. The next career step is open at the crossroads.", fail: "BOARD: FAILED. The step stays locked. MORALE -10; your next board gets +10." }, cast: { slot: "examiner" },
       text: "The board: a sim, a technical quiz, and {examiner} asking, \"Tell us about a time you disagreed with a captain.\"",
       variants: [{ text: "Board day. The quiz asks for the hydraulic system's pressures, and {examiner} asks what you would change about the airline." },
 { text: "The board: a sim with a surprise, a quiz with no surprises, and {examiner}, who has read your training file in full." }],
@@ -669,7 +669,7 @@ const PILOT_CONTENT = {
         { label: "Make one last PA", fx: { morale: 15, flag: ["last_pa"] }, out: "You thank everyone who ever flew with you. Row 7 thinks you mean them, and cries a little." },
         { label: "Let the FO land it", fx: { goodwill: 2, morale: 10, flag: ["handed_over"] }, out: "They land it better than you did your first. You don't tell them." }
       ] },
-    { id: "downturn", title: "DOWNTURN, FURLOUGH", tier: 2, tags: ["skip"], weight: 1,
+    { id: "downturn", title: "DOWNTURN, FURLOUGH", tier: 2, tags: ["skip"], weight: 1, once: true,
       text: "A downturn, and junior pilots are furloughed.",
       choices: [
         { label: "Take unpaid leave", fx: { cash: -8000, home: 15 }, out: "You spend the downturn at home. You learn your neighbours' names and the bus timetable." },
@@ -692,7 +692,7 @@ const PILOT_CONTENT = {
     { id: "flat_or_rent", title: "PILOTS ARE LOW RISK", tier: 1, tags: ["skip"], once: true,
       text: "The bank says pilots are \"low risk\".",
       choices: [
-        { label: "Buy a flat (EUR 20,000 deposit, EUR 200,000 mortgage)", req: { cash: [20000, 999999] }, fx: { debt: 200000, cash: -20000, home: 10, flag: ["owner"] }, out: "The flat has a view of the approach. Every landing rattles the cups." },
+        { label: "Buy a flat (EUR 20,000 deposit, EUR 200,000 mortgage). Net worth -220,000 (the flat itself does not count), HOME +10", req: { cash: [20000, 999999] }, fx: { debt: 200000, cash: -20000, home: 10, flag: ["owner"] }, out: "The flat has a view of the approach. Every landing rattles the cups." },
         { label: "Keep renting", fx: { cash: 5000, morale: -5 }, out: "You keep the deposit and the landlord. The landlord keeps the damp." }
       ] },
     { id: "standby_own_flight", title: "NO. 14 ON THE LIST", tier: 1, tags: ["any"], cast: { slot: "crewing" },
@@ -710,19 +710,19 @@ const PILOT_CONTENT = {
         { label: "Say you're not comfortable extending", fx: { fatigue: -10, goodwill: -2 }, out: "{captain} agrees, with relief. 180 passengers spend a night in Heraklion, and two of them write." },
         { label: "Ask {crewing}", fx: { morale: -10, fatigue: 5 }, out: "{crewing} says it is the commander's decision and hangs up. It is still the commander's decision." }
       ] },
-    { id: "sponsor_cadet", title: "A CADET WITH YOUR OLD LOAN", tier: 1, tags: ["skip"], when: { stageMin: 3, cash: [30000, 1e9] }, once: true, weight: 6,
+    { id: "sponsor_cadet", sink: true, title: "A CADET WITH YOUR OLD LOAN", tier: 1, tags: ["skip"], when: { stageMin: 3, cash: [30000, 1e9] }, once: true, weight: 6,
       text: "A cadet asks you to sponsor their type rating. Their loan statement looks like yours did, down to the font.",
       choices: [
         { label: "Sponsor the cadet (EUR 30,000)", req: { cash: [30000, 1e9] }, fx: { cash: -30000, goodwill: 2, morale: 15, flag: ["sponsor"] }, out: "A year later the cadet sends a video of their first landing. It is firmer than yours were, and you watch it eleven times." },
-        { label: "Wish them luck", fx: { morale: -10 }, out: "You wish them luck. It sounds smaller out loud." }
+        { label: "Wish them luck", fx: { morale: -10 }, out: "You wish them luck. They thank you and ask if you know anyone at the bank. TODO: writer polish." }
       ] },
-    { id: "school_fees", title: "SCHOOL FEES", tier: 1, tags: ["skip"], when: { kids: [1, 3], stageMin: 3 }, once: true, weight: 6,
+    { id: "school_fees", sink: true, title: "SCHOOL FEES", tier: 1, tags: ["skip"], when: { kids: [1, 3], stageMin: 3 }, once: true, weight: 6,
       text: "The school year starts. The private school's brochure has a rowing boat on it, like the pension brochure.",
       choices: [
         { label: "Private school (EUR 15,000)", req: { cash: [15000, 1e9] }, fx: { cash: -15000, home: 10 }, out: "The uniform has a crest, and the crest has a motto in Latin. Nobody in the family can read it." },
         { label: "State school", fx: { home: -10, morale: -5 }, out: "The state school is fine, and the kids like it. You feel guilty anyway, at 37,000 feet." }
       ] },
-    { id: "roster_swap", title: "A SWAP, FOR A PRICE", tier: 1, tags: ["any"], when: { stageMin: 2, cash: [3000, 1e9] }, cooldown: 12, weight: 4,
+    { id: "roster_swap", sink: true, title: "A SWAP, FOR A PRICE", tier: 1, tags: ["any"], when: { stageMin: 2, cash: [3000, 1e9] }, cooldown: 12, weight: 4,
       text: "A colleague offers to take your worst trip of the month, a four-sector early via Bilbao, for a price.",
       choices: [
         { label: "Pay for the swap (EUR 1,500)", req: { cash: [1500, 1e9] }, fx: { cash: -1500, fatigue: -15, home: 8 }, out: "The early is someone else's now. Your phone gets a thumbs-up and a payment request." },
@@ -875,6 +875,7 @@ const PILOT_CONTENT = {
   },
 
   strings: {
+    seniorityLine: "SENIORITY: your place on the pilot list, No. 1 is the top. It grows with time in the job, and it sets your bid odds and promotions. Requirements show it as a score out of 100.",
     coastDesc: "A desk job until retirement. You still wake at 04:30, for nobody.",
     awardReserve: "AWARDED: RESERVE. CONGRATULATIONS ON YOUR FLEXIBILITY. FAIRNESS POINTS +1.",
     atplThaw: "YOUR LICENCE HAS THAWED. NO CAPTAIN VACANCIES DETECTED.",

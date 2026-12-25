@@ -34,11 +34,12 @@ function legalLine(v) {
   return out.map((x) => "> " + x);
 }
 
-const fmtLine = (l) => `${l.id} ${l.name.split(" (")[0]} x${l.payMult} FAT${l.fat} SL${l.slots} MOR${l.morale} ${l.blocked ? "[FTL BLOCKED]" : "[" + l.badges.join("/") + "]"}${l.xmas ? " [XMAS]" : ""}${l.exact ? " p=" + l.exact.join("/") : ""}`;
+const fmtLine = (l) => `${l.id} ${l.name.split(" (")[0]} x${l.payMult} FAT${l.fatText || (l.fat >= 0 ? "+" : "") + l.fat} SL${l.slotsText || l.slots} MOR${l.morale} ${l.blocked ? "[FTL BLOCKED]" : "[" + l.badges.join("/") + "]"}${l.xmas ? " [XMAS]" : ""}${l.exact ? " p=" + l.exact.join("/") : ""}`;
 function eventLines(e, head) {
   const out = [`== ${head}: ${e.title} (T${e.tier}) ==${e.cast ? " " + e.cast.name + " (" + e.cast.type + ", att " + e.cast.att + ")" : ""}`, e.text];
   if (e.choices) out.push(e.choices.map((c) => ` ${c.i + 1} ${c.label}${c.badge ? " [" + c.badge + "]" : ""}${c.locked ? " (LOCKED: " + c.locked + ")" : ""}`).join(""));
   if (e.outcome) out.push("OUTCOME: " + e.outcome);
+  if (e.verdict) out.push(">> " + e.verdict);
   if (e.report) out.push(`REPORT DUE (severity ${e.report.rk}, ${e.report.kind === "m" ? "mandatory" : "embarrassment"}): ` + e.report.styles.map((s) => `${s.id}=${s.label}(${s.risk})`).join(" "));
   if (e.castList) out.push("CAST: " + e.castList.map((m) => `${m.name} ${m.att}`).join(", "));
   return out;
@@ -58,7 +59,7 @@ function body(v) {
     const p = v.payslip;
     return ["== PAYSLIP == " + p.lines.map((l) => `${l.label} ${l.amount}`).join(", ") + ` NET ${p.net}`,
       `crash ${p.crash.slots}${p.crash.text ? " (" + p.crash.text + ")" : ""}, free day slots ${p.free}`,
-      "picks: " + p.picks.map((x) => `${x.id} (${x.perSlotText})`).join("; "),
+      "picks: " + p.picks.map((x) => `${x.id} (${x.perSlotText}; ${x.slotsText})`).join("; "),
       "shop: " + p.shop.filter((x) => !x.owned).map((x) => `${x.id} ${x.priceText}${x.affordable ? "" : "!"}`).join(" ")];
   }
   if (v.ambition) return ["== AMBITION ==", ...v.ambition.options.map((a) => `${a.id}: ${a.name}. ${a.blurb}`)];
@@ -75,7 +76,8 @@ function frame(v, movesText) {
     "moves: " + movesText,
     ...v.warnings.map((w) => ["", "! ADVISORY", "!! WARNING", "!!! FINAL WARNING"][w.tier] + " " + w.text),
     ...v.log.slice(-3),
-    `T${String(v.turn).padStart(2, "0")} ${h.month} Y${h.year} ${h.weekday} | ${h.positionName.toUpperCase()} ${h.type} | No. ${h.seniority.n} of ${h.seniority.of} | ${E.money(h.cash)} DEBT ${Math.round(h.debt / 1000)}k | GW ${h.goodwill}`,
+    "> " + h.seniority.text,
+    `T${String(v.turn).padStart(2, "0")} ${h.month} Y${h.year} ${h.weekday} | ${h.positionName.toUpperCase()} ${h.type} | ${h.seniority.label} No. ${h.seniority.n} of ${h.seniority.of} | ${E.money(h.cash)} DEBT ${Math.round(h.debt / 1000)}k | GW ${h.goodwill}`,
     v.prep.text,
     `FAT ${b.fatigue} HP ${b.health} HOME ${b.home} MOR ${b.morale} FILE ${b.file} | RATTLE ${["-", "rattle", "RATTLE!"][h.rattle]} | AMBITION ${h.ambition ? h.ambition.name + " | " + h.ambition.needs.join(" ") : "-"}`,
   ];

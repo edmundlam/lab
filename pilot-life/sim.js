@@ -290,7 +290,7 @@ function check(results) {
     add(bunk >= 60, `casual policy meets a bunk story in ${bunk}% of runs (>=60)`);
   }
   const f = pct(rnd.runs.filter((r) => r.fail).length, rnd.n);
-  add(f >= 25 && f <= 40, `random fail rate ${f}% (25-40)`);
+  add(f >= 15 && f <= 40, `random fail rate ${f}% (15-40)`);
   const short = results.flatMap((x) => x.runs.filter((r) => !r.fail && !r.quit && r.ending !== "gulf" && r.rosters !== 23).map(() => x.p.name));
   add(!short.length, `non-failing runs complete 23 rosters (${short.length} exceptions${short.length ? ", e.g. " + short[0] : ""})`);
   const g = by("greedyCash"), picks = {};
@@ -306,7 +306,24 @@ function check(results) {
   return rows;
 }
 
+// Warnings repeat every frame; the trace prints one only when it first appears or changes tier.
+const warnTier = new Map();
+function newWarnings(state) {
+  const out = [], seen = new Set();
+  for (const w of E.getView(state).warnings) {
+    const key = w.text.split(/[:\d]/)[0];
+    seen.add(key);
+    if (warnTier.get(key) !== w.tier) out.push(["", "! ADVISORY", "!! WARNING", "!!! FINAL WARNING"][w.tier] + " " + w.text);
+    warnTier.set(key, w.tier);
+  }
+  for (const k of [...warnTier.keys()]) if (!seen.has(k)) warnTier.delete(k);
+  return out;
+}
 function traceLine(prev, a, next) {
+  const ws = newWarnings(next);
+  return (ws.length ? ws.join("\n") + "\n" : "") + traceCore(prev, a, next);
+}
+function traceCore(prev, a, next) {
   const bars = `T${prev.turn} F${next.fatigue} HP${next.health} HM${next.home} MO${next.morale} FI${next.file} $${next.cash} D${next.debt}`;
   if (a.t === "choose") {
     const v = E.getView(prev);

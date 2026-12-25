@@ -74,7 +74,7 @@
   }
   // A condition is an object (all keys must hold) or an array of objects (any may hold).
   const holds = (s, c, ctx) => (Array.isArray(c) ? c.some((x) => failedCond(s, x, ctx) === null) : failedCond(s, c, ctx) === null);
-  const JARGON = { COSEN: "COMPANY SENIORITY", CATSEN: "FLEET SENIORITY", ABSMIN: "ABSURDITY SETTING", FILE: "FILE", PROF: "PROFICIENCY", GOODWILL: "GOODWILL", SKEL: "SKELETONS" };
+  const JARGON = { COSEN: "SENIORITY SCORE", CATSEN: "FLEET SENIORITY SCORE", ABSMIN: "ABSURDITY SETTING", FILE: "FILE", PROF: "PROFICIENCY", GOODWILL: "GOODWILL", SKEL: "SKELETONS" };
   const nice = (k) => JARGON[k.toUpperCase()] || k.toUpperCase();
   function lockedText(key, c) {
     if (key === "never") return C.strings.mainframe;
