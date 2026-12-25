@@ -153,7 +153,7 @@ const PILOT_CONTENT = {
     default: 2
   },
 
-  pacing: { fairnessMax: 3, goodMonth: 0, badMonth: -16, crashAt: 60, crashDouble: 25, easeRosters: 6, easeHomeDecay: 0.85, stageEntryRosters: 2, stageEntryHomeDecay: 1, reserveFreeSlots: 1, crashHomeShare: 0.5, lastChanceHome: 10, prepCap: 4, prepCheck: 6, offers: 3, offerBoost: 4, oldAge: 45, longHaulNightHealth: 2, healthFatigueFrom: 45, idleCash: 40000, sinkBoost: 3 },
+  pacing: { fairnessMax: 3, goodMonth: 0, badMonth: -16, crashAt: 60, crashDouble: 25, easeRosters: 6, easeHomeDecay: 0.85, stageEntryRosters: 2, stageEntryHomeDecay: 1, reserveFreeSlots: 1, crashHomeShare: 0.5, shopStock: 5, lastChanceHome: 10, prepCap: 4, prepCheck: 6, offers: 3, offerBoost: 4, oldAge: 45, longHaulNightHealth: 2, healthFatigueFrom: 45, idleCash: 40000, sinkBoost: 3 },
 
   picks: [
     { id: "sleep", label: "Sleep it off", perSlotText: "Fatigue -10, Health +1", perSlot: { fatigue: -10, health: 1 }, need: { fatigue: [55, 100] }, must: { fatigue: [66, 100] } },
@@ -879,7 +879,7 @@ const PILOT_CONTENT = {
   items: [
     { id: "headset", name: "Noise-Cancelling Headset", price: 900, mods: { lhFatPerRoster: -5 }, blurb: "Long-haul fleet only: FAT -5 per roster. On short haul it does nothing but look expensive." },
     { id: "curtains", name: "Blackout Curtains", price: 150, mods: { crashAdj: 10 }, blurb: "Crash threshold +10. Night is whatever you say." },
-    { id: "insurance", name: "Loss-of-Licence Insurance", price: 0, monthly: 120, payout: 80000, blurb: "If you are grounded, the insurer pays EUR 80,000 and the run ends as Grounded, Insured. Also covers fruit baskets." },
+    { id: "insurance", name: "Loss-of-Licence Insurance", price: 0, monthly: 120, payout: 80000, mods: { healthLoss: -0.25 }, blurb: "HP lost to heavy fatigue x0.75: the insurer's annual medical makes you see a doctor. If you are grounded anyway, it pays EUR 80,000 and the run ends as Grounded, Insured." },
     { id: "espresso", name: "Espresso Machine", price: 600, mods: { fatPerRoster: -2 }, blurb: "FAT -2 per roster; HP -1 every third roster. A fair trade." },
     { id: "counselling", name: "Couples Counselling", price: 0, monthly: 200, mods: { homeDecay: -0.2 }, blurb: "HOME decay x0.8. Includes a plant." },
     { id: "earplugs", name: "Earplugs and Eye Mask", price: 12, blurb: "Unlocks berth choices. The cheapest item in the shop." },

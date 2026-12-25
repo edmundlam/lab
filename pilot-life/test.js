@@ -343,6 +343,31 @@ test("buying the flat keeps net worth: the down payment becomes equity", () => {
   assert.equal(s.cash, 10000);
 });
 
+test("the shop stock is five unowned items, fixed for a seed and roster", () => {
+  const t = afterPayday((x) => { x.items = ["curtains", "earplugs", "counselling"]; });
+  const stock = E.getView(t).payslip.shop.map((i) => i.id);
+  assert.equal(stock.length, C.pacing.shopStock);
+  assert.ok(!stock.some((id) => t.items.includes(id)), "never an owned item");
+  assert.deepEqual(afterPayday((x) => { x.items = ["curtains", "earplugs", "counselling"]; }).stock, stock, "same seed and roster, same stock");
+  const buys = E.getView(t).actions.filter((a) => a.t === "buy").map((a) => a.id);
+  assert.ok(buys.every((id) => stock.includes(id)), "only stock can be bought");
+  const later = clone(t);
+  later.turn += 1;
+  E._internals.payday(later);
+  assert.notDeepEqual(later.stock, stock, "the next roster restocks");
+  const bought = E.act(t, { t: "buy", id: buys[0] }).state;
+  assert.deepEqual(bought.stock, stock, "buying does not reroll the stock");
+});
+
+test("a subscription can be cancelled on the payslip, and its fee stops", () => {
+  const t = afterPayday((x) => { x.items = ["counselling", "curtains"]; });
+  const v = E.getView(t);
+  assert.deepEqual(v.payslip.owned.map((i) => i.id), ["counselling", "curtains"]);
+  assert.deepEqual(v.actions.filter((a) => a.t === "cancel").map((a) => a.id), ["counselling"], "only subscriptions cancel");
+  const s = E.act(t, { t: "cancel", id: "counselling" }).state;
+  assert.deepEqual(s.items, ["curtains"]);
+});
+
 test("ending priority: quitters never get a captain ending", () => {
   const end = (m) => { const t = clone(toMonth("e")); t.queue = []; t.event = null; m(t); E._internals.finish(t); return E.result(t).ending.id; };
   assert.equal(end((t) => { t.position = "M-LH-CPT"; t.home = 80; t.health = 80; }), "legend");
@@ -653,7 +678,7 @@ test("formatMove is the inverse of parseMove for every action reached in play", 
   }
   const multi = { t: "bid", prefs: ["a", "b"], favour: 2 };
   assert.deepEqual(E.parseMove(E.formatMove(multi)), multi);
-  assert.equal(seen.size, 11);
+  assert.equal(seen.size, 12);
 });
 
 test("the result lists the backgrounds an ending unlocks and whether it was a failure", () => {

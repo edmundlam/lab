@@ -122,7 +122,7 @@
       prof: 50, goodwill: 1, karma: 0, said: {}, story: [], coSen: 5, hours: 0, yearHours: 0, hist: [],
       partner: "single", kids: 0, skel: 0, published: 0, reportsFiled: 0, prep: 0,
       simDue: 6, medDue: 12, simFails: 0, cast: [], ambition: null, ambChanged: false,
-      items: [], traits: [], flags: {}, mods: [], eventLog: {}, pending: [], queue: [], event: null,
+      items: [], stock: [], traits: [], flags: {}, mods: [], eventLog: {}, pending: [], queue: [], event: null,
       sheet: [], offers: [], award: null, rk: 0, rkKind: "e", logbook: [], log: [], setting: null, ending: null, score: null,
       background: null, unlocked: [], offer: null, skipYears: 0, slip: null, lastEvent: null, jokesUsed: [],
     };
@@ -529,6 +529,11 @@
     }
     return out.map((p) => p.id);
   }
+  // The crew shop's stock for this payslip: items you do not own, ranked by a hash of seed and roster so the game rng and replays are untouched.
+  function drawStock(s) {
+    const rank = (id) => cyrb53(s.seed + ":stock:" + s.turn + ":" + id);
+    return C.items.filter((i) => !hasItem(s, i.id)).map((i) => i.id).sort((a, b) => rank(a) - rank(b)).slice(0, C.pacing.shopStock);
+  }
   // The month as a whole, from the bid to payday: morale, home and health together.
   function monthMood(s) {
     const m = s.monthStart;
@@ -550,6 +555,7 @@
     say(s, monthMood(s));
     s.monthEnd = s.story.length > before ? s.story.pop() : null;
     s.offers = drawOffers(s);
+    s.stock = drawStock(s);
     const fail = failState(s);
     if (fail) { s.ending = fail; return finish(s); }
     s.phase = "PAYSLIP";
@@ -586,6 +592,7 @@
     s.slip = null;
     s.monthEnd = null;
     s.offers = [];
+    s.stock = [];
     const lastOverall = s.stage === 5 && s.turnInStage === ROSTERS[5];
     if (!lastOverall) s.turn += 1;
     if (s.turnInStage < ROSTERS[s.stage]) { s.turnInStage += 1; return enterBid(s); }
@@ -785,7 +792,8 @@
         ch.forEach((c, i) => { if (!choiceLock(s, c, evCtx(s))) A.push({ t: "choose", i }); });
       } else for (const r of C.reports.styles) A.push({ t: "report", style: r.id });
     } else if (ph === "PAYSLIP") {
-      for (const it of C.items) if (!hasItem(s, it.id) && s.cash >= it.price) A.push({ t: "buy", id: it.id });
+      for (const id of s.stock) if (!hasItem(s, id) && s.cash >= byId(C.items, id).price) A.push({ t: "buy", id });
+      for (const id of s.items) if (byId(C.items, id).monthly) A.push({ t: "cancel", id });
       const max = Math.min(s.cash, s.debt);
       for (const n of [...new Set([100, 1000, max])]) if (n >= 100 && n <= max) A.push({ t: "pay", amount: n });
       for (const id of s.offers) A.push({ t: "off", pick: id });
@@ -820,6 +828,7 @@
       case "choose": resolveChoice(s, a.i); break;
       case "report": fileReport(s, a.style); break;
       case "buy": buyItem(s, a.id); break;
+      case "cancel": s.items = s.items.filter((i) => i !== a.id); s.log.push(byId(C.items, a.id).name.toUpperCase() + ": CANCELLED."); break;
       case "pay": s.cash -= a.amount; s.debt -= a.amount; say(s, "pay.debt"); break;
       case "off": closeRoster(s, a.pick); break;
       case "amb":
@@ -855,6 +864,7 @@
       case "c": return { t: "choose", i: n(w[1]) - 1 };
       case "r": return { t: "report", style: w[1] };
       case "buy": return { t: "buy", id: w[1] };
+      case "cancel": return { t: "cancel", id: w[1] };
       case "pay": return { t: "pay", amount: n(w[1]) };
       case "off": return { t: "off", pick: w[1] };
       case "amb": return { t: "amb", id: w[1] };
@@ -871,6 +881,7 @@
       case "choose": return "c " + (a.i + 1);
       case "report": return "r " + a.style;
       case "buy": return "buy " + a.id;
+      case "cancel": return "cancel " + a.id;
       case "pay": return "pay " + a.amount;
       case "off": return "off " + a.pick;
       case "amb": return "amb " + a.id;
@@ -986,7 +997,8 @@
         const kept = crashedHome(s, p.id, crash);
         return { id: p.id, label: p.id === "home" && s.partner !== "partnered" ? p.singleLabel : p.label, perSlotText: p.perSlotText, slotsText: `x${Math.max(0, s.award.slots - crash)} free day${s.award.slots - crash === 1 ? "" : "s"}. All of them go on this.` + (kept ? ` The crashed day${crash > 1 ? "s" : ""} still give HOME +${kept}: you slept at home.` : "") };
       }),
-      shop: C.items.map((i) => ({ id: i.id, name: i.name, blurb: i.blurb, price: i.price, monthly: i.monthly || 0, priceText: priceText(i), owned: hasItem(s, i.id), affordable: s.cash >= i.price, cashFx: (i.onBuy && i.onBuy.cash) || 0, debtFx: (i.onBuy && i.onBuy.debt) || 0 })),
+      owned: s.items.map((id) => byId(C.items, id)).map((i) => ({ id: i.id, name: i.name, monthly: i.monthly || 0 })),
+      shop: s.stock.map((id) => byId(C.items, id)).map((i) => ({ id: i.id, name: i.name, blurb: i.blurb, price: i.price, monthly: i.monthly || 0, priceText: priceText(i), owned: hasItem(s, i.id), affordable: s.cash >= i.price, cashFx: (i.onBuy && i.onBuy.cash) || 0, debtFx: (i.onBuy && i.onBuy.debt) || 0 })),
       debtMin: 900,
     };
   }
