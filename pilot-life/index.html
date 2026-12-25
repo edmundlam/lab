@@ -59,7 +59,7 @@ a{color:var(--hi)}
 .form .opt.sel .t,.form .opt.sel .x,.form .opt.sel .k,.form .opt.sel .b{color:var(--paper);border-color:var(--paper)}
 .order .oln{display:flex;justify-content:space-between;gap:10px;margin:2px 0}
 .order .tot{border-top:1px solid var(--line);margin-top:4px;padding-top:4px;color:var(--hi)}
-.haul{color:var(--hi);border:1px solid var(--faint);padding:0 5px;font-size:11.5px}
+.haul{color:var(--hi);border:1px solid var(--hi);padding:0 5px;font-size:11.5px;font-weight:bold;letter-spacing:.04em}
 .ghost[aria-pressed=true]{background:var(--ph);color:var(--bg);text-shadow:none}
 .sen{white-space:nowrap}
 .bar.low .m{color:var(--bad);text-shadow:0 0 6px rgba(255,100,70,.5)}
@@ -422,7 +422,7 @@ const termKey = (m) => (POSBY[m] ? m : FORM[m]);
 const termsIn = (text) => [...new Set((String(text).match(TERM_RE) || []).map(termKey))];
 function glossEntry(term) {
   const p = POSBY[term];
-  return p ? { title: term, text: `${p.name} (${p.type}). ${GL.poscode.text}` } : GL[term];
+  return p ? { title: term, text: `${p.name}. ${GL.poscode.text}` } : GL[term];
 }
 let glossFrom = null;
 // Refocus the term only for Escape and GOT IT; an outside tap has already moved the focus to what was tapped.
@@ -483,7 +483,7 @@ function delta(d, goodUp, fmt) {
 function renderHeader() {
   const v = G.view, hd = v.header, box = $("#hdr"), dl = G.deltas || {};
   box.hidden = false; box.replaceChildren();
-  const en = v.end, pos = h("span", { class: "pos", text: en ? `${en.positionName} (retired age ${Math.round(en.finalAge)})` : `${hd.airline} ${hd.positionName.replace(/^(Transavachi|Air Frousse) /, "")} ${hd.type}`.replace("  ", " ") });
+  const en = v.end, pos = h("span", { class: "pos", text: en ? `${en.positionName} (retired age ${Math.round(en.finalAge)})` : `${hd.airline} ${hd.positionName.replace(/^(Transavachi|Air Frousse) /, "")}` });
   box.append(h("div", { class: "hl1" },
     h("span", { text: `ROSTER ${String(v.turn).padStart(2, "0")}/23` }),
     h("span", { text: `${hd.month} Y${hd.year} ${hd.weekday}` , "aria-label": "Date: " + hd.month + " year " + hd.year + ", " + hd.weekday }),
@@ -623,7 +623,7 @@ function bid(v) {
   const b = v.bid, sel = [];
   let fav = 0;
   const out = [h("h1", { class: "scr", text: "ROSTER BID" }),
-    h("p", { class: "sub" }, rich(`Each line is SHORT HAUL or LONG HAUL, the size of aircraft it flies. Rank up to ${b.maxPrefs} lines in order. Crewing rolls your 1st choice, then your 2nd, then your 3rd, and awards the first one that comes up. If none does you get RESERVE: the unpopular standby line, with a fairness point as an apology.`)),
+    h("p", { class: "sub" }, rich(`Each line is SHORT HAUL (home most nights) or LONG HAUL (nights abroad). Rank up to ${b.maxPrefs} lines in order. Crewing rolls your 1st choice, then your 2nd, then your 3rd, and awards the first one that comes up. If none does you get RESERVE: the unpopular standby line, with a fairness point as an apology.`)),
     h("details", { class: "box legend", open: v.turn === 1 && matchMedia("(min-width:641px)").matches }, h("summary", { text: "HOW ODDS WORK" }),
       h("p", { class: "dim" }, rich("LIKELY: 80% or better. EVEN: 50 to 79%. LONG SHOT: 20 to 49%. DREAM ON: under 20%.")),
       h("p", { class: "dim" }, rich("Each line shows its odds as your 1st, 2nd and 3rd choice. Every step down the list rolls about 20 points worse, so rank your realistic line first.")),
