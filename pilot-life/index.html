@@ -92,7 +92,7 @@ h2{font-size:16px;color:var(--hi)}
 .ev{font-size:16px;max-width:68ch;min-height:3.2em;margin:8px 0}
 .ev .out{color:var(--hi)}
 .cast{display:inline-block;border:1px dashed var(--faint);padding:1px 8px;margin:4px 0;font-size:13px;color:var(--dim)}
-.cast b{color:var(--hi);font-weight:normal}
+.cast .gl{color:var(--hi)}
 .award{font-size:13px;color:var(--dim)}
 .award b{color:var(--hi);font-weight:normal}
 .cursor{display:inline-block;width:.6em;height:1.05em;background:var(--ph);vertical-align:text-bottom;animation:blink 1s steps(2,start) infinite;margin-left:2px}
@@ -475,7 +475,13 @@ for (const [k, e] of Object.entries(C.glossary)) for (const m of e.match || []) 
 const TERM_RE = new RegExp("\\b(?:" + Object.keys(POSBY).concat(Object.keys(FORM)).sort((a, b) => b.length - a.length).map((x) => x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|") + ")\\b", "g");
 const termKey = (m) => (POSBY[m] ? m : FORM[m]);
 const termsIn = (text) => [...new Set((String(text).match(TERM_RE) || []).map(termKey))];
+// A cast chip's term is "cast:Name"; the bio comes from the event view on screen.
+function castEntry(name) {
+  const c = [G.view.month, G.view.skip].map((x) => x && x.event && x.event.cast).find((x) => x && x.name === name);
+  return { title: `${c.name} (${c.slot})`, lines: c.bio.map((l) => nm(l)) };
+}
 function glossEntry(term) {
+  if (term.startsWith("cast:")) return castEntry(term.slice(5));
   const p = POSBY[term];
   return p ? { title: term, text: `${nm(p.name)}. ${GL.poscode.text}` } : GL[term];
 }
@@ -491,7 +497,7 @@ function openGloss(el) {
   const g = $("#gloss"), e = glossEntry(el.dataset.term);
   glossFrom = el;
   track("gloss_tap", { term: el.dataset.term });
-  g.replaceChildren(h("div", { class: "gt", text: e.title }), h("p", { text: e.text }), h("button", { class: "ghost", type: "button", id: "glossX", text: "GOT IT [ESC]", onclick: () => closeGloss(true) }));
+  g.replaceChildren(h("div", { class: "gt", text: e.title }), ...(e.lines || [e.text]).map((t) => h("p", { text: t })), h("button", { class: "ghost", type: "button", id: "glossX", text: "GOT IT [ESC]", onclick: () => closeGloss(true) }));
   g.hidden = false; $("#glossX").focus({ preventScroll: true });
 }
 // A term chip. Inside a button (or aria-hidden text) it is plain: tapping selects the option, and the option's note explains it.
@@ -751,7 +757,7 @@ function eventBlock(ev, intro) {
   if (intro) out.push(intro);
   const head = h("h2", {}, rich(ev.title));
   out.push(head);
-  if (ev.cast) out.push(h("div", { class: "cast" }, h("b", { text: ev.cast.name }), ` (${ev.cast.slot})`));
+  if (ev.cast) out.push(h("div", { class: "cast" }, gl("cast:" + ev.cast.name, ev.cast.name), ` (${ev.cast.slot})`));
   const text = h("p", { class: "ev", "aria-hidden": "true" });
   out.push(text);
   let ann = ev.title + ". " + ev.text;
