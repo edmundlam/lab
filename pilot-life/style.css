@@ -79,7 +79,7 @@ h2{font-size:16px;color:var(--hi)}
 .story p{margin:0 0 4px}
 .paper .story,.pass .story{color:var(--ink);border-left-color:var(--ink);font-style:italic}
 .log{margin:8px 0;color:var(--dim);border-left:2px solid var(--line);padding-left:10px;font-size:13px}
-.log p{margin:0} .log p.dice{font-size:11px;color:var(--faint)} .verdict{font-weight:bold;margin:4px 0;color:var(--hi)}
+.log p{margin:0} .verdict{font-weight:bold;margin:4px 0;color:var(--hi)}
 .ev{font-size:16px;max-width:68ch;min-height:3.2em;margin:8px 0}
 .ev .out{color:var(--hi)}
 .cast{display:inline-block;border:1px dashed var(--faint);padding:1px 8px;margin:4px 0;font-size:13px;color:var(--dim)}

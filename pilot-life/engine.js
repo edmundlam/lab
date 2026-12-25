@@ -912,6 +912,6 @@
 
   const getView = V.createView({ CROSS, FAVOUR_BOOST, MONTHS, QUIT_YEAR, ROSTERS, WARN_AT, WARN_CASH, actionsOf, affordable, badge, bidP, careerYear, choiceLock, crashSlots, crashText, crashedHome, crossOptions, crossReqs, effectiveChoices, evCtx, eventById, flashSetting, freeSlots, isBlocked, isDecember, money, quit, rattle, result, rollP, seniorityN, sheetLine, weekdayShown });
 
-  const PilotEngine = { newGame, getView, act, isOver, result, parseMove, formatMove, replay, cyrb53, hashPick, family: familyOf, fillNames, makeRng, money, _internals: { HOOKS, payday, advance, buildQueue, finish, catSen, enterBid, crashSlots, drawEvent, CROSS } };
+  const PilotEngine = { newGame, getView, act, isOver, result, parseMove, formatMove, replay, cyrb53, hashPick, fillNames, makeRng, money, _internals: { HOOKS, payday, advance, buildQueue, finish, catSen, enterBid, crashSlots, drawEvent, CROSS } };
   typeof module === "object" ? (module.exports = PilotEngine) : (globalThis.PilotEngine = PilotEngine);
 })();
