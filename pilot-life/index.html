@@ -917,7 +917,7 @@ function revealSlip(r) {
   const taken = (l) => (r.n > 1 ? `TAKEN by No. ${l.no}` : "CANCELLED BY THE OPERATOR");
   const awarded = (st) => stampOn(st, r.reserve ? "AWARDED +1 FAIRNESS" : "AWARDED", true);
   const steps = [], at = (t, fn) => steps.push([t, fn]);
-  let total;
+  let total, tick;
   if (r.mode === "ticker") {
     const D = r.n > 1 ? Math.round(1000 + 1000 * Math.min(1, r.n / r.of)) : 300;
     const counter = h("div", { class: "rcount", text: "No. " + pad4(1) }); slip.insertBefore(counter, rows);
@@ -927,7 +927,7 @@ function revealSlip(r) {
     at(D, () => { counter.textContent = "No. " + pad4(r.n) + "  YOU"; });
     at(D + 500, () => awarded(row(r.reserve ? "RESERVE" : r.award)));
     total = D + 500 + REVEAL_HOLD;
-    slip.tick = (ms) => { if (ms < D) counter.textContent = "No. " + pad4(Math.max(1, Math.round(r.n * (1 - Math.pow(1 - ms / D, 3))))); };
+    tick = (ms) => { if (ms < D) counter.textContent = "No. " + pad4(Math.max(1, Math.round(r.n * (1 - Math.pow(1 - ms / D, 3))))); };
   } else {
     const seq = r.lost.length + 1, step = Math.min(700, (REVEAL_BUDGET - REVEAL_INTRO - REVEAL_HOLD) / seq);
     const labels = r.lost.map((l) => l.name).concat(r.reserve ? ["RESERVE"] : [r.award]);
@@ -938,12 +938,13 @@ function revealSlip(r) {
     });
     total = REVEAL_INTRO + seq * step + REVEAL_HOLD;
   }
-  const finalNote = () => r.unpicked.length && rows.append(h("div", { class: "rrow dim" }, h("span", { text: r.unpicked.join(", ") }), h("span", { text: "NOT NEEDED" })));
-  return { slip, steps, total, finalNote, tick: slip.tick };
+  const finalNote = () => { if (r.unpicked.length) rows.append(h("div", { class: "rrow dim" }, h("span", { text: r.unpicked.join(", ") }), h("span", { text: "NOT NEEDED" }))); };
+  return { slip, steps, total, finalNote, tick };
 }
 function revealScreen(b) {
   const r = b.reveal, rv = revealSlip(r);
-  let done = false, played = 0, timeline = rv.steps.slice().sort((x, y) => x[0] - y[0]);
+  let done = false, played = 0;
+  const timeline = rv.steps.slice().sort((x, y) => x[0] - y[0]);
   const proceed = () => { stopReveal(); b.revealed = true; render(); };
   const btn = h("button", { class: "go", type: "button", "data-key": "enter", text: "SKIP [ENTER]", onclick: () => { done ? proceed() : finish(); } });
   const finish = (announce = true) => {
@@ -951,7 +952,7 @@ function revealScreen(b) {
     while (played < timeline.length) timeline[played++][1]();
     if (rv.tick) rv.tick(1e9);
     rv.finalNote(); done = true; btn.textContent = "CONTINUE [ENTER]";
-    if (announce) live(`${r.reserve ? "Nothing on your list came up. Reserve awarded." : "Awarded: " + r.award + "."}`);
+    if (announce) live(r.reserve ? "Nothing on your list came up. Reserve awarded." : "Awarded: " + r.award + ".");
   };
   rv.slip.addEventListener("click", () => { if (!done) finish(); });
   if (reduced()) finish();
