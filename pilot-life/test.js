@@ -1137,6 +1137,18 @@ test("the hotel bar costs a partnered pilot home and a single pilot nothing at h
   for (const id of barIds("single")) { const d = run(id, "single"); assert.equal(d.home, undefined, id); assert.ok(d.morale > 0 && d.fatigue > 0, id); }
 });
 
+test("a due follow-up whose condition no longer holds is dropped, so the bar photo never reaches a divorced pilot", () => {
+  const queued = (partner) => {
+    const s = clone(toMonth("fol"));
+    s.partner = partner;
+    s.pending = [{ id: "bar_secret", due: s.turn }];
+    E._internals.buildQueue(s);
+    return { queued: s.queue.includes("bar_secret"), pending: s.pending.length };
+  };
+  assert.deepEqual(queued("partnered"), { queued: true, pending: 0 });
+  assert.deepEqual(queued("divorced"), { queued: false, pending: 0 });
+});
+
 test("the hotel bar versions share a title and labels, and the pilot versions fit only the other seat", () => {
   const bars = C.events.filter((e) => e.id.startsWith("hotel_bar_"));
   assert.equal(bars.length, 6);

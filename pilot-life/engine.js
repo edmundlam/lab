@@ -289,7 +289,7 @@
     }
     const due = s.pending.filter((p) => p.due <= s.turn);
     s.pending = s.pending.filter((p) => p.due > s.turn);
-    for (const p of due) if (!q.includes(p.id)) q.push(p.id);
+    for (const p of due) if (!q.includes(p.id) && holds(s, eventById(p.id).when, {})) q.push(p.id);
     const reserve = s.award.id === "reserve";
     const busy = !reserve && q.length > 0 && rnd(s) < 0.6;
     const drawn = busy ? null : (reserve && rnd(s) < 0.7 && drawEvent(s, s.award.tags, "reserve")) || drawEvent(s, s.award.tags);
