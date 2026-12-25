@@ -1,4 +1,4 @@
-/* Pilot Life engine: pure, seeded, JSON-serialisable state. See docs/specs/pilot-life-design.md */
+/* Pilot Life engine: pure, seeded, JSON-serialisable state. */
 (function () {
   "use strict";
   const C = typeof module === "object" && module.exports ? require("./content.js") : globalThis.PILOT_CONTENT;

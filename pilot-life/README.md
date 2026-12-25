@@ -1,8 +1,7 @@
 # Pilot Life
 
 Pilot Life is a parody career sim about a first officer at Air Frousse, a fictional French airline. You bid for
-rosters, survive events, file reports and try to reach 65 with your home life intact. The design is in
-`docs/specs/pilot-life-design.md`.
+rosters, survive events, file reports and try to reach 65 with your home life intact.
 
 ## Play
 
