@@ -362,6 +362,23 @@ function plan() {
     if (await page.evaluate(() => /ERROR/.test(document.body.innerText))) problems.push(`storage: corrupt settings broke a new run on ${sizeName}`);
     await ctx.close();
   }
+  // the end screen at 390px, with the longest stamp a first finish can add (the unlock list) and a long typed seed, must not overflow
+  {
+    const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
+    await ctx.addInitScript(() => { try { localStorage.setItem("pilotlife.meta", JSON.stringify({ unlocked: [], best: 0, runs: 0, briefed: true })); } catch (e) { /* ignore */ } });
+    const page = await ctx.newPage();
+    page.on("pageerror", (e) => consoleErrors.push(`390: ${e.message}`));
+    page.on("dialog", (d) => d.accept());
+    for (const kind of ["end", "fail"]) {
+      if (!screens[kind]) continue;
+      await page.goto(`${PAGE}?seed=${screens.kindSeed[kind]}&abs=2&moves=${encodeURIComponent(screens[kind].join(";"))}`);
+      await page.waitForSelector("#screen .pass", { timeout: 3000 }).catch(() => { throw new Error(`end screen did not render for ${kind}: ${screens[kind].length} moves`); });
+      await page.evaluate(() => { const p = document.createElement("p"); p.className = "stamp ok sm"; p.textContent = "UNLOCKED: Second career, Instructor, Military, Bonded"; document.querySelector("#screen .pass .main").append(p); document.querySelector("#hdr .pos").textContent = "British Errways Captain, long haul (retired age 65)"; document.querySelector("#screen .pass .seed").textContent = "a-very-long-custom-seed-typed-by-a-player-0123456789"; });
+      const o = await page.evaluate(() => ({ over: document.documentElement.scrollWidth - innerWidth, menu: document.querySelector("#btnMenu").getBoundingClientRect().right <= innerWidth }));
+      if (o.over > 0 || !o.menu) problems.push(`${kind}@390: end screen overflows by ${o.over}px (menu visible: ${o.menu})`);
+    }
+    await ctx.close();
+  }
   await browser.close();
   const bad = rows.filter((r) => r.focus !== "ok").length;
   const lines = [

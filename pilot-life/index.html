@@ -167,6 +167,8 @@ input[type=text]{background:var(--bg);border:1px solid var(--line);padding:8px 1
 /* boarding pass ending */
 .pass{background:var(--paper);color:var(--ink);text-shadow:none;margin:14px 0;position:relative;display:grid;grid-template-columns:1fr minmax(200px,26%);box-shadow:0 0 0 1px #000,0 0 30px rgba(255,180,50,.15);border-radius:4px;overflow:hidden}
 .pass .main{padding:14px 16px 16px}
+.pass,.pass .main,.pass .stub{min-width:0;overflow-wrap:anywhere}
+.pass .stamp{white-space:normal}
 .pass .stub{padding:14px 12px;border-left:2px dashed var(--inkdim);display:flex;flex-direction:column;gap:8px;justify-content:space-between}
 .pass h2{color:var(--ink);font-size:22px;letter-spacing:.03em;line-height:1.2}
 .pass .lab{font-size:11px;color:var(--inkdim);letter-spacing:.08em;display:block;margin-top:10px}
