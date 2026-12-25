@@ -5,25 +5,32 @@ const fs = require("node:fs");
 const path = require("node:path");
 const E = require("./engine.js");
 const C = require("./content.js");
-const { COND_KEYS, FX_KEYS, MOD_KEYS, RULE_KEYS } = require("./format.js");
+const { COND_KEYS, FX_KEYS, MOD_KEYS, RULE_KEYS, NAME_RE } = require("./format.js");
 
 const OPTS = { background: "selfsponsored", traits: ["sleeper"] };
 const BARS = ["fatigue", "health", "home", "morale", "file"];
 
 const rng = E.makeRng;
-function randomRun(seed, abs, stopAt) {
+const anyAction = (actions, r) => {
+  const a = actions[Math.floor(r() * actions.length)];
+  if (a.t === "bid" && r() < 0.5) {
+    const extra = actions.filter((x) => x.t === "bid" && x.prefs[0] !== a.prefs[0] && x.favour === 0)[0];
+    if (extra) return { t: "bid", prefs: [a.prefs[0], extra.prefs[0]], favour: 0 };
+  }
+  return a;
+};
+const notShopping = (actions) => actions.filter((a) => a.t !== "buy" && a.t !== "pay");
+// `start` replaces the fresh game, `pick(actions, r, n)` chooses each move, and `onStep(view, out)` sees every move made.
+function randomRun(seed, abs, stopAt, { start, max = 400, pick = anyAction, onStep } = {}) {
   const r = rng("fuzz" + seed);
-  let s = E.newGame("fz" + seed, { absurdity: abs });
+  let s = start || E.newGame("fz" + seed, { absurdity: abs });
   let n = 0;
-  while (!E.isOver(s) && n < 400 && !(stopAt && stopAt(s))) {
+  while (!E.isOver(s) && n < max && !(stopAt && stopAt(s))) {
     const v = E.getView(s);
     assert.ok(v.actions.length > 0, "dead end in " + v.phase);
-    let a = v.actions[Math.floor(r() * v.actions.length)];
-    if (a.t === "bid" && r() < 0.5) {
-      const extra = v.actions.filter((x) => x.t === "bid" && x.prefs[0] !== a.prefs[0] && x.favour === 0)[0];
-      if (extra) a = { t: "bid", prefs: [a.prefs[0], extra.prefs[0]], favour: 0 };
-    }
-    s = E.act(s, a).state;
+    const out = E.act(s, pick(v.actions, r, n));
+    if (onStep) onStep(v, out);
+    s = out.state;
     for (const k of BARS) assert.ok(s[k] >= 0 && s[k] <= 100, `${k}=${s[k]}`);
     n++;
   }
@@ -1055,18 +1062,11 @@ test("the board's underprepared line only shows below PREP 2", () => {
 test("each airline family resolves every placeholder and never shows another family's names", () => {
   const others = (f) => C.families.filter((x) => x.id !== f.id).flatMap((x) => [x.main, x.low]);
   for (const f of C.families) {
-    const r = rng("fam" + f.id);
-    let s = E.replay("fam1", { absurdity: 3 }, ["fam " + f.id]);
     const seen = [];
-    for (let n = 0; n < 400 && !E.isOver(s); n++) {
-      const v = E.getView(s), L = v.actions.filter((a) => a.t !== "buy" && a.t !== "pay");
-      seen.push(JSON.stringify(v));
-      const a = L[Math.floor(r() * L.length)], out = E.act(s, a);
-      seen.push(JSON.stringify([out.log, out.state.story]));
-      s = out.state;
-    }
+    randomRun(f.id, 3, null, { start: E.replay("fam1", { absurdity: 3 }, ["fam " + f.id]), pick: (acts, r) => anyAction(notShopping(acts), r),
+      onStep: (v, out) => seen.push(JSON.stringify(v), JSON.stringify([out.log, out.state.story])) });
     const all = seen.join("");
-    assert.doesNotMatch(all, /\{(main|low|MAIN|LOW|lang|bye)\}/, f.id);
+    assert.doesNotMatch(all, NAME_RE, f.id);
     assert.match(all, new RegExp(f.low), f.id);
     for (const name of others(f)) assert.ok(!all.includes(name), `${f.id} run shows ${name}`);
   }
@@ -1152,13 +1152,13 @@ test("a choice reports its own effects, hidden stats included, apart from the ro
 test("the ending result and every view fill the family names, and no sentence puts an article before them", () => {
   for (const f of C.families) {
     const s = E.replay("res" + f.id, { absurdity: 2 }, ["fam " + f.id]);
-    assert.doesNotMatch(JSON.stringify(E.getView(s)), /\{(main|low|MAIN|LOW|lang|bye)\}/);
+    assert.doesNotMatch(JSON.stringify(E.getView(s)), NAME_RE);
   }
   const raw = JSON.stringify(C);
   assert.doesNotMatch(raw, /\b[Aa]n? \{(main|low)\}/, "a/an before a family name breaks for some families");
-  const end = (() => { let s = E.newGame("endr", { absurdity: 2, family: "errways" }); for (let i = 0; i < 500 && !E.isOver(s); i++) { const L = E.getView(s).actions.filter((a) => a.t !== "buy" && a.t !== "pay"); s = E.act(s, L[i % L.length]).state; } return s; })();
+  const { s: end } = randomRun("endr", 2, null, { max: 500, start: E.newGame("endr", { absurdity: 2, family: "errways" }), pick: (acts, _r, n) => notShopping(acts)[n % notShopping(acts).length] });
   assert.ok(E.isOver(end));
-  assert.doesNotMatch(JSON.stringify(E.result(end)), /\{(main|low|MAIN|LOW)\}/);
+  assert.doesNotMatch(JSON.stringify(E.result(end)), NAME_RE);
 });
 
 const barIds = (status) => C.events.filter((e) => new RegExp("^hotel_bar_.*_" + status + "$").test(e.id)).map((e) => e.id);
