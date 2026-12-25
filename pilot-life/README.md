@@ -34,7 +34,7 @@ node pilot-life/ui-check.js        # screenshots go to context/notes/2026-12-25-
 
 ## Analytics
 
-The page sends Umami custom events through `track()` in `index.html`. It does nothing when Umami is missing or blocked, never throws, and sends nothing from replay links, resumed runs or sandboxes. No event carries the seed.
+The page sends Umami custom events through `track()` in `index.html`. It does nothing when Umami is missing or blocked, never throws, and sends nothing from replay links, resumed runs or sandboxes. No event carries the seed. The Umami script tag's `data-domains` limits tracking to `edmundlam.github.io`, so a play on localhost or a LAN address sends no events at all, and a local playtest never shows up in the dashboard.
 
 | Event | Data | Fired |
 |---|---|---|

@@ -925,7 +925,7 @@ function ending(v) {
     h("div", { class: "row" }, h("button", { class: "go", type: "button", "data-key": "n", text: "NEW RUN [N]", onclick: () => { quitToTitle(); } }))];
 }
 
-function quitToTitle() { stopTyping(); G.beat = null; G.state = null; G.view = null; G.deltas = null; store.del("save"); render(); }
+function quitToTitle() { stopTyping(); G.beat = null; G.sandbox = false; G.state = null; G.view = null; G.deltas = null; store.del("save"); render(); }
 
 const DLAB = [["fatigue", "FATIGUE", false], ["health", "HEALTH", true], ["home", "HOME", true], ["morale", "MORALE", true], ["file", "PERSONNEL FILE", true], ["cash", "CASH", true], ["debt", "DEBT", false], ["goodwill", "GOODWILL", true]];
 function stampFor(b, dl) {
