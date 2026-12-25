@@ -572,14 +572,14 @@ const SHOP_KEYS = "abcdefghijklopqrstuwy"; // no m (menu), n, v, x, z (pay)
 // ------------------------------------------------------------ screens
 function title() {
   const sv = store.get("save", null);
-  let cont = null, oldSave = false;
+  let cont = null;
   if (sv) {
     try {
       if (sv.v !== SAVE_V || !Array.isArray(sv.moves)) throw new Error("old save");
       const s = E.replay(sv.seed, { absurdity: sv.abs, unlocked: sv.sandbox ? ALL_BACKGROUNDS : unlockedNow() }, sv.moves), v = E.getView(s);
       const where = v.phase === "END" ? "FINISHED: " + v.end.ending.name : `ROSTER ${v.turn}/23`;
       cont = opt({ key: "c", title: "CONTINUE RUN", sub: `${where}, seed ${sv.seed}`, onclick: () => { startRun(sv.seed, sv.abs, sv.moves, sv.sandbox, sv.story); render(); } });
-    } catch (e) { store.del("save"); oldSave = true; }
+    } catch (e) { store.del("save"); }
   }
   const seedIn = h("input", { type: "text", id: "seedIn", value: String(Math.floor(Math.random() * 90000) + 10000), "aria-label": "Seed", autocomplete: "off", spellcheck: "false" });
   let abs = S.abs;
@@ -598,7 +598,6 @@ function title() {
       h("h1", { class: "scr big", text: "PILOT LIFE" }),
       h("p", { class: "sub", text: "Air Frousse Crew Scheduling System, release 87.4. You never touch the controls. You bid, file, sleep and sign. The mainframe is mildly disappointed in you. Bon courage." }),
       cont ? h("div", { class: "opts" }, cont) : null,
-      oldSave ? h("p", { class: "dim", role: "status", text: "Your saved run is from an older version of the game and cannot be replayed. Start a new one." }) : null,
       h("div", { class: "box" }, h("span", { class: "cap", text: "NEW RUN" }),
         h("div", { class: "field" }, h("label", { for: "seedIn", text: "SEED" }), seedIn, h("span", { class: "faint", text: "same seed, same career" })),
         h("div", { class: "field" }, h("span", { class: "dim", style: "min-width:11ch", text: "ABSURDITY" }), seg),
@@ -858,7 +857,7 @@ function ending(v) {
       h("div", {}, h("span", { class: "lab", text: "SEED" }), h("div", { class: "seed", text: e.seed }), h("div", { class: "pb", text: "Absurdity " + G.abs + " (" + ABS_NAMES[G.abs] + ")" })),
       h("div", { class: "barcode", "aria-hidden": "true" }), seedBtn, moveBtn));
   return [h("h1", { class: "scr", text: fail ? "THE END, SORT OF" : "THE END" }), pass,
-    h("div", { class: "row" }, h("button", { class: "go", type: "button", "data-key": "n", text: "NEW RUN [N]", onclick: () => { quitToTitle(); } }), h("span", { class: "dim", text: "Same seed again from the title screen replays the same career." }))];
+    h("div", { class: "row" }, h("button", { class: "go", type: "button", "data-key": "n", text: "NEW RUN [N]", onclick: () => { quitToTitle(); } }))];
 }
 
 function quitToTitle() { stopTyping(); G.beat = null; G.state = null; G.view = null; G.deltas = null; store.del("save"); render(); }
@@ -959,7 +958,7 @@ function menu() {
       G.view ? h("button", { class: "ghost", type: "button", text: "ABANDON RUN", onclick: () => { d.close(); quitToTitle(); } }) : null,
       G.view ? h("button", { class: "ghost", type: "button", text: "COPY REPLAY LINK", onclick: (e) => copy(linkFor(true), e.currentTarget, "COPY REPLAY LINK") }) : null,
       h("button", { class: "go", type: "button", text: "CLOSE [ESC]", onclick: () => d.close() })),
-    h("p", { class: "faint", text: "Keys: number keys choose, Space skips typing, M menu. Moves save after every choice." }));
+    h("p", { class: "faint", text: "Keys: number keys choose, Space skips typing, M menu." }));
   d.showModal();
 }
 
