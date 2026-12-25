@@ -919,6 +919,14 @@ const PILOT_CONTENT = {
     settlementLog: "The Settlement: half the cash went with them.",
     divorce: "The Settlement. Your ex gets the house. You keep the roster.",
     mainframe: "THE MAINFRAME IS NOT THAT KIND OF GAME.",
+    revealFlavour: [
+      "PROCESSING {of} BIDS IN SENIORITY ORDER. GERALD HAS GONE FOR BISCUITS.",
+      "PROCESSING {of} BIDS. THE PRINTER IS THINKING ABOUT IT.",
+      "AWARD RUN FOR {of} PILOTS. NO APPEALS BEFORE LUNCH.",
+      "SORTING {of} BIDS BY SENIORITY. FAIRNESS IS A SECOND PASS.",
+      "{of} PILOTS, ONE SPREADSHEET. CREWING HAS CROSSED ITS FINGERS.",
+      "CHECKING {of} WISHES AGAINST WHAT IS ACTUALLY AVAILABLE."
+    ],
     flashOnCourse: "Y+10: upgraded."
   },
 

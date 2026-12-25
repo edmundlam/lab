@@ -156,6 +156,34 @@ function plan() {
     await page.keyboard.press("1");
     await page.keyboard.press("Enter");
     await checkOutcomePage(page, sizeName, problems, "days off");
+    // bid reveal: both variants finish by themselves within 5 s, a key skips to the end state, and "off" goes straight to the result
+    for (const mode of ["check", "ticker"]) {
+      await page.goto(`${PAGE}?seed=42&abs=2&reveal=${mode}&moves=${encodeURIComponent(screens.bid.join(";"))}`);
+      await page.waitForSelector("#screen .bidrow");
+      for (const k of ["1", "2", "3", "b"]) await page.keyboard.press(k);
+      const t0 = Date.now();
+      await page.waitForSelector("#screen .rev", { timeout: 1500 });
+      await page.waitForFunction(() => /RESULT|FILED/.test(document.querySelector("#screen h1").textContent), null, { timeout: 8000 });
+      const took = Date.now() - t0;
+      if (took > 5000) problems.push(`reveal(${mode}@${sizeName}): took ${took} ms, over the 5 s cap`);
+      await page.goto(`${PAGE}?seed=42&abs=2&reveal=${mode}&moves=${encodeURIComponent(screens.bid.join(";"))}`);
+      await page.waitForSelector("#screen .bidrow");
+      for (const k of ["1", "2", "3", "b"]) await page.keyboard.press(k);
+      await page.waitForSelector("#screen .rev");
+      await page.keyboard.press("Enter");
+      const hold = await page.evaluate(() => ({ h1: document.querySelector("#screen h1").textContent, btn: document.querySelector('#screen [data-key="enter"]').textContent, award: /AWARDED/.test(document.querySelector("#screen .rev").textContent) }));
+      if (hold.h1 !== "AWARD RUN" || !/CONTINUE/.test(hold.btn) || !hold.award) problems.push(`reveal(${mode}@${sizeName}): skip did not stop on the end state (${JSON.stringify(hold)})`);
+      if (sizeName === "375") { const ov = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth); if (ov > 0) problems.push(`reveal(${mode}@375): horizontal overflow ${ov}px`); }
+      await page.waitForTimeout(500);
+      await page.screenshot({ path: path.join(OUT, `reveal-${mode}-${sizeName}.png`), fullPage: true });
+      await page.keyboard.press("Enter");
+      if (!(await page.evaluate(() => /RESULT|FILED/.test(document.querySelector("#screen h1").textContent)))) problems.push(`reveal(${mode}@${sizeName}): second press did not reach the result page`);
+    }
+    await page.goto(`${PAGE}?seed=42&abs=2&reveal=off&moves=${encodeURIComponent(screens.bid.join(";"))}`);
+    await page.waitForSelector("#screen .bidrow");
+    for (const k of ["1", "b"]) await page.keyboard.press(k);
+    await page.waitForFunction(() => /RESULT|FILED/.test(document.querySelector("#screen h1").textContent), null, { timeout: 1000 });
+    await page.goto(`${PAGE}?seed=42&abs=2&reveal=check&moves=`);
     if (screens.report) {
       await page.goto(`${PAGE}?seed=${screens.kindSeed.report}&abs=2&moves=${encodeURIComponent(screens.report.join(";"))}`);
       await page.waitForSelector("#screen .form .opt");

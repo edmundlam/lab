@@ -203,6 +203,10 @@ input[type=text]{background:var(--bg);border:1px solid var(--line);padding:8px 1
 .receipt{font-size:14px}
 .receipt h2{margin-bottom:6px}
 .receipt .nar{min-height:2.6em;color:var(--ink);font-weight:bold;font-size:19px;line-height:1.4;margin:14px 0}
+.rev .rrow{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;border-bottom:1px dotted var(--inkdim);padding:6px 0;font-size:14px}
+.rev .rst{text-align:right;color:var(--inkdim)} .rev .stamp{margin:0}
+.rev .rcount{font-size:26px;font-weight:bold;letter-spacing:.06em;margin:6px 0}
+.rev .nar{font-size:15px;min-height:0}
 .receipt .kick{font-size:12px;letter-spacing:.04em;margin:0}
 .receipt .fine{font-size:12.5px;margin-top:14px}
 .receipt .more p{margin:2px 0}
@@ -303,11 +307,12 @@ const store = {
 };
 const SPEED = { instant: 0, fast: 7, normal: 16, slow: 34 };
 const THEMES = ["amber", "green"];
+const REVEALS = ["check", "ticker", "off"];
 const SAVE_V = 2;
 const asInt = (x, lo, hi, d) => (Number.isFinite(Number(x)) && x !== null && x !== "" ? Math.min(hi, Math.max(lo, Math.round(Number(x)))) : d);
 function loadSettings(raw) {
   const r = raw && typeof raw === "object" ? raw : {};
-  return { abs: asInt(r.abs, 1, 3, 2), speed: r.speed in SPEED ? r.speed : "normal", sound: r.sound === true, theme: THEMES.includes(r.theme) ? r.theme : "amber", scan: r.scan !== false };
+  return { abs: asInt(r.abs, 1, 3, 2), speed: r.speed in SPEED ? r.speed : "normal", sound: r.sound === true, theme: THEMES.includes(r.theme) ? r.theme : "amber", scan: r.scan !== false, reveal: REVEALS.includes(r.reveal) ? r.reveal : "check" };
 }
 function loadMeta(raw) {
   const r = raw && typeof raw === "object" ? raw : {};
@@ -364,6 +369,7 @@ function doAct(action, pre = []) {
   G.beat = beatFor(action, pv, pev, G.story, r.state.log.filter(Boolean));
   G.prev = G.view.header;
   G.state = r.state; G.moves.push(...pre.map(E.formatMove), E.formatMove(action)); G.view = E.getView(G.state);
+  if (G.beat && G.beat.kind === "bid") G.beat.reveal = revealFor(action, pv, G.view);
   G.deltas = diffHeader(G.prev, G.view.header);
   save();
   const bad = Object.entries(G.deltas).some(([k, d]) => d && (k === "fatigue" ? d > 0 : ["health", "home", "morale", "file"].includes(k) ? d < 0 : false));
@@ -417,7 +423,7 @@ function typeInto(node, text, done) {
   const tn = document.createTextNode(""), cur = h("span", { class: "cursor", "aria-hidden": "true" });
   node.textContent = ""; node.append(tn, cur);
   let over = false;
-  const finish = () => { if (over) return; over = true; clearTimeout(timer); show(); typing = null; done && done(); };
+  const finish = (announce = true) => { if (over) return; over = true; clearTimeout(timer); show(); typing = null; done && done(); };
   const tick = () => {
     i += /[ ,.]/.test(text[i] || "") ? 1 : 2; tn.data = text.slice(0, i);
     if (i >= text.length) return finish();
@@ -888,8 +894,80 @@ function stampFor(b, dl) {
   if (net <= -8) return ["NOTED WITH CONCERN", false];
   return ["LOGGED", true];
 }
+// ------------------------------------------------------------ bid reveal (suspense before the bid outcome page)
+// Pure UI over the finished bid: nothing here touches the game RNG, and cosmetic numbers come from cyrb53 of the seed.
+const REVEAL_BUDGET = 4500, REVEAL_INTRO = 400, REVEAL_HOLD = 500;
+function revealFor(action, pv, view) {
+  if (S.reveal === "off" || action.prefs[0] === "reserve" || !view.month) return null;
+  const award = view.month.award.id, won = action.prefs.indexOf(award), sen = view.header.seniority;
+  const name = (id) => ((pv.bid.lines.find((l) => l.id === id) || {}).name || id).split(" (")[0].toUpperCase();
+  const lost = (won < 0 ? action.prefs : action.prefs.slice(0, won)).map((id) => ({ id, name: name(id), no: sen.n > 1 ? 1 + (E.cyrb53(`${G.seed}:rev:${view.turn}:${id}`) % (sen.n - 1)) : 0 }));
+  return { mode: S.reveal, n: sen.n, of: sen.of, lost, unpicked: action.prefs.slice(lost.length + (won < 0 ? 0 : 1)).map(name), award: view.month.award.name.toUpperCase(), reserve: won < 0, turn: view.turn };
+}
+let revealTimers = [];
+const stopReveal = () => { revealTimers.forEach((t) => { clearTimeout(t); clearInterval(t); }); revealTimers = []; };
+const pad4 = (n) => String(n).padStart(4, "0");
+// Builds the slip. Returns the timeline (ms, action) and its total length, always within REVEAL_BUDGET.
+function revealSlip(r) {
+  const flav = C.strings.revealFlavour, f = flav[E.cyrb53(`${G.seed}:revf:${r.turn}`) % flav.length].replace("{of}", r.of);
+  const rows = h("div", { class: "rrows" }), slip = h("div", { class: "paper receipt rev", "aria-hidden": "true" }, h("p", { class: "dim kick", text: "CREWING SYSTEM 87.4 / AWARD RUN" }), h("p", { class: "nar", text: f }), rows);
+  const row = (label, status) => { const st = h("span", { class: "rst", text: status || "" }); rows.append(h("div", { class: "rrow" }, h("span", { text: label }), st)); return st; };
+  const stampOn = (st, text, ok) => st.replaceChildren(h("span", { class: "stamp sm stampin" + (ok ? " ok" : ""), text }));
+  const taken = (l) => (r.n > 1 ? `TAKEN by No. ${l.no}` : "CANCELLED BY THE OPERATOR");
+  const awarded = (st) => stampOn(st, r.reserve ? "AWARDED +1 FAIRNESS" : "AWARDED", true);
+  const steps = [], at = (t, fn) => steps.push([t, fn]);
+  let total;
+  if (r.mode === "ticker") {
+    const D = r.n > 1 ? Math.round(1000 + 1000 * Math.min(1, r.n / r.of)) : 300;
+    const counter = h("div", { class: "rcount", text: "No. " + pad4(1) }); slip.insertBefore(counter, rows);
+    for (const l of r.lost.slice().sort((a, b) => a.no - b.no)) {
+      let st; at(r.n > 1 ? Math.round(D * (1 - Math.pow(1 - l.no / r.n, 1 / 3))) : 100, () => { st = row(r.n > 1 ? `No. ${pad4(l.no)}  ${l.name}` : l.name); stampOn(st, taken(l)); });
+    }
+    at(D, () => { counter.textContent = "No. " + pad4(r.n) + "  YOU"; });
+    at(D + 500, () => awarded(row(r.reserve ? "RESERVE" : r.award)));
+    total = D + 500 + REVEAL_HOLD;
+    slip.tick = (ms) => { if (ms < D) counter.textContent = "No. " + pad4(Math.max(1, Math.round(r.n * (1 - Math.pow(1 - ms / D, 3))))); };
+  } else {
+    const seq = r.lost.length + 1, step = Math.min(700, (REVEAL_BUDGET - REVEAL_INTRO - REVEAL_HOLD) / seq);
+    const labels = r.lost.map((l) => l.name).concat(r.reserve ? ["RESERVE"] : [r.award]);
+    labels.forEach((lab, i) => {
+      let st; const t = REVEAL_INTRO + i * step;
+      at(t, () => { st = row(lab, "CHECKING..."); });
+      at(t + step * 0.8, () => (i < r.lost.length ? stampOn(st, taken(r.lost[i])) : awarded(st)));
+    });
+    total = REVEAL_INTRO + seq * step + REVEAL_HOLD;
+  }
+  const finalNote = () => r.unpicked.length && rows.append(h("div", { class: "rrow dim" }, h("span", { text: r.unpicked.join(", ") }), h("span", { text: "NOT NEEDED" })));
+  return { slip, steps, total, finalNote, tick: slip.tick };
+}
+function revealScreen(b) {
+  const r = b.reveal, rv = revealSlip(r);
+  let done = false, played = 0, timeline = rv.steps.slice().sort((x, y) => x[0] - y[0]);
+  const proceed = () => { stopReveal(); b.revealed = true; render(); };
+  const btn = h("button", { class: "go", type: "button", "data-key": "enter", text: "SKIP [ENTER]", onclick: () => { done ? proceed() : finish(); } });
+  const finish = (announce = true) => {
+    stopReveal();
+    while (played < timeline.length) timeline[played++][1]();
+    if (rv.tick) rv.tick(1e9);
+    rv.finalNote(); done = true; btn.textContent = "CONTINUE [ENTER]";
+    if (announce) live(`${r.reserve ? "Nothing on your list came up. Reserve awarded." : "Awarded: " + r.award + "."}`);
+  };
+  rv.slip.addEventListener("click", () => { if (!done) finish(); });
+  if (reduced()) finish();
+  else {
+    const t0 = performance.now();
+    revealTimers.push(setInterval(() => {
+      const ms = performance.now() - t0;
+      if (rv.tick) rv.tick(ms);
+      while (played < timeline.length && timeline[played][0] <= ms) timeline[played++][1]();
+    }, 40));
+    revealTimers.push(setTimeout(() => { finish(false); proceed(); }, rv.total));
+  }
+  return [h("h1", { class: "scr", text: "AWARD RUN" }), rv.slip, h("div", { class: "row" }, btn)];
+}
 // The outcome page: the quip alone and typed in, stat changes as small print under it. Every choice ends here before the next screen.
 function beatScreen() {
+  if (G.beat.reveal && !G.beat.revealed) return revealScreen(G.beat);
   const b = G.beat, dl = G.deltas || {};
   const nar = h("p", { class: "nar", "aria-hidden": "true" }), body = h("div"), stampBox = h("div", { class: "stampbox", "aria-hidden": "true" });
   const rows = DLAB.filter(([k]) => dl[k]).map(([k, lab, goodUp]) => {
@@ -920,7 +998,7 @@ const HINT = {
 };
 let lastPhase = null;
 function render() {
-  const scr = $("#screen"); stopTyping();
+  const scr = $("#screen"); stopTyping(); stopReveal();
   scr.replaceChildren();
   if (!G.view) { $("#hdr").hidden = true; $("#alerts").replaceChildren(); scr.append(...title()); $("#keys").textContent = "N boots a new run. C continues."; $("#filed").textContent = ""; lastPhase = "TITLE"; return; }
   const v = G.view;
@@ -967,6 +1045,7 @@ function menu() {
     mk("abs", "ABSURDITY", [[1, "1"], [2, "2"], [3, "3"]]),
     h("p", { class: "faint", text: G.view ? "Absurdity applies to the next run. This run keeps " + G.abs + "." : ABS_NAMES[S.abs] }),
     mk("speed", "TEXT SPEED", [["instant", "Instant"], ["fast", "Fast"], ["normal", "Normal"], ["slow", "Slow"]]),
+    mk("reveal", "BID REVEAL", [["check", "Checks"], ["ticker", "Ticker"], ["off", "Off"]]),
     mk("sound", "SOUND", [[false, "Off"], [true, "On"]]),
     mk("theme", "PHOSPHOR", [["amber", "Amber"], ["green", "Green"]]),
     mk("scan", "SCANLINES", [[true, "On"], [false, "Off"]]),
@@ -1016,6 +1095,7 @@ document.addEventListener("click", syncNotes);
 (function boot() {
   applySettings();
   const q = new URLSearchParams(location.search);
+  if (REVEALS.includes(q.get("reveal"))) { S.reveal = q.get("reveal"); applySettings(); }
   if (q.get("unlocked")) devUnlocked.push(...q.get("unlocked").split(","));
   if (q.has("seed")) {
     const moves = parseMoves(q.get("moves"));
