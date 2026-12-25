@@ -295,13 +295,13 @@ const PILOT_CONTENT = {
       choices: [
         { label: "Enjoy the silence", fx: { fatigue: -10, att: 1 }, out: "At the gate {captain} says \"good flight\". It is the warmest thing you hear all month." },
         { label: "Make conversation", fx: { morale: -10, att: -1 }, out: "You ask about their weekend. {captain} answers it fully, in one word." },
-        { label: "Study the QRH", fx: { prof: 10 }, out: "{captain} watches you read it, and at last speaks: \"Page four.\"" }
+        { label: "Study the QRH", fx: { prof: 10, morale: 3 }, out: "{captain} watches you read it, and at last speaks: \"Page four.\"" }
       ] },
     { id: "captain_legend", title: "A LEGEND IN THE LEFT SEAT", tier: 1, tags: ["any"], when: { seat: "FO" }, cast: { slot: "captain", type: "legend" },
       text: "{captain} is a legend. The purser brings their coffee without asking how they take it.",
       choices: [
-        { label: "Ask for advice", fx: { prof: 10, att: 1 }, out: "\"Fly the aircraft, then the passengers, then the company.\" You write it on the back of the loadsheet." },
-        { label: "Ask about the command course", fx: { prep: 1, att: 1 }, out: "{captain} draws the sim profile on a napkin. It is the most useful napkin of your career." },
+        { label: "Ask for advice", fx: { prof: 10, att: 1, morale: 5 }, out: "\"Fly the aircraft, then the passengers, then the company.\" You write it on the back of the loadsheet." },
+        { label: "Ask about the command course", fx: { prep: 1, att: 1, morale: 3 }, out: "{captain} draws the sim profile on a napkin. It is the most useful napkin of your career." },
         { label: "Talk about yourself", fx: { morale: 5, att: -2 }, out: "{captain} listens politely for forty minutes. You learn nothing about them at all." }
       ] },
     { id: "captain_checker", title: "READ-BACK OF A READ-BACK", tier: 1, tags: ["any"], when: { seat: "FO" }, cast: { slot: "captain", type: "checker" },
@@ -316,7 +316,7 @@ const PILOT_CONTENT = {
       choices: [
         { label: "Relaxed", fx: { morale: 10, att: 1 }, out: "{fo} relaxes by the second sector. By the fourth they are telling you which captains to avoid." },
         { label: "Strict SOP", fx: { file: 5, att: -1 }, out: "Everything is flawless and nobody speaks. You have become a captain FOs tell stories about." },
-        { label: "Walk them through the Innsbruck brief", fx: { prof: 5, att: 2 }, out: "{fo} takes notes in two colours. You remember someone doing this for you." }
+        { label: "Walk them through the Innsbruck brief", fx: { prof: 5, att: 2, morale: 5 }, out: "{fo} takes notes in two colours. You remember someone doing this for you." }
       ] },
     { id: "cool_fo_karaoke", title: "SUSPICIOUSLY COOL FO", tier: 2, tags: ["layover"], cast: { slot: "fo", type: "cool" },
       text: "{fo} is cool. Suspiciously cool. They know a karaoke bar.",
@@ -528,7 +528,7 @@ const PILOT_CONTENT = {
       text: "The retest. {examiner} says \"interesting\".",
       choices: [
         { label: "Study", fx: { fatigue: 10 }, roll: { stat: "check", mod: 15 }, ok: { fx: { set: { simFails: 0 }, file: 5 } }, fail: { fx: { simFails: 1 } }, outOk: "You pass. {examiner} says \"interesting\" again, in a different tone.", outFail: "{examiner} says \"interesting\" a third time. Your training file now has a second chapter." },
-        { label: "Ask {examiner} for advice first", fx: { att: 1 }, roll: { stat: "check", mod: 5 }, ok: { fx: { set: { simFails: 0 } } }, fail: { fx: { simFails: 1 } }, outOk: "{examiner} says, \"Slow down.\" You do, and pass.", outFail: "{examiner} gives you excellent advice. You follow most of it." }
+        { label: "Ask {examiner} for advice first", fx: { att: 1, morale: 3 }, roll: { stat: "check", mod: 5 }, ok: { fx: { set: { simFails: 0 } } }, fail: { fx: { simFails: 1 } }, outOk: "{examiner} says, \"Slow down.\" You do, and pass.", outFail: "{examiner} gives you excellent advice. You follow most of it." }
       ] },
     { id: "medical", title: "CLASS 1 RENEWAL", tier: 1, tags: ["any"], scheduled: true, verdict: { ok: "MEDICAL: PASSED. You are fit to fly. The doctor would still like you to drink less coffee.", fail: "MEDICAL: TEMPORARILY UNFIT. Pay is cut 40% for two rosters, and you discover daytime television." },
       text: "Class 1 renewal. The doctor asks about your back, your sleep and how things are.",
@@ -590,7 +590,7 @@ const PILOT_CONTENT = {
       choices: [
         { label: "Gym every day", fx: { health: 10, morale: -3 }, out: "You run 40 km on a treadmill facing a beige wall. You know the wall well now." },
         { label: "Crew-room cinema", fx: { goodwill: 2, morale: 5 }, out: "Twelve crew watch the same film as last trip. Nobody admits it." },
-        { label: "Audiobook", fx: { prof: 10 }, out: "You finish a book on human factors in aviation. You recognise every captain in it." }
+        { label: "Audiobook", fx: { prof: 10, morale: 3 }, out: "You finish a book on human factors in aviation. You recognise every captain in it." }
       ] },
     { id: "local_guide", title: "HE NEARLY FLEW", tier: 3, tags: ["lh", "layover"],
       text: "A man at the hotel bar sees your lanyard. He nearly became a pilot, and he would like to show you the real city.",
