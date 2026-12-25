@@ -159,6 +159,13 @@ function plan() {
     await page.keyboard.press("1");
     await page.keyboard.press("Enter");
     await checkOutcomePage(page, sizeName, problems, "days off");
+    // settings: the defaults show as active before anything is touched
+    await page.goto(`${PAGE}?seed=42&abs=2&moves=`);
+    await page.waitForSelector("#screen .opt");
+    await page.keyboard.press("m");
+    const act = await page.evaluate(() => [...document.querySelectorAll("#dlg .seg")].map((g) => g.querySelectorAll("button[aria-pressed=true]").length));
+    if (!act.length || act.some((n) => n !== 1)) problems.push(`menu: a setting shows no active button on ${sizeName} (${act})`);
+    await page.keyboard.press("Escape");
     // airline family: picking a non-default family renames the header and the screens after it
     await page.goto(`${PAGE}?seed=42&abs=2&moves=`);
     await page.waitForSelector("#screen .opt");

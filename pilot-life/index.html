@@ -287,9 +287,10 @@ const $ = (s) => document.querySelector(s);
 const h = (t, a, ...k) => {
   const e = document.createElement(t);
   if (a) for (const [n, v] of Object.entries(a)) {
-    if (v == null || v === false) continue;
+    const aria = n.startsWith("aria-");
+    if (v == null || (v === false && !aria)) continue;
     if (n === "class") e.className = v; else if (n === "text") e.textContent = v;
-    else if (n.startsWith("on")) e.addEventListener(n.slice(2), v); else e.setAttribute(n, v === true ? "" : v);
+    else if (n.startsWith("on")) e.addEventListener(n.slice(2), v); else e.setAttribute(n, v === true && !aria ? "" : v);
   }
   for (const c of k.flat()) if (c != null && c !== false) e.append(c);
   return e;
