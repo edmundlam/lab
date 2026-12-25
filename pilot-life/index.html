@@ -94,7 +94,7 @@ const parseMoves = (s) => (s || "").split(";").map((x) => x.trim()).filter(Boole
 
 const ALL_BACKGROUNDS = C.backgrounds.map((b) => b.id);
 function startRun(seed, abs, moves, sandbox, story) {
-  G.seed = String(seed); G.abs = abs; G.sandbox = !!sandbox; G.beat = null; G.story = null; G.skipLog = false; G.deltas = null; G.prev = null;
+  G.seed = String(seed); G.abs = abs; G.sandbox = !!sandbox; G.newUnlocks = null; G.prevBest = null; G.beat = null; G.story = null; G.skipLog = false; G.deltas = null; G.prev = null;
   G.state = E.newGame(G.seed, { absurdity: abs, unlocked: G.sandbox ? ALL_BACKGROUNDS : unlockedNow() });
   G.moves = [];
   for (const m of moves || []) { G.state = E.act(G.state, E.parseMove(m)).state; G.moves.push(m); }
