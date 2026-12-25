@@ -106,7 +106,7 @@
       const free = freeSlots(s, crash);
       return {
         lines: s.slip.lines, net: s.slip.net,
-        crash: { slots: crash, text: crash ? crashText(s) : "" }, free,
+        crash: { slots: crash, text: crash ? crashText(s) : "", fatigue: crash * byId(C.picks, "sleep").perSlot.fatigue, health: crash * byId(C.picks, "sleep").perSlot.health }, free,
         picks: s.offers.map((id) => byId(C.picks, id)).map((p) => {
           const kept = crashedHome(s, p.id, crash);
           return { id: p.id, label: p.id === "home" && s.partner !== "partnered" ? p.singleLabel : p.label, perSlotText: p.perSlotText, slotsText: `x${free} free day${free === 1 ? "" : "s"}. All of them go on this.` + (kept ? ` The crashed day${crash > 1 ? "s" : ""} still give HOME +${kept}: you slept at home.` : "") };

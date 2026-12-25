@@ -301,6 +301,20 @@ test("a day off lost to a crash still gives half the HOME of a home pick", () =>
   assert.match(E.getView(s).payslip.picks.find((p) => p.id === "home").slotsText, /HOME \+3/);
 });
 
+test("a crashed day rests you as much as a day of Sleep it off, and the payslip says by how much", () => {
+  const s = clone(afterPayday(() => {}));
+  s.award.slots = 2;
+  s.offers = ["home", "sleep", "gym"];
+  s.traits = [];
+  s.items = [];
+  const sleepDay = C.picks.find((p) => p.id === "sleep").perSlot.fatigue;
+  for (const crashed of [1, 2]) {
+    s.fatigue = C.pacing.crashAt + (crashed - 1) * C.pacing.crashDouble;
+    assert.equal(E.act(s, { t: "off", pick: "home" }).state.fatigue, s.fatigue + crashed * sleepDay);
+    assert.equal(E.getView(s).payslip.crash.fatigue, crashed * sleepDay);
+  }
+});
+
 test("a reserve roster with every day crashed shows the free days the engine applies", () => {
   const s = clone(afterPayday(() => {}));
   s.award.id = "reserve";

@@ -484,7 +484,7 @@ function payslip(v) {
     p.lines.map((l) => h("div", { class: "slip" }, h("span", { text: l.label }), h("span", { class: l.amount < 0 ? "neg" : "", text: (l.amount < 0 ? "-" : "") + eur(Math.abs(l.amount)).replace("-", "") }))),
     h("div", { class: "slip net" }, h("span", { text: "NET" }), h("span", { class: p.net < 0 ? "neg" : "", text: eur(p.net) })),
     v.monthEnd ? h("p", { class: "logbook" }, h("span", { class: "dim", text: `LOGBOOK, ${v.header.month} Y${v.header.year}: ` }), rich(v.monthEnd)) : null,
-    p.crash.slots ? h("div", { class: "crash", text: `${p.crash.text} (${p.crash.slots} day${p.crash.slots > 1 ? "s" : ""} lost)` }) : null);
+    p.crash.slots ? h("div", { class: "crash", text: `${p.crash.text} (${p.crash.slots} day${p.crash.slots > 1 ? "s" : ""} lost, slept off: FATIGUE ${p.crash.fatigue}, HEALTH +${p.crash.health})` }) : null);
   const free = h("p", {}, "Free days off: ", h("span", { class: "pips freeslots", "aria-label": p.free + " free", text: p.free ? "■".repeat(p.free) : "none" }), h("span", { class: "dim", text: p.free ? "  Pick one way to spend them, then confirm." : "  Pick anyway. The mainframe wants a form." }));
   // Everything on this page is chosen first and committed together by one CONFIRM: days off, shop basket, debt payment.
   const cash = v.header.cash, st = { off: null, basket: [], pay: 0, cancel: [] };

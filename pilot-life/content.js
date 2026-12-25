@@ -1460,7 +1460,7 @@ const PILOT_CONTENT = {
     ambition: { title: "AMB", match: ["AMB"], text: "The career you said you wanted. Meet it at retirement for a large score bonus. You may change it once, at a price. Quitting forfeits it." },
     prof: { title: "Proficiency", text: "How good you are at the flying and the checks. It grows slowly with experience and study, and many rolls depend on it." },
     skeletons: { title: "Filing cabinet", text: "Reports you skipped and things you kept quiet. They rattle louder as they pile up, Safety may come asking, and each costs score at the end." },
-    crash: { title: "Crash", text: "When fatigue is very high at payday, you sleep through some of your days off. You lose the day, but wake a little less tired." },
+    crash: { title: "Crash", text: "When fatigue is very high at payday, you sleep through some of your days off. You lose the day, but it counts as a day of Sleep it off: Fatigue -10, Health +1 for each one." },
     alert: { title: "Alert", text: "A stat is close to a level that ends the run. A final warning means one bad roster could do it." },
     reserve: { title: "Reserve", match: ["RESERVE", "Reserve"], text: "A month on call instead of a fixed line. Crewing may ring for anything or nothing. It pays a little less and builds seniority a little slower. You get it by losing every bid, or by bidding for it." },
     line: { title: "Line", text: "A month's pattern of flying you can bid for, such as earlies or a Caribbean rotation. Each shows its pay, tiredness and days off." },

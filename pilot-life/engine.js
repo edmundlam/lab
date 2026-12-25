@@ -588,7 +588,7 @@
   function closeRoster(s, pickId) {
     const crash = crashSlots(s);
     const free = freeSlots(s, crash);
-    if (crash) { applyPick(s, "sleep", crash * 0.5); s.log.push(crashText(s)); logOnce(s, "crash", "First crash: " + crashText(s)); s.crashIdx = crashIdx(s); }
+    if (crash) { applyPick(s, "sleep", crash); s.log.push(crashText(s)); logOnce(s, "crash", "First crash: " + crashText(s)); s.crashIdx = crashIdx(s); }
     const crashHome = crashedHome(s, pickId, crash);
     if (crashHome) addBar(s, "home", crashHome);
     applyPick(s, pickId, free);
