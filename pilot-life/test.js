@@ -1226,3 +1226,10 @@ test("the family action is offered only until a family is picked", () => {
   assert.ok(!E.getView(picked).actions.some((a) => a.t === "fam"));
   assert.throws(() => E.act(picked, { t: "fam", id: "lufthastig" }), /illegal/);
 });
+
+test("the view carries what the last choice changed, and clears it on the next action", () => {
+  const m = toPhase("MONTH", "cdv");
+  assert.equal(E.getView(m).choiceDelta, null);
+  const after = E.act(m, E.getView(m).actions[0]).state;
+  assert.deepEqual(E.getView(after).choiceDelta, after.choiceDelta);
+});

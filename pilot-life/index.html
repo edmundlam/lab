@@ -112,7 +112,6 @@ function doAct(action, pre = []) {
   try { for (const a of pre) { st = E.act(st, a).state; said.push(...st.story); logged.push(...st.log); } r = E.act(st, action); } catch (e) { return flashErr(e.message); }
   r.state.log = logged.concat(r.state.log);
   G.story = said.concat(r.state.story);
-  G.choiceDelta = r.state.choiceDelta;
   G.skipLog = false;
   G.prev = G.view.header;
   G.state = r.state; G.moves.push(...pre.map(E.formatMove), E.formatMove(action)); G.view = E.getView(G.state);
@@ -613,6 +612,8 @@ function ending(v) {
 
 function quitToTitle() { stopTyping(); G.beat = null; G.sandbox = false; G.state = null; G.view = null; G.deltas = null; store.del("save"); render(); }
 
+// Stats a choice changes out of sight: shown as a label and an arrow. A label function can return null to hide the row.
+const HIDDEN = [["prof", "FLYING SKILL"], ["att", (cd) => cd.who && `${cd.who.toUpperCase()} RATES YOU`], ["prep", "PREP"], ["skel", "FILING CABINET", false], ["published", "PUBLISHED"], ["karma", "FAIRNESS POINTS"]];
 const DLAB = [["fatigue", "FATIGUE", false], ["health", "HEALTH", true], ["home", "HOME", true], ["morale", "MORALE", true], ["file", "PERSONNEL FILE", true], ["cash", "CASH", true], ["debt", "DEBT", false], ["goodwill", "GOODWILL", true]];
 function stampFor(b, dl) {
   if (b.kind === "report") return b.style === "s" ? ["SKIPPED", false] : b.style === "c" ? ["FILED, CREATIVELY", true] : ["FILED", true];
@@ -669,9 +670,9 @@ function beatScreen() {
     return h("div", { class: "ln" }, h("span", {}, rich(lab)), h("span", { class: "dots" }), h("span", { class: good ? "up" : "down", text: sgn(v) + (money ? eur(Math.abs(v)) : Math.abs(Math.round(v))) }));
   });
   // The choice's own effects, hidden stats as plain words with an arrow instead of a number.
-  const cd = b.stamp && G.choiceDelta && Object.keys(G.choiceDelta.d).length ? G.choiceDelta : null;
+  const cd = b.stamp && G.view.choiceDelta && Object.keys(G.view.choiceDelta.d).length ? G.view.choiceDelta : null;
   const arrow = (label, v, goodUp = true) => h("div", { class: "ln" }, h("span", { text: label }), h("span", { class: "dots" }), h("span", { class: (v > 0) === goodUp ? "up" : "down", text: v > 0 ? "\u25B2" : "\u25BC" }));
-  const hidden = cd ? [cd.d.prof && arrow("FLYING SKILL", cd.d.prof), cd.d.att && cd.who && arrow(`${cd.who.toUpperCase()} RATES YOU`, cd.d.att), cd.d.prep && arrow("PREP", cd.d.prep), cd.d.skel && arrow("FILING CABINET", cd.d.skel, false), cd.d.published && arrow("PUBLISHED", cd.d.published), cd.d.karma && arrow("FAIRNESS POINTS", cd.d.karma)].filter(Boolean) : [];
+  const hidden = cd ? HIDDEN.map(([k, lab, goodUp]) => { const label = typeof lab === "function" ? lab(cd) : lab; return cd.d[k] && label && arrow(label, cd.d[k], goodUp); }).filter(Boolean) : [];
   const rest = cd ? Object.fromEntries(Object.entries(dl).map(([k, v]) => [k, v - (cd.d[k] || 0)])) : dl;
   const rows = statRows(rest);
   if (rest.n) rows.push(h("div", { class: "ln" }, h("span", {}, gl("seniority", "SENIORITY")), h("span", { class: "dots" }), h("span", { class: rest.n < 0 ? "up" : "down", text: `${rest.n < 0 ? "\u25B2 up" : "\u25BC down"} ${Math.abs(rest.n)} place${Math.abs(rest.n) === 1 ? "" : "s"} (No. ${G.view.header.seniority.n})` })));
