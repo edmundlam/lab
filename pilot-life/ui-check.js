@@ -531,6 +531,16 @@ async function checkPrinter(browser, { screens, problems, consoleErrors }) {
     if (!end.stamps.some((s) => /^AWARDED/.test(s)) || end.checking || !end.full) problems.push(`printer(normal bid): the finished slip is not complete (${JSON.stringify(end)})`);
     const wrapped = await page.evaluate(() => [...document.querySelectorAll("#screen .rrow")].filter((r) => r.lastElementChild.getBoundingClientRect().top >= r.firstElementChild.getBoundingClientRect().bottom).map((r) => r.textContent));
     if (wrapped.length) problems.push(`printer(normal bid): a stamp wrapped under its line name: ${wrapped.join(" | ")}`);
+    // a screen reader hears the result once: the live region says it, and the paper hides that text and has nothing focusable inside the hidden parts
+    const sr = await page.evaluate(() => {
+      const paper = document.querySelector("#screen .receipt"), seen = [], walker = document.createTreeWalker(paper, NodeFilter.SHOW_TEXT);
+      while (walker.nextNode()) if (!walker.currentNode.parentElement.closest("[aria-hidden=true]")) seen.push(walker.currentNode.textContent);
+      const said = [...paper.querySelectorAll(".nar, .more p")].map((p) => p.textContent.trim());
+      return { said, live: document.querySelector("#live").textContent, exposed: seen.join(" "), focusable: paper.querySelectorAll("[aria-hidden=true] [tabindex]").length };
+    });
+    if (sr.said.some((t) => !sr.live.includes(t))) problems.push(`printer(a11y): the live region missed result text (${sr.live})`);
+    if (sr.said.some((t) => sr.exposed.includes(t))) problems.push("printer(a11y): the paper exposes text the live region already announced");
+    if (sr.focusable) problems.push(`printer(a11y): ${sr.focusable} focusable terms inside aria-hidden result text`);
     await page.screenshot({ path: path.join(OUT, "printer-done-375.png"), fullPage: true });
     await checkOutcomePage(page, "375", problems, "printed bid");
     await ctx.close();

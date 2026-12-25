@@ -299,10 +299,10 @@ const VERDICT = /^(SIM CHECK|RETEST|BOARD|MEDICAL): /;
 const DICE = /needed <= \d+, rolled \d+/;
 const storyOf = () => G.story || (G.view && G.view.story) || [];
 const storyBox = () => storyOf().length ? h("div", { class: "story" }, storyOf().map((l) => h("p", {}, rich(l)))) : null;
-const logLine = (l) => h("p", { class: VERDICT.test(l) ? "verdict" : "" }, rich(l));
+const logLine = (l, plain) => h("p", { class: VERDICT.test(l) ? "verdict" : "" }, rich(l, plain));
 // The dice lines are for the CLI and the balance sim; the page shows the quip and the verdicts.
 const shown = (lines) => lines.filter((l) => !DICE.test(l));
-const logBox = (all) => { const lines = shown(all); return (lines.length || storyOf().length) && !G.skipLog ? h("div", { class: "logwrap" }, storyBox(), lines.length ? h("div", { class: "log", "aria-label": "Teletype" }, lines.map(logLine)) : null) : null; };
+const logBox = (all) => { const lines = shown(all); return (lines.length || storyOf().length) && !G.skipLog ? h("div", { class: "logwrap" }, storyBox(), lines.length ? h("div", { class: "log", "aria-label": "Teletype" }, lines.map((l) => logLine(l))) : null) : null; };
 const letters = "abcdefghijkl";
 const PAY_KEYS = "zxv";
 const SHOP_KEYS = "abcdefghijklopqrstuwy"; // no m (menu), n, v, x, z (pay)
@@ -697,8 +697,9 @@ function beatScreen() {
       paper.append(line(h("div", { class: "rrow" }, h("span", { text: r.label.replace(/\//g, "/\u200B") }), st), r.stamp ? "check" : "line", r.stamp && stampInto(st, "sm" + (r.ok ? " ok" : ""), r.stamp)));
     }
   } else paper.append(line(h("p", { class: "dim kick" }, rich(b.title + ": " + (b.label || "...")))));
-  paper.append(...b.text.map((l) => line(h("p", { class: "nar" }, rich(l)), "nar")));
-  if (b.notes.length) paper.append(h("div", { class: "more" }, b.notes.map((l) => line(logLine(l)))));
+  // The live region announces the narrative, the notes and the verdict stamp, so the paper hides those from screen readers and they hear each once.
+  paper.append(...b.text.map((l) => line(h("p", { class: "nar", "aria-hidden": "true" }, rich(l, true)), "nar")));
+  if (b.notes.length) paper.append(h("div", { class: "more", "aria-hidden": "true" }, b.notes.map((l) => line(logLine(l, true)))));
   const sec = (text) => line(h("div", { class: "sec", text }));
   paper.append(h("div", { class: "fine" }, choiceRows.length ? [sec("YOUR CHOICE"), h("div", { class: "pick" }, choiceRows.map((r) => line(r)))] : null, choiceRows.length && rows.length ? sec("THIS ROSTER") : null, h("div", { class: choiceRows.length ? "rest" : "" }, rows.map((r) => line(r)))));
   if (stamped) { const box = h("div", { class: "stampbox", "aria-hidden": "true" }); paper.append(line(box, "check", stampInto(box, "big2" + (ok ? " ok" : ""), txt))); }
