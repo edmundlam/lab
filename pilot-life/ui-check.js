@@ -35,6 +35,7 @@ function walk(seed, pick, want) {
     const kind = v.phase === "SETUP" ? "setup-" + v.setup.step : v.phase === "MONTH" ? (v.month.event.report ? "report" : v.month.event.outcome ? "outcome" : "month")
       : v.phase === "SKIP" && v.skip.event ? "skip-event" : v.phase.toLowerCase();
     if (!found[kind]) found[kind] = moves.slice();
+    if (v.warnings && v.warnings.length && !found.warning) found.warning = moves.slice();
     const a = pick(v, n);
     moves.push(moveStr(a)); s = E.act(s, a).state;
   }
@@ -62,14 +63,14 @@ function plan() {
   const { chromium } = loadPlaywright();
   fs.mkdirSync(OUT, { recursive: true });
   const { screens, seeds } = plan();
-  const kinds = ["setup-background", "setup-trait", "bid", "month", "outcome", "report", "payslip", "ambition", "skip", "skip-event", "crossroads", "end", "fail"]
+  const kinds = ["setup-background", "setup-trait", "bid", "month", "outcome", "report", "payslip", "ambition", "skip", "skip-event", "crossroads", "warning", "end", "fail"]
     .filter((k) => screens[k]);
   const browser = await chromium.launch();
   const rows = [], problems = [];
   const consoleErrors = [];
   for (const [sizeName, vp] of SIZES) {
     const ctx = await browser.newContext({ viewport: vp, reducedMotion: "no-preference" });
-    await ctx.addInitScript(() => { try { localStorage.setItem("pilotlife.settings", JSON.stringify({ abs: 2, speed: "instant", sound: false, theme: "amber", scan: true })); } catch (e) { /* ignore */ } });
+    await ctx.addInitScript(() => { try { localStorage.setItem("pilotlife.meta", JSON.stringify({ unlocked: [], best: 0, runs: 0, briefed: true })); localStorage.setItem("pilotlife.settings", JSON.stringify({ abs: 2, speed: "instant", sound: false, theme: "amber", scan: true })); } catch (e) { /* ignore */ } });
     const page = await ctx.newPage();
     page.on("pageerror", (e) => consoleErrors.push(`${sizeName}: ${e.message}`));
     page.on("console", (m) => { if (m.type() === "error" && !/umami|ERR_|Failed to load resource/.test(m.text())) consoleErrors.push(`${sizeName}: ${m.text()}`); });
@@ -100,6 +101,20 @@ function plan() {
     await page.waitForTimeout(150);
     const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("pilotlife.save")).moves.length);
     if (saved !== screens.month.length + 1) problems.push(`keyboard: pressing 1 did not act on ${sizeName} (${before})`);
+    // outcome beat: after a choice with no report the RESULT screen must show, then CONTINUE advances
+    await page.goto(`${PAGE}?seed=42&abs=2&moves=${encodeURIComponent(screens.month.join(";"))}`);
+    await page.waitForSelector("#screen .opt");
+    await page.keyboard.press("1");
+    await page.waitForSelector("#screen h1");
+    const beat = await page.evaluate(() => document.querySelector("#screen h1").textContent);
+    await page.screenshot({ path: path.join(OUT, `beat-${sizeName}.png`), fullPage: true });
+    if (!/RESULT|FILED/.test(beat)) { /* event had a report: outcome shown inline, acceptable */ }
+    else { await page.keyboard.press("Enter"); await page.waitForTimeout(100); if (await page.evaluate(() => /RESULT|FILED/.test(document.querySelector("#screen h1").textContent))) problems.push(`beat: Enter did not continue on ${sizeName}`); }
+    // briefing opens from the menu
+    await page.keyboard.press("m");
+    await page.click("text=CREW BRIEFING");
+    await page.screenshot({ path: path.join(OUT, `briefing-${sizeName}.png`) });
+    await page.keyboard.press("Escape");
     // dialog opens with M and closes with Escape
     await page.keyboard.press("m");
     const open = await page.evaluate(() => document.getElementById("dlg").open);
