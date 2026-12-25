@@ -397,6 +397,8 @@
     if (e.cast) who = pick(s, castBy(s, e.cast.slot, e.cast.type)).id;
     else if (e.id === "boss" || e.id === "boss_test" || e.id === "line_check" || e.id === "last_line_check" || e.id === "sim_check" || e.id === "sim_retest") who = (castBy(s, "examiner")[0] || {}).id || null;
     s.eventLog[id] = s.turn;
+    s.evCount = s.evCount || {};
+    s.evCount[id] = (s.evCount[id] || 0) + 1;
     s.lastEvent = e.title;
     s.event = { id, who, resolved: false, outcome: null, rk: 0, kind: "e", own: false };
   }
@@ -590,7 +592,8 @@
   }
 
   // ---------------------------------------------------------------- PAYSLIP
-  const crashText = (s) => C.strings.crash.replace(/\d+ H/, 12 + (cyrb53(s.seed + s.turn + "crash") % 8) + " H");
+  const crashIdx = (s) => { const n = C.strings.crashLines.length; return ((s.crashIdx || 0) + 1 + (cyrb53(s.seed + s.turn + "crash") % (n - 1))) % n; };
+  const crashText = (s) => C.strings.crashLines[crashIdx(s)];
   const crashAdj = (s) => (hasTrait(s, "sleeper") ? 10 : 0) + (hasItem(s, "curtains") ? 10 : 0) - (hasTrait(s, "lightsleeper") ? 10 : 0);
   const crashSlots = (s) => (s.fatigue >= 60 + crashAdj(s) ? 1 : 0) + (s.fatigue >= 85 + crashAdj(s) ? 1 : 0);
   function applyPick(s, id, n) {
@@ -606,7 +609,7 @@
   function closeRoster(s, pickId) {
     const crash = crashSlots(s);
     const free = Math.max(0, s.award.slots - crash);
-    if (crash) { applyPick(s, "sleep", crash * 0.5); s.log.push(crashText(s)); logOnce(s, "crash", "First crash: " + crashText(s)); }
+    if (crash) { applyPick(s, "sleep", crash * 0.5); s.log.push(crashText(s)); logOnce(s, "crash", "First crash: " + crashText(s)); s.crashIdx = crashIdx(s); }
     applyPick(s, pickId, free);
     s.award = null;
     s.slip = null;
@@ -898,9 +901,13 @@
     };
   }
   function rollBadge(s, c, ctx) { return c.roll ? badge(rollP(s, c.roll, ctx)) : undefined; }
+  function eventText(s, e) {
+    const texts = [e.text].concat((e.variants || []).map((v) => v.text));
+    return texts[((s.evCount || {})[e.id] - 1 || 0) % texts.length];
+  }
   function eventView(s) {
     const ev = s.event, e = eventById(ev.id), ctx = evCtx(s);
-    const out = { id: e.id, title: e.title, tier: e.tier, text: fillTpl(s, e.text, ctx) };
+    const out = { id: e.id, title: e.title, tier: e.tier, text: fillTpl(s, eventText(s, e), ctx) };
     if (ctx.member) out.cast = { name: ctx.member.name, slot: ctx.member.slot, type: ctx.member.type, att: ctx.member.att };
     if (!ev.resolved) {
       out.choices = effectiveChoices(s, e).map((c, i) => {
@@ -926,6 +933,7 @@
       const o = { id: l.id, name: l.name, payMult: l.payMult, fat: l.fat, slots: l.slots, morale: l.morale, tags: l.tags, xmas: isDecember(s) && l.pop < 50 && id !== "reserve" };
       if (isBlocked(s, l)) o.blocked = "FTL";
       o.badges = ps.map(badge);
+      o.odds = Math.round(ps[0] * 100);
       if (exact) o.exact = ps.map((p) => Math.round(p * 100) / 100);
       return o;
     });

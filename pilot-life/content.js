@@ -18,7 +18,7 @@ const PILOT_CONTENT = {
     { id: "islands", fleet: "SH", name: "Island Shuttle IBZ/PMI/HER", payMult: 1.10, fat: 20, slots: 2, morale: 4, pop: 20, hrs: 75, tags: ["sh", "party"], season: { months: [5, 6, 7], fat: 4 } },
     { id: "ski", fleet: "SH", name: "Ski Run INN/SZG/GVA", payMult: 1.00, fat: 22, slots: 2, morale: 9, pop: 75, hrs: 65, tags: ["sh", "winter"], months: [11, 0, 1, 2] },
     { id: "nightstop", fleet: "SH", name: "Nightstop Tour, 4-day W", payMult: 1.15, fat: 14, slots: 1, morale: 5, pop: 45, hrs: 75, tags: ["sh", "layover"] },
-    { id: "ferry", fleet: "SH", name: "Positioning Tour (deadhead out on the A350, borrow a bunk)", payMult: 1.2, fat: 26, slots: 2, morale: 2, pop: 40, hrs: 80, tags: ["sh", "berth", "layover"] },
+    { id: "ferry", fleet: "SH", name: "Cruise Relief Loan (third pilot on an A350 rotation. You get a bunk. It is directly above row 2.)", payMult: 1.2, fat: 26, slots: 2, morale: 2, pop: 40, hrs: 80, tags: ["sh", "berth", "layover"] },
     { id: "hoover", fleet: "SH", name: "Overtime Hoover", payMult: 1.35, fat: 32, slots: 1, morale: -3, pop: 15, hrs: 95, tags: ["sh", "ot"] },
     { id: "parttime", fleet: "SH", name: "Part-time Line 50%", payMult: 0.55, fat: 8, slots: 4, morale: 3, pop: 85, hrs: 35, tags: ["sh", "pt"] },
 
@@ -360,6 +360,8 @@ const PILOT_CONTENT = {
       ] },
     { id: "jumpseat_request", title: "JUMP SEAT REQUEST", tier: 1, tags: ["any"], weight: 1.5, cooldown: 14, when: { seat: "CPT" },
       text: "A commuter from another airline asks for your jump seat.",
+      variants: [{ text: "A pilot from a rival airline asks for your jump seat. Her uniform is nicer than yours." },
+{ text: "An off-duty FO from the Shuttle asks for your jump seat. They call you \"Captain\" four times before the door closes." }],
       choices: [
         { label: "Accept", fx: { goodwill: 2, flag: ["jumpseat_friend"] }, out: "She sleeps the whole way and leaves a thank-you note on a sick bag, unused." },
         { label: "Decline", fx: { goodwill: -2 }, out: "She takes the bus. Her whole airline will know by Thursday." }
@@ -514,6 +516,8 @@ const PILOT_CONTENT = {
       ] },
     { id: "medical", title: "CLASS 1 RENEWAL", tier: 1, tags: ["any"], scheduled: true,
       text: "Class 1 renewal. The doctor asks about your back, your sleep and how things are.",
+      variants: [{ text: "Class 1 renewal. The waiting room has the same magazine as last year, open at the same page." },
+{ text: "Class 1 renewal. The doctor takes your blood pressure twice and writes the second reading down slowly." }],
       choices: [
         { label: "Disclose everything", fx: { health: 15, unflag: ["med_concealed"] }, roll: { stat: "health" }, fail: { fx: { mod: { key: "payMult", v: -0.4, turns: 2 } }, log: "Temporarily unfit. Sick pay." }, outOk: "The doctor writes FIT and suggests less coffee. You both know how that goes.", outFail: "The doctor finds your blood pressure before you do." },
         { label: "Talk to peer support, then disclose", fx: { health: 10, morale: 10, home: 5, unflag: ["med_concealed"] }, out: "The peer supporter flies your fleet and has had your year. The medical goes better than you feared." },
@@ -521,6 +525,8 @@ const PILOT_CONTENT = {
       ] },
     { id: "line_check", title: "JUMP SEAT, JUST OBSERVING", tier: 1, tags: ["any"], cooldown: 14, weight: 1, cast: { slot: "examiner" },
       text: "{examiner} sits in the jump seat, \"just observing\".",
+      variants: [{ text: "{examiner} joins at the crew room with a clipboard and says to carry on as normal. Nobody has ever been normal near a clipboard." },
+{ text: "Line check today. {examiner} declines a coffee, which tells you nothing, and you think about it all the way to the runway." }],
       choices: [
         { label: "Fly naturally", roll: { stat: "prof" }, ok: { fx: { file: 10 } }, fail: { fx: { file: -5, prof: 5 } }, outOk: "{examiner} writes one line and goes back to their sandwich.", outFail: "Your natural flying includes a habit. {examiner} names it, and you will never stop noticing it." },
         { label: "SOP theatre", fx: { fatigue: 10, file: 5 }, out: "Every callout is word-perfect and loud. The cabin crew assume you are in trouble." },
@@ -535,12 +541,16 @@ const PILOT_CONTENT = {
       ] },
     { id: "boss", title: "THE STAGE-END BOARD", tier: 1, tags: ["any"], scheduled: true, cast: { slot: "examiner" },
       text: "The stage-end board. Pick the application this stage was for.",
+      variants: [{ text: "Applications for the next step close Friday. The form asks for your seniority number twice, in case you forgot it." },
+{ text: "Training has opened the next board. The email says \"no preparation required\" and attaches 140 pages." }],
       choices: [
         { label: "Apply: {to}", fx: { flag: ["track:{to}"], follow: { id: "boss_test", in: 0 } }, out: "The application is in. Training sends a date and a reading list." },
         { label: "Don't apply this time", fx: { morale: 10, fatigue: -10 }, out: "You let this one go. Someone two numbers below you does not." }
       ] },
     { id: "boss_test", title: "SIM, QUIZ, INTERVIEW", tier: 1, tags: ["follow"], cast: { slot: "examiner" },
       text: "The board: a sim, a technical quiz, and {examiner} asking, \"Tell us about a time you disagreed with a captain.\"",
+      variants: [{ text: "Board day. The quiz asks for the hydraulic system's pressures, and {examiner} asks what you would change about the airline." },
+{ text: "The board: a sim with a surprise, a quiz with no surprises, and {examiner}, who has read your training file in full." }],
       choices: [
         { label: "Give it everything", fx: { fatigue: 15 }, roll: { stat: "boss" }, ok: { fx: { flag: ["boss_ok:{track}"] } }, fail: { fx: { flag: ["boss_retry"], morale: -10 } }, outOk: "Your disagreement story ends with the captain thanking you. The board likes that ending.", outFail: "Your disagreement story ends with you being right. The board does not like that ending." },
         { label: "Sleep first, then go", fx: { fatigue: -10 }, roll: { stat: "boss", mod: -10 }, ok: { fx: { flag: ["boss_ok:{track}"] } }, fail: { fx: { flag: ["boss_retry"], morale: -10 } }, outOk: "You arrive rested and blank on the hydraulics quiz. The interview carries you.", outFail: "You are well rested and underprepared. {examiner} can tell which." }
@@ -834,7 +844,6 @@ const PILOT_CONTENT = {
     awardReserve: "AWARDED: RESERVE. CONGRATULATIONS ON YOUR FLEXIBILITY. FAIRNESS POINTS +1.",
     ftlBlocked: "CREWING REGRETS YOU ARE LEGALLY TOO TIRED TO EXPLOIT.",
     atplThaw: "YOUR LICENCE HAS THAWED. NO CAPTAIN VACANCIES DETECTED.",
-    crash: "SLEPT 19 H. DAY OF WEEK: UNKNOWN.",
     crashLines: [
       "SLEPT 19 H. DAY OF WEEK: UNKNOWN.",
       "SLEPT 14 H. WOKE FOR A PARCEL. IT WAS FOR NEXT DOOR.",

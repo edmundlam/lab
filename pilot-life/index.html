@@ -449,7 +449,7 @@ function bid(v) {
   };
   const list = h("div", { class: "opts" });
   b.lines.forEach((l, n) => {
-    const odds = l.badges.map((x, k) => h("span", { class: "odds", text: `${["1st", "2nd", "3rd"][k]}: ${x}${l.exact ? " " + Math.round(l.exact[k] * 100) + "%" : ""}` }));
+    const odds = l.badges.map((x, k) => h("span", { class: "odds", text: `${["1st", "2nd", "3rd"][k]}: ${x}${k === 0 ? " " + l.odds + "%" : l.exact ? " " + Math.round(l.exact[k] * 100) + "%" : ""}` }));
     const chips = h("div", { class: "chips" },
       h("span", {}, "pay ", h("b", { text: "x" + l.payMult })), h("span", {}, "fatigue ", h("b", { text: sg(l.fat) })),
       h("span", {}, "days off ", h("b", { text: String(l.slots) })), h("span", {}, "morale ", h("b", { text: sg(l.morale) })),
