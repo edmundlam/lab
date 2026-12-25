@@ -482,7 +482,7 @@ function addTermNotes() {
   document.querySelectorAll("#screen button").forEach((b) => {
     const tn = b._tn; if (!tn) return;
     const note = tn.lock && termsIn(tn.lock).length ? h("div", { class: "tnote lock" }, "Locked: ", rich(tn.lock))
-      : tn.terms.length ? h("div", { class: "tnote", hidden: true }, tn.terms.map((k) => h("p", {}, h("b", { class: "hi", text: GL[k].title }), " " + GL[k].text))) : null;
+      : tn.terms.length ? h("div", { class: "tnote", hidden: true }, tn.terms.map((k) => { const e = glossEntry(k); return h("p", {}, h("b", { class: "hi", text: e.title }), " " + e.text); })) : null;
     if (note) { b.after(note); b._note = note; }
   });
 }

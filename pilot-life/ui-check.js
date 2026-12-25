@@ -54,6 +54,7 @@ function walk(seed, pick, want) {
     const kind = v.phase === "SETUP" ? "setup-" + v.setup.step : v.phase === "MONTH" ? (v.month.event.report ? "report" : v.month.event.outcome ? "outcome" : "month")
       : v.phase === "SKIP" && v.skip.event ? "skip-event" : v.phase.toLowerCase();
     if (!found[kind]) found[kind] = moves.slice();
+    if (v.month && v.month.event.choices && v.month.event.choices.some((c) => /\([XM]-\w+-\w+\)/.test(c.label)) && !found.apply) found.apply = moves.slice();
     if (v.warnings && v.warnings.length && !found.warning) found.warning = moves.slice();
     if (v.warnings.some((w) => w.tier === 2) && !found["alert-hi"]) found["alert-hi"] = moves.slice();
     if (v.warnings.some((w) => w.tier === 3) && !found.alert3) found.alert3 = moves.slice();
@@ -71,7 +72,7 @@ function plan() {
   Object.assign(screens, base);
   if (base.fail) screens.failSeed = "42";
   if (base.end) screens.endSeed = "42";
-  const WANT = ["report", "warning", "alert-hi", "alert3", "skip-event", "fail", "end", "crossroads", "ambition"], kindSeed = {};
+  const WANT = ["apply", "report", "warning", "alert-hi", "alert3", "skip-event", "fail", "end", "crossroads", "ambition"], kindSeed = {};
   for (const k of Object.keys(base)) kindSeed[k] = "42";
   for (let i = 1; i <= 300 && WANT.some((k) => !screens[k]); i++) {
     const r = E.makeRng("ui" + i), f = walk("r" + i, (v) => { const L = v.actions.filter((a) => a.t !== "buy" && a.t !== "pay"); return L[Math.floor(r() * L.length)]; });
@@ -85,7 +86,7 @@ function plan() {
   const { chromium } = loadPlaywright();
   fs.mkdirSync(OUT, { recursive: true });
   const { screens, seeds } = plan();
-  const kinds = ["setup-family", "setup-background", "setup-trait", "bid", "month", "outcome", "report", "payslip", "ambition", "skip", "skip-event", "crossroads", "warning", "alert-hi", "alert3", "end", "fail"]
+  const kinds = ["setup-family", "setup-background", "setup-trait", "bid", "month", "outcome", "report", "payslip", "ambition", "skip", "skip-event", "crossroads", "apply", "warning", "alert-hi", "alert3", "end", "fail"]
     .filter((k) => screens[k]);
   const browser = await chromium.launch();
   const rows = [], problems = [];
