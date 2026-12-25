@@ -1118,3 +1118,29 @@ test("the ending result and every view fill the family names, and no sentence pu
   assert.ok(E.isOver(end));
   assert.doesNotMatch(JSON.stringify(E.result(end)), /\{(main|low|MAIN|LOW)\}/);
 });
+
+const barIds = (status) => C.events.filter((e) => new RegExp("^hotel_bar_.*_" + status + "$").test(e.id)).map((e) => e.id);
+
+test("the hotel bar costs a partnered pilot home and a single pilot nothing at home, with any crew member", () => {
+  const run = (id, partner) => {
+    const ev = C.events.find((e) => e.id === id);
+    const s = E.newGame("bar" + id, Object.assign({ absurdity: 2 }, OPTS));
+    const m = E.act(s, E.getView(s).actions.find((a) => a.t === "bid" && a.prefs[0] !== "reserve")).state;
+    m.partner = partner;
+    m.event = { id, who: m.cast.find((c) => c.slot === ev.cast.slot).id, resolved: false, outcome: null, rk: 0, kind: "e", own: false };
+    const night = E.getView(m).month.event.choices.find((c) => c.label === "See where the night goes");
+    return E.act(m, { t: "choose", i: night.i }).state.choiceDelta.d;
+  };
+  assert.equal(barIds("partnered").length, 3);
+  assert.equal(barIds("single").length, 3);
+  for (const id of barIds("partnered")) { const d = run(id, "partnered"); assert.ok(d.home < 0 && d.morale > 0 && d.fatigue > 0, id); }
+  for (const id of barIds("single")) { const d = run(id, "single"); assert.equal(d.home, undefined, id); assert.ok(d.morale > 0 && d.fatigue > 0, id); }
+});
+
+test("the hotel bar versions share a title and labels, and the pilot versions fit only the other seat", () => {
+  const bars = C.events.filter((e) => e.id.startsWith("hotel_bar_"));
+  assert.equal(bars.length, 6);
+  for (const e of bars) { assert.equal(e.title, bars[0].title); assert.deepEqual(e.choices.map((c) => c.label), bars[0].choices.map((c) => c.label)); }
+  assert.equal(C.events.find((e) => e.id === "hotel_bar_captain_single").when.seat, "FO");
+  assert.equal(C.events.find((e) => e.id === "hotel_bar_fo_partnered").when.seat, "CPT");
+});
