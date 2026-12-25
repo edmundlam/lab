@@ -3,12 +3,12 @@ const PILOT_CONTENT = {
   version: 1,
 
   positions: [
-    { id: "X-SH-FO", name: "Ptarmigan Shuttle FO", airline: "X", fleet: "SH", seat: "FO", type: "A320", base: 3300, floor: 0, size: 420, career: 0 },
-    { id: "X-SH-CPT", name: "Ptarmigan Shuttle Captain", airline: "X", fleet: "SH", seat: "CPT", type: "A320", base: 6000, floor: 40, size: 210, career: 150 },
-    { id: "M-SH-FO", name: "Ptarmigan Airways FO, short haul", airline: "M", fleet: "SH", seat: "FO", type: "A320", base: 4800, floor: 0, size: 900, career: 100 },
-    { id: "M-LH-FO", name: "Ptarmigan Airways FO, long haul", airline: "M", fleet: "LH", seat: "FO", type: "A350", base: 5600, floor: 25, size: 600, career: 200 },
-    { id: "M-SH-CPT", name: "Ptarmigan Airways Captain, short haul", airline: "M", fleet: "SH", seat: "CPT", type: "A320", base: 8500, floor: 50, size: 450, career: 300 },
-    { id: "M-LH-CPT", name: "Ptarmigan Airways Captain, long haul", airline: "M", fleet: "LH", seat: "CPT", type: "A350", base: 10000, floor: 70, size: 300, career: 400 }
+    { id: "X-SH-FO", name: "Transavachi FO", airline: "X", fleet: "SH", seat: "FO", type: "A320", base: 3300, floor: 0, size: 420, career: 0 },
+    { id: "X-SH-CPT", name: "Transavachi Captain", airline: "X", fleet: "SH", seat: "CPT", type: "A320", base: 6000, floor: 40, size: 210, career: 150 },
+    { id: "M-SH-FO", name: "Air Frousse FO, short haul", airline: "M", fleet: "SH", seat: "FO", type: "A320", base: 4800, floor: 0, size: 900, career: 100 },
+    { id: "M-LH-FO", name: "Air Frousse FO, long haul", airline: "M", fleet: "LH", seat: "FO", type: "A350", base: 5600, floor: 25, size: 600, career: 200 },
+    { id: "M-SH-CPT", name: "Air Frousse Captain, short haul", airline: "M", fleet: "SH", seat: "CPT", type: "A320", base: 8500, floor: 50, size: 450, career: 300 },
+    { id: "M-LH-CPT", name: "Air Frousse Captain, long haul", airline: "M", fleet: "LH", seat: "CPT", type: "A350", base: 10000, floor: 70, size: 300, career: 400 }
   ],
 
   lines: [
@@ -304,7 +304,7 @@ const PILOT_CONTENT = {
         { label: "Grey-rock them", fx: { morale: -10 }, out: "You say \"checks\" for four days. At dinner your partner asks why you keep saying it." }
       ] },
     { id: "you_set_tone", title: "YOU SET THE TONE", tier: 1, tags: ["any"], when: { seat: "CPT" }, cast: { slot: "fo" },
-      text: "{fo} ({type}) is fresh from the Shuttle and terrified of you. You are now the captain whose tone sets the flight.",
+      text: "{fo} ({type}) is fresh from Transavachi and terrified of you. You are now the captain whose tone sets the flight.",
       choices: [
         { label: "Relaxed", fx: { morale: 10, att: 1 }, out: "{fo} relaxes by the second sector. By the fourth they are telling you which captains to avoid." },
         { label: "Strict SOP", fx: { file: 5, att: -1 }, out: "Everything is flawless and nobody speaks. You have become a captain FOs tell stories about." },
@@ -341,7 +341,7 @@ const PILOT_CONTENT = {
     { id: "strike_ballot", title: "STRIKE BALLOT", tier: 2, tags: ["any"], when: { airline: "M" },
       text: "The union ballots for strike action over pensions.",
       choices: [
-        { label: "Vote yes", fx: { goodwill: 2, follow: { id: "strike_day", in: 1 } }, out: "The vote is 94% yes. The company finds the result disappointing, in a memo." },
+        { label: "Vote yes", fx: { goodwill: 2, follow: { id: "strike_day", in: 1 } }, out: "The vote is 94% yes. The company finds the result disappointing, in a memo that opens \"Chers collègues\"." },
         { label: "Vote no", fx: { goodwill: -2 }, out: "The ballot is secret. Your face is not." },
         { label: "Abstain", fx: { morale: -10 }, out: "Both sides take it personally." }
       ] },
@@ -367,7 +367,7 @@ const PILOT_CONTENT = {
     { id: "jumpseat_request", title: "JUMP SEAT REQUEST", tier: 1, tags: ["any"], weight: 1.5, cooldown: 14, when: { seat: "CPT" },
       text: "A commuter from another airline asks for your jump seat.",
       variants: [{ text: "A pilot from a rival airline asks for your jump seat. Her uniform is nicer than yours." },
-{ text: "An off-duty FO from the Shuttle asks for your jump seat. They call you \"Captain\" four times before the door closes." }],
+{ text: "An off-duty FO from Transavachi asks for your jump seat. They call you \"Captain\" four times before the door closes." }],
       choices: [
         { label: "Accept", fx: { goodwill: 2, flag: ["jumpseat_friend"] }, out: "She sleeps the whole way and leaves a thank-you note on a sick bag, unused." },
         { label: "Decline", fx: { goodwill: -2 }, out: "She takes the bus. Her whole airline will know by Thursday." }
@@ -784,7 +784,7 @@ const PILOT_CONTENT = {
       verdict: "Your medical is suspended. Your houseplants report record attention.",
       verdictConcealed: "Non-disclosure is a licence offence." },
     { id: "burnout", kind: "fail", name: "Burnout", when: { morale: [0, 0] },
-      verdict: "You resigned by PA. The passengers clapped. You run a cafe now, and you still brief the barista on the threat of the lunch rush." },
+      verdict: "You resigned by PA. The passengers clapped. You run a crêperie now, and you still brief the barista on the threat of the lunch rush." },
     { id: "bankrupt", kind: "fail", name: "Bankrupt", when: { cash: [-1e9, -15001] },
       verdict: "The bank repossessed your flight bag. The wheels still don't work." },
     { id: "fired", kind: "fail", name: "Fired", when: [{ file: [0, 0] }, { simFails: [2, 2] }],
@@ -805,8 +805,8 @@ const PILOT_CONTENT = {
       verdict: "You never got the fourth stripe. You did get every Cape Town in February for nineteen years." },
     { id: "dusseldorf", kind: "end", name: "Command, Dusseldorf", when: { seat: "CPT", fleet: "SH", flagsNone: ["quit"] },
       verdict: "Command at last. Your kingdom is 180 seats and a 25-minute turnaround." },
-    { id: "lifer", kind: "end", name: "Shuttle Lifer", when: { airline: "X", flagsNone: ["quit"] },
-      verdict: "Loyal to the Shuttle. They named a crew-room mug after you. It's chipped." },
+    { id: "lifer", kind: "end", name: "Transavachi Lifer", when: { airline: "X", flagsNone: ["quit"] },
+      verdict: "Loyal to Transavachi. They named a crew-room mug after you. It's chipped." },
     { id: "dead_inside", kind: "end", name: "Solvent, Dead Inside", when: { netWorth: [400000, 1e12], morale: [0, 34] },
       verdict: "Mortgage paid. Pension maxed. You check the roster on holiday." },
     { id: "happily_grounded", kind: "end", name: "Happily Grounded", when: { flagsAll: ["quit"], home: [60, 100] },
@@ -823,7 +823,7 @@ const PILOT_CONTENT = {
   ],
 
   ambitions: [
-    { id: "four_stripes", name: "Four Stripes, Long Haul", blurb: "End as an Airways long-haul captain. The fourth stripe is, apparently, a lifestyle.", goal: { position: "M-LH-CPT" } },
+    { id: "four_stripes", name: "Four Stripes, Long Haul", blurb: "End as an Air Frousse long-haul captain. The fourth stripe is, apparently, a lifestyle.", goal: { position: "M-LH-CPT" } },
     { id: "left_seat", name: "Any Left Seat", blurb: "Command of anything with a left seat. The aircraft may be small and the coffee may be bad.", goal: { seat: "CPT" } },
     { id: "cape_town", name: "Every Cape Town in February", blurb: "Fly long haul as a senior first officer. Never upgrade. Nobody will understand.", goal: { ending: "senior_fo" } },
     { id: "home_dinner", name: "Home for Dinner", blurb: "End with home at 70 or more and never divorced. Dinner will be reheated.", goal: { homeMin: 70, neverDivorced: true } },
@@ -835,7 +835,7 @@ const PILOT_CONTENT = {
   backgrounds: [
     { id: "selfsponsored", name: "Self-Sponsored", blurb: "You paid for all of it. The loan has your name, and a very long tail.", perk: "Morale floor 10.", flaw: "The debt.",
       start: { age: 24, debt: 110000, cash: 2000, prof: 55, hours: 250 }, rules: { moraleFloor: 10 } },
-    { id: "bonded", name: "Bonded", blurb: "Your airline paid, and your airline remembers.", perk: "File +10.", flaw: "A 20,000 euro buyout to leave the Shuttle before stage 3.",
+    { id: "bonded", name: "Bonded", blurb: "Your airline paid, and your airline remembers.", perk: "File +10.", flaw: "A 20,000 euro buyout to leave Transavachi before stage 3.",
       start: { age: 23, debt: 35000, cash: 1000, prof: 55, file: 60 }, rules: { buyout: 20000 } },
     { id: "military", name: "Military", blurb: "You flew fast jets. You now fly 180 passengers who ask about the snacks.", perk: "Morale losses x0.75.", flaw: "Fewer years left.",
       start: { age: 33, debt: 0, cash: 8000, prof: 70, home: 45 }, rules: { moraleLossMult: 0.75 } },
@@ -930,7 +930,7 @@ const PILOT_CONTENT = {
     ],
     "off.home": [
       "Dinner at a normal hour, at a table, with plates. It feels like a holiday.",
-      "You fix the shelf that has been on the list since the Shuttle. It is level, more or less.",
+      "You fix the shelf that has been on the list since Transavachi. It is level, more or less.",
       "Somebody asks what day it is, and for once you know.",
       "You learn the bins go out on Tuesday. You will have forgotten by the next trip.",
       { text: "You watch a whole film with your partner without opening the roster app. Nearly.", when: { partner: ["partnered"] } },
@@ -1057,7 +1057,7 @@ const PILOT_CONTENT = {
     ],
     "roster.end": [
       "Another month in the logbook. From a distance, the pages all look the same.",
-      "Month end. You collect your post from the crew room: a pension statement and a pizza menu.",
+      "Month end. You collect your post from the crew room: a pension statement, in French, and a pizza menu.",
       "The month ends on a Tuesday, or possibly a Saturday.",
       "That was the month: unpack, one wash, pack again. The suitcase no longer closes all the way.",
       "A month like most months: some early starts, some hotel breakfasts, one good sunset.",
@@ -1269,8 +1269,8 @@ const PILOT_CONTENT = {
     ],
     "cross.move": [
       "New job, new uniform, new number on the list.",
-      { text: "You join the airline proper. New uniform, new list, and you start at the bottom of it.", when: { position: ["M-SH-FO"] } },
-      { text: "Command at the Shuttle. The fourth stripe is sewn on slightly crooked, and you will not fix it.", when: { position: ["X-SH-CPT"] } },
+      { text: "You join Air Frousse. New uniform, new list, and you start at the bottom of it.", when: { position: ["M-SH-FO"] } },
+      { text: "Command at Transavachi. The fourth stripe is sewn on slightly crooked, and you will not fix it.", when: { position: ["X-SH-CPT"] } },
       { text: "Widebody conversion. You learn where the bunks are, and how to sleep in a cupboard over the Atlantic.", when: { position: ["M-LH-FO"] } },
       { text: "Command, back on short haul. Four sectors a day, and every decision on them is yours.", when: { position: ["M-SH-CPT"] } },
       { text: "Long-haul command. The A350 is yours, and so is every 03:00 decision over the ocean.", when: { position: ["M-LH-CPT"] } }
@@ -1307,7 +1307,7 @@ const PILOT_CONTENT = {
     seniority: { title: "Seniority", match: ["SENIORITY", "Seniority"], text: "Your number on the pilot list. No. 1 is the most senior, so a smaller number is better: No. 300 to No. 290 is good news. Only time in the job moves you up, and a Reserve month counts for a little less. Joining a new airline or fleet puts you on a different list, often near the bottom." },
     senscore: { title: "Seniority score", match: ["FLEET SENIORITY SCORE", "SENIORITY SCORE"], text: "The same seniority as a score out of 100, used in requirements. Higher is better. It is your company seniority, which only time builds, measured against your current fleet." },
     scale: { title: "Pay scale", match: ["SCALE"], text: "Your step on the pay scale: years in the job add to your basic pay. Moving to a new airline starts you on its scale from the bottom." },
-    buyout: { title: "Buyout", match: ["BUYOUT"], text: "The Shuttle paid for your training. Leave it early for the airline proper and it wants some of that money back, in cash." },
+    buyout: { title: "Buyout", match: ["BUYOUT"], text: "Transavachi paid for your training. Leave it early for Air Frousse and it wants some of that money back, in cash." },
     prep: { title: "PREP", match: ["PREP"], text: "Study points for your next sim check and stage-end board. Earn them by opening the manuals on days off. They help, up to a point, and reset each stage." },
     checkin: { title: "CHECK IN", match: ["CHECK IN"], text: "Rosters left until your next sim check." },
     ambition: { title: "AMB", match: ["AMB"], text: "The career you said you wanted. Meet it at retirement for a large score bonus. You may change it once, at a price. Quitting forfeits it." },
@@ -1323,7 +1323,7 @@ const PILOT_CONTENT = {
     xmas: { title: "Christmas", text: "In December the unpopular lines fly over Christmas, which hurts at home. Popular ones are harder to win." },
     ftl: { title: "FTL", match: ["FTL"], text: "Flight time limitations: the legal caps on how much a pilot may fly in a month and a year. A line marked FTL would take you over them, so you cannot bid for it." },
     haul: { title: "SH / LH", match: ["SHORT HAUL", "LONG HAUL", "short haul", "long haul"], text: "Short haul: several flights a day around Europe on a narrowbody like the A320, home most nights. Long haul: intercontinental flights on a widebody like the A350, with nights abroad and jet lag." },
-    poscode: { title: "Position code", text: "Pilot shorthand for a job: airline, fleet, seat. X is Ptarmigan Shuttle, M is Ptarmigan Airways (the main airline). SH is short haul, LH long haul. FO is first officer, CPT captain. M-SH-FO is an Airways short-haul first officer." },
+    poscode: { title: "Position code", text: "Pilot shorthand for a job: airline, fleet, seat. X is Transavachi, M is Air Frousse (the main airline). SH is short haul, LH long haul. FO is first officer, CPT captain. M-SH-FO is an Airways short-haul first officer." },
     fo: { title: "FO", match: ["FO"], text: "First officer: the pilot in the right seat. Fully qualified and shares the flying, but the captain has the final say." },
     cpt: { title: "CPT", match: ["CPT"], text: "Captain: the commander, in the left seat, with four stripes. Final authority on board, and the paperwork that comes with it." },
     command: { title: "Command", text: "Promotion to captain. Airlines usually make new captains on short haul, so long-haul first officers often go back to short haul to get it." },

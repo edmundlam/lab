@@ -258,7 +258,7 @@ dialog h2{margin-bottom:10px}
 </head>
 <body>
 <div id="wrap">
-  <div class="top"><b>CREWTRAK/87</b><span class="dim">PTARMIGAN CREW SCHEDULING</span><span class="tools"><button class="tbtn" id="btnMenu" aria-haspopup="dialog">[M] MENU</button></span></div>
+  <div class="top"><b>CREWTRAK/87</b><span class="dim">AIR FROUSSE CREW SCHEDULING</span><span class="tools"><button class="tbtn" id="btnMenu" aria-haspopup="dialog">[M] MENU</button></span></div>
   <div id="hdr" hidden></div>
   <div id="alerts" aria-live="off"></div>
   <main id="screen" tabindex="-1" aria-label="Game screen"></main>
@@ -474,7 +474,7 @@ function delta(d, goodUp, fmt) {
 function renderHeader() {
   const v = G.view, hd = v.header, box = $("#hdr"), dl = G.deltas || {};
   box.hidden = false; box.replaceChildren();
-  const en = v.end, pos = h("span", { class: "pos", text: en ? `${en.positionName} (retired age ${Math.round(en.finalAge)})` : `${hd.airline} ${hd.positionName.replace(/^Ptarmigan (Shuttle|Airways) /, "")} ${hd.type}`.replace("  ", " ") });
+  const en = v.end, pos = h("span", { class: "pos", text: en ? `${en.positionName} (retired age ${Math.round(en.finalAge)})` : `${hd.airline} ${hd.positionName.replace(/^(Transavachi|Air Frousse) /, "")} ${hd.type}`.replace("  ", " ") });
   box.append(h("div", { class: "hl1" },
     h("span", { text: `ROSTER ${String(v.turn).padStart(2, "0")}/23` }),
     h("span", { text: `${hd.month} Y${hd.year} ${hd.weekday}` , "aria-label": "Date: " + hd.month + " year " + hd.year + ", " + hd.weekday }),
@@ -581,13 +581,13 @@ function title() {
   const go = () => { startRun(seedIn.value.trim() || "1", abs); render(); if (!meta.briefed) briefing(); };
   seedIn.addEventListener("keydown", (e) => { if (e.key === "Enter") go(); });
   const W = 46, row = (s) => "| " + s.padEnd(W - 4) + " |";
-  const art = ["+" + "-".repeat(W - 2) + "+", row("CREWTRAK/87    PTARMIGAN CREW SCHEDULING"), "|" + "-".repeat(W - 2) + "|",
+  const art = ["+" + "-".repeat(W - 2) + "+", row("CREWTRAK/87    AIR FROUSSE CREW SCHEDULING"), "|" + "-".repeat(W - 2) + "|",
     row("USER: PILOT       TERMINAL: 04    LINE: 1"), row("STATUS: AWAITING BID     CURSOR: BLINKING"), "+" + "-".repeat(W - 2) + "+"].join("\n");
   return [
     h("div", { class: "title" },
       h("pre", { "aria-hidden": "true", text: art }),
       h("h1", { class: "scr big", text: "PILOT LIFE" }),
-      h("p", { class: "sub", text: "Ptarmigan Crew Scheduling System, release 87.4. You never touch the controls. You bid, file, sleep and sign. The mainframe is mildly disappointed in you." }),
+      h("p", { class: "sub", text: "Air Frousse Crew Scheduling System, release 87.4. You never touch the controls. You bid, file, sleep and sign. The mainframe is mildly disappointed in you. Bon courage." }),
       cont ? h("div", { class: "opts" }, cont) : null,
       h("div", { class: "box" }, h("span", { class: "cap", text: "NEW RUN" }),
         h("div", { class: "field" }, h("label", { for: "seedIn", text: "SEED" }), seedIn, h("span", { class: "faint", text: "same seed, same career" })),

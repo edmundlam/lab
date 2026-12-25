@@ -69,8 +69,8 @@
   const BANKRUPT_LINE = -15000;
   // Crossroads graph: from -> [{to, req(non-boss), effect}]
   const CROSS = [
-    { from: ["X-SH-FO"], to: "M-SH-FO", cond: { flagsAll: ["atpl"], file: [40, 100] }, text: "Move to the airline proper: SENIORITY starts again at the bottom of a longer list, and your pay SCALE restarts", reset: true },
-    { from: ["X-SH-FO"], to: "X-SH-CPT", cond: { hours: [3000, 1e9], coSen: [45, 100] }, text: "Left seat at the Shuttle" },
+    { from: ["X-SH-FO"], to: "M-SH-FO", cond: { flagsAll: ["atpl"], file: [40, 100] }, text: "Move to Air Frousse: SENIORITY starts again at the bottom of a longer list, and your pay SCALE restarts", reset: true },
+    { from: ["X-SH-FO"], to: "X-SH-CPT", cond: { hours: [3000, 1e9], coSen: [45, 100] }, text: "Left seat at Transavachi" },
     { from: ["X-SH-CPT"], to: "M-SH-FO", cond: { flagsAll: ["atpl"], file: [40, 100] }, text: "Give up the left seat for the airline: MORALE -15", reset: true, morale: -15 },
     { from: ["M-SH-FO"], to: "M-LH-FO", cond: { coSen: [25, 100] }, text: "Widebody conversion", conv: true },
     { from: ["M-SH-FO", "M-LH-FO"], to: "M-SH-CPT", cond: { hours: [4500, 1e9], coSen: [55, 100] }, text: "Command, back on short haul", convFromLH: true },
@@ -893,7 +893,7 @@
     const amb = s.ambition && byId(C.ambitions, s.ambition);
     return {
       month: MONTHS[s.month], year: 1 + Math.floor(monthsElapsed(s) / 12), weekday: weekdayShown(s),
-      position: s.position, positionName: info.name, airline: info.airline === "X" ? "Ptarmigan Shuttle" : "Ptarmigan Airways", type: info.type,
+      position: s.position, positionName: info.name, airline: info.airline === "X" ? "Transavachi" : "Air Frousse", type: info.type,
       bars: { fatigue: s.fatigue, health: s.health, home: s.home, morale: s.morale, file: s.file },
       cash: s.cash, debt: s.debt, goodwill: s.goodwill, fairness: s.karma, fairnessMax: C.pacing.fairnessMax, seniority: { n: seniorityN(s), of: info.size, label: "SENIORITY", text: C.strings.seniorityLine },
       rattle: rattle(s), ambition: amb ? { id: amb.id, name: amb.name, needs: ambitionNeeds(s, amb) } : null,
