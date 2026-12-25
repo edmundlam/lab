@@ -620,7 +620,7 @@ function title() {
     h("div", { class: "title" },
       h("pre", { "aria-hidden": "true", text: art }),
       h("h1", { class: "scr big", text: "PILOT LIFE" }),
-      h("p", { class: "sub", text: nm("{main} Crew Scheduling System, release 87.4. You bid, file, sleep and sign. The mainframe is mildly disappointed in you. Bon courage.") }),
+      h("p", { class: "sub", text: nm("{main} Crew Scheduling System, release 87.4. You bid, file, sleep and sign. The mainframe is mildly disappointed in you. {bye}") }),
       cont ? h("div", { class: "opts" }, cont) : null,
       h("div", { class: "box" }, h("span", { class: "cap", text: "NEW RUN" }),
         h("div", { class: "field" }, h("label", { for: "seedIn", text: "SEED" }), seedIn, h("span", { class: "faint", text: "same seed, same career" })),
@@ -632,6 +632,11 @@ function title() {
 
 function setup(v) {
   const s = v.setup;
+  if (s.step === "family") {
+    const P = picker();
+    return [h("h1", { class: "scr", text: "CREW ID CARD: AIRLINE" }), h("p", { class: "sub", text: "Which flag do you fly under? It changes the names and nothing else." }),
+      h("div", { class: "opts" }, s.families.map((f, i) => P.opt({ key: String(i + 1), title: f.name, sub: `${f.blurb} You start at ${f.low}.` }, () => doAct({ t: "fam", id: f.id })))), P.row];
+  }
   if (s.step === "background") {
     const P = picker();
     return [h("h1", { class: "scr", text: "CREW ID CARD: ORIGIN" }), h("p", { class: "sub", text: "How did you get a licence, and who is owed money for it?" }),

@@ -48,6 +48,7 @@ function eventLines(e, head) {
 function body(v) {
   if (v.setup) {
     const s = v.setup;
+    if (s.step === "family") return s.families.map((f) => `${f.id}: ${f.name} (you start at ${f.low}). ${f.blurb}`);
     return s.step === "background"
       ? s.backgrounds.map((b) => `${b.id}${b.locked ? " [LOCKED: " + b.unlockHint + "]" : ""}: ${b.name}. ${b.blurb}`)
       : [...s.perks.map((p) => `${p.id}: ${p.name}. ${p.blurb}`), `QUIRK (added): ${s.quirk.name}. ${s.quirk.blurb}`];

@@ -63,7 +63,7 @@ function walk(seed, pick, want) {
   if (E.isOver(s)) found[E.result(s).ending.kind === "fail" ? "fail" : "end"] = moves.slice();
   return found;
 }
-const first = (v) => (v.phase === "PAYSLIP" ? v.actions.find((a) => a.t === "off") : v.actions[0]);
+const first = (v) => (v.phase === "PAYSLIP" ? v.actions.find((a) => a.t === "off") : v.phase === "SETUP" && v.setup.step === "family" ? v.actions.find((a) => a.t === "fam") : v.actions[0]);
 
 function plan() {
   const screens = {};
@@ -85,7 +85,7 @@ function plan() {
   const { chromium } = loadPlaywright();
   fs.mkdirSync(OUT, { recursive: true });
   const { screens, seeds } = plan();
-  const kinds = ["setup-background", "setup-trait", "bid", "month", "outcome", "report", "payslip", "ambition", "skip", "skip-event", "crossroads", "warning", "alert-hi", "alert3", "end", "fail"]
+  const kinds = ["setup-family", "setup-background", "setup-trait", "bid", "month", "outcome", "report", "payslip", "ambition", "skip", "skip-event", "crossroads", "warning", "alert-hi", "alert3", "end", "fail"]
     .filter((k) => screens[k]);
   const browser = await chromium.launch();
   const rows = [], problems = [];
@@ -156,6 +156,14 @@ function plan() {
     await page.keyboard.press("1");
     await page.keyboard.press("Enter");
     await checkOutcomePage(page, sizeName, problems, "days off");
+    // airline family: picking a non-default family renames the header and the screens after it
+    await page.goto(`${PAGE}?seed=42&abs=2&moves=`);
+    await page.waitForSelector("#screen .opt");
+    await page.keyboard.press("2");
+    await page.keyboard.press("Enter");
+    await page.waitForSelector("#screen .opt");
+    const fam = await page.evaluate(() => ({ sys: document.querySelector("#sys").textContent, body: document.body.innerText, moves: JSON.parse(localStorage.getItem("pilotlife.save")).moves }));
+    if (!/LUFTHASTIG/.test(fam.sys) || /FROUSSE/i.test(fam.body) || fam.moves.join() !== "fam lufthastig") problems.push(`family: Lufthastig not applied on ${sizeName} (${fam.sys}, ${fam.moves})`);
     // bid reveal: both variants finish by themselves within 5 s, a key skips to the end state, and "off" goes straight to the result
     for (const mode of ["check", "ticker"]) {
       await page.goto(`${PAGE}?seed=42&abs=2&reveal=${mode}&moves=${encodeURIComponent(screens.bid.join(";"))}`);

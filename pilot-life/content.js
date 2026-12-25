@@ -2,9 +2,13 @@
 const PILOT_CONTENT = {
   version: 1,
 
-  // Airline family: {main} is the main airline (positions M-*), {low} the one you start at (X-*). {MAIN} and {LOW} are uppercase.
-  // The first family is the default. Text anywhere in this file may use the placeholders.
-  families: [{ id: "frousse", main: "Air Frousse", low: "Transavachi" }],
+  // Airline families, flavour only: {main} is the main airline (positions M-*), {low} the one you start at (X-*), {MAIN} and {LOW}
+  // uppercase, {lang} its language and {bye} its sign-off. The first family is the default, and the one a run has without a "fam" move.
+  families: [
+    { id: "frousse", main: "Air Frousse", low: "Transavachi", lang: "French", bye: "Bon courage.", blurb: "French flag carrier. The name means fright, and the staff handbook does not argue." },
+    { id: "lufthastig", main: "Lufthastig", low: "Euroflings", lang: "German", bye: "Viel Erfolg.", blurb: "German flag carrier. Hasty by name, punctual by law, and every delay comes with a form." },
+    { id: "errways", main: "British Errways", low: "BE Eurotryer", lang: "English", bye: "Chin up.", blurb: "British flag carrier. It errs on the side of caution, and of biscuits." }
+  ],
 
   positions: [
     { id: "X-SH-FO", name: "{low} FO", airline: "X", fleet: "SH", seat: "FO", type: "A320", base: 3300, floor: 0, size: 420, career: 0 },
@@ -1079,7 +1083,7 @@ const PILOT_CONTENT = {
     ],
     "roster.end": [
       "Another month in the logbook. From a distance, the pages all look the same.",
-      "Month end. You collect your post from the crew room: a pension statement, in French, and a pizza menu.",
+      "Month end. You collect your post from the crew room: a pension statement, in {lang}, and a pizza menu.",
       "The month ends on a Tuesday, or possibly a Saturday.",
       "That was the month: unpack, one wash, pack again. The suitcase no longer closes all the way.",
       "A month like most months: some early starts, some hotel breakfasts, one good sunset.",

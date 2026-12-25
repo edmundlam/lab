@@ -693,7 +693,7 @@ test("formatMove is the inverse of parseMove for every action reached in play", 
   }
   const multi = { t: "bid", prefs: ["a", "b"], favour: 2 };
   assert.deepEqual(E.parseMove(E.formatMove(multi)), multi);
-  assert.equal(seen.size, 12);
+  assert.equal(seen.size, 13);
 });
 
 test("the result lists the backgrounds an ending unlocks and whether it was a failure", () => {
@@ -1033,17 +1033,29 @@ test("the board's underprepared line only shows below PREP 2", () => {
   assert.ok(c.outFailStudied && !/underprepared/.test(c.outFailStudied));
 });
 
-test("airline names resolve from the run's family and never leak as placeholders", () => {
-  const dump = (family) => {
-    const s = E.newGame("fam1", { absurdity: 2, family });
-    return JSON.stringify(E.getView(s)) + JSON.stringify(E.getView(E.act(s, { t: "bg", id: "bonded" }).state));
-  };
-  assert.doesNotMatch(dump(undefined), /\{(main|low|MAIN|LOW)\}/);
-  assert.match(dump(undefined), /Transavachi/);
-  C.families.push({ id: "test", main: "Mainline Air", low: "Lowfare Air" });
-  try {
-    const out = dump("test");
-    assert.match(out, /Lowfare Air/);
-    assert.doesNotMatch(out, /Transavachi|Air Frousse/);
-  } finally { C.families.pop(); }
+test("each airline family resolves every placeholder and never shows another family's names", () => {
+  const others = (f) => C.families.filter((x) => x.id !== f.id).flatMap((x) => [x.main, x.low]);
+  for (const f of C.families) {
+    const r = rng("fam" + f.id);
+    let s = E.replay("fam1", { absurdity: 3 }, ["fam " + f.id]);
+    const seen = [];
+    for (let n = 0; n < 400 && !E.isOver(s); n++) {
+      const v = E.getView(s), L = v.actions.filter((a) => a.t !== "buy" && a.t !== "pay" && a.t !== "fam");
+      seen.push(JSON.stringify(v));
+      const a = L[Math.floor(r() * L.length)], out = E.act(s, a);
+      seen.push(JSON.stringify([out.log, out.state.story]));
+      s = out.state;
+    }
+    const all = seen.join("");
+    assert.doesNotMatch(all, /\{(main|low|MAIN|LOW|lang|bye)\}/, f.id);
+    assert.match(all, new RegExp(f.low), f.id);
+    for (const name of others(f)) assert.ok(!all.includes(name), `${f.id} run shows ${name}`);
+  }
+  assert.doesNotMatch(JSON.stringify(E.getView(E.newGame("x", { family: "lufthastig" }))), /Frousse|Transavachi/);
+});
+
+test("the family move is optional, so older move lists keep their default family", () => {
+  const withFam = E.replay("fam2", {}, ["fam frousse", "bg bonded"]), without = E.replay("fam2", {}, ["bg bonded"]);
+  assert.equal(withFam.family, without.family);
+  assert.equal(withFam.rng, without.rng);
 });

@@ -137,7 +137,7 @@
   function newGame(seed, opts) {
     opts = opts || {};
     const s = blankState(seed, opts.absurdity);
-    s.family = familyOf(opts.family).id;
+    s.family = familyOf(opts.family).id; s.famPicked = !!opts.family;
     s.unlocked = (opts.unlocked || []).slice();
     s.partner = rnd(s) < 0.6 ? "partnered" : "single";
     drawCast(s);
@@ -780,7 +780,10 @@
     const A = [];
     const ph = s.phase;
     if (ph === "SETUP") {
-      if (!s.background) for (const b of C.backgrounds) { if (!b.locked || s.unlocked.includes(b.id)) A.push({ t: "bg", id: b.id }); }
+      if (!s.background) {
+        for (const b of C.backgrounds) { if (!b.locked || s.unlocked.includes(b.id)) A.push({ t: "bg", id: b.id }); }
+        for (const f of C.families) A.push({ t: "fam", id: f.id });
+      }
       else for (const id of s.offer.perks) A.push({ t: "trait", id });
     } else if (ph === "BID") {
       const fmax = Math.min(2, s.goodwill);
@@ -825,6 +828,7 @@
   // ---------------------------------------------------------------- act
   function apply(s, a) {
     switch (a.t) {
+      case "fam": s.family = a.id; s.famPicked = true; break;
       case "bg": applyBackground(s, a.id); offerTraits(s); break;
       case "trait": chooseTrait(s, a.id); finishSetup(s); break;
       case "bid": doBid(s, a); break;
@@ -859,6 +863,7 @@
     const w = str.trim().split(/\s+/);
     const n = (x) => Number(x);
     switch (w[0]) {
+      case "fam": return { t: "fam", id: w[1] };
       case "bg": return { t: "bg", id: w[1] };
       case "trait": return { t: "trait", id: w[1] };
       case "bid": {
@@ -879,6 +884,7 @@
   }
   function formatMove(a) {
     switch (a.t) {
+      case "fam": return "fam " + a.id;
       case "bg": return "bg " + a.id;
       case "trait": return "trait " + a.id;
       case "bid": return ["bid", ...a.prefs, "f" + a.favour].join(" ");
@@ -1016,6 +1022,7 @@
       case "SETUP":
         return { setup: s.background
           ? { step: "trait", perks: s.offer.perks.map((id) => byId(C.traits, id)).map((t) => ({ id: t.id, name: t.name, blurb: t.blurb })), quirk: (({ id, name, blurb }) => ({ id, name, blurb }))(byId(C.traits, s.offer.quirk)) }
+          : !s.famPicked ? { step: "family", families: C.families.map((f) => ({ id: f.id, name: f.main, low: f.low, blurb: f.blurb })) }
           : { step: "background", backgrounds: C.backgrounds.map((b) => ({ id: b.id, name: b.name, blurb: b.blurb, locked: !!b.locked && !s.unlocked.includes(b.id), unlockHint: b.unlockHint || null })) } };
       case "BID": return { bid: bidView(s) };
       case "MONTH": return { month: { award: { id: s.award.id, name: s.award.name, reserveText: s.award.reserveText }, queueLeft: s.queue.length, event: eventView(s) } };
