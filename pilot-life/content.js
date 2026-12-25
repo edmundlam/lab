@@ -130,9 +130,9 @@ const PILOT_CONTENT = {
   ],
 
   skipSettings: [
-    { id: "grind", label: "Grind", perYearText: "+18k cash, +800 h, fatigue to 50, health -4, home -8, morale -3", cash: 18000, hours: 800, fatigueTo: 50, health: -4, home: -8, morale: -3 },
-    { id: "bal", label: "Balanced", perYearText: "+10k cash, +650 h, fatigue to 35, health -1, home -2", cash: 10000, hours: 650, fatigueTo: 35, health: -1, home: -2, morale: 0 },
-    { id: "home", label: "Home", perYearText: "+3k cash, +350 h, fatigue to 20, health +2, home +6, morale +2", cash: 3000, hours: 350, fatigueTo: 20, health: 2, home: 6, morale: 2 }
+    { id: "grind", label: "Grind", perYearText: "+30k cash, +800 h, fatigue to 50, health -4, home -8, morale -3", cash: 30000, hours: 800, fatigueTo: 50, health: -4, home: -8, morale: -3 },
+    { id: "bal", label: "Balanced", perYearText: "+21k cash, +650 h, fatigue to 35, health -1, home -2", cash: 21000, hours: 650, fatigueTo: 35, health: -1, home: -2, morale: 0 },
+    { id: "home", label: "Home", perYearText: "+12k cash, +350 h, fatigue to 20, health +2, home +6, morale +2", cash: 12000, hours: 350, fatigueTo: 20, health: 2, home: 6, morale: 2 }
   ],
 
   score: {
@@ -443,7 +443,7 @@ const PILOT_CONTENT = {
         { label: "Name it", fx: { morale: 10, flag: ["gull"] } },
         { label: "Hand it the QRH", roll: { p: 0.3 }, ok: { fx: { published: 1 } }, fail: { fx: { morale: -5 }, rk: 1, kind: "e" } }
       ] },
-    { id: "gulf_offer", title: "TAX-FREE, WITH VILLA", tier: 2, tags: ["any"], when: { hours: [5000, 999999] }, once: true,
+    { id: "gulf_offer", title: "TAX-FREE, WITH VILLA", tier: 2, tags: ["any"], when: { hours: [5000, 999999] }, once: true, weight: 25,
       text: "A Gulf carrier offers tax-free pay and a villa.",
       choices: [
         { label: "Take it seriously", fx: { flag: ["gulf_offer"] } },
@@ -539,7 +539,7 @@ const PILOT_CONTENT = {
         { label: "Go", roll: { p: 0.5 }, ok: { fx: { morale: 15 } }, fail: { fx: { cash: -300, fatigue: 10 } } },
         { label: "Decline", fx: { fatigue: -10 } }
       ] },
-    { id: "berth_fart", title: "ABOVE 2A", tier: 3, tags: ["berth"], when: { fatigue: [50, 100] },
+    { id: "berth_fart", title: "ABOVE 2A", tier: 3, tags: ["berth"], weight: 12, when: { fatigue: [40, 100] },
       text: "Above 2A, in the crew bunk, your digestion files its own report. The first-class cabin is directly below.",
       choices: [
         { label: "Hold it until landfall", fx: { fatigue: 12 } },
@@ -644,7 +644,7 @@ const PILOT_CONTENT = {
     { id: "flat_or_rent", title: "PILOTS ARE LOW RISK", tier: 1, tags: ["skip"], once: true,
       text: "The bank says pilots are \"low risk\".",
       choices: [
-        { label: "Buy a flat", fx: { debt: 200000, cash: -20000, home: 10, flag: ["owner"] } },
+        { label: "Buy a flat (EUR 20,000 deposit, EUR 200,000 mortgage)", req: { cash: [20000, 999999] }, fx: { debt: 200000, cash: -20000, home: 10, flag: ["owner"] } },
         { label: "Keep renting", fx: { cash: 5000, morale: -5 } }
       ] }
   ],

@@ -280,6 +280,11 @@ test("effect floor: every choice has one significant branch", () => {
   for (const e of C.events) for (const c of e.choices) assert.ok(branches(c).some(significant), `${e.id}: "${c.label}"`);
 });
 
+test("every follow-up event can be reached from some choice", () => {
+  const targets = new Set(C.events.flatMap((e) => e.choices.flatMap(branches)).filter((fx) => fx.follow).map((fx) => fx.follow.id));
+  for (const e of C.events.filter((x) => x.tags.includes("follow"))) assert.ok(targets.has(e.id) || ["skeleton_surfaces", "low_month", "please_elaborate"].includes(e.id), e.id + " is unreachable");
+});
+
 test("no non-reserve line dominates another in its table", () => {
   for (const fleet of ["SH", "LH"]) {
     const t = C.lines.filter((l) => l.fleet === fleet);

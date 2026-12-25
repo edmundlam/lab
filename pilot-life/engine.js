@@ -501,7 +501,7 @@
     if (s.age > 50) addBar(s, "health", -1);
     if (hasItem(s, "espresso") && s.turn % 3 === 0) addBar(s, "health", -1);
     const cut = hasItem(s, "counselling") ? 0.6 : 1;
-    addBar(s, "home", -(((4 - a.slots) * 3 + 2 * s.stage + 2 * s.kids) * cut) + modSum(s, "homePerRoster") - (hasTrait(s, "dog") ? 1 : 0));
+    addBar(s, "home", -(((4 - a.slots) * 3 + s.stage + 2 * s.kids) * cut) + modSum(s, "homePerRoster") - (hasTrait(s, "dog") ? 1 : 0));
     let mo = a.morale - 1 + modSum(s, "moralePerRoster") + (hasItem(s, "wheelie") ? 1 : 0) + (hasItem(s, "porsche") ? 1 : 0) + (hasTrait(s, "dog") ? 1 : 0);
     if (catSen(s) < 20) mo -= 2;
     if (mo < 0 && s.background === "military") mo *= 0.75;
@@ -658,8 +658,10 @@
     }
     for (const f of rule.cond.flagsAll || []) out.push({ text: f === "atpl" ? "ATPL (1,500 H)" : f.toUpperCase(), met: flag(s, f) > 0 });
     out.push({ text: "BOARD PASSED", met: flag(s, "boss_ok:" + rule.to) > 0 });
+    if (buyout(s, rule)) out.push({ text: "BUYOUT EUR 20,000 IN CASH", met: s.cash >= 20000 });
     return out;
   }
+  const buyout = (s, rule) => s.background === "bonded" && rule.from.includes("X-SH-FO") && rule.to === "M-SH-FO" && s.stage <= 2;
   function crossOptions(s) {
     const opts = CROSS.filter((r) => r.from.includes(s.position)).map((r) => {
       const reqs = crossReqs(s, r);
@@ -678,7 +680,7 @@
     }
     if (rule.reset) { s.coSen = 2; s.yearsOnScale = 0; }
     if (rule.morale) addBar(s, "morale", rule.morale);
-    if (s.background === "bonded" && from === "X-SH-FO" && rule.to === "M-SH-FO" && s.stage <= 2) s.cash -= 20000;
+    if (buyout(s, rule)) s.cash -= 20000;
     s.position = rule.to;
   }
   function clearBoss(s) {
