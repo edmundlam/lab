@@ -240,7 +240,6 @@ const CHOICE = "label req fx rk kind own log roll ok fail out outOk outFail".spl
 const OUTCOME = "fx rk kind own log".split(" ");
 const EVENT = "id title tier tags when cast weight once cooldown scheduled text variants choices".split(" ");
 const branches = (c) => [c.fx, c.ok && c.ok.fx, c.fail && c.fail.fx].filter(Boolean);
-const allFx = (e) => e.choices.flatMap(branches);
 const closed = (obj, keys, what) => { for (const k of Object.keys(obj)) assert.ok(keys.includes(k), `${what}: unknown key ${k}`); };
 
 function significant(fx) {

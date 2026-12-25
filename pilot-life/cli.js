@@ -82,7 +82,7 @@ function body(v) {
     "Logbook: " + e.logbook.join(" "), `Reports filed: ${e.reportsFiled}. Seed ${e.seed}`];
 }
 
-function frame(v, movesText, state) {
+function frame(v, movesText) {
   const h = v.header, b = h.bars;
   const head = [
     "moves: " + movesText,
@@ -116,7 +116,7 @@ function main() {
   const movesText = moves.join("; ");
   if (o.json) console.log(JSON.stringify({ view: v, moves: movesText, trace: o.debug ? traces : undefined }));
   else {
-    console.log(frame(v, movesText, s));
+    console.log(frame(v, movesText));
     if (o.debug) console.log("DEBUG: " + traces.slice(-5).join(" | "));
   }
 }
