@@ -196,7 +196,9 @@ function typeInto(node, text, done) {
   typing = { skip: finish }; node.addEventListener("click", finish, { once: true });
   timer = setTimeout(tick, ms);
 }
-const live = (t) => { $("#live").textContent = ""; setTimeout(() => { $("#live").textContent = t; }, 30); };
+// Screen readers queue a live region's text when it changes, so the text is cleared a second later and is never there to read again.
+let liveT;
+const live = (t) => { const n = $("#live"); clearTimeout(liveT); n.textContent = ""; liveT = setTimeout(() => { n.textContent = t; liveT = setTimeout(() => { n.textContent = ""; }, 1000); }, 30); };
 
 const { rich, gl, termsIn, openGloss, closeGloss, glossaryDialog, addTermNotes, syncNotes } = globalThis.PilotGloss.createGloss({ $, h, track, view: () => G.view });
 // A pointer tap leaves a toggle focused. It keeps the focus, but is marked so that the next Enter confirms instead of toggling it again.
@@ -299,10 +301,10 @@ const VERDICT = /^(SIM CHECK|RETEST|BOARD|MEDICAL): /;
 const DICE = /needed <= \d+, rolled \d+/;
 const storyOf = () => G.story || (G.view && G.view.story) || [];
 const storyBox = () => storyOf().length ? h("div", { class: "story" }, storyOf().map((l) => h("p", {}, rich(l)))) : null;
-const logLine = (l, plain) => h("p", { class: VERDICT.test(l) ? "verdict" : "" }, rich(l, plain));
+const logLine = (l) => h("p", { class: VERDICT.test(l) ? "verdict" : "" }, rich(l));
 // The dice lines are for the CLI and the balance sim; the page shows the quip and the verdicts.
 const shown = (lines) => lines.filter((l) => !DICE.test(l));
-const logBox = (all) => { const lines = shown(all); return (lines.length || storyOf().length) && !G.skipLog ? h("div", { class: "logwrap" }, storyBox(), lines.length ? h("div", { class: "log", "aria-label": "Teletype" }, lines.map((l) => logLine(l))) : null) : null; };
+const logBox = (all) => { const lines = shown(all); return (lines.length || storyOf().length) && !G.skipLog ? h("div", { class: "logwrap" }, storyBox(), lines.length ? h("div", { class: "log", "aria-label": "Teletype" }, lines.map(logLine)) : null) : null; };
 const letters = "abcdefghijkl";
 const PAY_KEYS = "zxv";
 const SHOP_KEYS = "abcdefghijklopqrstuwy"; // no m (menu), n, v, x, z (pay)
@@ -636,7 +638,8 @@ let stopPrint = () => {}, finishPrint = () => {};
 const SCROLL_KEYS = /^(Arrow(Up|Down)|Page(Up|Down)|Home|End)$/;
 // Feeds `paper` out of the printer, stepping the paper down to the bottom of each line in turn. Lines are { el, wait, stamp }, where `stamp(animate)` lands that line's stamp.
 // The page follows the paper's leading edge until the player scrolls. `finish()` jumps to the whole slip; a null pace (printing off) starts there.
-// While it prints, `finishPrint()` finishes it; `stopPrint()` cancels it without finishing.
+// While it prints, `finishPrint()` finishes it; `stopPrint()` cancels it without finishing. The paper is inert until it finishes, so neither the
+// CHECKING... rows nor the unprinted lines are read or focused; the live region announces the result meanwhile.
 function printSlip(paper, lines, pace, onDone) {
   const feed = h("div", { class: "feed" }, paper, h("div", { class: "tear" }));
   const head = h("div", { class: "printer", "aria-hidden": "true" }, h("span", { class: "lbl", text: "CREWTRAK/87 LINE PRINTER" }), h("span", { class: "led" }), h("span", { class: "slot" }));
@@ -653,10 +656,10 @@ function printSlip(paper, lines, pace, onDone) {
   pr.finish = () => {
     stopPrint();
     for (const l of lines) if (l.stamp) land(l, !!pace);
-    feed.style.height = ""; head.classList.remove("on"); pr.done = true; onDone();
+    feed.style.height = ""; head.classList.remove("on"); paper.inert = false; pr.done = true; onDone();
   };
   if (!pace) { pr.finish(); return pr; }
-  feed.style.height = "0px"; head.classList.add("on"); listen(true); finishPrint = pr.finish;
+  feed.style.height = "0px"; head.classList.add("on"); paper.inert = true; listen(true); finishPrint = pr.finish;
   const follow = () => { const r = feed.getBoundingClientRect(); if (following && r.bottom > innerHeight - 72) scrollBy({ top: r.bottom - innerHeight + 72, behavior: "smooth" }); };
   steps.forEach((s, i) => {
     const l = lines[i];
@@ -697,9 +700,8 @@ function beatScreen() {
       paper.append(line(h("div", { class: "rrow" }, h("span", { text: r.label.replace(/\//g, "/\u200B") }), st), r.stamp ? "check" : "line", r.stamp && stampInto(st, "sm" + (r.ok ? " ok" : ""), r.stamp)));
     }
   } else paper.append(line(h("p", { class: "dim kick" }, rich(b.title + ": " + (b.label || "...")))));
-  // The live region announces the narrative, the notes and the verdict stamp, so the paper hides those from screen readers and they hear each once.
-  paper.append(...b.text.map((l) => line(h("p", { class: "nar", "aria-hidden": "true" }, rich(l, true)), "nar")));
-  if (b.notes.length) paper.append(h("div", { class: "more", "aria-hidden": "true" }, b.notes.map((l) => line(logLine(l, true)))));
+  paper.append(...b.text.map((l) => line(h("p", { class: "nar" }, rich(l)), "nar")));
+  if (b.notes.length) paper.append(h("div", { class: "more" }, b.notes.map((l) => line(logLine(l)))));
   const sec = (text) => line(h("div", { class: "sec", text }));
   paper.append(h("div", { class: "fine" }, choiceRows.length ? [sec("YOUR CHOICE"), h("div", { class: "pick" }, choiceRows.map((r) => line(r)))] : null, choiceRows.length && rows.length ? sec("THIS ROSTER") : null, h("div", { class: choiceRows.length ? "rest" : "" }, rows.map((r) => line(r)))));
   if (stamped) { const box = h("div", { class: "stampbox", "aria-hidden": "true" }); paper.append(line(box, "check", stampInto(box, "big2" + (ok ? " ok" : ""), txt))); }

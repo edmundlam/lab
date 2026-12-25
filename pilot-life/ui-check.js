@@ -517,9 +517,14 @@ async function checkPrinter(browser, { screens, problems, consoleErrors }) {
   };
   {
     const { ctx, page } = await open("normal");
+    await page.addInitScript(() => addEventListener("DOMContentLoaded", () => {
+      const n = document.querySelector("#live"); window.said = [];
+      new MutationObserver(() => n.textContent && window.said.push(n.textContent)).observe(n, { childList: true, characterData: true, subtree: true });
+    }));
     await bid(page);
     const t0 = Date.now();
     await grows(page, "normal bid");
+    if (!(await page.evaluate(() => document.querySelector("#screen .receipt").inert))) problems.push("printer(a11y): the paper is readable while it prints");
     await page.screenshot({ path: path.join(OUT, "printer-mid-375.png") });
     const mid = await state(page);
     if (!/SKIP/.test(mid.btn)) problems.push(`printer(normal bid): no SKIP while printing (${mid.btn})`);
@@ -531,16 +536,15 @@ async function checkPrinter(browser, { screens, problems, consoleErrors }) {
     if (!end.stamps.some((s) => /^AWARDED/.test(s)) || end.checking || !end.full) problems.push(`printer(normal bid): the finished slip is not complete (${JSON.stringify(end)})`);
     const wrapped = await page.evaluate(() => [...document.querySelectorAll("#screen .rrow")].filter((r) => r.lastElementChild.getBoundingClientRect().top >= r.firstElementChild.getBoundingClientRect().bottom).map((r) => r.textContent));
     if (wrapped.length) problems.push(`printer(normal bid): a stamp wrapped under its line name: ${wrapped.join(" | ")}`);
-    // a screen reader hears the result once: the live region says it, and the paper hides that text and has nothing focusable inside the hidden parts
+    // a screen reader hears the result once from the live region, which then empties, and can reread the finished paper with its terms
+    await page.waitForTimeout(1100);
     const sr = await page.evaluate(() => {
-      const paper = document.querySelector("#screen .receipt"), seen = [], walker = document.createTreeWalker(paper, NodeFilter.SHOW_TEXT);
-      while (walker.nextNode()) if (!walker.currentNode.parentElement.closest("[aria-hidden=true]")) seen.push(walker.currentNode.textContent);
-      const said = [...paper.querySelectorAll(".nar, .more p")].map((p) => p.textContent.trim());
-      return { said, live: document.querySelector("#live").textContent, exposed: seen.join(" "), focusable: paper.querySelectorAll("[aria-hidden=true] [tabindex]").length };
+      const paper = document.querySelector("#screen .receipt");
+      return { said: window.said.filter((t) => t.startsWith("Result:")).length, left: document.querySelector("#live").textContent, hidden: paper.inert || !!paper.closest("[aria-hidden=true]"),
+        terms: paper.querySelectorAll(".gl").length, focusable: paper.querySelectorAll(".gl[tabindex]").length };
     });
-    if (sr.said.some((t) => !sr.live.includes(t))) problems.push(`printer(a11y): the live region missed result text (${sr.live})`);
-    if (sr.said.some((t) => sr.exposed.includes(t))) problems.push("printer(a11y): the paper exposes text the live region already announced");
-    if (sr.focusable) problems.push(`printer(a11y): ${sr.focusable} focusable terms inside aria-hidden result text`);
+    if (sr.said !== 1 || sr.left) problems.push(`printer(a11y): the result was announced ${sr.said} times and the live region still holds "${sr.left}"`);
+    if (sr.hidden || !sr.terms || sr.focusable !== sr.terms) problems.push(`printer(a11y): the finished paper is not readable (${JSON.stringify(sr)})`);
     await page.screenshot({ path: path.join(OUT, "printer-done-375.png"), fullPage: true });
     await checkOutcomePage(page, "375", problems, "printed bid");
     await ctx.close();
@@ -556,6 +560,16 @@ async function checkPrinter(browser, { screens, problems, consoleErrors }) {
     if (!s.focus) problems.push("printer(skip): focus left the screen");
     await page.keyboard.press("Enter");
     if (await page.evaluate(() => /RESULT/.test(document.querySelector("#screen h1").textContent))) problems.push("printer(skip): the second Enter did not continue");
+    await ctx.close();
+  }
+  // a tap on the printing paper finishes it, inert or not
+  {
+    const { ctx, page } = await open("normal");
+    await bid(page);
+    await page.waitForTimeout(300);
+    const box = await page.locator("#screen .feed").boundingBox();
+    await page.mouse.click(box.x + box.width / 2, box.y + Math.min(20, box.height / 2));
+    if (!/CONTINUE/.test((await state(page)).btn)) problems.push("printer(tap): a tap on the printing slip did not finish it");
     await ctx.close();
   }
   // opening the menu mid-print finishes the slip first, so nothing prints under the menu
