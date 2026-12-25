@@ -60,7 +60,8 @@ function body(v) {
     return ["== PAYSLIP == " + p.lines.map((l) => `${l.label} ${l.amount}`).join(", ") + ` NET ${p.net}`,
       `crash ${p.crash.slots}${p.crash.text ? " (" + p.crash.text + ")" : ""}, free day slots ${p.free}`,
       "picks: " + p.picks.map((x) => `${x.id} (${x.perSlotText}; ${x.slotsText})`).join("; "),
-      "shop: " + p.shop.filter((x) => !x.owned).map((x) => `${x.id} ${x.priceText}${x.affordable ? "" : "!"}`).join(" ")];
+      "shop (this payslip): " + p.shop.map((x) => `${x.id} ${x.priceText}${x.affordable ? "" : "!"}`).join(" "),
+      "owned: " + (p.owned.map((x) => x.id + (x.monthly ? ` (${x.monthly}/month, cancel ${x.id})` : "")).join(" ") || "nothing")];
   }
   if (v.ambition) return ["== AMBITION ==", ...v.ambition.options.map((a) => `${a.id}: ${a.name}. ${a.blurb}`)];
   if (v.crossroads) return ["== CROSSROADS ==", ...v.crossroads.options.map((o) => `${o.to}: ${o.name}${o.legal ? "" : " [UNMET]"} ${o.reqs.map((r) => (r.met ? "+" : "-") + r.text).join(" ")}`)];
@@ -75,14 +76,14 @@ function frame(v, movesText) {
   const head = [
     "moves: " + movesText,
     ...v.warnings.map((w) => ["", "! ADVISORY", "!! WARNING", "!!! FINAL WARNING"][w.tier] + " " + w.text),
-    ...v.log.slice(-3),
+    ...v.log,
     ...v.story.map((l) => "~ " + l),
     "> " + h.seniority.text,
     `T${String(v.turn).padStart(2, "0")} ${h.month} Y${h.year} ${h.weekday} | ${h.positionName.toUpperCase()} ${h.type} | ${h.seniority.label} No. ${h.seniority.n} of ${h.seniority.of} | ${E.money(h.cash)} DEBT ${Math.round(h.debt / 1000)}k | GW ${h.goodwill}`,
     v.prep.text,
     `FAT ${b.fatigue} HP ${b.health} HOME ${b.home} MOR ${b.morale} FILE ${b.file} | RATTLE ${["-", "rattle", "RATTLE!"][h.rattle]} | AMBITION ${h.ambition ? h.ambition.name + " | " + h.ambition.needs.join(" ") : "-"}`,
   ];
-  return [...head, ...body(v).slice(0, 25 - head.length - 4), ...legalLine(v).slice(0, 3)].slice(0, 25).join("\n");
+  return [...head, ...body(v).slice(0, Math.max(8, 25 - head.length - 4)), ...legalLine(v).slice(0, 3)].join("\n");
 }
 
 function main() {
