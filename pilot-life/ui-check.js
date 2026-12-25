@@ -112,6 +112,7 @@ function plan() {
     await page.keyboard.press("1");
     await page.waitForSelector("#screen h1");
     const beat = await page.evaluate(() => document.querySelector("#screen h1").textContent);
+    await page.waitForTimeout(600);
     await page.screenshot({ path: path.join(OUT, `beat-${sizeName}.png`), fullPage: true });
     if (!/RESULT|FILED/.test(beat)) { /* event had a report: outcome shown inline, acceptable */ }
     else { await page.keyboard.press("Enter"); await page.waitForTimeout(100); if (await page.evaluate(() => /RESULT|FILED/.test(document.querySelector("#screen h1").textContent))) problems.push(`beat: Enter did not continue on ${sizeName}`); }
@@ -123,6 +124,7 @@ function plan() {
       await page.waitForSelector(".receipt .stamp");
       const ov = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
       if (sizeName === "375" && ov > 0) problems.push(`beat-report@375: horizontal overflow ${ov}px`);
+      await page.waitForTimeout(600);
       await page.screenshot({ path: path.join(OUT, `beat-report-${sizeName}.png`), fullPage: true });
     }
     // briefing opens from the menu

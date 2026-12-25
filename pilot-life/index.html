@@ -178,7 +178,7 @@ input[type=text]{background:var(--bg);border:1px solid var(--line);padding:8px 1
 .receipt .ln .dots{flex:1;border-bottom:2px dotted var(--inkdim);transform:translateY(-3px)}
 .receipt .ln .up{color:var(--stampok);font-weight:bold} .receipt .ln .down{color:var(--stamp);font-weight:bold}
 .receipt .more{color:var(--inkdim);font-size:13px;margin-top:6px}
-.receipt .stampbox{min-height:64px;text-align:right;margin-top:16px;overflow:hidden}
+.receipt .stampbox{min-height:64px;text-align:right;margin-top:16px}
 .receipt{overflow:hidden}
 .stampin{animation:stampin .35s cubic-bezier(.2,1.6,.4,1) both}
 @keyframes stampin{0%{transform:rotate(-8deg) scale(2.4);opacity:0}100%{transform:rotate(-8deg) scale(1);opacity:.92}}
@@ -194,6 +194,12 @@ input[type=text]{background:var(--bg);border:1px solid var(--line);padding:8px 1
 .form .dim{color:var(--inkdim)}
 .pb{font-size:13px;color:var(--inkdim)}
 .ranks{font-size:11.5px;color:var(--inkdim);line-height:1.35}
+.pass .verdict,.paper .verdict,.pass .rank,.pass li,.paper li{color:var(--ink)}
+.pass .dim,.paper .dim,.pass .faint,.paper .faint,.pass .log,.paper .log{color:var(--inkdim)}
+.pass .good,.paper .good{color:var(--stampok)} .pass .bad,.paper .bad{color:var(--stamp)}
+.pass ul.dim{padding-left:1.1em;margin:4px 0;font-size:12.5px}
+.receipt .stampbox{padding:6px 10px 10px}
+.stamp.big2{font-size:18px;max-width:92%;white-space:normal;text-align:center;line-height:1.15}
 /* dialog */
 dialog{background:var(--bg);color:var(--ph);border:1px solid var(--ph);padding:16px;max-width:min(520px,94vw);text-shadow:var(--glow);font:inherit}
 dialog{max-height:92vh;overflow:auto}
@@ -402,7 +408,7 @@ function renderHeader() {
     h("span", { text: "DEBT " + eur(hd.debt) }), delta(dl.debt, false, eur),
     h("span", { "aria-label": "Goodwill " + gw }, "GW ", h("span", { class: "gw", text: gw ? "●".repeat(Math.min(gw, 8)) : "-" })),
     hd.rattle ? h("span", { class: "rattle", text: hd.rattle === 2 ? "FILING CABINET: LOUD" : "FILING CABINET: RATTLING" }) : null,
-    hd.ambition ? h("span", { class: "amb", title: "AMB: " + hd.ambition.name + needsText(hd.ambition.needs), text: "AMB: " + hd.ambition.name + needsText(hd.ambition.needs) }) : null,
+    hd.ambition && v.phase !== "END" ? h("span", { class: "amb", title: "AMB: " + hd.ambition.name + needsText(hd.ambition.needs), text: "AMB: " + hd.ambition.name + needsText(hd.ambition.needs) }) : null,
     v.phase === "END" ? null : h("span", { title: v.prep.text, text: "PREP " + v.prep.value + ", CHECK IN " + v.prep.checkIn })));
   const nf = G.state ? G.state.reportsFiled : 0, fe = $("#filed");
   fe.textContent = "Reports filed: " + nf;
