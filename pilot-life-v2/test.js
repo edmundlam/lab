@@ -989,14 +989,27 @@ test("an endTrip option skips the flying beats still to come and keeps DAYS OFF;
   assert.equal(e.getView(s).screen.beatsDone.length, 4);
 });
 
-test("an endTrip cut replants a planted callback for the next trip", () => {
+test("an endTrip cut replants the planted callbacks it skips for the next trip", () => {
   const leave = card("leave", "assignment", { options: [o("Go home", { morale: +1, home: +1, endTrip: true }, "left"), o("Carry on", { morale: +1 }, "on")] });
   const { e } = engineOf({ tuning: every5, decks: calmDecks({ assignment: [leave], home: [homeNeutral("h1", "home"), homeNeutral("h2", "home"), homeNeutral("h3", "friends")] }) });
-  let s = toTrip(e);
-  s.planted.push({ card: "air_0", dueTrip: s.trip });
-  s = { ...s, phase: { ...s.phase, plan: s.phase.plan.map((x) => (x.beat === "air" ? { beat: "air", card: "air_0", special: true } : x)) } };
+  let s = start(e);
+  s.planted.push(...["leave", "air_0", "ground_0"].map((c) => ({ card: c, dueTrip: 0 })));
+  s = e.act(s, { t: "bid", route: "short", priority: "rest" }).state;
+  assert.equal(e.getView(s).screen.title, "LEAVE");
   s = e.act(s, e.getView(s).actions.find((a) => e.getView(s).screen.options[a.i].label === "Go home")).state;
-  assert.ok(s.planted.some((p) => p.card === "air_0" && p.dueTrip === s.trip + 1));
+  assert.deepEqual(s.planted.map((p) => [p.card, p.dueTrip]).sort(), [["air_0", s.trip + 1], ["ground_0", s.trip + 1]]);
+});
+
+test("an endTrip cut gives a skipped drawn card its earlier seen trip back", () => {
+  const leave = card("leave", "assignment", { options: [o("Go home", { morale: +1, home: +1, endTrip: true }, "left"), o("Carry on", { morale: +1 }, "on")] });
+  const { e } = engineOf({ tuning: every5, decks: calmDecks({ assignment: [leave], air: [card("air_0", "air")], ground: [card("ground_0", "ground")], home: [homeNeutral("h1", "home"), homeNeutral("h2", "home"), homeNeutral("h3", "friends")] }) });
+  let s = start(e);
+  s.seen = { air_0: -2 };
+  s = e.act(s, { t: "bid", route: "short", priority: "rest" }).state;
+  assert.equal(s.seen.air_0, 0);
+  s = e.act(s, e.getView(s).actions.find((a) => e.getView(s).screen.options[a.i].label === "Go home")).state;
+  assert.equal(s.seen.air_0, -2);
+  assert.equal(s.seen.ground_0, undefined);
 });
 
 test("lint: endTrip must be true and belongs on assignment, air or ground cards", () => {
