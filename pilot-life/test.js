@@ -877,21 +877,21 @@ test("warnings are tiered by distance to the fail line, and the end card has a s
   assert.ok(r.breakdown.every((p) => p.label && Number.isInteger(p.points)));
 });
 
-test("the days-off menu offers three picks, always including sleep when exhausted", () => {
+test("the days-off menu is the four core picks plus one extra", () => {
+  const core = C.picks.filter((p) => p.core).map((p) => p.id);
+  assert.deepEqual(core, ["sleep", "home", "study", "hustle"]);
+  const extras = new Set();
   for (let i = 0; i < 40; i++) {
     const p = toPhase("PAYSLIP", "off" + i);
     const offered = E.getView(p).actions.filter((a) => a.t === "off").map((a) => a.pick);
-    assert.equal(offered.length, 3);
-    assert.equal(new Set(offered).size, 3);
-    assert.equal(E.getView(p).payslip.picks.length, 3);
+    assert.equal(offered.length, 5);
+    assert.equal(new Set(offered).size, 5);
+    for (const id of core) assert.ok(offered.includes(id), id + " missing");
+    offered.filter((id) => !core.includes(id)).forEach((id) => extras.add(id));
+    assert.equal(E.getView(p).payslip.picks.length, 5);
     assert.throws(() => E.act(p, { t: "off", pick: C.picks.map((x) => x.id).find((id) => !offered.includes(id)) }), /illegal/);
   }
-  const tired = Object.assign(clone(toPhase("PAYSLIP", "tired")), { fatigue: 80 });
-  // offers were drawn at payday; redraw by reaching payday again from a tired month
-  const m = clone(toMonth("tiredm")); m.queue = []; m.fatigue = 90; m.traits = [];
-  E._internals.payday(m);
-  assert.ok(E.getView(m).actions.some((a) => a.t === "off" && a.pick === "sleep"));
-  assert.ok(tired);
+  assert.ok(extras.size >= 3, "the extra slot should vary: " + [...extras]);
 });
 
 test("skip settings carry a description and a preview of what the years do", () => {
@@ -901,7 +901,7 @@ test("skip settings carry a description and a preview of what the years do", () 
 });
 
 // ---------------------------------------------------------------- round 5
-test("days off always offer home when HOME < 30 and sleep when FATIGUE > 65", () => {
+test("days off always offer home, sleep and study whatever the state", () => {
   for (let i = 0; i < 60; i++) {
     const m = clone(toMonth("must" + i)); m.queue = []; m.traits = [];
     m.home = 5 + (i % 24); m.fatigue = 66 + (i % 30); m.partner = i % 2 ? "single" : "partnered";
@@ -910,6 +910,7 @@ test("days off always offer home when HOME < 30 and sleep when FATIGUE > 65", ()
     const offered = E.getView(m).actions.filter((a) => a.t === "off").map((a) => a.pick);
     if (m.fatigue > 65) assert.ok(offered.includes("sleep"), "sleep missing at fatigue " + m.fatigue);
     if (m.home < 30) assert.ok(offered.includes("home"), "home missing at home " + m.home);
+    assert.ok(offered.includes("study"), "study missing before a check");
   }
 });
 

@@ -289,8 +289,8 @@ async function checkSplitDays({ page, sizeName, screens, problems }) {
 
 async function checkCurtainsSplit({ page, sizeName, problems }) {
   // a crashing payslip: curtains in the basket end the crash, the pips grow by a day, and a 1+1 split of the new days confirms
-  const moves = "bg selfsponsored;trait airbuslifer;bid lates f0;c 1;off hobby;bid nightstop f0;c 1;off crash_pad;bid earlies f0;c 1;c 1;c 1;off home;amb four_stripes;skip grind;c 1;x stay;bid islands f0;c 1";
-  await page.goto(`${PAGE}?seed=c1&abs=2&moves=${encodeURIComponent(moves)}`);
+  const moves = "bg selfsponsored;trait silver;bid islands f0;c 2;off study;bid islands f0;c 3";
+  await page.goto(`${PAGE}?seed=c21&abs=2&moves=${encodeURIComponent(moves)}`);
   await page.waitForSelector("#screen .order");
   const free = () => page.evaluate(() => document.querySelector(".freeslots").textContent.length);
   const crash = () => page.evaluate(() => !document.querySelector("#screen .crash").hidden);
@@ -497,7 +497,7 @@ async function checkAnalytics(browser, { screens, seeds, problems, consoleErrors
     await page.goto(`${PAGE}?seed=${seed}&abs=2&moves=${encodeURIComponent(moves.join(";"))}`);
     await page.waitForSelector("#screen .pass");
     if ((await sent()).some((x) => x.startsWith("run_end:"))) problems.push("analytics: a replayed ending sent run_end");
-    await page.evaluate(([sd, mv]) => { window.__t = []; localStorage.setItem("pilotlife.save", JSON.stringify({ v: 4, seed: sd, abs: 2, moves: mv, sandbox: false })); }, [seed, moves.slice(0, -1)]);
+    await page.evaluate(([sd, mv]) => { window.__t = []; localStorage.setItem("pilotlife.save", JSON.stringify({ v: 5, seed: sd, abs: 2, moves: mv, sandbox: false })); }, [seed, moves.slice(0, -1)]);
     await page.goto(PAGE);
     await page.waitForSelector("#screen .opt");
     await page.keyboard.press("c");
@@ -521,7 +521,7 @@ async function checkTitleAndEndScreens(browser, { screens, seeds, problems, cons
   if (/frousse|lufthastig|errways|courage/i.test(neutral.body) || neutral.sys !== "CREW SCHEDULING") problems.push(`title: airline branding before a pick (${neutral.sys})`);
   // a save made at the family step has no airline yet, so its title stays neutral; one with a pick shows that airline
   for (const [moves, branded] of [[[], false], [["fam lufthastig"], true]]) {
-    await page.evaluate((m) => localStorage.setItem("pilotlife.save", JSON.stringify({ v: 4, seed: "1", abs: 2, moves: m, sandbox: false })), moves);
+    await page.evaluate((m) => localStorage.setItem("pilotlife.save", JSON.stringify({ v: 5, seed: "1", abs: 2, moves: m, sandbox: false })), moves);
     await page.goto(PAGE);
     await page.waitForSelector("#screen .title");
     const t = await page.evaluate(() => ({ body: document.body.innerText, sys: document.querySelector("#sys").textContent }));

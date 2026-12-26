@@ -278,13 +278,13 @@ const PILOT_CONTENT = {
     default: 2
   },
 
-  pacing: { fairnessMax: 3, goodMonth: 0, badMonth: -16, crashAt: 60, crashDouble: 25, easeRosters: 6, easeHomeDecay: 0.85, stageEntryRosters: 2, stageEntryHomeDecay: 1, reserveFreeSlots: 1, crashHomeShare: 0.5, shopStock: 5, lastChanceHome: 10, prepCap: 4, prepCheck: 6, offers: 3, offerBoost: 4, oldAge: 45, longHaulNightHealth: 2, healthFatigueFrom: 45, idleCash: 40000, sinkBoost: 3 },
+  pacing: { fairnessMax: 3, goodMonth: 0, badMonth: -16, crashAt: 60, crashDouble: 25, easeRosters: 6, easeHomeDecay: 0.85, stageEntryRosters: 2, stageEntryHomeDecay: 1, reserveFreeSlots: 1, crashHomeShare: 0.5, shopStock: 5, lastChanceHome: 10, prepCap: 4, prepCheck: 6, offerExtras: 1, offerBoost: 4, oldAge: 45, longHaulNightHealth: 2, healthFatigueFrom: 45, idleCash: 40000, sinkBoost: 3 },
 
   picks: [
-    { id: "sleep", label: "Sleep it off", perSlotText: "Fatigue -10, Health +1", perSlot: { fatigue: -10, health: 1 }, need: { fatigue: [55, 100] }, must: { fatigue: [66, 100] } },
-    { id: "home", label: "Be at home", perSlotText: "Home +6, Morale +1", perSlot: { home: 6, morale: 1 }, singleLabel: "See your friends", need: { home: [0, 49] }, must: { home: [0, 29] } },
-    { id: "study", label: "Open the manuals", perSlotText: "Skill +3 (hidden: it helps sim checks, boards and tricky calls), Prep +1", perSlot: { prof: 3, prep: 1 }, need: { checkIn: [0, 2], prep: [0, 1] } },
-    { id: "hustle", label: "Teach ground school", perSlotText: "Cash +350, Fatigue +5, Home -2", perSlot: { cash: 350, fatigue: 5, home: -2 } },
+    { id: "sleep", label: "Sleep it off", perSlotText: "Fatigue -10, Health +1", perSlot: { fatigue: -10, health: 1 }, core: true },
+    { id: "home", label: "Be at home", perSlotText: "Home +6, Morale +1", perSlot: { home: 6, morale: 1 }, singleLabel: "See your friends", core: true },
+    { id: "study", label: "Open the manuals", perSlotText: "Skill +3 (hidden: it helps sim checks, boards and tricky calls), Prep +1", perSlot: { prof: 3, prep: 1 }, core: true },
+    { id: "hustle", label: "Teach ground school", perSlotText: "Cash +350, Fatigue +5, Home -2", perSlot: { cash: 350, fatigue: 5, home: -2 }, core: true },
     { id: "gym", label: "Gym, briefly", perSlotText: "Health +3, Morale +2, Fatigue +2", perSlot: { health: 3, morale: 2, fatigue: 2 }, need: { health: [0, 55] } },
     { id: "family_holiday", label: "Holiday, no uniform", perSlotText: "Home +12, Morale +3, Cash -1,200", perSlot: { home: 12, morale: 3, cash: -1200 }, when: { cash: [4000, 1e9] }, need: { cash: [40000, 1e9] } },
     { id: "hobby", label: "Your neglected hobby", perSlotText: "Morale +5, Fatigue -3, Cash -60", perSlot: { morale: 5, fatigue: -3, cash: -60 }, need: { morale: [0, 45] } },

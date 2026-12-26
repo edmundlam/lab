@@ -523,13 +523,14 @@
     const hit = C.endings.find((e) => e.kind === "fail" && holds(s, e.when));
     return hit ? hit.id : null;
   }
-  // Days-off menu: picks whose `must` holds are always offered; the rest are drawn by weight, boosted where `need` holds.
+  // Days-off menu: the core picks are always offered, plus `offerExtras` drawn from the rest by weight, boosted where `need` holds.
   function drawOffers(s) {
-    const pool = C.picks.filter((p) => holds(s, p.when, {}));
-    const out = pool.filter((p) => p.must && holds(s, p.must, {})).slice(0, C.pacing.offers);
-    while (out.length < Math.min(C.pacing.offers, pool.length)) {
-      const rest = pool.filter((p) => !out.includes(p));
-      out.push(pickWeighted(s, rest, (p) => (p.need && holds(s, p.need, {}) ? C.pacing.offerBoost : 1)));
+    const out = C.picks.filter((p) => p.core);
+    const rest = C.picks.filter((p) => !p.core && holds(s, p.when, {}));
+    for (let n = 0; n < C.pacing.offerExtras && rest.length; n++) {
+      const x = pickWeighted(s, rest, (p) => (p.need && holds(s, p.need, {}) ? C.pacing.offerBoost : 1));
+      out.push(x);
+      rest.splice(rest.indexOf(x), 1);
     }
     return out.map((p) => p.id);
   }
