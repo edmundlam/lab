@@ -35,7 +35,7 @@
       ] },
 
     { id: "ret_discretion", beat: "return", title: "COMMANDER'S DISCRETION", cast: "crewing", when: { level: ["captain"] },
-      text: "The inbound reached Bari ninety minutes late, and the sector home now ends past your maximum FDP. {crewing.name} asks for commander's discretion: two more hours, \"if you're comfortable\". Crewing is comfortable. Crewing is at home.",
+      text: "Your inbound reached Bari ninety minutes late, and the sector home now ends past your maximum FDP. {crewing.name} asks for commander's discretion: two more hours, \"if you're comfortable\". Crewing is comfortable. Crewing is at home.",
       options: [
         { label: "Extend, after asking the crew", fx: { rest: -10, file: 2, career: 6, regard: { crewing: 1 } },
           out: "The crew agree, some of them out loud. You file the discretion report from the crew room at 02:40." },

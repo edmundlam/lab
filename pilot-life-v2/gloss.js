@@ -31,7 +31,7 @@
     purser: { title: "Purser", text: "The senior member of the cabin crew, in charge of the cabin.", match: ["purser", "Purser"] },
     sim: { title: "Sim", text: "The flight simulator, where failures are practised so they are not met for the first time at altitude.", match: ["sim", "simulator"] },
     v1: { title: "V1", text: "The speed past which a takeoff is no longer aborted. An engine fire here means you go.", match: ["V1"] },
-    deadhead: { title: "Positioning", text: "Travelling as a passenger to get to your next flight, also called deadheading. It counts as duty, not rest, and as flight duty when you fly after it.", match: ["positioning", "Positioning", "deadhead", "Deadhead"] },
+    deadhead: { title: "Positioning", text: "Travelling as a passenger to get to your next flight, also called deadheading. It counts as duty, not rest, and as flight duty when you fly after it, but not as a sector.", match: ["positioning", "Positioning", "deadhead", "Deadhead"] },
     fdm: { title: "Flight data monitoring", text: "The airline reads the flight recorder for anything the crew did not report.", match: ["Flight Data Monitoring", "FLIGHT DATA MONITORING"] },
     upgrade: { title: "Upgrade check", text: "The command course for promotion to captain: a simulator check from the left seat, then line training and a final line check. Your odds depend on your skill and the choices you make during it.", match: ["upgrade", "command upgrade", "COMMAND UPGRADE"] },
   };
