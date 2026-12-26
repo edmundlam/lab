@@ -15,19 +15,19 @@
     fo: { title: "FO", text: "First Officer: the right-hand seat, and the junior pilot of two.", match: ["FO", "First Officer"] },
     captain: { title: "Captain", text: "The pilot in command, left seat. Becoming one takes a command upgrade check.", match: ["Captain", "captain"] },
     bid: { title: "Bid", text: "Pilots rank the routes they want. Seniority and FILE decide who gets what. A refused bid lands you on Reserve.", match: ["bid", "bids", "Bid", "bidding"] },
-    reserve: { title: "Reserve", text: "On call. Crewing may ring for any trip at any hour, so you cannot plan a life around it.", match: ["Reserve", "reserve"] },
+    reserve: { title: "Reserve", text: "On call. Crewing may ring for any trip at any hour, so you cannot plan a life around it.", match: ["Reserve", "reserve", "standby", "Standby"] },
     crewing: { title: "Crewing", text: "The department that assigns you trips and changes them.", match: ["Crewing", "crewing"] },
     roster: { title: "Roster", text: "Your schedule of trips and days off for the month.", match: ["roster", "rosters", "Roster"] },
     sector: { title: "Sector", text: "One takeoff and landing. A short-haul day is often four of them.", match: ["sector", "sectors"] },
     report: { title: "Report", text: "Signing on for duty at the airport, about an hour before the first departure.", match: [] },
-    outbound: { title: "Outbound", text: "The flying away from your home base.", match: ["outbound", "OUTBOUND"] },
-    turnaround: { title: "Turnaround", text: "The time on the ground at the far end before you fly straight back, often under an hour.", match: ["turnaround", "TURNAROUND"] },
+    outbound: { title: "Outbound", text: "The flying away from your home base.", match: ["OUTBOUND"] },
+    turnaround: { title: "Turnaround", text: "The time on the ground at the far end before you fly straight back, often under an hour.", match: ["TURNAROUND"] },
     layover: { title: "Layover", text: "A night or more away from base between two flights, usually in a crew hotel.", match: ["layover", "layovers", "Layover", "LAYOVER"] },
-    nightstop: { title: "Nightstop", text: "One night away from base, in a hotel near the airport, before flying on or home.", match: ["nightstop", "night-stop", "NIGHTSTOP"] },
-    downroute: { title: "Downroute", text: "Anywhere away from your home base on a trip, wherever crewing has sent you.", match: ["downroute", "DOWNROUTE"] },
-    inbound: { title: "Inbound", text: "The flying back to your home base.", match: ["inbound", "INBOUND"] },
-    standby: { title: "Standby", text: "Waiting at home or at the airport, in reach of the phone, until crewing calls you for a trip.", match: ["standby", "Standby", "STANDBY"] },
-    daysoff: { title: "Days off", text: "The days between trips when the airline cannot roster you.", match: ["days off", "day off", "DAYS OFF"] },
+    nightstop: { title: "Nightstop", text: "One night away from base, in a hotel near the airport, before flying on or home.", match: ["NIGHTSTOP"] },
+    downroute: { title: "Downroute", text: "Anywhere away from your home base on a trip, wherever crewing has sent you.", match: ["DOWNROUTE"] },
+    inbound: { title: "Inbound", text: "The flying back to your home base.", match: ["INBOUND"] },
+    standby: { title: "Standby", text: "Waiting at home or at the airport, in reach of the phone, until crewing calls you for a trip.", match: ["STANDBY"] },
+    daysoff: { title: "Days off", text: "The days between trips when the airline cannot roster you.", match: ["DAYS OFF"] },
     jumpseat: { title: "Jumpseat", text: "The fold-down seat in the cockpit, used by off-duty crew travelling for free.", match: ["jumpseat", "Jumpseat", "JUMPSEAT"] },
     purser: { title: "Purser", text: "The senior member of the cabin crew, in charge of the cabin.", match: ["purser", "Purser"] },
     sim: { title: "Sim", text: "The flight simulator, where failures are practised so they are not met for the first time at altitude.", match: ["sim", "simulator"] },
@@ -36,6 +36,7 @@
     fdm: { title: "Flight data monitoring", text: "The airline reads the flight recorder for anything the crew did not report.", match: ["Flight Data Monitoring", "FLIGHT DATA MONITORING"] },
     upgrade: { title: "Upgrade check", text: "The simulator test for promotion to captain. Your odds depend on your skill and the choices you make during it.", match: ["upgrade", "command upgrade", "COMMAND UPGRADE"] },
   };
+  const labelKey = (label) => Object.keys(GLOSSARY).find((k) => GLOSSARY[k].title.toUpperCase() === label);
   const esc = (x) => x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
   const FORM = {};
   for (const [k, e] of Object.entries(GLOSSARY)) for (const m of e.match) FORM[m] = k;
@@ -57,8 +58,8 @@
       g.hidden = false; $("#glossX").focus({ preventScroll: true });
     }
     const term = (key, label) => h("span", { class: "gl", role: "button", tabindex: "0", "data-term": key, "aria-haspopup": "dialog", text: label });
-    /** A trip-strip label as a glossary term, when one has that title. */
-    const labelTerm = (label) => { const key = Object.keys(GLOSSARY).find((k) => GLOSSARY[k].title.toUpperCase() === label); return key ? term(key, label) : label; };
+    /** A trip-strip label as a glossary term: tappable but not a tab stop, since the glossary dialog lists every entry. */
+    const labelTerm = (label) => { const el = term(labelKey(label), label); el.tabIndex = -1; return el; };
     // A term whose note is not in the glossary, e.g. a cast member: `note` is { title, text } with text a string or a list of paragraphs.
     const noteTerm = (label, note) => { const el = h("span", { class: "gl", role: "button", tabindex: "0", "aria-haspopup": "dialog", text: label }); notes.set(el, note); return el; };
     function rich(text) {
@@ -82,7 +83,7 @@
     return { rich, term, labelTerm, noteTerm, glossaryDialog, close };
   }
 
-  const api = { GLOSSARY, createGloss };
+  const api = { GLOSSARY, labelKey, createGloss };
   if (typeof module === "object" && module.exports) module.exports = api;
   else (globalThis.PL2 = globalThis.PL2 || {}).gloss = api;
 })();

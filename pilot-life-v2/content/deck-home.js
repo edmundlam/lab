@@ -30,8 +30,8 @@
       options: [
         { label: "Swap the trip", fx: { home: 8, file: -4, friends: -2 },
           out: "You make the birthday. Crewing makes a note, and you now owe someone a Christmas." },
-        { label: "Video call from the hotel", fx: { home: -6, morale: -3 },
-          out: "{partner.name} blows out the candles at a phone leaning on a jar. The hotel Wi-Fi freezes during the wish." },
+        { label: "Video call from work", fx: { home: -6, morale: -3 },
+          out: "{partner.name} blows out the candles at a phone leaning on a jar. The crew-room Wi-Fi freezes during the wish." },
         { label: "Ask {friend.name} to find you a swap", when: { perk: ["friends"] }, why: "Needs FRIENDS 70 or more: nobody in the crew room owes you yet.",
           fx: { home: 8, friends: -6, rest: -2 },
           out: "{friend.name} finds a first officer who owes them one. The birthday is lovely and you are asleep by ten." }

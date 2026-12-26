@@ -869,24 +869,55 @@ test("the trip strip names its beats by the route flown: a turnaround on short h
   assert.equal(strip(refused.act(setup, { t: "bid", route: "short", priority: "rest" }).state), "STANDBY · OUTBOUND · DOWNROUTE · INBOUND · DAYS OFF");
 });
 
-test("a short-haul trip comes home the same day: over many seeds it never deals a hotel or night-away card or line", { skip: fs.existsSync(contentFile) ? false : "content/index.js not present yet" }, () => {
+test("a short-haul trip comes home the same day: over many seeds it never deals a hotel or night-away card or line, planted cards included", { skip: fs.existsSync(contentFile) ? false : "content/index.js not present yet" }, () => {
   const C = require(contentFile), e = createEngine(C), cards = V.index(C).cards;
-  const AWAY_RE = /hotel|layover|crew dinner|karaoke|minibar|old town|club sandwich|body clock|this city|marina|parked on Tuesday|Tokyo time|ring road/i;
-  let shortTrips = 0, turnarounds = 0;
+  const AWAY_RE = /hotel|layover|nightstop|room key|crew dinner|karaoke|minibar|old town|club sandwich|body clock|this city|marina|parked on Tuesday|Tokyo time|ring road/i;
+  const text = (x) => (x.card ? `${cards[x.card].title} ${cards[x.card].text}` : x.line);
+  let shortTrips = 0, turnarounds = 0, specials = 0;
   for (let seed = 0; seed < 150; seed++) {
     let s = e.newGame("away" + seed, { absurdity: 1 + (seed % 3) }), lastTrip = -1;
     for (let n = 0; n < 600 && s.phase.kind !== "end"; n++) {
-      if (s.phase.kind === "trip" && s.trip !== lastTrip && s.roster.route === "short") {
-        lastTrip = s.trip; shortTrips++;
-        for (const x of s.phase.plan) {
-          const text = x.card ? (x.special ? "" : `${cards[x.card].title} ${cards[x.card].text}`) : x.line;
-          assert.ok(!AWAY_RE.test(text), `short-haul trip ${s.trip} of seed ${seed} dealt: ${text}`);
-          if (x.beat === "ground" && x.card && /^gnd_turn_/.test(x.card)) turnarounds++;
+      // Every step, because a planted card can be injected into the plan mid-trip.
+      if (s.phase.kind === "trip" && s.roster.route === "short") {
+        const plan = s.phase.plan.slice(s.phase.at);
+        for (const x of plan) assert.ok(!AWAY_RE.test(text(x)), `short-haul trip ${s.trip} of seed ${seed} dealt: ${text(x)}`);
+        if (s.trip !== lastTrip) {
+          lastTrip = s.trip; shortTrips++;
+          turnarounds += plan.filter((x) => x.beat === "ground" && /^gnd_turn_/.test(x.card || "")).length;
+          specials += plan.filter((x) => x.special).length;
         }
       }
       const l = e.legalActions(s);
       s = e.act(s, l[(seed * 7 + n) % l.length]).state;
     }
   }
-  assert.ok(shortTrips > 300 && turnarounds > 20, `probe too thin: ${shortTrips} short trips, ${turnarounds} turnaround cards`);
+  assert.ok(shortTrips > 300 && turnarounds > 20 && specials > 10, `probe too thin: ${shortTrips} short trips, ${turnarounds} turnaround cards, ${specials} planted cards`);
+});
+
+test("after the A350 move a long-haul FO flies long haul until the next bid, never a stale short-haul roster", { skip: fs.existsSync(contentFile) ? false : "content/index.js not present yet" }, () => {
+  const C = JSON.parse(JSON.stringify(require(contentFile)));
+  C.tuning.bid = { ...C.tuning.bid, base: 1, min: 1, max: 1 };
+  C.tuning.bidEvery = 99;
+  const e = createEngine(C);
+  for (let seed = 0; seed < 20; seed++) {
+    let s = e.act(e.replay("a350-" + seed, {}, ["bg cadet", "home single"]), { t: "bid", route: "short", priority: "rest" }).state;
+    s = { ...s, level: "short", phase: { kind: "crossroads", options: ["short_long", "stay"] } };
+    const a350 = e.getView(s).screen.options.find((o) => /A350/.test(o.label));
+    s = e.act(s, { t: "choose", i: a350.i }).state;
+    assert.equal(s.level, "long");
+    for (let trips = 0; trips < 4 && s.phase.kind === "trip"; ) {
+      const v = e.getView(s);
+      assert.equal(v.beatLabels.ground, "LAYOVER");
+      assert.ok(!/^gnd_turn_/.test(s.phase.plan[s.phase.at].card), `seed ${seed}: turnaround card on long haul`);
+      const t = s.trip;
+      s = e.act(s, v.actions[0]).state;
+      if (s.trip !== t) trips++;
+    }
+  }
+});
+
+test("every trip-strip label has a glossary entry, so each label explains itself on tap", { skip: fs.existsSync(contentFile) ? false : "content/index.js not present yet" }, () => {
+  const G = require("./gloss.js");
+  for (const [route, labels] of Object.entries(require(contentFile).lines.beatLabels))
+    for (const label of Object.values(labels)) assert.ok(G.labelKey(label), `${route} label ${label} has no glossary entry`);
 });

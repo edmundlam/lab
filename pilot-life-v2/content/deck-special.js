@@ -117,8 +117,8 @@
         { label: "Blame turbulence", fx: { morale: 3, file: -4 },
           out: "Customer relations sends 2A a voucher for the turbulence. The turbulence was you." }
       ] },
-    { id: "skel_bar_photo", beat: "skeleton", title: "A PHOTO FROM THE HOTEL BAR", cast: "partner", burner: "home",
-      text: "Your phone buzzes at breakfast. Someone from the other crew has sent {partner.name} a photo of the hotel bar, in good faith.",
+    { id: "skel_bar_photo", beat: "skeleton", title: "A PHOTO FROM THAT NIGHT", cast: "partner", burner: "home",
+      text: "Your phone buzzes at breakfast. Someone from the other crew has sent {partner.name} a photo from that night at the bar, in good faith.",
       options: [
         { label: "Tell the whole truth", fx: { home: -12, morale: -5 },
           out: "You tell it plainly. The silence afterwards is longer than the flight, and you are offered the spare room." },
@@ -128,7 +128,7 @@
           out: "You arrive unannounced. It is the first honest conversation in a while, and the longest." }
       ] },
     { id: "skel_photo_original", beat: "skeleton", title: "THE ORIGINAL", cast: "partner", burner: "home",
-      text: "{partner.name} has found the original photo from the hotel bar. The original has a timestamp.",
+      text: "{partner.name} has found the original photo from that night. The original has a timestamp.",
       options: [
         { label: "Tell the truth, at last", fx: { home: -14, morale: -5 },
           out: "You tell it plainly, months late. The spare room is made up before you finish." },

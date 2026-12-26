@@ -27,6 +27,9 @@
   const castFor = (content, role, level) => content.cast.filter((c) => c.role === role && (!c.levels || c.levels.includes(level)));
 
   const holds = (s, c) => !c || Object.entries(c).every(([k, v]) => COND[k].test(s, v));
+  /** The route the roster flies at the pilot's level: its own when the level allows it, else the first route the level
+   *  flies (an A350 move turns a short-haul roster into long haul until the next bid). */
+  const routeAt = (routes, s) => (routes.find((r) => r.id === s.roster.route && holds(s, r.when)) || routes.find((r) => holds(s, r.when))).id;
 
   /** True when the condition reads HOME or FRIENDS while that burner is out: such an option is hidden, not locked. */
   function readsOut(s, c) {
@@ -154,7 +157,7 @@
   /** First label in tuning.oddsLabels (highest `min` first) whose min the chance reaches. */
   const oddsLabel = (p, tuning) => { const { id, label } = tuning.oddsLabels.find((l) => p >= l.min); return { id, label }; };
 
-  const api = { COND, rangeOk, castFor, bidOdds, passOdds, oddsLabel, settle, ENDERS, CAUSES, BURNERS, LIFE, METER_MAX, BALANCE, METERS, RANGE_KEYS, COND_KEYS, FX_KEYS, NAME, clamp, perksActive, strongest, holds, readsOut, lockedText, applyFx, scaleFx, previewOf, fillText };
+  const api = { COND, rangeOk, castFor, bidOdds, passOdds, oddsLabel, settle, ENDERS, CAUSES, BURNERS, LIFE, METER_MAX, BALANCE, METERS, RANGE_KEYS, COND_KEYS, FX_KEYS, NAME, clamp, perksActive, strongest, holds, routeAt, readsOut, lockedText, applyFx, scaleFx, previewOf, fillText };
   if (typeof module === "object" && module.exports) module.exports = api;
   else (globalThis.PL2 = globalThis.PL2 || {}).rules = api;
 })();

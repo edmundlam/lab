@@ -25,6 +25,12 @@
       }
     }
 
+    function setLevel(s, level) {
+      s.level = level;
+      bindCast(s);
+      if (s.roster) s.roster.route = U.routeAt(content.ladder.routes, s);
+    }
+
     function newGame(seed, opts = {}) {
       const absurdity = opts.absurdity || T.absurdity.default, levels = T.absurdity.levels.map((l) => l.id);
       if (!levels.includes(absurdity)) throw new Error(`illegal: unknown absurdity ${absurdity}. Legal: ${levels.join(", ")}`);
@@ -220,7 +226,7 @@
           if (ph.step < 3) { ph.step++; break; }
           const L = content.lines.check;
           if (R.next(s) < U.passOdds(s, T, ph.score)) {
-            s.level = ph.to; bindCast(s);
+            setLevel(s, ph.to);
             s.outcome.push(fill(s, L.pass));
             s.logbook.push(`Year ${s.years}: ${fill(s, L.logPass)}`);
           } else {
@@ -243,7 +249,7 @@
             s.phase = { kind: "check", to: move.to, step: 1, score: 0, cards: [pick(1), pick(2), pick(3)] };
             break;
           }
-          if (move.to) { s.level = move.to; bindCast(s); s.logbook.push(`Year ${s.years}: ${ix.levels[move.to].name}.`); }
+          if (move.to) { setLevel(s, move.to); s.logbook.push(`Year ${s.years}: ${ix.levels[move.to].name}.`); }
           nextTrip(s, tr);
           break;
         }
