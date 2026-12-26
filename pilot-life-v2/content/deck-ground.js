@@ -185,6 +185,119 @@
           out: "The passport goes to Departures and the ring to a worried man at gate 12. The lizard goes to {purser.name}, for now." },
         { label: "Leave it to the ground staff", fx: { rest: 3, friends: -3, morale: -2, regard: { purser: -1 } },
           out: "Ground staff take the bag. {purser.name} watches it go and says nothing about the lizard, pointedly." }
+      ] },
+
+    { id: "gnd_turn_pick_two", beat: "ground", title: "25 MINUTES, THREE JOBS", when: SHORT, cast: "purser",
+      text: "Fourth sector of six, 25 minutes on stand. Security check, cabin tidy, catering count and boarding share the same 25 minutes. Lunch does not fit.",
+      options: [
+        { label: "Eat, and board a few minutes late", fx: { rest: 4, morale: 2, file: -4 },
+          out: "You eat a cold pasta salad in four minutes. Boarding starts late and the delay code has your name on it." },
+        { label: "Help tidy the cabin, skip lunch", fx: { friends: 4, rest: -5, regard: { purser: 1 } },
+          out: "You pull forty cups out of seat pockets. {purser.name} hands you a biscuit at 15:10, and that is lunch." },
+        { label: "Skip lunch, close the doors on time", fx: { file: 4, rest: -4, morale: -2 },
+          out: "Doors close on the minute. You eat the crew sandwich two hours later, with the checklist on your knee." }
+      ] },
+
+    { id: "gnd_nightstop_minimum", beat: "ground", title: "TWELVE HOURS, DOOR TO DOOR", when: { route: ["overtime", "reserve"] },
+      text: "A minimum nightstop: twelve hours from on blocks to report, and the hotel bus takes 35 minutes each way. The crew are going into town.",
+      options: [
+        { label: "Dinner in town", fx: { friends: 6, morale: 4, rest: -7 },
+          out: "Dinner is good and the bill arrives at 22:50. You get six hours' sleep and use all of them." },
+        { label: "Room service and bed", fx: { rest: 6, friends: -4, morale: -2 },
+          out: "Club sandwich at 21:00, lights out at 21:20. The crew photo from town has a gap where you would have been." },
+        { label: "Walk to the end of the street and back", fx: { morale: 3, rest: -2, friends: -2 },
+          out: "You see one church, one kebab shop and the hotel again. It counts as seeing the town." }
+      ] },
+
+    { id: "gnd_earlies_lates", beat: "ground", title: "THE LATES HAVE ARRIVED", when: { route: ["overtime", "reserve"] },
+      text: "You are on earlies: in at 15:00, out at 05:15. The lates crew check in at 21:00, wide awake and ordering food. They have saved you a chair.",
+      options: [
+        { label: "Join them", fx: { friends: 6, morale: 3, rest: -7 },
+          out: "Their evening is your middle of the night. You leave at 23:30 and they ask if you are feeling all right." },
+        { label: "Eat their starters, leave before mains", fx: { friends: 4, morale: 2, rest: -3 },
+          out: "You have their starters for dinner and are in bed before their mains arrive. They call it the earlies' menu." },
+        { label: "Protect the 03:45 alarm", fx: { rest: 6, friends: -4, morale: -2 },
+          out: "You are asleep by 21:15 in earplugs. The lates are still laughing in the corridor at midnight, faintly." }
+      ] },
+
+    { id: "gnd_tour_day_three", beat: "ground", title: "FOURTH CITY, DAY THREE", when: { route: ["overtime", "reserve"] }, cooldown: 8,
+      text: "Day three of a five-day tour: Toulouse, Porto, Hamburg, and tonight Naples. You have unpacked nothing since Monday, and rostering's request window closes tonight.",
+      options: [
+        { label: "Request there-and-backs next month", fx: { home: 5, morale: -3 },
+          out: "You ask for there-and-backs and home every night. Rostering will consider it, in the way rostering considers things." },
+        { label: "Request more tours", fx: { morale: 5, rest: -2, home: -4 },
+          out: "More cities, more allowances. Home learns where you are from the roster on the fridge." }
+      ] },
+
+    { id: "gnd_downtown_bus", beat: "ground", title: "THE DOWNTOWN HOTEL", when: { route: ["long"] },
+      text: "The company moved the crew hotel downtown, for the longer layovers. The bus from the airport takes an hour and forty minutes each way, in traffic.",
+      options: [
+        { label: "Go out, you are downtown now", fx: { morale: 6, rest: -6 },
+          out: "You see the river and eat late. The move was meant to give you more rest, and you spend it on the river." },
+        { label: "Sleep on the bus and in the room", fx: { rest: 5, morale: -3 },
+          out: "You sleep on the bus, in the lobby and in the room. Downtown is a view from the eighth floor." },
+        { label: "Ask for the airport hotel back", fx: { rest: 3, morale: -2, career: -2 },
+          out: "The hotel committee thanks you for your feedback and files it with the other three hundred." }
+      ] },
+
+    { id: "gnd_ski_train", beat: "ground", title: "36 HOURS AND A SKI TRAIN", when: { route: ["long"] }, cast: "fo",
+      text: "36 hours off. Half the crew will not leave their rooms. {fo.name} has found a train to the mountains that gets back an hour before pickup.",
+      options: [
+        { label: "Take the train", fx: { morale: 8, friends: 4, rest: -9, regard: { fo: 1 } },
+          out: "Two runs, one fondue and a sprint for the 15:12. You make pickup with snow in your crew bag." },
+        { label: "Go, but catch the earlier train back", fx: { morale: 4, rest: -4 },
+          out: "You leave after lunch. {fo.name} makes pickup with seven minutes to spare and does not mention it." },
+        { label: "Stay in the room", fx: { rest: 7, morale: -3, friends: -2 },
+          out: "You sleep, eat and sleep. {fo.name} sends a photo of a summit captioned \"pickup in 6h\"." }
+      ] },
+
+    { id: "gnd_room_service", beat: "ground", title: "ROOM SERVICE, PYJAMAS, 20:15", when: AWAY, cast: "purser",
+      text: "Room-service fries, pyjamas and a hotel film. Your feed says crew everywhere are on rooftop bars tonight. {purser.name} messages: \"rooftop?\"",
+      options: [
+        { label: "Go up to the rooftop", fx: { friends: 4, morale: 4, rest: -6 },
+          out: "The rooftop is windy and the drinks are fourteen euros. You get the photo, and nobody in it looks as relaxed as their feed." },
+        { label: "Post the fries", fx: { morale: 4, friends: 2, rest: -2 },
+          out: "You post the fries, captioned \"glamour\". It is your most-liked post. {purser.name} replies from the rooftop with a photo of the same fries." },
+        { label: "Admit you want bed", fx: { rest: 6, friends: -3, morale: -2 },
+          out: "You reply \"next time\" and are asleep by 21:00. Next time is also fries." }
+      ] },
+
+    { id: "gnd_crew_room_door", beat: "ground", title: "THE DOOR WITH NO SIGN", when: { route: ["long"] },
+      text: "The hotel keeps a crew room behind an unmarked door on the second floor. Your key card opens it. Inside, crews from four airlines are trading restaurant tips.",
+      options: [
+        { label: "Stay for one more round of stories", fx: { friends: 6, morale: 3, rest: -6 },
+          out: "You collect three restaurants and a ghost story about a cargo flight, and get to bed at 01:00." },
+        { label: "Take one tip and go", fx: { morale: 3, friends: 2, rest: -2 },
+          out: "You leave with a noodle place written on a napkin. It is excellent, and closed on Mondays." },
+        { label: "Go up to bed", fx: { rest: 5, friends: -3, morale: -2 },
+          out: "You sleep well. At breakfast everyone is talking about a noodle place you have never heard of." }
+      ] },
+
+    { id: "gnd_sick_cover", beat: "ground", title: "THE MORNING CREW IS ONE PILOT SHORT", when: AWAY, cast: "crewing",
+      text: "The FO on the morning crew has gone sick and the nearest standby is in another city. {crewing.name} rings your room at 22:10 to ask if you could, possibly, report early.",
+      options: [
+        { label: "Cover it on minimum rest", fx: { file: 6, career: 3, rest: -8, regard: { crewing: 1 } },
+          out: "You report at 05:30 with ten hours' rest, to the minute. The flight goes, and {crewing.name} uses the word \"hero\" once, flatly." },
+        { label: "Protect your rest", fx: { rest: 4, morale: -3, regard: { crewing: -1 } },
+          out: "You say no. 180 passengers spend the night in the hotel next door, and breakfast is crowded." }
+      ] },
+
+    { id: "gnd_nightstop_cancelled", beat: "ground", title: "HOME TONIGHT, ALLOWANCE GONE", when: { route: ["overtime", "reserve"] }, cast: "crewing",
+      text: "{crewing.name} offers to cancel tonight's nightstop: position home on the last flight, no allowance, in your own bed by 23:30.",
+      options: [
+        { label: "Take the bed", fx: { home: 6, rest: -2, morale: -3 },
+          out: "Your own bed, and next month a payslip with a hole in it the shape of a hotel night." },
+        { label: "Keep the nightstop", fx: { morale: 5, rest: -2, home: -4 },
+          out: "The allowance pays for dinner by the harbour. Home asks why you chose the harbour." }
+      ] },
+
+    { id: "gnd_usual_bakery", beat: "ground", title: "YOUR USUAL BAKERY", when: AWAY, cooldown: 8,
+      text: "Your fifth layover here this year. The woman at the bakery starts your order as you walk in, and you have a usual run along the river.",
+      options: [
+        { label: "Keep the routine", fx: { morale: 6, rest: -2, home: -3 },
+          out: "The run, the croissant, the same bench. For an hour you forget which city you live in." },
+        { label: "Call home from the bench", fx: { home: 5, morale: -2 },
+          out: "You describe the bench to home, who has never seen it and says so. You remember which city you live in." }
       ] }
   ];
 
