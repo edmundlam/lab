@@ -28,6 +28,7 @@ const SCENARIOS = {
   "card-perk": (v) => v.screen.kind === "card" && v.header.meters.some((m) => m.perk) && v.outcome.length + v.beats.length > 1,
   "card-out": (v) => v.screen.kind === "card" && v.header.meters.some((m) => m.out),
   "crossroads": (v) => v.screen.kind === "crossroads",
+  "card-danger": (v) => v.screen.kind === "card" && v.screen.options.some((o) => o.danger),
   "check": (v) => v.screen.kind === "check" && v.screen.step === 2,
   "end-retired": (v) => v.screen.kind === "end" && v.screen.cause === "retired",
   "end-early": (v) => v.screen.kind === "end" && v.screen.cause !== "retired",
@@ -57,12 +58,14 @@ async function pageChecks(page, label) {
       const name = (b.getAttribute("aria-label") || b.textContent || "").trim();
       if (!name) out.names.push(b.outerHTML.slice(0, 80));
     }
+    out.leak = (document.body.innerText.match(/\b(null|undefined|NaN)\b|\{\w+(\.\w+)?\}/) || [""])[0];
     out.noH1 = !document.querySelector("h1");
     out.noMain = !document.querySelector("main");
     return out;
   });
   if (r.names.length) bad(`${label}: unnamed controls ${r.names.join(" | ")}`);
   if (r.overflow) bad(`${label}: horizontal overflow`);
+  if (r.leak) bad(`${label}: placeholder text on screen: ${r.leak}`);
   if (r.posTab) bad(`${label}: positive tabindex`);
   if (r.noH1 || r.noMain) bad(`${label}: missing h1 or main landmark`);
   // Focus order: Tab through everything and compare with DOM order of focusables.
