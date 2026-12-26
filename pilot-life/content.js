@@ -70,16 +70,16 @@ const PILOT_CONTENT = {
   ],
 
   // A line's condition for a roster: a trade-off or a flavourful nudge attached to a sheet line. `fx` adds to the line (payMult is added to the multiplier;
-  // pop moves how many pilots want it, so + is harder to win). `tags` limits it to lines carrying one of them; `months` is as for lines. Text takes {captain}.
+  // pop moves how many pilots want it, so + is harder to win). `tags` limits it to lines carrying one of them; `months` is as for lines; `seat` limits it to FO or CPT. Text takes {captain}.
   conditions: [
     { id: "strike", label: "STRIKE WEEK", text: "Air traffic control has found a new reason to stand still. Half your sectors become a long talk with the coffee machine.", fx: { fat: -4, payMult: -0.05, pop: -10 }, tags: ["sh"] },
-    { id: "captain", label: "CAPT. {captain} ROSTERED", text: "Captain {captain} is on every sector. The flying is smooth, and the debriefs run longer than the flights.", fx: { fat: 3, payMult: 0.03, pop: 10 } },
+    { id: "captain", label: "CAPT. {captain} ROSTERED", text: "Captain {captain} is on every sector. The flying is smooth, and the debriefs run longer than the flights.", fx: { fat: 3, payMult: 0.03, pop: 10 }, seat: "FO" },
     { id: "refurb", label: "HOTEL REFURB", text: "The crew hotel is being refurbished. Your room is next to the lift shaft, and so is the drill. Crewing adds a small apology.", fx: { fat: 5, morale: -3, payMult: 0.05, pop: -10 }, tags: ["layover"] },
     { id: "bonus", label: "TRIP BONUS", text: "Crewing needs this line covered and has attached money to the problem. Everyone else has read the notice too.", fx: { payMult: 0.08, pop: 8 } },
     { id: "market", label: "CHRISTMAS MARKET LAYOVER", text: "Mulled wine at four euros a cup and a crew dinner that runs to 22:00. Nobody mentions the report time.", fx: { morale: 4, fat: 3, pop: 15 }, tags: ["layover"], months: [10, 11] },
     { id: "turns", label: "TIGHT TURNAROUNDS", text: "The schedule allows 25 minutes between flights. A sandwich needs 26, so you skip the sandwich.", fx: { fat: 4, payMult: 0.06, morale: -2 }, tags: ["sh"] },
     { id: "newhotel", label: "NEW CREW HOTEL", text: "The beds are firm, the shower is a mystery and the minibar is free. The bar has noticed that you noticed.", fx: { fat: -2, morale: 2, pop: 10 }, tags: ["layover"] },
-    { id: "tail", label: "DEADHEAD HOME", text: "The last day is a free seat home. You arrive sooner, in a different kind of tired.", fx: { slots: 1, fat: 3, payMult: -0.03 }, tags: ["layover", "sh"] },
+    { id: "tail", label: "DEADHEAD HOME", text: "The last day is a free seat home. You arrive sooner, in a different kind of tired.", fx: { slots: 1, fat: 3, payMult: -0.03 }, tags: ["layover"] },
     { id: "swap", label: "REST DAY MOVED", text: "Crewing moved one rest day to a Tuesday and called it flexibility. The Tuesday pays.", fx: { slots: -1, payMult: 0.07 } },
     { id: "headwind", label: "HEADWINDS ALL MONTH", text: "The jet stream has taken against you. Every flight plan adds 40 minutes, and the hours are paid.", fx: { fat: 4, payMult: 0.04 }, tags: ["lh"] },
     { id: "bunks", label: "CREW REST UPGRADE", text: "The bunks have been moved away from the galley. The galley has noticed and filed a complaint.", fx: { fat: -4, pop: 10 }, tags: ["lh"] },

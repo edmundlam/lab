@@ -524,7 +524,7 @@ function payslip(v) {
   const pays = v.actions.filter((a) => a.t === "pay");
   const subs = p.owned.filter((it) => it.monthly);
   const cancelBtns = subs.map((it) => h("button", { class: "ghost", type: "button", "aria-pressed": "false", onclick: (e) => { ptr(e); const at = st.cancel.indexOf(it); if (at >= 0) st.cancel.splice(at, 1); else st.cancel.push(it); refresh(); } }));
-  const owned = h("div", { class: "row owned" }, h("span", { class: "dim", text: "Owned: " + (p.owned.length ? p.owned.map((it) => it.name + (it.monthly ? ` (${eur(it.monthly)}/month)` : "") + (it.left ? ` (${it.left} rosters left)` : "")).join(", ") : "nothing yet") + "." }), cancelBtns);
+  const owned = h("div", { class: "row owned" }, h("span", { class: "dim", text: "Owned: " + (p.owned.length ? p.owned.map((it) => it.name + (it.monthly ? ` (${eur(it.monthly)}/month)` : "") + (it.left ? ` (${it.left} roster${it.left === 1 ? "" : "s"} left)` : "")).join(", ") : "nothing yet") + "." }), cancelBtns);
   const payBtns = pays.map((a, i) => h("button", { class: "ghost", type: "button", "aria-pressed": "false", "data-key": PAY_KEYS[i], onclick: (e) => { ptr(e); st.pay = st.pay === a.amount ? 0 : a.amount; refresh(); }, text: `[${PAY_KEYS[i].toUpperCase()}] PAY ${eur(a.amount)}` }));
   // Tap adds a day to a pick; tapping once every free day is placed starts over. With no free days the tap just picks one.
   const placed = () => Object.values(st.days).reduce((a, n) => a + n, 0);

@@ -62,7 +62,7 @@ function body(v) {
       `crash ${p.crash.slots}${p.crash.text ? " (" + p.crash.text + ")" : ""}, free day slots ${p.free}`,
       "picks: " + p.picks.map((x) => `${x.id} (${x.perSlotText}; ${x.slotsText})`).join("; "),
       "shop (this payslip): " + p.shop.map((x) => `${x.id} ${x.priceText}${x.affordable ? "" : "!"}`).join(" "),
-      "owned: " + (p.owned.map((x) => x.id + (x.monthly ? ` (${x.monthly}/month, cancel ${x.id})` : "") + (x.left ? ` (${x.left} rosters left)` : "")).join(" ") || "nothing")];
+      "owned: " + (p.owned.map((x) => x.id + (x.monthly ? ` (${x.monthly}/month, cancel ${x.id})` : "") + (x.left ? ` (${x.left} roster${x.left === 1 ? "" : "s"} left)` : "")).join(" ") || "nothing")];
   }
   if (v.ambition) return ["== AMBITION ==", ...v.ambition.options.map((a) => `${a.id}: ${a.name}. ${a.blurb}`)];
   if (v.crossroads) return ["== CROSSROADS ==", ...v.crossroads.options.map((o) => `${o.to}: ${o.name}${o.legal ? "" : " [UNMET]"} ${o.reqs.map((r) => (r.met ? "+" : "-") + r.text).join(" ")}`)];

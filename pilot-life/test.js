@@ -1434,6 +1434,7 @@ test("content lint: every condition is a closed trade-off that some line can car
     assert.ok(good.length && bad.length, c.id + " must give something and cost something");
     for (const t of c.tags || []) assert.ok(lineTags.has(t), c.id + " tag " + t);
     for (const m of c.months || []) assert.ok(m >= 0 && m < 12);
+    assert.ok(!c.seat || ["FO", "CPT"].includes(c.seat), c.id + ".seat");
     assert.ok(!/\{(?!captain\})/.test(c.label + c.text), c.id + " uses an unknown placeholder");
     assert.ok(C.lines.some((l) => !c.tags || c.tags.some((t) => l.tags.includes(t))), c.id + " fits no line");
   }
@@ -1481,6 +1482,31 @@ test("sheets vary in their conditions, and Reserve never carries one", () => {
     assert.ok(!E.getView(s).bid.lines.find((l) => l.id === "reserve").cond);
   }
   assert.ok(seen.size >= 6, "variety of conditions seen: " + seen.size);
+});
+
+test("a captain never sees a condition that rosters another captain beside them", () => {
+  const fo = C.conditions.filter((c) => c.seat === "FO").map((c) => c.label.split("{")[0]);
+  assert.ok(fo.length);
+  for (let i = 0; i < 80; i++) {
+    const s = E.newGame("cpt" + i, OPTS);
+    s.position = "M-SH-CPT"; s.coSen = 100;
+    E._internals.enterBid(s);
+    for (const l of E.getView(s).bid.lines) assert.ok(!l.cond || !fo.some((p) => l.cond.label.startsWith(p)), l.cond && l.cond.label);
+  }
+});
+
+test("the sheet's guaranteed winnable line is offered without a condition", () => {
+  let seen = 0;
+  for (let i = 0; i < 80; i++) {
+    const s = E.newGame("plain" + i, OPTS);
+    s.coSen = 0;
+    E._internals.enterBid(s);
+    if (!s.plain) continue;
+    seen++;
+    const line = E.getView(s).bid.lines.find((l) => l.id === s.plain);
+    assert.ok(line && !line.cond && line.odds >= 50, s.plain);
+  }
+  assert.ok(seen > 0, "the guarantee never triggered");
 });
 
 // ---------------------------------------------------------------- line table

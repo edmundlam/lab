@@ -99,7 +99,7 @@
     if (line.id === "reserve" || line.id === s.plain) return null;
     const h = cyrb53(s.seed + ":cond:" + s.turn + ":" + line.id);
     if ((h % 1000) / 1000 >= C.pacing.conditionP) return null;
-    const pool = C.conditions.filter((c) => (!c.tags || c.tags.some((t) => line.tags.includes(t))) && (!c.months || c.months.includes(s.month)));
+    const pool = C.conditions.filter((c) => (!c.tags || c.tags.some((t) => line.tags.includes(t))) && (!c.months || c.months.includes(s.month)) && (!c.seat || c.seat === posParts(s.position).seat));
     return pool.length ? pool[Math.floor(h / 1000) % pool.length] : null;
   }
   // The one place a condition changes a line: bids, awards and the view all read lines through here.
