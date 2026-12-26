@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Pilot Life 2: Fifteen Trips</title>
 <meta name="description" content="A short airline-pilot life game. Fifteen trips, five meters, no way to keep them all alive.">
-<script defer src="https://umami-taupe-gamma.vercel.app/script.js" data-website-id="a1be0c78-139e-413a-bb3c-e28b3b9dbe5c" data-domains="edmundlam.github.io"></script>
+<script defer src="https://umami-taupe-gamma.vercel.app/script.js" data-website-id="a1be0c78-139e-413a-bb3c-e28b3b9dbe5c" data-exclude-search="true" data-domains="edmundlam.github.io"></script>
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -13,7 +13,7 @@
   <div class="top"><b>PILOT LIFE 2</b><span class="tools"><button class="tbtn" id="btnPrint" type="button"></button><button class="tbtn" id="btnGloss" type="button" aria-haspopup="dialog">GLOSSARY</button><button class="tbtn" id="btnNew" type="button">NEW RUN</button></span></div>
   <div id="banner" hidden></div>
   <section id="hdr" aria-label="Status" hidden></section>
-  <div id="log" class="slip" aria-label="What just happened" hidden></div>
+  <div id="log" class="slip" aria-label="What just happened" aria-live="polite" hidden></div>
   <main id="screen" aria-label="Game screen"></main>
 </div>
 <div class="foot"><span class="keys">Number keys choose. Escape closes notes.</span><span id="seedline"></span></div>

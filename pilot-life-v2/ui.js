@@ -21,8 +21,9 @@
     set(k, v) { try { localStorage.setItem("pilotlife2." + k, JSON.stringify(v)); } catch (e) { } },
   };
   const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const S = { print: "normal", ...(reduced ? { print: "off" } : {}), ...store.get("settings", {}) };
   const PRINTS = ["normal", "fast", "off"];
+  const S = { print: "normal", ...(reduced ? { print: "off" } : {}), ...store.get("settings", {}) };
+  if (!PRINTS.includes(S.print)) S.print = reduced ? "off" : "normal";
 
   function track(name, data) {
     if (G.sandbox) return;
@@ -37,6 +38,7 @@
   const save = () => { if (!G.sandbox) store.set("save", { seed: G.seed, absurdity: G.abs, moves: G.moves }); };
 
   function load(seed, abs, moves, sandbox) {
+    if (moves.some((m) => M.parseMove(m).t === "next")) throw new Error("illegal: a replay cannot contain next");
     let state = E.newGame(String(seed), { absurdity: abs });
     for (const m of moves) state = E.act(state, M.parseMove(m)).state;
     Object.assign(G, { seed: String(seed), abs, moves: moves.slice(), sandbox, state, view: E.getView(state), prev: null, bid: {}, newBest: false, bestBefore: store.get("best", 0) });
@@ -139,12 +141,12 @@
       h("p", { class: "sub", text: sc.step === "background" ? "Pick the pilot you were before the first trip. It changes your start and your age." : "Pick who you go home to. It changes how fast HOME drains and what it pays back." }),
       sc.step === "background" && !G.moves.length ? absPicker(sc.absurdity) : null,
       h("div", { class: "opts" }, sc.options.map((o, i) => h("button", { class: "opt", type: "button", "data-i": i, onclick: () => pick(o) },
-        h("span", { class: "k", "aria-hidden": "true", text: String(i + 1) }), h("span", { class: "t", text: o.name }), h("span", { class: "x" }, rich(o.blurb))))),
+        h("span", { class: "k", "aria-hidden": "true", text: String(i + 1) }), h("span", { class: "t", text: o.name }), h("span", { class: "x", text: o.blurb })))),
     ];
   }
   function absPicker(abs) {
     return h("div", { class: "field" }, h("span", { class: "dim", id: "absl", text: "ABSURDITY" }), h("div", { class: "seg", role: "group", "aria-labelledby": "absl" },
-      abs.levels.map(({ id, name }) => h("button", { type: "button", "aria-pressed": String(abs.current === id), text: `${id} ${name}`, onclick: () => { if (abs.current !== id) { load(G.seed, id, [], false); save(); render(); } } }))));
+      abs.levels.map(({ id, name }) => h("button", { type: "button", "aria-pressed": String(abs.current === id), text: `${id} ${name}`, onclick: () => { if (abs.current !== id && okToReplaceSave()) { load(G.seed, id, [], false); save(); render(); } } }))));
   }
 
   function card(sc) {
@@ -179,7 +181,7 @@
       h("p", { class: "sub" }, "Pick a route and one priority. The routes below show your odds of ", gloss.term("bid", "winning the bid"), ". A refused bid puts you on ", gloss.term("reserve", "Reserve"), "."),
       h("h2", { id: "g-route", text: "ROUTE" }),
       group("route", sc.routes, (r, on) => h("button", { class: "opt" + (on ? " sel" : ""), type: "button", "aria-pressed": String(on), "data-id": r.id, onclick: () => toggle("route", r.id) },
-        h("span", { class: "t", text: r.name }), h("span", { class: "b " + r.odds.replace(" ", ""), text: r.odds }), h("span", { class: "x" }, rich(r.blurb)))),
+        h("span", { class: "t", text: r.name }), h("span", { class: "b " + r.odds.replace(" ", ""), text: r.odds }), h("span", { class: "x", text: r.blurb }))),
       h("h2", { id: "g-priority", text: "PRIORITY" }),
       h("p", { class: "sub", text: "Your priority meter drains slower until the next bid season." }),
       group("priority", sc.priorities, (p, on) => h("button", { class: "opt" + (on ? " sel" : ""), type: "button", "aria-pressed": String(on), "data-id": p.id, onclick: () => toggle("priority", p.id) },
@@ -201,7 +203,7 @@
           h("div", {}, h("span", { class: "lab", text: "YEARS FLOWN" }), h("div", { class: "big", text: String(sc.years) }), h("div", { class: "rank", text: G.newBest ? "NEW BEST" : `BEST ${best}` })),
           h("div", {}, h("span", { class: "lab", text: "SEED" }), h("div", { class: "seed", text: sc.seed })),
           h("a", { class: "replay", href: link, text: "REPLAY LINK" }))),
-      h("div", { class: "row" }, h("button", { class: "go", type: "button", text: "NEW RUN", onclick: () => doAct(act((a) => a.t === "next")) })),
+      h("div", { class: "row" }, h("button", { class: "go", type: "button", text: "NEW RUN", onclick: () => okToReplaceSave() && doAct(act((a) => a.t === "next")) })),
     ];
   }
   const SCREENS = { setup, card, check, crossroads, bid, end };
@@ -227,25 +229,40 @@
   $("#btnPrint").onclick = () => { S.print = PRINTS[(PRINTS.indexOf(S.print) + 1) % PRINTS.length]; store.set("settings", S); render(false); };
   $("#btnNew").onclick = () => {
     const mid = G.moves.length && G.view.screen.kind !== "end";
-    if (mid && !confirm("Abandon this run and start a new one?")) return;
+    if (G.sandbox ? !okToReplaceSave() : mid && !confirm("Abandon this run and start a new one?")) return;
     history.replaceState(null, "", location.pathname);
     startFresh(randomSeed(), G.abs); render();
   };
   document.addEventListener("keydown", (ev) => {
-    if (ev.ctrlKey || ev.metaKey || ev.altKey || !/^[1-9]$/.test(ev.key) || $("#dlg").open) return;
+    if (ev.ctrlKey || ev.metaKey || ev.altKey || !/^[1-9]$/.test(ev.key) || $("#dlg").open || !$("#gloss").hidden) return;
     const b = document.querySelector(`#screen .opt[data-i="${Number(ev.key) - 1}"]`);
     if (b) b.click();
   });
 
+  /** A replay starting a run of its own would overwrite the saved run; ask first when that run is still in progress. */
+  function okToReplaceSave() {
+    const saved = store.get("save", null);
+    if (!G.sandbox || !saved || !(saved.moves || []).length) return true;
+    let inProgress = true;
+    try { inProgress = E.replay(saved.seed, { absurdity: parseAbs(saved.absurdity) || ABS.default }, saved.moves).phase.kind !== "end"; } catch (e) { /* a save that no longer replays is still the player's */ }
+    return !inProgress || confirm("This replaces your saved run in progress. Start a new run?");
+  }
+
+  // A replay or save that no longer matches the game never touches storage: a broken replay opens a blank sandbox,
+  // and a broken save is kept under pilotlife2.save.broken before a fresh run replaces it.
   function boot() {
     const q = new URLSearchParams(location.search), qAbs = parseAbs(q.get("abs")), saved = store.get("save", null);
-    try {
-      if (q.get("seed") && q.get("moves") != null) load(q.get("seed"), qAbs || ABS.default, parseMoves(q.get("moves")), true);
-      else if (q.get("seed")) { startFresh(q.get("seed"), qAbs || ABS.default); history.replaceState(null, "", location.pathname); }
-      else if (saved && saved.seed) load(saved.seed, parseAbs(saved.absurdity) || ABS.default, saved.moves || [], false);
-      else startFresh(randomSeed(), qAbs || ABS.default);
-    } catch (e) { startFresh(randomSeed(), qAbs || ABS.default); }
+    let notice = null;
+    if (q.get("seed") && q.get("moves") != null) {
+      try { load(q.get("seed"), qAbs || ABS.default, parseMoves(q.get("moves")), true); }
+      catch (e) { load(q.get("seed"), qAbs || ABS.default, [], true); notice = "This replay link no longer matches the game, so it starts from the beginning."; }
+    } else if (q.get("seed")) { startFresh(q.get("seed"), qAbs || ABS.default); history.replaceState(null, "", location.pathname); }
+    else if (saved && saved.seed) {
+      try { load(saved.seed, parseAbs(saved.absurdity) || ABS.default, saved.moves || [], false); }
+      catch (e) { store.set("save.broken", saved); startFresh(randomSeed(), ABS.default); notice = "Your saved run no longer matches the game, so a new run has started."; }
+    } else startFresh(randomSeed(), qAbs || ABS.default);
     render();
+    if (notice) flash(notice);
   }
   boot();
 })();

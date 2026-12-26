@@ -58,6 +58,9 @@ async function pageChecks(page, label) {
       if (!name) out.names.push(b.outerHTML.slice(0, 80));
     }
     out.leak = (document.body.innerText.match(/\b(null|undefined|NaN)\b|\{\w+(\.\w+)?\}/) || [""])[0];
+    out.nested = document.querySelectorAll("button .gl, button [role=button]").length;
+    out.liveLog = document.querySelector("#log").getAttribute("aria-live") === "polite";
+    out.searchExcluded = !!document.querySelector("script[data-website-id][data-exclude-search=true]");
     out.noH1 = !document.querySelector("h1");
     out.noMain = !document.querySelector("main");
     return out;
@@ -65,6 +68,9 @@ async function pageChecks(page, label) {
   if (r.names.length) bad(`${label}: unnamed controls ${r.names.join(" | ")}`);
   if (r.overflow) bad(`${label}: horizontal overflow`);
   if (r.leak) bad(`${label}: placeholder text on screen: ${r.leak}`);
+  if (r.nested) bad(`${label}: ${r.nested} interactive term(s) nested inside a button`);
+  if (!r.liveLog) bad(`${label}: #log is not aria-live=polite`);
+  if (!r.searchExcluded) bad(`${label}: the analytics tag sends the query string`);
   if (r.posTab) bad(`${label}: positive tabindex`);
   if (r.noH1 || r.noMain) bad(`${label}: missing h1 or main landmark`);
   const order = await page.evaluate(() => {
@@ -127,6 +133,39 @@ async function main() {
     if (JSON.stringify(after) !== JSON.stringify(saved)) bad("replay link overwrote the saved run");
     if ((await r2.$$("#banner:not([hidden])")).length !== 1) bad("replay banner missing");
     await r2.screenshot({ path: path.join(OUT, "replay-375.png"), fullPage: true });
+
+    const base = URL0;
+    for (const moves of ["c 9", "next"]) {
+      const r3 = await ctx.newPage();
+      await r3.goto(`${base}?seed=x&abs=2&moves=${encodeURIComponent(moves)}`);
+      await r3.waitForSelector("#ttl");
+      const kept = await r3.evaluate(() => localStorage.getItem("pilotlife2.save"));
+      if (kept !== JSON.stringify(saved)) bad(`a replay link that no longer replays ("${moves}") overwrote the saved run`);
+      await r3.close();
+    }
+
+    const mid = find(SCENARIOS["card-perk"]), midSave = JSON.stringify({ seed: mid.seed, absurdity: 2, moves: mid.moves });
+    const r4 = await ctx.newPage();
+    await r4.goto(URL0);
+    await r4.evaluate((v) => localStorage.setItem("pilotlife2.save", v), midSave);
+    await r4.goto(link);
+    await r4.waitForSelector(".pass");
+    let asked = false;
+    r4.on("dialog", (d) => { asked = true; d.dismiss(); });
+    await r4.click("text=NEW RUN >> nth=-1");
+    const midAfter = await r4.evaluate(() => localStorage.getItem("pilotlife2.save"));
+    if (!asked || midAfter !== midSave) bad("NEW RUN from a replay replaced a saved run in progress without asking");
+    await r4.evaluate((v) => localStorage.setItem("pilotlife2.save", v), JSON.stringify(saved));
+    await r4.close();
+
+    const r5 = await ctx.newPage(), r5errors = [];
+    r5.on("pageerror", (e) => r5errors.push(e.message));
+    await r5.addInitScript(() => localStorage.setItem("pilotlife2.settings", JSON.stringify({ print: 5 })));
+    await r5.goto(URL0);
+    await r5.waitForSelector("#ttl");
+    if (r5errors.length) bad("a bad print setting throws: " + r5errors.join("; "));
+    await r5.evaluate(() => localStorage.setItem("pilotlife2.settings", JSON.stringify({ print: "off" })));
+    await r5.close();
     await page.reload(); await page.waitForSelector(".pass");
   }
   await browser.close();
