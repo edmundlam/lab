@@ -109,7 +109,7 @@
       options: [
         { label: "Take a month off at half pay", fx: { home: 15, career: -12, morale: 3 },
           out: "You take the month. Nobody at the airline notices, which is the point and also slightly hurtful." },
-        { label: "Ask rostering for a lighter roster", fx: { home: 10, file: -6, career: -4 },
+        { label: "Ask rostering for a lighter month", fx: { home: 10, file: -6, career: -4 },
           out: "Rostering puts you on the quiet list and HR writes \"change in commitment\" on your folder." },
         { label: "Promise next month will be better", fx: { home: 5, morale: -5 },
           out: "You promise. Everybody has heard it before, including you." }

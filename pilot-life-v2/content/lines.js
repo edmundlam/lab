@@ -106,7 +106,7 @@
           "Bid granted: short haul. Rostering has honoured your {priority} priority, in pencil.",
           "Short haul, as bid. The Tuesday Bilbao is on it, as it is on everything.",
           "Bid granted: short haul. Your {priority} priority is noted on line 14 of a form nobody reads.",
-          "Short haul, granted. Crewing adds a note: \"Mostly earlies. Sorry. Not very sorry.\"",
+          "Short haul, granted. Rostering adds a note: \"Mostly earlies. Sorry. Not very sorry.\"",
           "Bid granted: short haul, {priority} first. Three Nice turns and a Clermont-Ferrand to keep you humble.",
           "Short haul, as requested. The roster has the shape of a good month, from a distance.",
           "Bid granted: short haul. Your {priority} priority survived, mostly by being in the right colour."
@@ -148,7 +148,7 @@
         "Your bid went to someone further up the list. Standby from 04:00.",
         "Bid refused, with regret, in a template. Standby it is.",
         "Seniority wins again. You are on standby, and the phone is on charge.",
-        "Bid refused. Crewing says you were very close, which is what crewing always says.",
+        "Bid refused. Rostering says you were very close, which is what rostering always says.",
         "Your bid lost to someone who joined in 1998. Standby, with a {priority} priority nobody can promise.",
         "Bid refused. You are on standby, which is a roster in the way that weather is a forecast."
       ]
