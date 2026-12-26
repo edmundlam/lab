@@ -282,6 +282,24 @@ async function checkSplitDays({ page, sizeName, screens, problems }) {
   if ((await savedN(page)) !== n0 + 1) problems.push(`split: move count after confirm on ${sizeName}`);
 }
 
+async function checkCurtainsSplit({ page, sizeName, problems }) {
+  // a crashing payslip: curtains in the basket end the crash, the pips grow by a day, and a 1+1+1 split of the new days confirms
+  const moves = "bg selfsponsored;trait airbuslifer;bid lates f0;c 1;off hobby;bid nightstop f0;c 1;off crash_pad;bid earlies f0;c 1;c 1;c 1;off home;amb four_stripes;skip grind;c 1;x stay;bid islands f0;c 1";
+  await page.goto(`${PAGE}?seed=c1&abs=2&moves=${encodeURIComponent(moves)}`);
+  await page.waitForSelector("#screen .order");
+  const free = () => page.evaluate(() => document.querySelector(".freeslots").textContent.length);
+  const crash = () => page.evaluate(() => !document.querySelector("#screen .crash").hidden);
+  if (!(await crash()) || (await free()) !== 1) { problems.push(`curtains: expected a crash and 1 free day on ${sizeName}`); return; }
+  await page.click("#screen .item >> text=Blackout Curtains");
+  if (await crash()) problems.push(`curtains: crash line still shown with curtains in the basket on ${sizeName}`);
+  if ((await free()) !== 2) problems.push(`curtains: free-day pips did not grow on ${sizeName}`);
+  await page.keyboard.press("2"); await page.keyboard.press("3");
+  await page.click("#screen .orderbar .go");
+  await page.waitForSelector("#screen .receipt .fine", { state: "attached" });
+  const last = await page.evaluate(() => JSON.parse(localStorage.getItem("pilotlife.save")).moves.slice(-1)[0]);
+  if (!/^off \w+1\+\w+1$/.test(last)) problems.push(`curtains: saved move is "${last}" on ${sizeName}`);
+}
+
 async function checkPayslipInRed({ page, sizeName, screens, seeds, kinds, rows, problems, dialog }) {
   // a payslip that opens in the red can still be confirmed with an empty basket (r13 H1)
   {
@@ -697,6 +715,7 @@ async function checkPrinter(browser, { screens, problems, consoleErrors }) {
     await checkPayslip(env);
     await checkPayslipInRed(env);
     await checkSplitDays(env);
+    await checkCurtainsSplit(env);
     await checkEnterOnFocus(env);
     await checkExplainers(env);
     await checkMenu(env);

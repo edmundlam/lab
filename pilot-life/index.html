@@ -482,14 +482,18 @@ function month(v) {
 
 function payslip(v) {
   const p = v.payslip;
+  const crashEl = h("div", { class: "crash" });
   const slip = h("div", { class: "paper" },
     h("h2", { text: "PAYSLIP, " + v.header.month + " Y" + v.header.year }),
     p.lines.map((l) => h("div", { class: "slip" }, h("span", { text: l.label }), h("span", { class: l.amount < 0 ? "neg" : "", text: (l.amount < 0 ? "-" : "") + eur(Math.abs(l.amount)).replace("-", "") }))),
     h("div", { class: "slip net" }, h("span", { text: "NET" }), h("span", { class: p.net < 0 ? "neg" : "", text: eur(p.net) })),
     v.monthEnd ? h("p", { class: "logbook" }, h("span", { class: "dim", text: `LOGBOOK, ${v.header.month} Y${v.header.year}: ` }), rich(v.monthEnd)) : null,
-    p.crash.slots ? h("div", { class: "crash", text: `${p.crash.text} (${p.crash.slots} day${p.crash.slots > 1 ? "s" : ""} lost, slept off: FATIGUE ${p.crash.fatigue}, HEALTH +${p.crash.health})` }) : null);
-  const free = h("p", {}, "Free days off: ", h("span", { class: "pips freeslots", "aria-label": p.free + " free", text: p.free ? "■".repeat(p.free) : "none" }), h("span", { class: "dim", text: p.free ? "  Tap a pick once for each day. Split them if you like, then confirm." : "  Pick anyway. The mainframe wants a form." }));
+    crashEl);
+  const freePips = h("span", { class: "pips freeslots" }), freeHint = h("span", { class: "dim" });
+  const free = h("p", {}, "Free days off: ", freePips, freeHint);
   // Everything on this page is chosen first and committed together by one CONFIRM: days off, shop basket, debt payment.
+  // `cur` is the payslip as it will stand once the basket, cancellations and payment are applied: a curtain bought here can end today's crash.
+  let cur = p;
   const cash = v.header.cash, st = { days: {}, basket: [], pay: 0, cancel: [] };
   const spent = () => st.basket.reduce((a, it) => a + it.price, 0) + st.pay;
   const order = h("div", { class: "box order", "aria-live": "polite" }, h("span", { class: "cap", text: "YOUR ORDER" }));
@@ -513,14 +517,25 @@ function payslip(v) {
   const payBtns = pays.map((a, i) => h("button", { class: "ghost", type: "button", "aria-pressed": "false", "data-key": PAY_KEYS[i], onclick: (e) => { ptr(e); st.pay = st.pay === a.amount ? 0 : a.amount; refresh(); }, text: `[${PAY_KEYS[i].toUpperCase()}] PAY ${eur(a.amount)}` }));
   // Tap adds a day to a pick; tapping once every free day is placed starts over. With no free days the tap just picks one.
   const placed = () => Object.values(st.days).reduce((a, n) => a + n, 0);
-  const offReady = () => (p.free ? placed() === p.free : Object.keys(st.days).length === 1);
-  const offText = () => p.picks.filter((k) => k.id in st.days && (st.days[k.id] || !p.free)).map((k) => (p.free ? st.days[k.id] + "x " : "") + k.label).join(" + ");
-  const tapPick = (k) => { if (!p.free) st.days = { [k.id]: 0 }; else { if (placed() >= p.free) st.days = {}; st.days[k.id] = (st.days[k.id] || 0) + 1; } refresh(); };
+  const offReady = () => (cur.free ? placed() === cur.free : Object.keys(st.days).length === 1);
+  const offText = () => p.picks.filter((k) => k.id in st.days && (st.days[k.id] || !cur.free)).map((k) => (cur.free ? st.days[k.id] + "x " : "") + k.label).join(" + ");
+  const tapPick = (k) => { if (!cur.free) st.days = { [k.id]: 0 }; else { if (placed() >= cur.free) st.days = {}; st.days[k.id] = (st.days[k.id] || 0) + 1; } refresh(); };
   const pickPips = p.picks.map(() => h("span", { class: "pips", "aria-hidden": "true" })), pickSr = p.picks.map(() => h("span", { class: "sr" }));
   const pickBtns = p.picks.map((k, i) => opt({ key: String(i + 1), title: "DAYS OFF: " + k.label, sub: k.perSlotText + " per day, " + k.slotsText, onclick: () => tapPick(k), extra: h("span", {}, pickPips[i], pickSr[i]) }));
+  const pickText = p.picks.map((k) => k.perSlotText + k.slotsText);
   const line = (l, r, cls) => h("div", { class: "oln " + (cls || "") }, h("span", { text: l }), h("span", { text: r }));
+  const previewSlip = () => {
+    try { return E.getView([...st.cancel.map((it) => ({ t: "cancel", id: it.id })), ...buys(), ...(st.pay ? [{ t: "pay", amount: st.pay }] : [])].reduce((x, a) => E.act(x, a).state, G.state)).payslip; } catch (e) { return cur; }
+  };
   function refresh() {
-    const total = spent();
+    const total = spent(), next = previewSlip();
+    if (next.free !== cur.free) st.days = {};
+    cur = next;
+    crashEl.hidden = !cur.crash.slots;
+    crashEl.textContent = cur.crash.slots ? `${cur.crash.text} (${cur.crash.slots} day${cur.crash.slots > 1 ? "s" : ""} lost, slept off: FATIGUE ${cur.crash.fatigue}, HEALTH +${cur.crash.health})` : "";
+    freePips.setAttribute("aria-label", cur.free + " free"); freePips.textContent = cur.free ? "■".repeat(cur.free) : "none";
+    freeHint.textContent = cur.free ? "  Tap a pick once for each day. Split them if you like, then confirm." : "  Pick anyway. The mainframe wants a form.";
+    cur.picks.forEach((k, i) => { if (pickText[i] !== k.perSlotText + k.slotsText) { pickText[i] = k.perSlotText + k.slotsText; pickBtns[i].querySelector(".x").replaceChildren(...rich(k.perSlotText + " per day, " + k.slotsText, true)); } });
     p.shop.forEach((it, i) => {
       const on = st.basket.includes(it), b = itemBtns[i];
       b.classList.toggle("sel", on); b.setAttribute("aria-pressed", on);
@@ -529,14 +544,14 @@ function payslip(v) {
     pays.forEach((a, i) => { const on = st.pay === a.amount; payBtns[i].setAttribute("aria-pressed", on); payBtns[i].disabled = !on && total - st.pay + a.amount > cash + fx("cashFx"); });
     subs.forEach((it, i) => { const on = st.cancel.includes(it); cancelBtns[i].setAttribute("aria-pressed", on); cancelBtns[i].textContent = on ? `KEEP ${it.name}` : `CANCEL ${it.name} (${eur(it.monthly)}/MONTH)`; });
     p.picks.forEach((k, i) => {
-      const n = st.days[k.id] || 0, on = p.free ? n > 0 : k.id in st.days;
+      const n = st.days[k.id] || 0, on = cur.free ? n > 0 : k.id in st.days;
       pickBtns[i].classList.toggle("sel", on); pickBtns[i].setAttribute("aria-pressed", on);
-      pickSr[i].textContent = p.free ? `${n} of ${p.free} days on this.` : on ? "Chosen." : "";
+      pickSr[i].textContent = cur.free ? `${n} of ${cur.free} days on this.` : on ? "Chosen." : "";
       pickPips[i].textContent = "■".repeat(n);
     });
     const cashAfter = cash - total + fx("cashFx"), monthly = fx("monthly") - st.cancel.reduce((a, it) => a + it.monthly, 0);
     order.replaceChildren(order.firstChild,
-      line("Days off", offReady() ? offText() : p.free ? `${p.free - placed()} of ${p.free} still to place` : "choose one above", offReady() ? "" : "dim"),
+      line("Days off", offReady() ? offText() : cur.free ? `${cur.free - placed()} of ${cur.free} still to place` : "choose one above", offReady() ? "" : "dim"),
       ...st.basket.map((it) => line(it.name, it.priceText)),
       ...(st.pay ? [line("Debt payment", eur(st.pay))] : []),
       line("Spending today", eur(total), "tot"),

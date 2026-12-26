@@ -567,7 +567,6 @@
     s.stock = drawStock(s);
     const fail = failState(s);
     if (fail) { s.ending = fail; return finish(s); }
-    s.payCrash = crashSlots(s);
     s.phase = "PAYSLIP";
   }
 
@@ -590,12 +589,10 @@
     const per = byId(C.picks, pickId).perSlot.home || 0;
     return per > 0 ? Math.round(per * Math.min(crash, s.award.slots) * C.pacing.crashHomeShare) : 0;
   }
-  // Fixed when the payslip opens, so a curtain bought on it cannot undo today's crash; older saves compute it.
-  const payCrash = (s) => (s.payCrash === undefined ? crashSlots(s) : s.payCrash);
   const freeSlots = (s, crash) => Math.max(s.award.id === "reserve" ? C.pacing.reserveFreeSlots : 0, s.award.slots - crash);
   // `days` maps pick id to days; with no free days it holds the one tapped pick at 0.
   function closeRoster(s, days) {
-    const crash = payCrash(s);
+    const crash = crashSlots(s);
     const free = freeSlots(s, crash);
     const picks = Object.entries(days).filter(([, n]) => n || !free);
     if (crash) { applyPick(s, "sleep", crash); s.log.push(crashText(s)); logOnce(s, "crash", "First crash: " + crashText(s)); s.crashIdx = crashIdx(s); }
@@ -604,7 +601,6 @@
     for (const [id, n] of picks) applyPick(s, id, n);
     const main = picks.reduce((m, p) => (p[1] > m[1] ? p : m), picks[0])[0];
     say(s, free ? "off." + main : crash ? "off.crashed" : "off.none");
-    delete s.payCrash;
     s.award = null;
     s.slip = null;
     s.monthEnd = null;
@@ -838,7 +834,7 @@
     }
     if (s.phase === "PAYSLIP" && a.t === "pay") return Number.isInteger(a.amount) && a.amount >= 100 && a.amount <= Math.min(s.cash, s.debt);
     if (s.phase === "PAYSLIP" && a.t === "off" && a.days) {
-      const e = typeof a.days === "object" ? Object.entries(a.days) : [], free = freeSlots(s, payCrash(s));
+      const e = typeof a.days === "object" ? Object.entries(a.days) : [], free = freeSlots(s, crashSlots(s));
       return e.length > 0 && e.length <= (free ? s.offers.length : 1) && e.every(([id, n]) => s.offers.includes(id) && Number.isInteger(n) && n >= 0) && e.reduce((a, [, n]) => a + n, 0) === free;
     }
     const c = canon(a);
@@ -857,7 +853,7 @@
       case "buy": buyItem(s, a.id); break;
       case "cancel": s.items = s.items.filter((i) => i !== a.id); s.log.push(byId(C.items, a.id).name.toUpperCase() + ": CANCELLED."); break;
       case "pay": s.cash -= a.amount; s.debt -= a.amount; say(s, "pay.debt"); break;
-      case "off": closeRoster(s, a.days || { [a.pick]: freeSlots(s, payCrash(s)) }); break;
+      case "off": closeRoster(s, a.days || { [a.pick]: freeSlots(s, crashSlots(s)) }); break;
       case "amb":
         if (s.phase === "AMBITION") { s.ambition = a.id; if (s.stage === 1) { s.phase = "SKIP"; enterSkip(s); } else enterBid(s); } else changeAmbition(s, a.id);
         break;
@@ -933,7 +929,7 @@
   }
   const isOver = (s) => s.phase === "END";
 
-  const getView = V.createView({ CROSS, FAVOUR_BOOST, MONTHS, QUIT_YEAR, ROSTERS, WARN_AT, WARN_CASH, actionsOf, affordable, badge, bidP, careerYear, choiceLock, crashSlots, payCrash, crashText, crashedHome, creativeP, crossOptions, crossReqs, effectiveChoices, evCtx, eventById, flashSetting, freeSlots, isBlocked, isDecember, money, quit, rattle, reportFx: { thoroughFx, skelGain }, result, rollP, seniorityN, sheetLine, weekdayShown });
+  const getView = V.createView({ CROSS, FAVOUR_BOOST, MONTHS, QUIT_YEAR, ROSTERS, WARN_AT, WARN_CASH, actionsOf, affordable, badge, bidP, careerYear, choiceLock, crashSlots, crashText, crashedHome, creativeP, crossOptions, crossReqs, effectiveChoices, evCtx, eventById, flashSetting, freeSlots, isBlocked, isDecember, money, quit, rattle, reportFx: { thoroughFx, skelGain }, result, rollP, seniorityN, sheetLine, weekdayShown });
 
   const PilotEngine = { newGame, getView, act, isOver, result, parseMove, formatMove, replay, cyrb53, hashPick, fillNames, makeRng, money, _internals: { HOOKS, payday, advance, buildQueue, finish, catSen, enterBid, crashSlots, drawEvent, CROSS } };
   typeof module === "object" ? (module.exports = PilotEngine) : (globalThis.PilotEngine = PilotEngine);

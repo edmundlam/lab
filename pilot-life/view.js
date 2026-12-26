@@ -7,7 +7,7 @@
 
   // The engine hands over the rules and tables a view reads, the way it takes format.js; view.js imports nothing from the engine.
   function createView(engine) {
-    const { CROSS, FAVOUR_BOOST, MONTHS, QUIT_YEAR, ROSTERS, WARN_AT, WARN_CASH, actionsOf, affordable, badge, bidP, careerYear, choiceLock, crashSlots, payCrash, crashText, crashedHome, creativeP, crossOptions, crossReqs, effectiveChoices, evCtx, eventById, flashSetting, freeSlots, isBlocked, isDecember, money, quit, rattle, reportFx, result, rollP, seniorityN, sheetLine, weekdayShown } = engine;
+    const { CROSS, FAVOUR_BOOST, MONTHS, QUIT_YEAR, ROSTERS, WARN_AT, WARN_CASH, actionsOf, affordable, badge, bidP, careerYear, choiceLock, crashSlots, crashText, crashedHome, creativeP, crossOptions, crossReqs, effectiveChoices, evCtx, eventById, flashSetting, freeSlots, isBlocked, isDecember, money, quit, rattle, reportFx, result, rollP, seniorityN, sheetLine, weekdayShown } = engine;
 
     // The concrete steps left for an ambition: the next position with its unmet requirements, or the target value to hold.
     function ambitionNeeds(s, amb) {
@@ -111,7 +111,7 @@
       return `FATIGUE ${signed(f.fatigue)}, +${n} skeleton${n === 1 ? "" : "s"} in the filing cabinet. Safety may dig ${n === 1 ? "it" : "them"} up later.`;
     }
     function slipView(s) {
-      const crash = payCrash(s);
+      const crash = crashSlots(s);
       const free = freeSlots(s, crash);
       return {
         lines: s.slip.lines, net: s.slip.net,
