@@ -75,7 +75,7 @@
   }
   // What the result page prints for `action` taken on screen `sc`, or null when the action printed nothing (setup).
   // The kick line names the screen and the option picked. A bid's own line (granted or refused) is its outcome, not a beat.
-  // Each beat line is { tag, text }: the trip beat that drew no card and printed it instead.
+  // Each beat line is { tag, text }: the trip beat that drew no card and printed it instead, led by the trip-end meter changes when the action ended a trip.
   function resultOf(sc, action, v) {
     if (!v.outcome.length && !v.beats.length) return null;
     let outcome = v.outcome, beats = v.beats.map((text, i) => ({ tag: v.beatOf[i] && v.beatLabels[v.beatOf[i]], text }));
@@ -83,6 +83,7 @@
     const picked = action.t === "choose" ? sc.options.find((o) => o.i === action.i).label
       : action.t === "bid" ? `${name(sc.routes, action.route)}, ${name(sc.priorities, action.priority)}` : null;
     if (sc.kind === "bid") [outcome, beats] = [[beats[0].text, ...outcome], beats.slice(1)];
+    if (v.tripEnd) beats.unshift({ tag: "TRIP ENDS", text: v.header.meters.filter((m) => v.tripEnd[m.id]).map((m) => `${m.name} ${v.tripEnd[m.id] > 0 ? "+" : ""}${v.tripEnd[m.id]}`).join(" · ") || "No change." });
     const title = { card: sc.title, check: `UPGRADE CHECK ${sc.step}/3`, crossroads: "CROSSROADS", bid: "ROSTER REQUESTS" }[sc.kind];
     return { kick: picked ? `${title}: ${picked}` : title, outcome, beats, done: false };
   }
@@ -107,7 +108,8 @@
 
   function renderHeader(hd) {
     const el = $("#hdr"), pm = {};
-    for (const m of G.prev ? G.prev.meters : []) pm[m.id] = m.value;
+    // The trip-end changes print on their own line, so the deltas here are the choice's alone.
+    for (const m of G.prev ? G.prev.meters : []) pm[m.id] = m.value + ((G.view.tripEnd || {})[m.id] || 0);
     const [career] = hd.meters.filter((m) => m.id === "career");
     el.replaceChildren(
       h("div", { class: "hl1" }, h("span", {}, gloss.term("years", "YEARS"), " ", h("b", { class: "hi", text: String(hd.years) })), h("span", { class: "pos", text: hd.level }), h("span", { class: "dim", text: `AGE ${hd.age} · TRIP ${hd.trip}` })),

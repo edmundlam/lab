@@ -42,7 +42,7 @@
         meters: { rest: 0, home: 0, friends: 0, file: 0, morale: 0, career: 0, ...T.start }, moraleCap: U.METER_MAX, out: { home: false, friends: false },
         startAge: T.startAge, seniority: 0, skill: 0, years: 0, trip: 0, level: content.ladder.levels[0].id, checkFails: 0, roster: null, lastBid: 0, noCrossroadsThrough: 0,
         cast: {}, regard: Object.fromEntries(content.cast.map((c) => [c.id, c.regard || 0])), flags: {}, planted: [], seen: {}, used: {},
-        outcome: [], beats: [], beatOf: [], logbook: [], ending: null, drain: clone(T.drain), perks: clone(T.perks),
+        outcome: [], beats: [], beatOf: [], tripEnd: null, logbook: [], ending: null, drain: clone(T.drain), perks: clone(T.perks),
       };
       bindCast(s);
       return s;
@@ -201,10 +201,12 @@
       const refill = U.perksActive(s).includes("home") ? { morale: s.perks.home.moraleRefill } : {};
       const drain = {};
       for (const b of U.BALANCE) if (!s.out[b] && s.drain[b]) drain[b] = -s.drain[b] * (s.roster && s.roster.priority === b ? s.drain.priorityMult : 1);
+      const before = { ...s.meters };
       fx(s, tr, refill);
       fx(s, tr, drain);
       fx(s, tr, { seniority: T.seniorityPerTrip });
       fx(s, tr, { career: T.careerPerTrip + s.seniority * T.careerFromSeniority });
+      s.tripEnd = Object.fromEntries(U.METERS.map((m) => [m, s.meters[m] - before[m]]).filter(([, d]) => d));
       if (settleOrEnd(s, tr)) return;
       if (s.startAge + s.years >= T.retireAge) return end(s, "retired");
       if (s.meters.career >= 100 && s.trip > s.noCrossroadsThrough && content.ladder.moves.some((m) => m.from === s.level)) {
@@ -228,7 +230,7 @@
       if (!legal.includes(key)) throw new Error(`illegal: "${key}" is not available. Legal: ${legal.join(" | ")}`);
       if (action.t === "next") return { state: newGame(state.seed + "+", { absurdity: state.absurdity, mode: state.mode }), trace: [] };
       const s = clone(state), tr = [], ph = s.phase;
-      s.outcome = []; s.beats = []; s.beatOf = [];
+      s.outcome = []; s.beats = []; s.beatOf = []; s.tripEnd = null;
       switch (ph.kind) {
         case "setup":
           if (action.t === "background") { s.background = action.id; applySetup(s, tr, content.setup.backgrounds.find((b) => b.id === action.id)); s.phase = { kind: "setup", step: "home" }; }

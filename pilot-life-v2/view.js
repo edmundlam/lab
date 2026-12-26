@@ -115,7 +115,7 @@
     }
     // Labels for the five beats on the route flown this trip; null before the first bid.
     const beatLabels = s.roster ? { ...content.lines.beatLabels[s.roster.route] } : null;
-    return { header, outcome: s.outcome.slice(), beats: s.beats.slice(), beatOf: s.beatOf.slice(), beatLabels, screen, actions: legalActions(content, s) };
+    return { header, outcome: s.outcome.slice(), beats: s.beats.slice(), beatOf: s.beatOf.slice(), tripEnd: s.tripEnd, beatLabels, screen, actions: legalActions(content, s) };
   }
 
   const api = { BEATS, special, index, current, optionFx, visible, visibleRoutes, openPriorities, legalActions, getView };

@@ -137,3 +137,15 @@ test("a planted callback that displaces a drawn card gives that card its earlier
   assert.equal(s.seen.air_0, -2);
   assert.equal(s.seen.late, 0);
 });
+
+test("the action that ends a trip reports the trip-end meter changes apart from the card's own", () => {
+  const { e } = engineOf({ tuning: { ...every5, retireAge: 99, drain: { ...noDrain, friends: 4 } }, decks: calmDecks({ home: [homeNeutral("h1", "home"), homeNeutral("h2", "home")] }) });
+  let s = toTrip(e);
+  const t0 = s.trip;
+  while (s.trip === t0) {
+    s = e.act(s, first(e, s)).state;
+    const v = e.getView(s);
+    if (s.trip === t0) assert.equal(v.tripEnd, null);
+    else assert.equal(v.tripEnd.friends, -4);
+  }
+});
