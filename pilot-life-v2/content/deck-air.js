@@ -20,17 +20,19 @@
       options: [
         { label: "Wait for him", fx: { file: -5, morale: 3 },
           out: "He is a man who holds doors. The departure is four minutes late, and the slot is gone." },
-        { label: "Close the door", fx: { file: 4, morale: -2, plant: { card: "skel_vip_letter", in: [1, 3] } },
+        { label: "Close the door", fx: { file: 2, career: 6, morale: -2, plant: { card: "skel_vip_letter", in: [1, 3] } },
           out: "The door closes on time. Through the window, he writes down the registration." }
       ] },
 
     { id: "air_stag_fo", beat: "air", title: "STAG PARTY OVER LYON", cast: "captain", when: { level: FO_LEVELS },
       text: "A stag party is ignoring crew instructions over Lyon. Mostly it is the groom, who is wearing a veil. {captain.name} asks what you think.",
       options: [
-        { label: "Recommend diverting", fx: { rest: -8, file: 5, regard: { captain: 1 } },
+        { label: "Recommend diverting", fx: { rest: -8, file: 5, home: -3, regard: { captain: 1 } },
           out: "{captain.name} agrees and diverts. The groom shakes your hand on the way to the police car." },
-        { label: "\"Your call, Captain\"", fx: { morale: -6, file: -3, regard: { captain: -1 } },
-          out: "{captain.name} diverts anyway. In the debrief they say, \"Next time, have a view.\"" }
+        { label: "Back whatever the captain decides", fx: { morale: -5, career: 8, regard: { captain: 2 } },
+          out: "{captain.name} diverts anyway and tells the fleet office you were \"solid\". In the debrief they add, \"Next time, have a view.\"" },
+        { label: "Have the purser move the groom and close the bar", fx: { friends: 4, morale: 3, file: -5 },
+          out: "The groom spends the rest of the flight in 32C with a cup of water and his veil. Safety asks later why nobody diverted." }
       ] },
 
     { id: "air_stag_cpt", beat: "air", title: "STAG PARTY OVER LYON", cast: "purser", when: { level: ["captain"] },
@@ -38,7 +40,7 @@
       options: [
         { label: "Divert to Lyon", fx: { rest: -8, home: -4, file: 5 },
           out: "The police meet you in Lyon. The groom leaves with them, still in the veil." },
-        { label: "Continue, restraint kit ready", fx: { file: -6, morale: 4, career: 3 },
+        { label: "Continue, restraint kit ready", fx: { file: -6, morale: 4, career: 6 },
           out: "The best man sits on the groom. You land on time with eleven witness statements, and Safety asks why Lyon was not an option." }
       ] },
 
@@ -49,7 +51,7 @@
           out: "Paramedics board in Nantes and thank the vet, who was right." },
         { label: "Ground medical on the phone, the vet assisting", fx: { rest: -4, morale: 5 },
           out: "Ground medical agrees with the vet. The vet asks for that in writing." },
-        { label: "Let 23C take charge", when: { absurdity: 3 }, fx: { morale: 8, file: -6 },
+        { label: "Let 23C take charge", when: { absurdity: 3 }, why: "Only on Unhinged Ops.", fx: { morale: 8, file: -6 },
           out: "23C reads the certificate aloud. The patient recovers, mainly to make it stop." }
       ] },
 
@@ -69,14 +71,14 @@
       options: [
         { label: "Ground air, lose the slot", fx: { file: -5, morale: 6 },
           out: "The dog arrives cool and an hour late. Ops sends you the cost of the slot, itemised." },
-        { label: "Depart now", fx: { morale: -8, file: 3 },
+        { label: "Depart now", fx: { morale: -8, career: 10 },
           out: "The dog is fine. You check the hold temperature eleven times anyway." }
       ] },
 
     { id: "air_boat", beat: "air", title: "TEN HOURS OF ONE BOAT", cast: "captain", when: { level: ["long"] }, routes: ["long"],
       text: "{captain.name} has a boat, and ten hours to explain it. The captain's tone sets the flight, and the tone is the tale of a boat.",
       options: [
-        { label: "Become the audience", fx: { rest: -6, career: 3, regard: { captain: 2 } },
+        { label: "Become the audience", fx: { rest: -6, career: 6, regard: { captain: 2 } },
           out: "You learn the boat's name, its engine and its insurance history. {captain.name} puts in a word with the fleet office." },
         { label: "Suggest a quiet hour over the ocean", fx: { rest: 5, morale: -3, regard: { captain: -1 } },
           out: "{captain.name} agrees, and spends the quiet hour humming." },
@@ -100,7 +102,7 @@
       options: [
         { label: "Ask for advice", fx: { skill: 4, morale: 4, rest: -3, regard: { captain: 1 } },
           out: "\"Fly the aircraft, then the passengers, then the company.\" You write it on the back of the loadsheet." },
-        { label: "Ask about the command course", fx: { career: 5, rest: -4, regard: { captain: 1 } },
+        { label: "Ask about the command course", fx: { career: 10, rest: -4, regard: { captain: 1 }, flag: ["napkin"] },
           out: "{captain.name} draws the sim profile on a napkin. It is the most useful napkin of your career." },
         { label: "Talk about yourself", fx: { morale: 5, file: -3, regard: { captain: -2 } },
           out: "{captain.name} listens politely for forty minutes. You learn nothing about them at all." }
@@ -122,7 +124,7 @@
       options: [
         { label: "Read it anyway", fx: { file: 5, morale: -4, regard: { captain: -2 } },
           out: "{captain.name} answers through their teeth, and you still make the slot." },
-        { label: "Comply", fx: { career: 3, morale: -3, regard: { captain: 1 }, plant: { card: "skel_checklist", in: [2, 4] } },
+        { label: "Comply", fx: { career: 12, morale: -3, regard: { captain: 1 }, plant: { card: "skel_checklist", in: [2, 5] } },
           out: "Nothing happens. That is the trouble with nothing happening." }
       ] },
 
@@ -140,7 +142,7 @@
       options: [
         { label: "Go around and divert", fx: { rest: -6, file: 8, morale: -2 },
           out: "The stream's chat calls you a coward. Training sends a two-word email: \"Nice decision.\"" },
-        { label: "Land it", fx: { morale: 8, file: -5 },
+        { label: "Land it", fx: { morale: 6, career: 10, file: -6 },
           out: "It is the smoothest landing of your week. The stream gives it a seven, and the FDM team watches it with the sound on." }
       ] },
 
@@ -169,7 +171,7 @@
           out: "The chicken turns up in {purser.name}'s crew bag, wearing a hi-vis vest." },
         { label: "Report it to engineering", fx: { file: 3, friends: -5, morale: -2, regard: { purser: -2 } },
           out: "Engineering replies: NO FAULT FOUND. {purser.name} has the reply laminated." },
-        { label: "Adopt it", fx: { morale: 5, file: -2, flag: ["chicken"] },
+        { label: "Adopt it", fx: { morale: 3, file: -4, flag: ["chicken"] },
           out: "It flies every sector now, in the side pocket. The cabin crew include it in the briefing." }
       ] },
 
@@ -180,7 +182,7 @@
           out: "Four hours of professional nodding. The landing is excellent; nobody mentions it." },
         { label: "Swap legs so you are flying, not talking", fx: { rest: -8, morale: 3, regard: { captain: -1 } },
           out: "You hand-fly to 10,000 feet and keep both hands busy." },
-        { label: "Ask a friend on the crew to take the galley chat", when: { perk: ["friends"] }, fx: { friends: -6, morale: 6, rest: -2 },
+        { label: "Ask a friend on the crew to take the galley chat", when: { perk: ["friends"] }, why: "Needs FRIENDS 70 or more: no friend on this crew yet.", fx: { friends: -6, morale: 6, rest: -2 },
           out: "{friend.name} runs interference with a trolley and a story about a goat. You owe a dinner." }
       ] },
 
@@ -202,11 +204,11 @@
           out: "{fo.name} relaxes by the second sector. By the fourth they are telling you which captains to avoid." },
         { label: "Strict SOP", fx: { file: 5, friends: -4, morale: -2 },
           out: "Everything is flawless and nobody speaks. You have become a captain first officers tell stories about." },
-        { label: "Walk them through the Innsbruck brief", fx: { rest: -4, morale: 5, career: 2, regard: { fo: 2 } },
+        { label: "Walk them through the Innsbruck brief", fx: { rest: -4, morale: 5, career: 4, regard: { fo: 2 } },
           out: "{fo.name} takes notes in two colours. You remember someone doing this for you." }
       ] },
 
-    { id: "air_berth", beat: "air", title: "ABOVE 2A", when: { level: ["long"] }, routes: ["long"], abs: 3, cooldown: 99,
+    { id: "air_berth", beat: "air", title: "ABOVE 2A", when: { level: ["long"] }, routes: ["long"], abs: 3, cooldown: 99, weight: 4,
       text: "Above 2A, in the crew bunk, your digestion files its own report. The first-class cabin is directly below.",
       options: [
         { label: "Hold it until landfall", fx: { rest: -8, morale: 3 },
@@ -222,7 +224,7 @@
           out: "Row 3 laughs. Row 30 claims compensation and quotes the PA." },
         { label: "Reroute via the Alps", fx: { rest: -6, file: 3 },
           out: "The Alps are beautiful and an hour out of the way. Everyone else in Europe has had the same idea." },
-        { label: "Cancel and go home", fx: { home: 8, file: -5, career: -2 },
+        { label: "Cancel and go home", fx: { home: 8, file: -5, career: -3 },
           out: "You are home by lunch. The passengers are rebooked for Thursday, via Madrid." }
       ] },
 
@@ -232,7 +234,9 @@
         { label: "Wait", fx: { rest: -6, file: 3 },
           out: "You are de-iced with eight minutes of duty to spare. The cabin applauds the fluid." },
         { label: "Cancel and nightstop", fx: { home: -6, rest: 4, file: -2 },
-          out: "The airport hotel has one room left, next to the snowplough depot." }
+          out: "The airport hotel has one room left, next to the snowplough depot." },
+        { label: "Take a one-step spray and go", fx: { career: 10, file: -5 },
+          out: "One coat, airborne with three minutes of duty to spare. The holdover table and Safety both have opinions." }
       ] }
   ];
 

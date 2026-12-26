@@ -1,18 +1,18 @@
 /* Pilot Life v2 ground deck: the layover, the crew hotel and friends on the road. Data only. */
 (function () {
   const DECK = [
-    { id: "gnd_hotel_bar", beat: "ground", title: "THE CREW HOTEL BAR, 23:40", when: { homeSetup: ["single"] }, cooldown: 5,
+    { id: "gnd_hotel_bar", beat: "ground", title: "THE CREW HOTEL BAR, 23:40", when: { homeSetup: ["single"] }, cooldown: 7,
       text: "The crew hotel bar, 23:40. The cabin crew are buying and somebody has found the karaoke remote. Report is at 07:00.",
       options: [
         { label: "Go up to bed", fx: { rest: 6, friends: -4, morale: -2 },
           out: "You are asleep by 00:10. The group chat reports a karaoke version of the safety briefing, and you miss it." },
         { label: "One drink, then bed", fx: { friends: 4, morale: 3, rest: -3 },
           out: "One drink, one good story, bed by 00:30. Nobody can fault the plan." },
-        { label: "See where the night goes", fx: { friends: 8, morale: 6, rest: -10, career: -2 },
+        { label: "See where the night goes", fx: { friends: 8, morale: 6, rest: -10, career: -3 },
           out: "The night goes to a second bar, a taxi and a kebab. You arrive at 07:00 in sunglasses and a good mood." }
       ] },
 
-    { id: "gnd_hotel_bar_partnered", beat: "ground", title: "THE CREW HOTEL BAR, 23:40", when: { homeSetup: ["partnered", "kids"] }, cooldown: 5,
+    { id: "gnd_hotel_bar_partnered", beat: "ground", title: "THE CREW HOTEL BAR, 23:40", when: { homeSetup: ["partnered", "kids"] }, cooldown: 7,
       text: "The crew hotel bar, 23:40. Someone from the crew keeps finding reasons to sit next to you, and your phone is face up with a photo of home on it.",
       options: [
         { label: "Go up to bed", fx: { rest: 6, home: 2, friends: -4, morale: -2 },
@@ -90,10 +90,12 @@
     { id: "gnd_influencer", beat: "ground", title: "A DAY IN THE LIFE",
       text: "An influencer with two million followers wants \"a day in the life\" of a pilot. The life is mostly a hotel corridor.",
       options: [
-        { label: "Allow it", fx: { morale: 4, file: -4, flag: ["famous"] },
+        { label: "Allow it", fx: { morale: 6, career: 8, file: -6, flag: ["famous"] },
           out: "The video is eleven minutes of you ironing a shirt. Comms calls it authentic. Security notices the door code behind you." },
-        { label: "Decline", fx: { file: 3, morale: -3 },
-          out: "They thank you and film your PA instead. The caption says it was \"giving morgue\"." }
+        { label: "Decline", fx: { file: 3, friends: -4, morale: -2 },
+          out: "You decline. The cabin crew, who had done their hair, decline to speak to you at breakfast." },
+        { label: "Let the cabin crew star in it", fx: { friends: 6, rest: -6 },
+          out: "The cabin crew take over the video and are brilliant. You hold the ring light for three hours." }
       ] },
 
     { id: "gnd_spare_room", beat: "ground", title: "A SPARE ROOM IN LISBON", cast: "friend", burner: "friends",
@@ -112,7 +114,7 @@
           out: "Six days of custard tarts on the company. Home gets a postcard, then you." },
         { label: "Take the heroic train home", fx: { home: 8, rest: -8 },
           out: "Lisbon, Madrid, Paris, home: 41 hours. Half of Europe is on the same train." },
-        { label: "Volunteer for repositioning", fx: { file: 6, career: 3, rest: -6 },
+        { label: "Volunteer for repositioning", fx: { file: 6, career: 6, rest: -6 },
           out: "On day six you fly the first empty aircraft out. It is the quietest flight of your career." }
       ] },
 

@@ -6,18 +6,18 @@
     { id: "ret_long_landing", beat: "return", title: "A LONG LANDING",
       text: "Tired, late, wet runway. You touch down past the markers. Nobody in the back noticed.",
       options: [
-        { label: "File it", fx: { file: -4, rest: -4, skill: 1 },
-          out: "Twenty minutes of forms at 01:00. Safety thanks you in a template." },
-        { label: "Let it go", fx: { rest: 4, morale: -2, plant: { card: "skel_long_landing", in: [2, 4] } },
+        { label: "File it", fx: { file: 2, rest: -5, morale: -2, skill: 1 },
+          out: "Twenty minutes of forms at 01:00. Safety thanks you in a template, and the report sits on your file as a good mark." },
+        { label: "Let it go", fx: { rest: 6, morale: -1, plant: { card: "skel_long_landing", in: [2, 5] } },
           out: "You are home by 00:40. The data recorder is not." }
       ] },
 
     { id: "ret_microsleep", beat: "return", title: "YOU JOLT AWAKE", when: { rest: [0, 45] },
       text: "You jolt awake, and the other pilot is reading the paper. Neither of you mentions the last four minutes.",
       options: [
-        { label: "Tell them, and file a fatigue report", fx: { file: 3, rest: -3, morale: 2 },
+        { label: "Tell them, and file a fatigue report", fx: { file: 2, rest: -3, morale: -3 },
           out: "The other pilot admits to two minutes of their own. The report has two authors and takes an hour." },
-        { label: "Coffee, say nothing", fx: { rest: -3, morale: 2, plant: { card: "skel_microsleep", in: [2, 4] } },
+        { label: "Coffee, say nothing", fx: { rest: 4, morale: -1, plant: { card: "skel_microsleep", in: [2, 5] } },
           out: "The coffee lasts twenty minutes. The four minutes last longer." },
         { label: "Brief controlled rest, by the book", when: { skill: [55, 999] }, why: "Needs the training to know the procedure cold.",
           fx: { rest: 8, morale: -2 },
@@ -27,7 +27,7 @@
     { id: "ret_two_more_hours", beat: "return", title: "TWO MORE HOURS", cast: "captain", when: { level: FO_LEVELS },
       text: "Heraklion, 34 degrees, 180 boarded, and the delay will take you into commander's discretion. {captain.name} asks how you feel about two more hours.",
       options: [
-        { label: "\"Fine\"", fx: { rest: -10, file: 4, regard: { captain: 1 } },
+        { label: "\"Fine\"", fx: { rest: -10, file: 2, career: 8, regard: { captain: 1 } },
           out: "It is not fine by hour twelve. It is in writing by hour fourteen, with both your names on it." },
         { label: "\"I'm fatigued\"", fx: { rest: 5, file: -3, regard: { captain: 1 } },
           out: "{captain.name} refuses for you both, with visible relief. They were waiting for someone to say it." }
@@ -36,34 +36,34 @@
     { id: "ret_discretion", beat: "return", title: "COMMANDER'S DISCRETION", cast: "crewing", when: { level: ["captain"] },
       text: "{crewing.name} asks for commander's discretion: two more hours, \"if you're comfortable\". Crewing is comfortable. Crewing is at home.",
       options: [
-        { label: "Extend, after asking the crew", fx: { rest: -10, file: 4, regard: { crewing: 1 } },
+        { label: "Extend, after asking the crew", fx: { rest: -10, file: 2, career: 6, regard: { crewing: 1 } },
           out: "The crew agree, some of them out loud. You file the discretion report from a hotel bed at 02:40." },
         { label: "Refuse", fx: { rest: 5, file: -3, regard: { crewing: -1 } },
           out: "{crewing.name} finds a standby crew, and a tone of voice." }
       ] },
 
-    { id: "ret_holding", beat: "return", title: "HOLDING AT THE HUB",
-      text: "Thunderstorms at the hub. You are holding with fuel at the planned minimum, and the fuel office's league table in the back of your mind.",
+    { id: "ret_holding", beat: "return", title: "HOLDING AT THE HUB", cooldown: 8,
+      text: "Thunderstorms at the hub. You are holding with fuel at the planned minimum, and the approach is not getting any shorter.",
       options: [
         { label: "Declare minimum fuel and divert", fx: { rest: -6, home: -5, file: 4 },
           out: "You land in Bremen with your reserve intact and 180 people who wanted Paris." },
-        { label: "One more lap", fx: { rest: -4, morale: -5, home: 3 },
+        { label: "One more lap", fx: { career: 8, rest: -4, morale: -4 },
           out: "The approach comes on the last lap. FDM counts the fuel for you, in minutes, in an email." }
       ] },
 
-    { id: "ret_laser", beat: "return", title: "GREEN LASER", abs: 1,
+    { id: "ret_laser", beat: "return", title: "GREEN LASER", abs: 1, cooldown: 99,
       text: "A green laser hits the flight deck on short final.",
       options: [
-        { label: "Full report and police statement", fx: { rest: -6, file: 4 },
+        { label: "Full report and police statement", fx: { rest: -6, file: 3 },
           out: "The police find him from your timestamp. He says he was looking for his cat." },
-        { label: "Shrug it off", fx: { rest: 3, morale: -2, plant: { card: "skel_laser", in: [2, 4] } },
+        { label: "Shrug it off", fx: { rest: 4, morale: -1, plant: { card: "skel_laser", in: [2, 5] } },
           out: "Your eyes stop watering by the gate. The next crew get the same laser and no warning." }
       ] },
 
     { id: "ret_mel", beat: "return", title: "MEL CHRISTMAS TREE", abs: 1,
       text: "The aircraft home has eleven deferred defects, all legal. The twelfth is the APU, at an outstation that is 36 degrees.",
       options: [
-        { label: "Accept it", fx: { morale: -6, career: 3 },
+        { label: "Accept it", fx: { morale: -6, career: 12 },
           out: "180 passengers board a cabin at 38 degrees, and you hear from every one of them." },
         { label: "Refuse the twelfth", fx: { rest: -6, file: 4 },
           out: "Engineering fixes the APU in four hours with a part from another aircraft. That aircraft now has twelve defects." }
@@ -115,7 +115,7 @@
       text: "You are positioning home as a passenger, in uniform, bag on your knees. 2B asks if you are the pilot.",
       options: [
         { label: "Answer every question", fx: { rest: -5, morale: 3, file: 2 },
-          out: "2B learns about crosswinds, the berth and your pension. They give the flight five stars and name you." },
+          out: "2B learns about crosswinds, crew meals and your pension. They give the flight five stars and name you." },
         { label: "Say you are an accountant", fx: { rest: 5, morale: -3 },
           out: "2B wants your view on their tax return. You give it, badly, for an hour." }
       ] },
@@ -123,11 +123,11 @@
     { id: "ret_bird_strike", beat: "return", title: "PIGEON, SMUG", when: { level: ["sister", "short", "captain"] },
       text: "On the last sector home, a pigeon, looking smug, meets the radome. The bird strike form is four pages.",
       options: [
-        { label: "Fill in all four pages", fx: { rest: -4, file: 3 },
+        { label: "Fill in all four pages", fx: { file: 2, rest: -4, morale: -2 },
           out: "Engineering finds a dent, a feather and no pigeon. Safety files your form under COMPLETE." },
-        { label: "Write NIL FURTHER", fx: { rest: 3, morale: -2, plant: { card: "skel_nil_further", in: [1, 3] } },
+        { label: "Write NIL FURTHER", fx: { rest: 4, morale: -1, plant: { card: "skel_nil_further", in: [1, 4] } },
           out: "One line, signed, in the tray by 23:10. Safety will want a second line." },
-        { label: "Enter the species as SMUG", when: { absurdity: 3 }, fx: { morale: 6, file: -4 },
+        { label: "Enter the species as SMUG", when: { absurdity: 3 }, why: "Only on Unhinged Ops.", fx: { morale: 6, file: -4 },
           out: "Safety circulates it as an example of what not to write. It is the most-read form of the year." }
       ] }
   ];

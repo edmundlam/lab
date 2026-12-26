@@ -1,6 +1,7 @@
 /* Pilot Life v2 lines: one-line texts for beats that do not become cards, and bid results. Data only.
-   Lines are plain strings with role slots ({captain.name}) and {route}/{priority}. Home lines never name a person,
-   so they still read true when HOME or FRIENDS is out. */
+   A line is a string, or { text, when } when it only fits some runs. Lines may use {route} and {priority}.
+   Home lines never name a person, so they still read true when HOME or FRIENDS is out. The player is a first
+   officer until the upgrade, so no line has "the FO" doing anything to the player. */
 (function () {
   const LINES = {
     beats: {
@@ -8,55 +9,125 @@
         "Crewing confirms the trip at 23:04. The confirmation has changed by 23:20.",
         "The crew room kettle is on. It is always on. Nobody has ever seen it switched off.",
         "Your pigeonhole contains a fuel memo, a pension leaflet and someone else's sandwich.",
-        "The roster app logs you out to thank you for using the roster app."
+        "The roster app logs you out to thank you for using the roster app.",
+        "The crew room noticeboard advertises a choir, a lost hat and a strike, in that order.",
+        "Briefing room 3 has the good chairs. Briefing room 3 is booked by the fleet office until 2031.",
+        "The weather pack is forty pages. Page one says CAVOK. Pages two to forty disagree.",
+        "Crewing has moved your report time five minutes earlier, for reasons of efficiency.",
+        "The new uniform hat is in stock in every size except yours.",
+        "The safety bulletin of the month is about stairs."
       ],
       air: [
         "TECH LOG: Coffee maker U/S. Smells of fish.",
         "CABIN DEFECT: Seat 31F reclines with intent.",
         "CABIN REPORT: Passenger in 9A asks if the wing is meant to move. It is.",
         "TECH LOG: Flight-deck clock 4 minutes fast. Captain prefers it.",
-        "TECH LOG: Right cupholder U/S. FO reports a significant workload increase.",
+        "TECH LOG: Right cupholder U/S. Crew report a significant workload increase.",
         "BIRD STRIKE: Species entered as \"large\".",
         "CATERING: Crew meals labelled PILOT A and PILOT B. Both were chicken.",
         "VOYAGE REPORT: Boarding paused while a stag party located the groom.",
         "CABIN REPORT: 3C asked to see the pilot's licence, was shown it, and remained unconvinced.",
-        "VOYAGE REPORT: The captain's PA described the weather in Malaga as \"Malaga\"."
+        "VOYAGE REPORT: The captain's PA described the weather in Malaga as \"Malaga\".",
+        "VOYAGE REPORT: Departure 4 minutes late. A passenger finished a phone call on the airstairs.",
+        "CABIN REPORT: 41 passengers stood up for the seatbelt sign. It was a reading light.",
+        "CABIN REPORT: Duty-free trolley sold one (1) perfume, to the purser.",
+        "TECH LOG: Captain's seat creeps forward during taxi. Engineering: COULD NOT REPRODUCE.",
+        "CABIN DEFECT: Reading light 22B stuck on. Passenger 22B stuck awake.",
+        "TECH LOG: Fuel gauge agrees with the fuel docket. Recorded for posterity.",
+        { text: "TECH LOG: Flight-deck door squeaks in B-flat.", when: { absurdity: 2 } },
+        { text: "CABIN REPORT: Overhead locker 18C contains a cello and a quarrel.", when: { absurdity: 2 } },
+        { text: "CABIN REPORT: Lavatory 3L reported haunted by two cabin crew independently.", when: { absurdity: 3 } },
+        { text: "CABIN REPORT: 17D applauded the safety demonstration and asked for an encore.", when: { absurdity: 3 } }
       ],
       ground: [
         "The crew bus arrives at the wrong hotel, with confidence.",
         "The hotel room faces the car park. The car park faces the ring road.",
         "You sleep four hours, eat a club sandwich and sleep four more.",
-        "The crew dinner is at 19:00 and over by 19:40. Everyone is asleep by 20:15."
+        "The crew dinner is at 19:00 and over by 19:40. Everyone is asleep by 20:15.",
+        "The hotel gym is one treadmill and a framed photo of a treadmill.",
+        "The minibar has been emptied by the previous crew, and restocked with an invoice.",
+        "You walk to the old town, look at a church and walk back. That is the layover.",
+        "Breakfast closes at 10:00. Your body clock says it is 03:00. You eat a croissant at both.",
+        { text: "VOYAGE REPORT: Hotel fire alarm at 03:10, the second this month. Same toaster.", when: { absurdity: 2 } }
       ],
       return: [
-        "The flight home is quiet. The FO tells you about their kitchen extension, twice.",
+        "The flight home is quiet. The other pilot tells you about their kitchen extension, twice.",
         "VOYAGE REPORT: Delay code 93. The inbound aircraft was also late, in solidarity.",
         "FDM: Landing flagged as firm. You describe it as \"deliberately positive\".",
-        "You land at 23:50 and are in the car park at 00:20, looking for a car you parked on Tuesday."
+        "You land at 23:50 and are in the car park at 00:20, looking for a car you parked on Tuesday.",
+        "The last sector is on time to the minute. Nobody notices, which is the point.",
+        "The crew bus to the car park leaves as you reach it. The next one is in forty minutes.",
+        "You hand-fly the approach because the weather is perfect and the autopilot deserves a rest.",
+        "The tug driver waves with the wrong hand. You wave back with both.",
+        "The cabin crew share the leftover first-class cheese on the way home. It is the best meal of the trip."
       ],
       home: [
         "You crash for fourteen hours. When you wake you cannot say which day it is.",
         "You do the laundry. Every shirt in it is white and has epaulettes.",
         "You spend a day off checking the roster for the next day off.",
-        "The fridge contains a lime and a hotel mini-jam."
+        { text: "The fridge contains a lime and a hotel mini-jam.", when: { homeSetup: ["single"] } },
+        "You buy groceries for a week and leave again in two days.",
+        "You say \"cabin crew, seats for landing\" to a lift. Nobody else in the lift laughs.",
+        "The post is mostly from the pension fund. It is very optimistic about 2061.",
+        "You water the plants. They look at you like a stranger.",
+        "You sleep in the afternoon and lie awake at 02:00, on Tokyo time, in your own bed."
       ]
     },
 
     // The assignment beat opens with one of these. Granted lines are per route; refused lines mean Reserve.
     bid: {
       granted: {
-        short: ["Bid granted: short haul with a {priority} priority. Four sectors a day, home most nights.",
-          "Bid granted: short haul. Crewing has honoured your {priority} priority, in pencil."],
-        long: ["Bid granted: long haul with a {priority} priority. Cape Town, twice, and a Delhi to keep you humble.",
-          "Bid granted: long haul. Your {priority} priority survived the seniority list, narrowly."],
-        overtime: ["Bid granted: overtime. Nobody else wanted it, which is how you got it.",
-          "Bid granted: overtime. Crewing thanks you for your flexibility, in advance and in capitals."],
-        reserve: ["You bid for Reserve and got it. Nobody has ever been refused Reserve.",
-          "Reserve, as requested. Crewing has your number and is already looking at it."]
+        short: [
+          "Bid granted: short haul with a {priority} priority. Four sectors a day, home most nights.",
+          "Bid granted: short haul. Crewing has honoured your {priority} priority, in pencil.",
+          "Short haul, as bid. The Tuesday Bilbao is on it, as it is on everything.",
+          "Bid granted: short haul. Your {priority} priority is noted on line 14 of a form nobody reads.",
+          "Short haul, granted. Crewing adds a note: \"Mostly earlies. Sorry. Not very sorry.\"",
+          "Bid granted: short haul, {priority} first. Three Nice turns and a Clermont-Ferrand to keep you humble.",
+          "Short haul, as requested. The roster has the shape of a good month, from a distance.",
+          "Bid granted: short haul. Your {priority} priority survived, mostly by being in the right colour."
+        ],
+        long: [
+          "Bid granted: long haul with a {priority} priority. Cape Town, twice, and a Delhi to keep you humble.",
+          "Bid granted: long haul. Your {priority} priority survived the seniority list, narrowly.",
+          "Long haul, as bid. Three continents, one suitcase, no idea what day it is.",
+          "Bid granted: long haul, {priority} first. The Boston layover is 24 hours and the jet lag is 36.",
+          "Long haul, granted. Crewing has given you Tokyo in cherry blossom season, by accident.",
+          "Bid granted: long haul. Your {priority} priority is honoured on the outbound legs.",
+          "Long haul, as requested. Two Cape Towns and a Lagos, with a hotel lockdown included.",
+          "Bid granted: long haul. You will see four sunrises this month, none of them at home."
+        ],
+        overtime: [
+          "Bid granted: overtime. Nobody else wanted it, which is how you got it.",
+          "Bid granted: overtime. Crewing thanks you for your flexibility, in advance and in capitals.",
+          "Overtime, granted instantly. The speed of the reply is itself a warning.",
+          "Bid granted: overtime. Your {priority} priority has been filed under \"aspirational\".",
+          "Overtime, as bid. The trips are stapled together and so, by Thursday, are you.",
+          "Bid granted: overtime. The pay will be lovely, and you will be asleep when it arrives.",
+          "Overtime, granted. Crewing sends a thumbs-up emoji, which it has never done before.",
+          "Bid granted: overtime. The roster has no gaps, only shorter trips between longer ones."
+        ],
+        reserve: [
+          "You bid for Reserve and got it. Nobody has ever been refused Reserve.",
+          "Reserve, as requested. Crewing has your number and is already looking at it.",
+          "Reserve, as bid. Your flight bag stands by the door like a dog that wants a walk.",
+          "Reserve, granted. Your {priority} priority will be honoured whenever the phone allows.",
+          "Reserve, as requested. Crewing notes that you volunteered, and underlines it.",
+          "Reserve, granted. You may be called for anything, which is what Reserve means.",
+          "Reserve, as bid. The month is a blank page, and crewing has the pen.",
+          "Reserve, as requested. Your uniform is ironed and your plans are in pencil."
+        ]
       },
-      refused: ["Bid refused. You are on Reserve, and Crewing has your number.",
+      refused: [
+        "Bid refused. You are on Reserve, and Crewing has your number.",
         "Seniority says no. You are on Reserve, and your flight bag stands by the door.",
-        "Your bid went to someone two numbers above you. Reserve from 04:00."]
+        "Your bid went to someone further up the list. Reserve from 04:00.",
+        "Bid refused, with regret, in a template. Reserve it is.",
+        "Seniority wins again. You are on Reserve, and the phone is on charge.",
+        "Bid refused. Crewing says you were very close, which is what crewing always says.",
+        "Your bid lost to someone who joined in 1998. Reserve, with a {priority} priority nobody can promise.",
+        "Bid refused. You are on Reserve, which is a roster in the way that weather is a forecast."
+      ]
     }
   };
 

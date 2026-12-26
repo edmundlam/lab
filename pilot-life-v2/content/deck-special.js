@@ -11,7 +11,7 @@
           out: "You finish at 02:10 and know the hydraulic pressures by heart. You also know what 02:10 feels like." },
         { label: "Sleep first, then go", fx: { rest: 6, morale: -3, check: 2 },
           out: "You arrive rested and blank on the hydraulics. {examiner.name} notes which of the two you are." },
-        { label: "Revise with a friend who passed last month", when: { perk: ["friends"] }, fx: { friends: -5, rest: -3, check: 5 },
+        { label: "Revise with a friend who passed last month", when: { perk: ["friends"] }, why: "Needs FRIENDS 70 or more: nobody offers to drill you.", fx: { friends: -5, rest: -3, check: 5 },
           out: "{friend.name} drills you on the memory items over pizza. You will never again hear \"thrust levers\" without tasting pepperoni." }
       ] },
     { id: "chk_scenario", beat: "check", step: 2, title: "COMMAND UPGRADE: ENGINE FIRE AT V1", cast: "examiner",
@@ -21,18 +21,18 @@
           out: "Every checklist, every callout, in order. {examiner.name} writes STANDARD, which is the top mark." },
         { label: "Slow down and delegate", fx: { morale: 3, rest: -4, check: 4 },
           out: "You hand the radios to the first officer and think for ten seconds. {examiner.name} writes for slightly less long." },
-        { label: "Fly it the way {captain.name} taught you", when: { regard: { captain: [2, 99] } }, why: "Needs a captain who took you under their wing.",
+        { label: "Fly the profile from the captain's napkin", when: { flags: ["napkin"] }, why: "Needs a legend's napkin sketch of the sim profile.",
           fx: { morale: 4, rest: -4, check: 8 },
-          out: "You fly the napkin profile. It works. {examiner.name} asks where you learned it and nods at the name." }
+          out: "You fly the profile from the napkin, which you have kept. It works. {examiner.name} asks where you learned it." }
       ] },
     { id: "chk_debrief", beat: "check", step: 3, title: "COMMAND UPGRADE: THE DEBRIEF", cast: "examiner",
       text: "The debrief. {examiner.name} asks, \"Tell me about a time you disagreed with a captain.\"",
       options: [
-        { label: "The story where the captain thanks you", fx: { morale: -3, file: 3, check: 4 },
-          out: "Your story ends with the captain thanking you. The board likes that ending." },
-        { label: "The story where you were right", fx: { morale: 5, file: -3, check: -2 },
-          out: "Your story ends with you being right. The board does not like that ending." },
-        { label: "Offer {examiner.name} a biscuit", when: { absurdity: 2 }, fx: { morale: 3, file: -4, check: 3, regard: { examiner: 1 } },
+        { label: "The story where the captain thanks you", fx: { morale: -5, file: 3, check: 5 },
+          out: "Your story ends with the captain thanking you. It is not quite how it happened. The board likes that ending." },
+        { label: "The story where you were right", fx: { morale: 7, rest: -3, check: -3 },
+          out: "Your story ends with you being right, which you were. The board does not like that ending." },
+        { label: "Offer {examiner.name} a biscuit", when: { absurdity: 2 }, why: "Not on By the Book.", fx: { friends: 4, file: -5, check: 3, regard: { examiner: 1 } },
           out: "{examiner.name} takes one and records it under \"malfunctions handled\"." }
       ] },
 
@@ -40,17 +40,17 @@
     { id: "out_home", beat: "out", burner: "home", title: "HOME IS OUT",
       text: "You come back from a four-day and the house has rearranged itself around your absence. Nobody is angry. That is the problem.",
       options: [
-        { label: "Throw yourself into the roster", fx: { career: 8, rest: -8, morale: -4 },
+        { label: "Throw yourself into the roster", fx: { career: 14, rest: -8, morale: -4 },
           out: "You bid every trip nobody wants and get all of them. Crewing sends a card that says \"thank you\" and means \"more\"." },
         { label: "Move into the crash pad by the airport", fx: { rest: 6, morale: -6, friends: 3 },
           out: "The crash pad has four bunks, three pilots and one working fridge. The fridge contains a lime." },
-        { label: "Call the peer support line", fx: { morale: 6, career: -4 },
+        { label: "Call the peer support line", fx: { morale: 6, career: -6 },
           out: "A captain you have never met listens for an hour. Then you take the leave you have been saving." }
       ] },
     { id: "out_friends", beat: "out", burner: "friends", title: "FRIENDS IS OUT",
       text: "There was a party on Saturday. You found out from the photos. The group chat has been renamed and you are not in the new one.",
       options: [
-        { label: "Make friends with the roster", fx: { career: 6, morale: -5, rest: -3 },
+        { label: "Make friends with the roster", fx: { career: 12, morale: -5, rest: -3 },
           out: "The roster is always there for you. It is there at 04:00." },
         { label: "Put it all into home", fx: { home: 8, morale: -4 },
           out: "Home gets all of you now, which is more of you than home had planned for." },
@@ -62,34 +62,34 @@
     { id: "skel_long_landing", beat: "skeleton", title: "FLIGHT DATA MONITORING", cast: "chief",
       text: "Safety would like a word about a landing you did not mention. {chief.name} has the trace printed in colour.",
       options: [
-        { label: "Own it fully", fx: { file: -10, morale: -4 },
-          out: "A retraining day and a note in your file." },
-        { label: "Blame the runway lighting", fx: { file: -18, morale: 2, regard: { chief: -2 }, flag: ["skeleton_hit"] },
-          out: "Safety checks the lighting log. The lighting is fine." }
+        { label: "Own it fully", fx: { file: -5, morale: -4, rest: -2 },
+          out: "A retraining day in the sim, landing on wet runways until the instructor runs out of rain." },
+        { label: "Blame the runway lighting", fx: { morale: 5, career: 8, file: -2, regard: { chief: -1 }, plant: { card: "skel_caught", in: [2, 7] } },
+          out: "Safety accepts the lighting theory for now and closes the file. Files can be reopened." }
       ] },
     { id: "skel_checklist", beat: "skeleton", title: "AN EVENT FROM LAST SUMMER", cast: "chief",
       text: "A line check on another crew found the same skipped item, and the crew said they learned it from a captain you flew with. {chief.name} would like your account.",
       options: [
-        { label: "Tell the whole story", fx: { file: -6, friends: -4, morale: -3 },
+        { label: "Tell the whole story", fx: { file: -4, friends: -4, morale: -3 },
           out: "You tell it plainly. The captain is retrained, and the crew room hears who told." },
-        { label: "Say you do not remember", fx: { file: -12, morale: 2, flag: ["skeleton_hit"] },
-          out: "{chief.name} does remember, and has the voice recorder to help." }
+        { label: "Say you do not remember", fx: { morale: 5, career: 8, file: -2, plant: { card: "skel_caught", in: [2, 7] } },
+          out: "{chief.name} writes \"does not recall\" and lets you go. The voice recorder recalls everything." }
       ] },
     { id: "skel_microsleep", beat: "skeleton", title: "THE FOUR MINUTES", cast: "chief",
       text: "The other pilot from that night filed a fatigue report after all. It mentions four minutes, and you.",
       options: [
-        { label: "Confess", fx: { file: -6, rest: 4, morale: -4 },
+        { label: "Confess", fx: { file: -4, rest: 4, morale: -4 },
           out: "You tell them everything. It takes an hour, and you are lighter at the end of it. You are also rostered fewer nights." },
-        { label: "Stonewall", fx: { file: -14, morale: -2, flag: ["skeleton_hit"] },
+        { label: "Stonewall", fx: { morale: 5, rest: 3, file: -2, plant: { card: "skel_caught", in: [2, 7] } },
           out: "They let it drop. They do not let it go." }
       ] },
     { id: "skel_laser", beat: "skeleton", title: "THE NEXT CREW", cast: "chief",
       text: "The next crew into that runway got the laser too, and reported it. Safety noticed your flight landed ten minutes earlier and reported nothing.",
       options: [
-        { label: "File it late, and apologise", fx: { file: -6, rest: -4 },
+        { label: "File it late, and apologise", fx: { file: -4, rest: -4 },
           out: "Your late report is accepted with a note about timeliness. The man with the cat is found anyway." },
-        { label: "Say you saw nothing", fx: { file: -12, morale: 3, flag: ["skeleton_hit"] },
-          out: "The flight data shows a sudden head turn on short final. Safety is quietly impressed by the data." }
+        { label: "Say you saw nothing", fx: { morale: 5, career: 6, file: -2, plant: { card: "skel_caught", in: [2, 7] } },
+          out: "Safety takes your word for it. The flight data shows a sudden head turn on short final, and nobody has looked yet." }
       ] },
     { id: "skel_nil_further", beat: "skeleton", title: "PLEASE ELABORATE",
       text: "Safety would like you to elaborate on \"NIL FURTHER.\"",
@@ -122,10 +122,27 @@
       options: [
         { label: "Tell the whole truth", fx: { home: -12, morale: -5 },
           out: "You tell it plainly. The silence afterwards is longer than the flight, and you are offered the spare room." },
-        { label: "Deny everything", fx: { home: -18, morale: -3, flag: ["affair"] },
-          out: "{partner.name} has the original. The original has a timestamp." },
+        { label: "Deny everything", fx: { home: -3, morale: -2, flag: ["affair"], plant: { card: "skel_photo_original", in: [2, 6] } },
+          out: "It is a bad angle and you have a calm face. {partner.name} wants to believe you, and for now does." },
         { label: "Swap a trip, fly home early and talk", fx: { home: -8, file: -4, rest: -3 },
           out: "You arrive unannounced. It is the first honest conversation in a while, and the longest." }
+      ] },
+    { id: "skel_photo_original", beat: "skeleton", title: "THE ORIGINAL", cast: "partner", burner: "home",
+      text: "{partner.name} has found the original photo from the hotel bar. The original has a timestamp.",
+      options: [
+        { label: "Tell the truth, at last", fx: { home: -14, morale: -5 },
+          out: "You tell it plainly, months late. The spare room is made up before you finish." },
+        { label: "Move into the crash pad", fx: { home: -20, rest: 4, morale: -6 },
+          out: "You take a bag and the crash pad's last bunk. The fridge contains a lime." }
+      ] },
+    // A lie told to Safety, caught later. Planted by the lie options above with a long window, so a lie may outlast the career.
+    { id: "skel_caught", beat: "skeleton", title: "THE SECOND LOOK", cast: "chief",
+      text: "Safety has reopened an old file of yours. The story you gave them has not survived contact with the flight data. {chief.name} has the printout and a fresh pen.",
+      options: [
+        { label: "Come clean now", fx: { file: -10, morale: -4 },
+          out: "You tell the true version. {chief.name} writes it down without comment, which is worse than comment." },
+        { label: "Double down", fx: { file: -16, morale: 3, flag: ["skeleton_hit"] },
+          out: "You tell the same story, slower. The flight data tells a different one, and the data does not get tired." }
       ] }
   ];
 

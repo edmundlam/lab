@@ -27,10 +27,10 @@
       blurb: "Examiner. The doctorate is in human factors, and you are a human factor. Says \"interesting\" in five tones." },
 
     { id: "frd_delphine", role: "friend", name: "Delphine", levels: ALL, regard: 0,
-      blurb: "Cabin crew, your oldest friend at the airline. Has a spare room in every city and a story about a goat." },
+      blurb: "Cabin crew, your oldest friend at the airline. Knows everyone in every crew room, keeps a spare room in Lisbon and a story about a goat." },
     { id: "prt_camille", role: "partner", name: "Camille", levels: ALL, regard: 0,
       blurb: "Your partner. Keeps your roster on the fridge in pencil, because pen was optimistic." },
-    { id: "par_maman", role: "parent", name: "your mother", levels: ALL, regard: 0,
+    { id: "par_maman", role: "parent", name: "Maman", levels: ALL, regard: 0,
       blurb: "Asks when you will be a captain. Asks it every Sunday, then again before dessert." }
   ];
 

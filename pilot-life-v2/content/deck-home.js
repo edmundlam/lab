@@ -8,7 +8,7 @@
       text: "The boiler dies on your first day off. It is January in spirit.",
       options: [
         { label: "Pay the emergency plumber", when: { noFlags: ["loan", "money_trouble"] }, why: "The loan payment went out yesterday.",
-          fx: { home: 4, morale: -5 },
+          fx: { home: 3, morale: -8 },
           out: "The plumber replaces it in a day and charges like a captain. The house is warm by dinner." },
         { label: "Cold showers", fx: { rest: -6, morale: -4, home: -2 },
           out: "You last eleven days. Hotel showers become the highlight of every trip." },
@@ -32,8 +32,9 @@
           out: "You make the birthday. Crewing makes a note, and you now owe someone a Christmas." },
         { label: "Video call from the hotel", fx: { home: -6, morale: -3 },
           out: "{partner.name} blows out the candles at a phone leaning on a jar. The hotel Wi-Fi freezes during the wish." },
-        { label: "Ask {friend.name} to swap with you", when: { perk: ["friends"] }, fx: { home: 8, friends: -6, rest: -2 },
-          out: "{friend.name} takes your trip without a question. The birthday is lovely and you are asleep by ten." }
+        { label: "Ask {friend.name} to find you a swap", when: { perk: ["friends"] }, why: "Needs FRIENDS 70 or more: nobody in the crew room owes you yet.",
+          fx: { home: 8, friends: -6, rest: -2 },
+          out: "{friend.name} finds a first officer who owes them one. The birthday is lovely and you are asleep by ten." }
       ] },
 
     { id: "home_lisbon_job", beat: "home", title: "A JOB IN LISBON", cast: "partner", burner: "home", when: { homeSetup: ["partnered"] }, cooldown: 99,
@@ -41,7 +42,7 @@
       options: [
         { label: "Move, and commute to work", fx: { home: 8, rest: -8, flag: ["commuter"] },
           out: "You move to Lisbon. Your commute to work is now a flight someone else flies." },
-        { label: "Ask {partner.name} to decline", fx: { home: -10, career: 3, morale: -2 },
+        { label: "Ask {partner.name} to decline", fx: { home: -10, career: 10, morale: -2 },
           out: "{partner.name} declines. Lisbon comes up from time to time, in arguments about the bins." },
         { label: "Go long-distance", fx: { home: -6, rest: 4, morale: -2 },
           out: "You now say goodbye at airports from both sides of the glass." }
@@ -54,12 +55,12 @@
           out: "The cake is shaped like an A320. Half the pilots in the room critique the flap setting." },
         { label: "Registry office and a pub", fx: { home: 6, friends: 4, rest: -2, flag: ["married"] },
           out: "Twelve guests, and you win the pub quiz. Crewing finds out from the photos." },
-        { label: "\"After the next upgrade\"", fx: { home: -10, career: 4, morale: -2 },
+        { label: "\"After the next upgrade\"", fx: { home: -10, career: 12, morale: -2 },
           out: "{partner.name} nods and starts reading about upgrade timelines. They are long." }
       ] },
 
     { id: "home_nativity", beat: "home", title: "THE NATIVITY, TUESDAY 14:00", burner: "home", when: { homeSetup: ["kids"] }, cooldown: 8,
-      text: "The youngest is a sheep in the nativity on Tuesday at 14:00. You are rostered on a Nice.",
+      text: "The youngest is a sheep in the nativity on Tuesday at 14:00. You are rostered on a Nice night-stop.",
       options: [
         { label: "Swap the Nice for an early", fx: { home: 8, rest: -8 },
           out: "You report at 05:10, land at 12:40 and are in the second row by 13:58, in uniform. The sheep waves." },
@@ -88,7 +89,7 @@
           out: "You draw the seniority list on a napkin. {parent.name} keeps the napkin and asks again at dessert." },
         { label: "Say \"next year\"", fx: { home: 4, rest: -3, morale: 2 },
           out: "Nobody believes it, including you. You drive home full of lamb." },
-        { label: "Bring {friend.name} as a buffer", when: { perk: ["friends"] }, fx: { home: 5, friends: -4, morale: 4, rest: -2 },
+        { label: "Bring {friend.name} as a buffer", when: { perk: ["friends"] }, why: "Needs FRIENDS 70 or more before anyone volunteers for this lunch.", fx: { home: 5, friends: -4, morale: 4, rest: -2 },
           out: "{friend.name} tells the goat story and the question is never asked. You owe {friend.name} a lamb." }
       ] },
 
@@ -99,16 +100,16 @@
           out: "Dinner is lovely. They ask if you have seen the Northern Lights, and you have, from 38,000 feet, on a Tuesday." },
         { label: "Cancel for a standby", fx: { home: -5, file: 3, morale: -2 },
           out: "The standby is never called. The match is also never called." },
-        { label: "Bring your roster to the first date", when: { absurdity: 3 }, fx: { home: 8, morale: -6 },
+        { label: "Bring your roster to the first date", when: { absurdity: 3 }, why: "Only on Unhinged Ops.", fx: { home: 8, morale: -6 },
           out: "They read all of it, and stay. You marry them in your head on the drive home." }
       ] },
 
     { id: "home_intervention", beat: "home", title: "AN INTERVENTION", burner: "home", when: { home: [0, 30] }, cooldown: 6,
       text: "The people at home have booked dinner and a meeting for after it. There is a whiteboard. It says HOME, underlined twice.",
       options: [
-        { label: "Take a month off at half pay", fx: { home: 15, career: -8, morale: 3 },
+        { label: "Take a month off at half pay", fx: { home: 15, career: -12, morale: 3 },
           out: "You take the month. Nobody at the airline notices, which is the point and also slightly hurtful." },
-        { label: "Ask crewing for lighter lines", fx: { home: 10, file: -6, career: -3 },
+        { label: "Ask crewing for lighter lines", fx: { home: 10, file: -6, career: -4 },
           out: "Crewing puts you on the quiet list and HR writes \"change in commitment\" on your folder." },
         { label: "Promise next month will be better", fx: { home: 5, morale: -5 },
           out: "You promise. Everybody has heard it before, including you." }
@@ -117,7 +118,7 @@
     { id: "home_party", beat: "home", title: "A PARTY ON SATURDAY", cast: "friend", burner: "friends",
       text: "{friend.name} is having a party on Saturday. You are rostered on a Saturday. You are always rostered on a Saturday.",
       options: [
-        { label: "Swap and go", fx: { friends: 8, career: -3, rest: -3 },
+        { label: "Swap and go", fx: { friends: 8, career: -4, rest: -3 },
           out: "You arrive with wine from the duty-free and leave at 03:00 with a new best friend from the kitchen." },
         { label: "Send a voice note from the crew bus", fx: { friends: -5, morale: -3 },
           out: "Your voice note is played to the party at full volume. Somebody replies with a photo of the cake." },
@@ -140,7 +141,7 @@
       text: "The crew-room five-a-side needs a keeper on Wednesday. You are free on a Wednesday, which has never happened before.",
       options: [
         { label: "Play", fx: { friends: 6, rest: -5, morale: 2 },
-          out: "You concede nine goals and are named man of the match by a cabin crew vote." },
+          out: "You concede nine goals and are named player of the match by a cabin crew vote." },
         { label: "Rest your back", fx: { rest: 5, friends: -4, morale: -2 },
           out: "They find a keeper from the engineers. The engineers win." }
       ] },
@@ -148,10 +149,12 @@
     { id: "home_old_friend", beat: "home", title: "WHAT DO YOU ACTUALLY DO", burner: "friends",
       text: "An old friend who does not fly asks what you actually do all day. They mean it kindly.",
       options: [
-        { label: "Tell the whole truth, berth included", fx: { friends: 6, morale: -3 },
-          out: "They laugh until they cry and then ask, seriously, if you are all right." },
-        { label: "Show them the roster app", fx: { friends: 4, rest: -3 },
-          out: "They look at it for a long time and buy you a drink without a word." }
+        { label: "Tell the whole truth, 04:00 reports included", fx: { friends: 6, morale: -5 },
+          out: "They laugh until they cry and then ask, seriously, if you are all right. Saying it out loud does not help." },
+        { label: "Make it sound like the films", fx: { morale: 6, rest: -6 },
+          out: "They believe every word and ask for a cockpit visit. You spend your next day off arranging one." },
+        { label: "Get them a staff-travel ticket", fx: { friends: 8, file: -5 },
+          out: "They come on your Lisbon trip in flip-flops. The staff-travel dress code is now in your file." }
       ] }
   ];
 
