@@ -34,7 +34,7 @@
         meters: { rest: 0, home: 0, friends: 0, file: 0, morale: 0, career: 0, ...T.start }, moraleCap: 100, out: { home: false, friends: false },
         startAge: T.startAge, seniority: T.startSeniority || 0, skill: 0, years: 0, trip: 0, level: content.ladder.levels[0].id, checkFails: 0, roster: null,
         cast: {}, regard: Object.fromEntries(content.cast.map((c) => [c.id, c.regard || 0])), flags: {}, planted: [], seen: {},
-        log: [], logbook: [], ending: null, drain: clone(T.drain), perks: clone(T.perks),
+        outcome: [], beats: [], logbook: [], ending: null, drain: clone(T.drain), perks: clone(T.perks),
       };
       bindCast(s);
       return s;
@@ -67,7 +67,7 @@
         s.moraleCap = Math.max(0, s.moraleCap - T.out.capDrop);
         fx(s, tr, { morale: -T.out.moraleHit });
         s.planted.push({ card: R.pick(s, special.out.filter((c) => c.burner === b)).id, dueTrip: s.trip });
-        s.log.push(`${U.NAME[b]} is gone for good.`);
+        s.outcome.push(`${U.NAME[b]} is gone for good.`);
         s.logbook.push(`Year ${s.years}: ${U.NAME[b]} went out.`);
       }
       const hit = CAUSES.find(([m]) => s.meters[m] <= 0);
@@ -130,7 +130,7 @@
       return fill(s, Array.isArray(list) ? R.pick(s, list) : list);
     }
     function startTrip(s, tr) {
-      s.log.push(bidLine(s));
+      s.beats.push(bidLine(s));
       s.phase = { kind: "trip", plan: planTrip(s), at: 0 };
       advance(s, tr);
     }
@@ -149,7 +149,7 @@
     function advance(s, tr) {
       const ph = s.phase;
       injectDue(s);
-      while (ph.at < ph.plan.length && !ph.plan[ph.at].card) { s.log.push(ph.plan[ph.at].line); ph.at++; }
+      while (ph.at < ph.plan.length && !ph.plan[ph.at].card) { s.beats.push(ph.plan[ph.at].line); ph.at++; }
       if (ph.at >= ph.plan.length) endTrip(s, tr);
     }
 
@@ -178,7 +178,7 @@
     function chooseOption(s, tr, action) {
       const cur = V.current(content, s), it = V.visible(s, cur.list)[action.i];
       fx(s, tr, it.o.fx);
-      s.log.push(fill(s, it.o.out));
+      s.outcome.push(fill(s, it.o.out));
       if (cur.card && cur.card.cast && s.cast[cur.card.cast]) s.flags["met_" + s.cast[cur.card.cast]] = true;
       return { it };
     }
@@ -188,7 +188,7 @@
       if (!legal.includes(key)) throw new Error(`illegal: "${key}" is not available. Legal: ${legal.join(" | ")}`);
       if (action.t === "next") return { state: newGame(state.seed + "+", { absurdity: state.absurdity }), trace: [] };
       const s = clone(state), tr = [], ph = s.phase;
-      s.log = [];
+      s.outcome = []; s.beats = [];
       switch (ph.kind) {
         case "setup":
           if (action.t === "background") { s.background = action.id; applySetup(s, content.setup.backgrounds.find((b) => b.id === action.id)); s.phase = { kind: "setup", step: "home" }; }
@@ -202,7 +202,7 @@
         }
         case "trip": {
           chooseOption(s, tr, action);
-          s.phase.plan[s.phase.at].out = s.log[s.log.length - 1];
+          s.phase.plan[s.phase.at].out = s.outcome[s.outcome.length - 1];
           s.phase.at++;
           if (!settle(s, tr)) advance(s, tr);
           break;
@@ -214,12 +214,12 @@
           if (ph.step < 3) { ph.step++; break; }
           if (R.next(s) < U.passOdds(s, T, ph.score)) {
             s.level = "captain"; bindCast(s);
-            s.log.push("You are cleared for command.");
+            s.outcome.push("You are cleared for command.");
             s.logbook.push(`Year ${s.years}: passed the upgrade check.`);
           } else {
             s.checkFails++;
             fx(s, tr, { career: T.check.careerAfterFail - s.meters.career });
-            s.log.push("The board asks you to try again later.");
+            s.outcome.push("The board asks you to try again later.");
             s.logbook.push(`Year ${s.years}: failed the upgrade check.`);
           }
           endTrip(s, tr);

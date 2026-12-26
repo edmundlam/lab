@@ -100,6 +100,14 @@ test("bid: Reserve is always granted; a failed roll lands on Reserve; the priori
 });
 const homeNeutral = (id, burner) => card(id, "home", { burner, options: [o("A", { morale: +1 }, "a"), o("B", { morale: +1 }, "b")] });
 
+test("bid priorities carry name and blurb from content; the end view has no best", () => {
+  const { e } = engineOf({ ladder: { ...makeFixture().ladder, priorities: makeFixture().ladder.priorities.map((p) => ({ ...p, blurb: "b-" + p.id })) } });
+  assert.deepEqual(e.getView(start(e)).screen.priorities[0], { id: "rest", name: "REST", blurb: "b-rest" });
+  const short = engineOf({ tuning: { retireAge: 26 } }).e;
+  const end = drive(short, short.replay("t", {}, [...SETUP, "bid short rest"]));
+  assert.ok(!("best" in short.getView(end).screen));
+});
+
 test("bid screen: hidden routes are absent, odds are labelled, an out burner cannot be the priority, bid recurs every bidEvery trips", () => {
   const { e } = engineOf({ tuning: { bidEvery: 2 }, decks: calmDecks({ home: [homeNeutral("h1", "home"), homeNeutral("h2", "home"), homeNeutral("h3", "friends")] }) });
   let s = start(e);
@@ -130,7 +138,11 @@ test("beats that are not cards print a line into the log, and the bid result ope
   const { e } = engineOf({ tuning: { cardsPerTrip: [2, 2] } });
   const s = toTrip(e);
   const v = e.getView(s);
-  assert.match(v.log.join(" "), /Awarded: Short haul, feeding REST/);
+  assert.match(v.beats.join(" "), /Awarded: Short haul, feeding REST/);
+  assert.deepEqual(v.outcome, []);
+  const after = e.getView(e.act(toTrip(e), first(e, toTrip(e))).state);
+  assert.equal(after.outcome.length >= 1, true);
+  assert.ok(!after.beats.some((l) => /Awarded/.test(l)));
 });
 
 test("conditional options: locked keeps its index and shows `why`, generated text otherwise, and cannot be chosen", () => {
@@ -336,6 +348,7 @@ test("a full CAREER bar opens a crossroads whose move changes the level, resets 
   let s = drive(e, toTrip(e), stopAt("crossroads"));
   const v = e.getView(s);
   assert.deepEqual(v.screen.options.map((x) => x.label), ["Move to the main airline", "Stay put"]);
+  assert.ok(v.screen.options.every((x) => !x.check && x.odds === undefined));
   assert.equal(v.screen.checkOdds, undefined);
   s = e.act(s, v.actions.find((a) => v.screen.options[a.i].label === "Move to the main airline")).state;
   assert.equal(s.level, "short");
@@ -345,7 +358,11 @@ test("a full CAREER bar opens a crossroads whose move changes the level, resets 
   s = drive(e, s, stopAt("crossroads"));
   const labels = e.getView(s).screen.options.map((x) => x.label);
   assert.deepEqual(labels, ["Go long haul", "Take the upgrade check", "Stay put"]);
-  assert.match(e.getView(s).screen.checkOdds, /LIKELY|EVEN|LONG SHOT/);
+  const opts = e.getView(s).screen.options;
+  assert.deepEqual(opts.filter((x) => x.check).map((x) => x.label), ["Take the upgrade check"]);
+  assert.match(opts.find((x) => x.check).odds, /LIKELY|EVEN|LONG SHOT/);
+  assert.ok(opts.filter((x) => !x.check).every((x) => x.odds === undefined));
+  assert.equal(e.getView(s).screen.checkOdds, undefined);
 });
 
 /** Plays to the fork at the short-haul level, ready to pick the captain move. */

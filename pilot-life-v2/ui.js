@@ -100,10 +100,11 @@
     el.hidden = false;
   }
 
-  function renderLog(lines) {
+  function renderLog(outcome, beats) {
+    const lines = [...beats.map((l) => ({ l, q: true })), ...outcome.map((l) => ({ l }))];
     const el = $("#log");
     G.timers.forEach(clearTimeout); G.timers = [];
-    el.replaceChildren(...lines.map((l) => h("p", { text: l })));
+    el.replaceChildren(...lines.map((x) => h("p", { class: x.q ? "dim" : "out", text: x.l })));
     el.hidden = !lines.length;
     const pace = P.printer.paceFor(S.print), { at } = P.printer.plan(lines.length, pace);
     if (!pace) return;
@@ -167,7 +168,7 @@
     return [
       h("h1", { class: "scr", id: "ttl", tabindex: "-1", text: "CROSSROADS" }),
       h("p", { class: "ev" }, rich(sc.text)),
-      sc.checkOdds ? h("p", { class: "odds" }, "One of these moves opens the ", gloss.term("upgrade", "upgrade"), " check. Odds: ", h("span", { class: "b " + sc.checkOdds.replace(" ", ""), text: sc.checkOdds })) : null,
+      (() => { const o = sc.options.find((x) => x.check); return o ? h("p", { class: "odds" }, "Option " + (o.i + 1) + " opens the ", gloss.term("upgrade", "upgrade"), " check. Odds: ", h("span", { class: "b " + o.odds.replace(" ", ""), text: o.odds })) : null; })(),
       optionButtons(sc.options, pickChoice),
     ];
   }
@@ -185,7 +186,7 @@
       h("h2", { id: "g-priority", text: "PRIORITY" }),
       h("p", { class: "sub", text: "Your priority meter drains slower this trip." }),
       group("priority", sc.priorities, (p, on) => h("button", { class: "opt" + (on ? " sel" : ""), type: "button", "aria-pressed": String(on), "data-id": p.id, onclick: () => toggle("priority", p.id) },
-        h("span", { class: "t", text: p.name }), h("span", { class: "x", text: (P.CONTENT.ladder.priorities.find((x) => x.id === p.id) || {}).blurb || "" }))),
+        h("span", { class: "t", text: p.name }), h("span", { class: "x", text: p.blurb || "" }))),
       h("div", { class: "row" }, h("button", { class: "go", id: "confirm", type: "button", "aria-disabled": a ? null : "true", text: "SUBMIT BID", onclick: () => a && doAct(a) })),
     ];
   }
@@ -217,7 +218,7 @@
   function render(keepLog) {
     const v = G.view, sc = v.screen;
     renderHeader(v.header);
-    if (!keepLog) renderLog(v.log);
+    if (!keepLog) renderLog(v.outcome, v.beats);
     $("#screen").replaceChildren(...SCREENS[sc.kind](sc).filter(Boolean));
     $("#seedline").textContent = `SEED ${G.seed} · ABS ${G.abs}`;
     $("#btnPrint").textContent = "PRINT: " + S.print.toUpperCase();

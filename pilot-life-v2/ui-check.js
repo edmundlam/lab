@@ -25,7 +25,7 @@ const SCENARIOS = {
   "bid": (v) => v.screen.kind === "bid",
   "card-locked": (v) => v.screen.kind === "card" && v.screen.options.some((o) => o.locked) && v.screen.cast,
   "card-home": (v) => v.screen.kind === "card" && v.screen.beat === "home" && v.screen.beatsDone.length === 4,
-  "card-perk": (v) => v.screen.kind === "card" && v.header.meters.some((m) => m.perk) && v.log.length > 1,
+  "card-perk": (v) => v.screen.kind === "card" && v.header.meters.some((m) => m.perk) && v.outcome.length + v.beats.length > 1,
   "card-out": (v) => v.screen.kind === "card" && v.header.meters.some((m) => m.out),
   "crossroads": (v) => v.screen.kind === "crossroads",
   "check": (v) => v.screen.kind === "check" && v.screen.step === 2,

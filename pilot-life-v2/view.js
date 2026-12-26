@@ -69,7 +69,7 @@
       screen = {
         kind: "bid",
         routes: visibleRoutes(content, s).map((r) => ({ id: r.id, name: r.name, blurb: r.blurb, odds: U.oddsLabel(U.bidOdds(s, T, r), T) })),
-        priorities: openPriorities(content, s).map(({ id, name }) => ({ id, name })),
+        priorities: openPriorities(content, s).map(({ id, name, blurb }) => ({ id, name, blurb })),
       };
     } else if (ph.kind === "trip") {
       const cur = current(content, s), role = cur.card.cast;
@@ -87,13 +87,13 @@
     } else if (ph.kind === "crossroads") {
       const cur = current(content, s);
       const text = ix.levels[s.level].crossroads || (content.ladder.crossroads && content.ladder.crossroads.text) || "A fork in the roster.";
-      screen = { kind: "crossroads", text: fill(text), options: visible(s, cur.list).map(optView) };
-      if (cur.list.some((m) => m.check)) screen.checkOdds = U.oddsLabel(U.passOdds(s, T, 0), T);
+      const odds = U.oddsLabel(U.passOdds(s, T, 0), T);
+      screen = { kind: "crossroads", text: fill(text), options: visible(s, cur.list).map((x) => ({ ...optView(x), ...(x.o.check ? { check: true, odds } : {}) })) };
     } else {
       const e = ix.endings[s.ending];
-      screen = { kind: "end", ending: { id: e.id, name: e.name, verdict: e.verdict }, years: s.years, best: null, cause: ph.cause, logbook: s.logbook.slice(), seed: s.seed };
+      screen = { kind: "end", ending: { id: e.id, name: e.name, verdict: e.verdict }, years: s.years, cause: ph.cause, logbook: s.logbook.slice(), seed: s.seed };
     }
-    return { header, log: s.log.slice(), screen, actions: legalActions(content, s) };
+    return { header, outcome: s.outcome.slice(), beats: s.beats.slice(), screen, actions: legalActions(content, s) };
   }
 
   const api = { BEATS, special, index, current, visible, visibleRoutes, openPriorities, legalActions, getView };
