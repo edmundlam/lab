@@ -1,0 +1,128 @@
+/* Pilot Life v2 rules: the closed Condition/Effect language. Pure except applyFx, which writes the state it is given. */
+(function () {
+  "use strict";
+  const R = typeof module === "object" && module.exports ? require("./rng.js") : globalThis.PL2.rng;
+
+  const BURNERS = ["rest", "home", "friends", "file"];
+  const BALANCE = [...BURNERS, "morale"];
+  const METERS = [...BALANCE, "career"];
+  const RANGE_KEYS = [...METERS, "seniority", "skill", "years"];
+  const COND_KEYS = [...RANGE_KEYS, ..."level route background homeSetup flags noFlags out notOut perk regard strongest absurdity any".split(" ")];
+  const FX_KEYS = [...METERS, ..."seniority skill regard flag unflag plant check".split(" ")];
+  const NAME = Object.fromEntries([["rest", "REST"], ["home", "HOME"], ["friends", "FRIENDS"], ["file", "FILE"], ["morale", "MORALE"], ["career", "CAREER"], ["seniority", "SENIORITY"], ["skill", "SKILL"], ["years", "YEARS"]]);
+
+  const inRange = (v, [lo, hi]) => v >= lo && v <= hi;
+  const clamp = (x, lo, hi) => Math.min(hi, Math.max(lo, x));
+
+  /** Burners whose perk is on: in play, and at or above their perk threshold. */
+  const perksActive = (s) => BURNERS.filter((b) => !s.out[b] && s.perks[b] && s.meters[b] >= s.perks[b].threshold);
+
+  const rawVal = (s, k) => (k in s.meters ? s.meters[k] : s[k]);
+  const strongest = (s) => BALANCE.reduce((best, m) => (s.meters[m] > s.meters[best] ? m : best), BALANCE[0]);
+
+  function holds(s, c) {
+    if (!c) return true;
+    for (const k of RANGE_KEYS) if (c[k] && !inRange(rawVal(s, k), c[k])) return false;
+    if (c.level && !c.level.includes(s.level)) return false;
+    if (c.route && !(s.roster && c.route.includes(s.roster.route))) return false;
+    if (c.background && !c.background.includes(s.background)) return false;
+    if (c.homeSetup && !c.homeSetup.includes(s.homeSetup)) return false;
+    if (c.flags && !c.flags.every((f) => s.flags[f])) return false;
+    if (c.noFlags && c.noFlags.some((f) => s.flags[f])) return false;
+    if (c.out && !c.out.every((b) => s.out[b])) return false;
+    if (c.notOut && c.notOut.some((b) => s.out[b])) return false;
+    if (c.perk && !c.perk.every((b) => perksActive(s).includes(b))) return false;
+    if (c.regard) for (const [role, r] of Object.entries(c.regard)) if (!inRange((s.regard[s.cast[role]] || 0), r)) return false;
+    if (c.strongest && strongest(s) !== c.strongest) return false;
+    if (c.absurdity !== undefined && s.absurdity < c.absurdity) return false;
+    if (c.any && !c.any.some((a) => holds(s, a))) return false;
+    return true;
+  }
+
+  /** True when the condition reads HOME or FRIENDS while that burner is out: such an option is hidden, not locked. */
+  function readsOut(s, c) {
+    if (!c) return false;
+    if (["home", "friends"].some((b) => c[b] && s.out[b])) return true;
+    if (c.perk && c.perk.some((b) => s.out[b])) return true;
+    return !!(c.any && c.any.length && c.any.every((a) => readsOut(s, a)));
+  }
+
+  const rng = (r) => (r[0] === r[1] ? `${r[0]}` : r[1] >= 100 ? `${r[0]}+` : r[0] <= 0 ? `up to ${r[1]}` : `${r[0]}-${r[1]}`);
+  /** Generated text for a locked option: what the player would have to change. */
+  function lockedText(c) {
+    const out = [];
+    for (const k of RANGE_KEYS) if (c[k]) out.push(`${NAME[k]} ${rng(c[k])}`);
+    if (c.perk) out.push(...c.perk.map((b) => `${NAME[b]} perk`));
+    if (c.level) out.push("level: " + c.level.join(" or "));
+    if (c.route) out.push("route: " + c.route.join(" or "));
+    if (c.flags) out.push(...c.flags.map((f) => `needs ${f}`));
+    if (c.noFlags) out.push(...c.noFlags.map((f) => `not ${f}`));
+    if (c.out) out.push(...c.out.map((b) => `${NAME[b]} gone`));
+    if (c.notOut) out.push(...c.notOut.map((b) => `${NAME[b]} still here`));
+    if (c.regard) out.push(...Object.entries(c.regard).map(([r, v]) => `${r} regard ${rng(v)}`));
+    if (c.strongest) out.push(`${NAME[c.strongest]} strongest`);
+    if (c.background) out.push("background: " + c.background.join(" or "));
+    if (c.homeSetup) out.push("home: " + c.homeSetup.join(" or "));
+    if (c.any) out.push(c.any.map(lockedText).join(" or "));
+    return "Needs " + (out.join(", ") || "something else");
+  }
+
+  /** Writes meters, seniority, skill, regard, flags and planted on `s`. ctx: { skillMult, seniorityMax }. Returns trace lines. */
+  function applyFx(s, fx, ctx = {}) {
+    const trace = [];
+    for (const m of METERS) {
+      if (!fx[m] || s.out[m]) continue;
+      s.meters[m] += fx[m];
+      trace.push(`${m} ${fx[m] > 0 ? "+" : ""}${fx[m]}`);
+    }
+    if (fx.seniority) { s.seniority += fx.seniority; trace.push(`seniority ${fx.seniority > 0 ? "+" : ""}${fx.seniority}`); }
+    if (fx.skill) s.skill += fx.skill > 0 ? fx.skill * (ctx.skillMult || 1) : fx.skill;
+    for (const [role, d] of Object.entries(fx.regard || {})) {
+      const id = s.cast[role];
+      if (id) s.regard[id] = (s.regard[id] || 0) + d;
+    }
+    for (const f of fx.flag || []) s.flags[f] = true;
+    for (const f of fx.unflag || []) delete s.flags[f];
+    if (fx.plant) s.planted.push({ card: fx.plant.card, dueTrip: s.trip + R.int(s, fx.plant.in[0], fx.plant.in[1]) });
+    for (const m of METERS) s.meters[m] = Math.round(clamp(s.meters[m], 0, m === "morale" ? s.moraleCap : 100));
+    s.seniority = Math.round(clamp(s.seniority, 0, ctx.seniorityMax === undefined ? Infinity : ctx.seniorityMax));
+    s.skill = Math.max(0, s.skill);
+    return trace;
+  }
+
+  /** Preview dots (1-3) for each header meter an effect moves, from tuning.dots = [smallMax, mediumMax]. */
+  function previewOf(fx, tuning) {
+    const [a, b] = tuning.dots;
+    const dots = {};
+    for (const m of METERS) if (fx[m]) dots[m] = Math.abs(fx[m]) <= a ? 1 : Math.abs(fx[m]) <= b ? 2 : 3;
+    return dots;
+  }
+
+  /** Fills `{role.name}`, `{role.blurb}`, `{route}` and `{priority}`. Unknown slots stay as written. */
+  function fillText(s, text, content) {
+    return String(text).replace(/\{(\w+)(?:\.(name|blurb))?\}/g, (whole, a, b) => {
+      if (b) {
+        const id = s.cast[a], c = id && content.cast.find((x) => x.id === id);
+        return c ? c[b] : whole;
+      }
+      if (a === "route" && s.roster) return (content.ladder.routes.find((r) => r.id === s.roster.route) || { name: s.roster.route }).name;
+      if (a === "priority" && s.roster) return (content.ladder.priorities.find((p) => p.id === s.roster.priority) || { name: s.roster.priority }).name;
+      return whole;
+    });
+  }
+
+  /** Chance the bid for `route` is granted; Reserve is always granted. */
+  function bidOdds(s, tuning, route) {
+    if (route.id === "reserve") return 1;
+    const b = tuning.bid, bonus = perksActive(s).includes("file") ? s.perks.file.bidBonus || 0 : 0;
+    return clamp(b.base + s.seniority * b.perSeniority + s.meters.file * b.perFile + bonus + (route.oddsAdj || 0), b.min, b.max);
+  }
+  /** Chance the upgrade check passes with `score` added to skill. */
+  const passOdds = (s, tuning, score) => { const c = tuning.check; return clamp(c.base + (s.skill + score - c.pivot) * c.perPoint, c.min, c.max); };
+  /** First label in tuning.oddsLabels (highest `min` first) whose min the chance reaches. */
+  const oddsLabel = (p, tuning) => tuning.oddsLabels.find((l) => p >= l.min).label;
+
+  const api = { bidOdds, passOdds, oddsLabel, BURNERS, BALANCE, METERS, RANGE_KEYS, COND_KEYS, FX_KEYS, NAME, clamp, perksActive, strongest, holds, readsOut, lockedText, applyFx, previewOf, fillText };
+  if (typeof module === "object" && module.exports) module.exports = api;
+  else (globalThis.PL2 = globalThis.PL2 || {}).rules = api;
+})();

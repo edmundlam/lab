@@ -1,0 +1,515 @@
+"use strict";
+/* Behaviour tests for Pilot Life v2. Mechanics run on test-fixture.js through createEngine; the real content only gets lint and a smoke run.
+   Run: node --test pilot-life-v2/test.js */
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const { spawnSync } = require("node:child_process");
+const { createEngine } = require("./engine.js");
+const { lintContent } = require("./lint.js");
+const { parseMove, formatMove } = require("./moves.js");
+const U = require("./rules.js");
+const R = require("./rng.js");
+const { makeFixture, card, o } = require("./test-fixture.js");
+
+// ---------------------------------------------------------------- helpers
+const SETUP = ["bg plain", "home single"];
+const engineOf = (over) => { const content = makeFixture(over); return { content, e: createEngine(content) }; };
+const start = (e, moves = SETUP, seed = "t") => e.replay(seed, {}, moves);
+const kind = (e, s) => e.getView(s).screen.kind;
+const first = (e, s) => e.legalActions(s)[0];
+/** Plays `pick(view)` (default: first legal action) until `stop(state)` or the run ends. */
+function drive(e, s, { pick = (v) => v.actions[0], stop = () => false, max = 400 } = {}) {
+  for (let n = 0; n < max && s.phase.kind !== "end" && !stop(s); n++) s = e.act(s, pick(e.getView(s), s)).state;
+  return s;
+}
+const toTrip = (e, moves = SETUP, bid = "bid short rest") => e.replay("t", {}, [...moves, bid]);
+/** Content whose cards move nothing that could end a run, for tests about the clock, the ladder and endings. */
+const calm = (n = 3) => Object.fromEntries(["assignment", "air", "ground", "return"].map((b) => [b, Array.from({ length: n }, (_, i) => card(`${b}_${i}`, b, { options: [o("A", { morale: +1 }, "a"), o("B", { morale: +1 }, "b")] }))]));
+const calmDecks = (over = {}) => ({ ...makeFixture().decks, ...calm(), ...over });
+const every5 = { cardsPerTrip: [5, 5] };
+const deepFreeze = (x) => { if (x && typeof x === "object") { Object.values(x).forEach(deepFreeze); Object.freeze(x); } return x; };
+const beatsOfTrip = (e, s) => {
+  const seen = [];
+  let t = s.trip;
+  while (s.phase.kind === "trip" && s.trip === t) { seen.push(e.getView(s).screen.beat); s = e.act(s, first(e, s)).state; }
+  return seen;
+};
+
+// ---------------------------------------------------------------- moves and rng
+test("parseMove(formatMove(a)) is the identity and bad moves throw illegal", () => {
+  for (const a of [{ t: "background", id: "x" }, { t: "home", id: "y" }, { t: "choose", i: 2 }, { t: "bid", route: "long", priority: "home" }, { t: "next" }]) assert.deepEqual(parseMove(formatMove(a)), a);
+  assert.equal(formatMove({ t: "choose", i: 1 }), "c 2");
+  assert.throws(() => parseMove("c 0"), /^Error: illegal/);
+  assert.throws(() => parseMove("dance"), /^Error: illegal/);
+});
+
+test("rng is deterministic per seed and stays in [0,1)", () => {
+  const a = { rng: R.seedOf("x", 2) }, b = { rng: R.seedOf("x", 2) };
+  for (let i = 0; i < 50; i++) { const v = R.next(a); assert.equal(v, R.next(b)); assert.ok(v >= 0 && v < 1); }
+  assert.notEqual(R.seedOf("x", 2), R.seedOf("y", 2));
+  assert.equal(R.weighted({ rng: 1 }, [1, 2], () => 0), undefined);
+});
+
+// ---------------------------------------------------------------- rules
+test("applyFx clamps to 0..100 and MORALE to its cap, and drops deltas to a burner that is out", () => {
+  const { e } = engineOf();
+  const s = JSON.parse(JSON.stringify(start(e)));
+  s.moraleCap = 80; s.out.home = true; s.meters.home = 0;
+  U.applyFx(s, { morale: +99, rest: -999, home: +20, friends: +99 });
+  assert.deepEqual([s.meters.morale, s.meters.rest, s.meters.home, s.meters.friends], [80, 0, 0, 100]);
+});
+
+test("applyFx scales positive skill by ctx.skillMult only", () => {
+  const s = { meters: { rest: 0, home: 0, friends: 0, file: 0, morale: 0, career: 0 }, out: {}, cast: {}, regard: {}, flags: {}, planted: [], seniority: 0, skill: 1, moraleCap: 100 };
+  U.applyFx(s, { skill: 2 }, { skillMult: 2 });
+  U.applyFx(s, { skill: -1 }, { skillMult: 2 });
+  assert.equal(s.skill, 4);
+});
+
+test("previewOf buckets by size and ignores direction; lockedText names what is needed", () => {
+  const t = { dots: [3, 7] };
+  assert.deepEqual(U.previewOf({ rest: -2, home: +5, morale: -20, skill: 3, seniority: 4 }, t), { rest: 1, home: 2, morale: 3 });
+  assert.match(U.lockedText({ friends: [40, 100], perk: ["rest"] }), /FRIENDS 40\+.*REST perk/);
+});
+
+// ---------------------------------------------------------------- setup, bid
+test("setup: background and home setup overlay the start meters, drain and perks", () => {
+  const { e } = engineOf();
+  const s = start(e, ["bg cadet", "home kids"]);
+  assert.equal(s.meters.rest, 80);
+  assert.equal(s.meters.home, 70);
+  assert.equal(s.drain.home, 3);
+  assert.equal(s.perks.friends.threshold, 40);
+  assert.equal(s.perks.home.threshold, 70);
+  assert.equal(s.flags.kids, true);
+  assert.equal(kind(e, s), "bid");
+});
+
+test("bid: Reserve is always granted; a failed roll lands on Reserve; the priority drains at half", () => {
+  const sure = engineOf({ tuning: { bid: { base: 1, min: 1, max: 1 }, drain: { rest: 4, home: 4, friends: 4, file: 4, morale: 0, priorityMult: 0.5 } } });
+  assert.deepEqual(toTrip(sure.e, SETUP, "bid short rest").roster, { route: "short", priority: "rest", granted: true });
+  const never = engineOf({ tuning: { bid: { base: 0, min: 0, max: 0 } } });
+  assert.deepEqual(toTrip(never.e, SETUP, "bid short rest").roster, { route: "reserve", priority: "rest", granted: false });
+  assert.deepEqual(toTrip(never.e, SETUP, "bid reserve rest").roster, { route: "reserve", priority: "rest", granted: true });
+  const { e } = engineOf({ tuning: { bid: { base: 1, min: 1, max: 1 }, drain: { rest: 4, home: 4, friends: 4, file: 4, morale: 0, priorityMult: 0.5 }, ...every5 }, decks: calmDecks({ home: [homeNeutral("h1", "home"), homeNeutral("h2", "home"), homeNeutral("h3", "friends")] }) });
+  const s = drive(e, toTrip(e), { stop: (x) => x.trip === 1 });
+  assert.equal(s.meters.rest, 70 - 2);
+  assert.equal(s.meters.file, 60 - 4);
+});
+const homeNeutral = (id, burner) => card(id, "home", { burner, options: [o("A", { morale: +1 }, "a"), o("B", { morale: +1 }, "b")] });
+
+test("bid screen: hidden routes are absent, odds are labelled, an out burner cannot be the priority, bid recurs every bidEvery trips", () => {
+  const { e } = engineOf({ tuning: { bidEvery: 2 }, decks: calmDecks({ home: [homeNeutral("h1", "home"), homeNeutral("h2", "home"), homeNeutral("h3", "friends")] }) });
+  let s = start(e);
+  const v = e.getView(s);
+  assert.deepEqual(v.screen.routes.map((r) => r.id), ["short", "reserve"]);
+  assert.equal(v.screen.routes.find((r) => r.id === "reserve").odds, "LIKELY");
+  s = drive(e, toTrip(e), { stop: (x) => x.phase.kind === "bid" });
+  assert.equal(s.trip, 2);
+  s.out.home = true;
+  assert.ok(!e.legalActions(s).some((a) => a.priority === "home"));
+});
+
+// ---------------------------------------------------------------- trips and cards
+test("a trip walks five beats in order, with two or three cards by default", () => {
+  const { e } = engineOf({ decks: calmDecks({ home: [homeNeutral("h1", "home"), homeNeutral("h2", "home"), homeNeutral("h3", "friends")] }) });
+  for (const seed of ["a", "b", "c", "d", "e"]) {
+    const s = e.replay(seed, {}, [...SETUP, "bid short rest"]);
+    const beats = beatsOfTrip(e, s);
+    assert.ok(beats.length >= 2 && beats.length <= 3, `${beats}`);
+    const order = ["assignment", "air", "ground", "return", "home"];
+    assert.deepEqual(beats, [...beats].sort((x, y) => order.indexOf(x) - order.indexOf(y)));
+  }
+  const all = engineOf({ tuning: every5, decks: calmDecks({ home: [homeNeutral("h1", "home"), homeNeutral("h2", "home"), homeNeutral("h3", "friends")] }) });
+  assert.deepEqual(beatsOfTrip(all.e, toTrip(all.e)), ["assignment", "air", "ground", "return", "home"]);
+});
+
+test("beats that are not cards print a line into the log, and the bid result opens the trip", () => {
+  const { e } = engineOf({ tuning: { cardsPerTrip: [2, 2] } });
+  const s = toTrip(e);
+  const v = e.getView(s);
+  assert.match(v.log.join(" "), /Awarded: Short haul, feeding REST/);
+});
+
+test("conditional options: locked keeps its index and shows `why`, generated text otherwise, and cannot be chosen", () => {
+  const { e } = engineOf({ tuning: { ...every5, start: { rest: 40 } }, decks: calmDecks({ assignment: [makeFixture().decks.assignment[1]] }) });
+  const s = toTrip(e);
+  const sc = e.getView(s).screen;
+  assert.equal(sc.options.length, 3);
+  assert.equal(sc.options[1].locked, "Too tired for this.");
+  assert.equal(sc.options[2].locked, undefined);
+  assert.ok(!e.legalActions(s).some((a) => a.i === 1));
+  assert.throws(() => e.act(s, { t: "choose", i: 1 }), /^Error: illegal/);
+  const poor = engineOf({ tuning: { ...every5, start: { friends: 30 } }, decks: calmDecks({ assignment: [makeFixture().decks.assignment[1]] }) });
+  assert.match(poor.e.getView(toTrip(poor.e)).screen.options[2].locked, /FRIENDS 40\+/);
+});
+
+test("an option that reads an out burner is hidden, not locked: it has no index", () => {
+  const { e } = engineOf({ tuning: { ...every5, start: { friends: 0 } }, decks: calmDecks({ assignment: [makeFixture().decks.assignment[1]] }) });
+  const s = toTrip(e);
+  assert.equal(s.out.friends, false);
+  const after = e.act(s, first(e, s)).state;
+  assert.equal(after.out.friends, true);
+  const again = drive(e, after, { stop: (x) => x.trip > after.trip });
+  const sc = e.getView(again).screen;
+  const labels = sc.options.map((x) => x.label);
+  assert.ok(!labels.includes("Call a friend"));
+  assert.deepEqual(sc.options.map((x) => x.i), labels.map((_, i) => i));
+});
+
+test("the FRIENDS perk unlocks a covering option; below the threshold it is locked", () => {
+  const jump = makeFixture().decks.air[0];
+  const opts = (friends) => { const { e } = engineOf({ tuning: { ...every5, start: { friends } }, decks: calmDecks({ air: [jump] }) }); let s = toTrip(e); s = drive(e, s, { stop: (x) => e.getView(x).screen.beat === "air" }); return e.getView(s).screen.options; };
+  assert.equal(opts(60)[2].locked, undefined);
+  assert.ok(opts(20)[2].locked);
+});
+
+test("every option carries preview dots computed from its fx, with no dots for an out burner", () => {
+  const { e } = engineOf({ tuning: every5, decks: calmDecks({ assignment: [card("a1", "assignment", { options: [o("X", { rest: -9, home: -2, friends: +5 }, "x"), o("Y", { morale: +1 }, "y")] })] }) });
+  const s = toTrip(e);
+  assert.deepEqual(e.getView(s).screen.options[0].dots, { rest: 3, home: 1, friends: 2 });
+  const out = JSON.parse(JSON.stringify(s)); out.out.home = true;
+  assert.deepEqual(e.getView(out).screen.options[0].dots, { rest: 3, friends: 2 });
+});
+
+test("cast: roles bind per level, fill text slots, set met_ flags and move regard", () => {
+  const { e } = engineOf({ tuning: every5, decks: calmDecks({ air: [makeFixture().decks.air[0]] }) });
+  let s = toTrip(e);
+  assert.equal(s.cast.captain, "cpt_moreau");
+  s = drive(e, s, { stop: (x) => e.getView(x).screen.beat === "air" });
+  assert.match(e.getView(s).screen.text, /Capt\. Moreau has a friend/);
+  assert.deepEqual(e.getView(s).screen.cast, { name: "Capt. Moreau", role: "captain" });
+  s = e.act(s, { t: "choose", i: 1 }).state;
+  assert.equal(s.flags.met_cpt_moreau, true);
+  assert.equal(s.regard.cpt_moreau, -1);
+});
+
+test("absurdity filters cards above the setting", () => {
+  const deck = [card("tame", "assignment", { options: [o("A", { morale: +1 }, "a"), o("B", { morale: +1 }, "b")] }), card("wild", "assignment", { abs: 3, cooldown: 0, options: [o("A", { morale: +1 }, "a"), o("B", { morale: +1 }, "b")] })];
+  const titles = (abs) => {
+    const { e } = engineOf({ tuning: { ...every5, retireAge: 40, drain: { rest: 0, home: 0, friends: 0, file: 0, morale: 0, priorityMult: 1 } }, decks: calmDecks({ assignment: deck }) });
+    const seen = new Set();
+    for (const seed of ["a", "b", "c", "d"]) { let s = e.replay(seed, { absurdity: abs }, [...SETUP, "bid short rest"]); while (s.phase.kind !== "end" && s.trip < 6) { const sc = e.getView(s).screen; if (sc.kind === "card") seen.add(sc.title); s = e.act(s, first(e, s)).state; } }
+    return seen;
+  };
+  assert.ok(!titles(1).has("WILD") && !titles(2).has("WILD"));
+  assert.ok(titles(3).has("WILD"));
+});
+
+test("an empty or cooling-down deck falls back to a line, never an empty trip with no end", () => {
+  const { e } = engineOf({ tuning: every5, decks: calmDecks({ assignment: [card("only", "assignment", { cooldown: 99, options: [o("A", { morale: +1 }, "a"), o("B", { morale: +1 }, "b")] })], air: [], ground: [] }) });
+  let s = toTrip(e);
+  const cards = [];
+  while (s.phase.kind !== "end" && s.trip < 3) { const sc = e.getView(s).screen; if (sc.kind === "card") cards.push(sc.title); s = e.act(s, first(e, s)).state; }
+  assert.ok(cards.includes("ONLY"));
+  assert.ok(!cards.includes("AIR_0"));
+  assert.ok(s.trip >= 3 || s.phase.kind === "bid");
+});
+
+test("routes bias draws toward cards that name the granted route", () => {
+  const plain = card("plain", "assignment", { cooldown: 0, options: [o("A", { morale: +1 }, "a"), o("B", { morale: +1 }, "b")] });
+  const fav = card("fav", "assignment", { cooldown: 0, routes: ["short"], options: [o("A", { morale: +1 }, "a"), o("B", { morale: +1 }, "b")] });
+  const { e } = engineOf({ tuning: { ...every5, bid: { base: 1, min: 1, max: 1, routeBias: 50 } }, decks: calmDecks({ assignment: [plain, fav] }) });
+  let favs = 0;
+  for (let i = 0; i < 40; i++) { const s = e.replay("seed" + i, {}, [...SETUP, "bid short rest"]); if (e.getView(s).screen.title === "FAV") favs++; }
+  assert.ok(favs > 30, `favoured ${favs}/40`);
+});
+
+// ---------------------------------------------------------------- skeletons, outs, endings
+test("a let-go report plants a skeleton that replaces a card inside its window", () => {
+  const ret = makeFixture().decks.return[0];
+  const { e } = engineOf({ tuning: { ...every5, drain: { rest: 0, home: 0, friends: 0, file: 0, morale: 0, priorityMult: 1 } }, decks: calmDecks({ return: [ret] }) });
+  let s = toTrip(e);
+  s = drive(e, s, { stop: (x) => e.getView(x).screen.beat === "return" });
+  s = e.act(s, { t: "choose", i: 1 }).state;
+  assert.equal(s.planted.length, 1);
+  const due = s.planted[0].dueTrip;
+  assert.ok(due >= s.trip + 1 && due <= s.trip + 2);
+  s = drive(e, s, { stop: (x) => x.phase.kind === "trip" && e.getView(x).screen.title === "FLIGHT DATA MONITORING" });
+  assert.equal(e.getView(s).screen.title, "FLIGHT DATA MONITORING");
+  assert.ok(s.trip >= due && s.trip <= due);
+  assert.equal(s.planted.length, 0);
+});
+
+test("HOME at zero goes out: lasting MORALE hit and cap, an out card is played, tagged cards stop, the meter is inert", () => {
+  const deck = { home: [homeNeutral("h_home", "home"), homeNeutral("h_home2", "home"), homeNeutral("h_fr", "friends"), homeNeutral("h_fr2", "friends")] };
+  const { e } = engineOf({ tuning: { ...every5, start: { home: 4 }, drain: { rest: 0, home: 5, friends: 0, file: 0, morale: 0, priorityMult: 1 } }, decks: calmDecks(deck) });
+  let s = drive(e, toTrip(e), { stop: (x) => x.out.home });
+  assert.equal(s.out.home, true);
+  assert.equal(s.moraleCap, 90);
+  assert.ok(s.meters.morale <= 90);
+  const m = e.getView(s).header.meters.find((x) => x.id === "home");
+  assert.equal(m.out, true);
+  const titles = [];
+  while (s.phase.kind !== "end" && s.trip < 6) { const sc = e.getView(s).screen; if (sc.kind === "card") titles.push(sc.title); s = e.act(s, first(e, s)).state; }
+  assert.ok(titles.includes("THE QUIET FLAT"), titles.join());
+  assert.ok(!titles.includes("H_HOME") && !titles.includes("H_HOME2"));
+  assert.equal(s.meters.home, 0);
+});
+
+test("a burner going out mid-trip puts its card into the next card slot of that trip", () => {
+  const killer = card("killer", "assignment", { options: [o("A", { home: -9, morale: +1 }, "a"), o("B", { home: -9, morale: +1 }, "b")] });
+  const { e } = engineOf({ tuning: { ...every5, start: { home: 5 } }, decks: calmDecks({ assignment: [killer] }) });
+  const s = e.act(toTrip(e), { t: "choose", i: 0 }).state;
+  assert.equal(s.out.home, true);
+  assert.equal(e.getView(s).screen.title, "THE QUIET FLAT");
+  assert.equal(e.getView(s).screen.beat, "air");
+});
+
+test("two burners out in one drain play two out cards", () => {
+  const { e } = engineOf({ tuning: { ...every5, start: { home: 2, friends: 2 }, drain: { rest: 0, home: 5, friends: 5, file: 0, morale: 0, priorityMult: 1 } }, decks: calmDecks({ home: [homeNeutral("h1", "home"), homeNeutral("h2", "home"), homeNeutral("h3", "friends")] }) });
+  let s = drive(e, toTrip(e), { stop: (x) => x.out.home && x.out.friends });
+  assert.equal(s.moraleCap, 80);
+  const titles = [];
+  const t0 = s.trip;
+  while (s.phase.kind === "trip" && s.trip === t0) { titles.push(e.getView(s).screen.title); s = e.act(s, first(e, s)).state; }
+  assert.ok(titles.includes("THE QUIET FLAT") && titles.includes("THE PHONE STOPS"), titles.join());
+});
+
+test("REST, FILE or MORALE at zero ends the run with grounded, released or burnout", () => {
+  for (const [meter, cause, id] of [["rest", "grounded", "grounded_wrong_thursday"], ["file", "released", "released"], ["morale", "burnout", "burnout"]]) {
+    const killer = card("killer", "assignment", { options: [o("A", { [meter]: -99, home: +1 }, "a"), o("B", { [meter]: -99, home: +1 }, "b")] });
+    const { e } = engineOf({ tuning: every5, decks: calmDecks({ assignment: [killer] }) });
+    const s = e.act(toTrip(e), { t: "choose", i: 0 }).state;
+    const v = e.getView(s);
+    assert.equal(v.screen.kind, "end");
+    assert.equal(v.screen.cause, cause);
+    assert.equal(v.screen.ending.id, id);
+    assert.deepEqual(e.legalActions(s), [{ t: "next" }]);
+  }
+});
+
+test("the drain can end a run the same way a card does", () => {
+  const { e } = engineOf({ tuning: { start: { file: 3 }, drain: { rest: 0, home: 0, friends: 0, file: 5, morale: 0, priorityMult: 1 } }, decks: calmDecks({ home: [homeNeutral("h1", "home"), homeNeutral("h2", "home"), homeNeutral("h3", "friends")] }) });
+  const s = drive(e, toTrip(e));
+  assert.equal(e.getView(s).screen.cause, "released");
+  assert.equal(s.trip, 1);
+});
+
+test("retirement comes at retireAge and the highest-priority matching ending wins", () => {
+  const calmT = { retireAge: 28, seniorityPerTrip: 0, careerPerTrip: 0, drain: { rest: 0, home: 0, friends: 0, file: 0, morale: 0, priorityMult: 1 } };
+  const decks = calmDecks({ home: [homeNeutral("h1", "home"), homeNeutral("h2", "home"), homeNeutral("h3", "friends")] });
+  const run = (tuning, bg) => { const { e } = engineOf({ tuning: { ...calmT, ...tuning }, decks, setup: { ...makeFixture().setup, backgrounds: [bg] } }); const s = drive(e, e.replay("t", {}, [`bg ${bg.id}`, "home single", "bid short rest"])); return { s, v: e.getView(s) }; };
+  const vet = run({ start: { home: 100, friends: 10 } }, { id: "vet", name: "Vet", blurb: "", seniority: 95 });
+  assert.equal(vet.s.trip, 3);
+  assert.equal(vet.v.screen.cause, "retired");
+  assert.equal(vet.v.screen.ending.id, "tycoon");
+  assert.equal(vet.v.screen.years, 3);
+  assert.equal(run({ start: { home: 100, friends: 10 } }, { id: "jr", name: "Jr", blurb: "", seniority: 5 }).v.screen.ending.id, "homebody");
+  assert.equal(run({ start: { home: 10, friends: 100 } }, { id: "jr", name: "Jr", blurb: "", seniority: 5 }).v.screen.ending.id, "plain");
+});
+
+test("the HOME perk refills MORALE each trip, the REST perk doubles skill gains, the FILE perk lifts bid odds", () => {
+  const dr = { rest: 0, home: 0, friends: 0, file: 0, morale: 0, priorityMult: 1 };
+  const decks = calmDecks({ home: [homeNeutral("h1", "home"), homeNeutral("h2", "home"), homeNeutral("h3", "friends")] });
+  const morale = (home) => { const { e } = engineOf({ tuning: { drain: dr, start: { home } }, decks }); return drive(e, toTrip(e), { stop: (x) => x.trip === 1 }).meters.morale; };
+  assert.equal(morale(90) - morale(10), 5);
+  const skill = (rest) => { const { e } = engineOf({ tuning: { ...every5, drain: dr, start: { rest } }, decks: calmDecks({ return: [card("sk", "return", { options: [o("A", { skill: +1, morale: +1 }, "a"), o("B", { skill: +1, morale: +1 }, "b")] })], home: decks.home }) }); const s = drive(e, e.replay("t", {}, [...SETUP, "bid short rest"]), { stop: (x) => e.getView(x).screen.beat === "return" }); return e.act(s, first(e, s)).state.skill; };
+  assert.equal(skill(90) - skill(40), 1);
+  const odds = (file) => { const { e } = engineOf({ tuning: { bid: { base: 0.4, perFile: 0, perSeniority: 0 }, start: { file }, perks: { file: { threshold: 80, bidBonus: 0.3 } } } }); return e.getView(start(e)).screen.routes[0].odds; };
+  assert.equal(odds(90), "LIKELY");
+  assert.equal(odds(50), "EVEN");
+});
+
+// ---------------------------------------------------------------- ladder and upgrade check
+const ladderTuning = (extra = {}) => ({ careerPerTrip: 100, seniorityPerTrip: 0, retireAge: 99, drain: { rest: 0, home: 0, friends: 0, file: 0, morale: 0, priorityMult: 1 }, ...extra });
+const ladderContent = (extra) => ({ tuning: ladderTuning(extra), decks: calmDecks({ home: [homeNeutral("h1", "home"), homeNeutral("h2", "home"), homeNeutral("h3", "friends")] }) });
+const stopAt = (k) => ({ stop: (x) => x.phase.kind === k });
+const pickMove = (e, id) => { const labels = { to_short: "Move to the main airline", to_long: "Go long haul", to_captain: "Take the upgrade check", stay: "Stay put" }; return (v) => v.actions.find((a) => v.screen.options[a.i].label === labels[id]) || v.actions[0]; };
+
+test("a full CAREER bar opens a crossroads whose move changes the level, resets CAREER and rebinds the cast", () => {
+  const { e } = engineOf(ladderContent());
+  let s = drive(e, toTrip(e), stopAt("crossroads"));
+  const v = e.getView(s);
+  assert.deepEqual(v.screen.options.map((x) => x.label), ["Move to the main airline", "Stay put"]);
+  assert.equal(v.screen.checkOdds, undefined);
+  s = e.act(s, v.actions.find((a) => v.screen.options[a.i].label === "Move to the main airline")).state;
+  assert.equal(s.level, "short");
+  assert.equal(s.meters.career, 0);
+  assert.equal(s.seniority, 10 - 4);
+  assert.equal(e.getView(s).header.level, "Short-haul FO");
+  s = drive(e, s, stopAt("crossroads"));
+  const labels = e.getView(s).screen.options.map((x) => x.label);
+  assert.deepEqual(labels, ["Go long haul", "Take the upgrade check", "Stay put"]);
+  assert.match(e.getView(s).screen.checkOdds, /LIKELY|EVEN|LONG SHOT/);
+});
+
+/** Plays to the fork at the short-haul level, ready to pick the captain move. */
+function atFork(e) {
+  let s = drive(e, toTrip(e), { ...stopAt("crossroads") });
+  s = e.act(s, pickMove(e, "to_short")(e.getView(s))).state;
+  return drive(e, s, stopAt("crossroads"));
+}
+
+test("the upgrade check is a three-card trip; a pass makes the pilot captain and rebinds the cast", () => {
+  const { e } = engineOf(ladderContent({ check: { base: 1, pivot: 0, perPoint: 0, min: 1, max: 1, careerAfterFail: 50 } }));
+  let s = atFork(e);
+  s = e.act(s, pickMove(e, "to_captain")(e.getView(s))).state;
+  const steps = [];
+  while (s.phase.kind === "check") { const sc = e.getView(s).screen; steps.push(`${sc.kind}${sc.step}`); s = e.act(s, first(e, s)).state; }
+  assert.deepEqual(steps, ["check1", "check2", "check3"]);
+  assert.equal(s.level, "captain");
+  assert.equal(s.checkFails, 0);
+  assert.equal(s.cast.captain, "cpt_vidal");
+  assert.equal(s.trip, 3);
+  const rest = drive(e, s, { stop: (x) => x.trip >= 6 });
+  assert.notEqual(rest.phase.kind, "crossroads");
+  assert.equal(rest.meters.career, 100);
+});
+
+test("a failed check keeps the level, counts the failure and sets CAREER to careerAfterFail", () => {
+  const { e } = engineOf(ladderContent({ careerPerTrip: 60, careerFromSeniority: 0, check: { base: 0, pivot: 0, perPoint: 0, min: 0, max: 0, careerAfterFail: 10 } }));
+  let s = atFork(e);
+  s = e.act(s, pickMove(e, "to_captain")(e.getView(s))).state;
+  s = drive(e, s, { stop: (x) => x.phase.kind !== "check" });
+  assert.equal(s.level, "short");
+  assert.equal(s.checkFails, 1);
+  assert.equal(s.meters.career, 10 + 60);
+});
+
+test("check options move the pass score: honest answers pass, wild ones fail, with odds from skill", () => {
+  const t = { check: { base: 0, pivot: 0, perPoint: 0.5, min: 0, max: 1, careerAfterFail: 0 } };
+  const run = (label) => {
+    const { e } = engineOf(ladderContent(t));
+    let s = atFork(e);
+    s = e.act(s, pickMove(e, "to_captain")(e.getView(s))).state;
+    s = drive(e, s, { stop: (x) => x.phase.kind !== "check", pick: (v) => v.actions.find((a) => v.screen.options[a.i].label === label) });
+    return s.level;
+  };
+  assert.equal(run("By the book"), "captain");
+  assert.equal(run("Improvise"), "short");
+});
+
+// ---------------------------------------------------------------- purity, replay, whole runs
+test("replay is deterministic and act leaves its input untouched", () => {
+  const { e } = engineOf();
+  const moves = [...SETUP, "bid short rest", "c 1", "c 1", "c 1"];
+  assert.deepEqual(e.replay("seed", { absurdity: 2 }, moves), e.replay("seed", { absurdity: 2 }, moves));
+  assert.notDeepEqual(e.replay("seed", {}, moves), e.replay("other", {}, moves));
+  const s = deepFreeze(e.replay("seed", {}, moves));
+  const before = JSON.stringify(s);
+  e.act(s, first(e, s));
+  assert.equal(JSON.stringify(s), before);
+});
+
+test("random play over many seeds: state survives a JSON round trip after every act, moves round-trip, and runs end", () => {
+  const { e } = engineOf();
+  const ends = new Set();
+  for (let seed = 0; seed < 60; seed++) {
+    const rnd = R.makeRng ? R.makeRng(seed) : (() => { const st = { rng: R.seedOf("r" + seed, 0) }; return () => R.next(st); })();
+    let s = e.newGame("seed" + seed, { absurdity: 1 + (seed % 3) });
+    for (let n = 0; n < 300 && s.phase.kind !== "end"; n++) {
+      const legal = e.legalActions(s);
+      assert.ok(legal.length > 0, "a screen with no legal action");
+      for (const a of legal) assert.deepEqual(parseMove(formatMove(a)), a);
+      const a = legal[Math.floor(rnd() * legal.length)];
+      const nxt = e.act(s, a).state;
+      assert.deepEqual(JSON.parse(JSON.stringify(nxt)), nxt);
+      e.getView(nxt);
+      s = nxt;
+    }
+    assert.equal(s.phase.kind, "end", `seed ${seed} did not end`);
+    ends.add(e.getView(s).screen.cause);
+  }
+  assert.ok(ends.size >= 1);
+});
+
+test("an end screen offers only `next`, which starts a fresh setup", () => {
+  const { e } = engineOf({ tuning: { retireAge: 26 } });
+  const s = drive(e, e.replay("t", {}, [...SETUP, "bid short rest"]));
+  assert.equal(kind(e, s), "end");
+  const n = e.act(s, { t: "next" }).state;
+  assert.equal(kind(e, n), "setup");
+  assert.equal(n.years, 0);
+});
+
+test("an illegal action throws `illegal:` and lists the legal moves", () => {
+  const { e } = engineOf();
+  assert.throws(() => e.act(e.newGame("x"), { t: "choose", i: 0 }), /^Error: illegal: .*bg pilot_kid/);
+});
+
+// ---------------------------------------------------------------- lint
+test("the fixture lints clean", () => assert.deepEqual(lintContent(makeFixture()), []));
+
+test("lintContent catches each class of content mistake", () => {
+  const bad = (mutate, re) => {
+    const c = makeFixture();
+    mutate(c);
+    const p = lintContent(c);
+    assert.ok(p.some((x) => re.test(x)), `expected ${re} in ${JSON.stringify(p)}`);
+  };
+  bad((c) => (c.decks.air[1].options[0].dots = 1), /banned key "dots"/);
+  bad((c) => (c.decks.air[1].options[0].fx = { rest: -2 }), /at least two header meters/);
+  bad((c) => (c.decks.air[1].options[0].fx = { rest: +2, morale: +2 }), /at least one header meter down/);
+  bad((c) => (c.decks.air[1].options[0].fx = { friends: -2, morale: +2 }), /free option when friends is out/);
+  bad((c) => (c.decks.air[1].options[0].fx.nope = 1), /unknown effect key "nope"/);
+  bad((c) => (c.decks.air[1].when = { nope: 1 }), /unknown condition key "nope"/);
+  bad((c) => (c.decks.air[1].when = { rest: [9, 1] }), /bad range/);
+  bad((c) => (c.decks.return[0].options[1].fx.plant.card = "ghost"), /plant\.card ghost/);
+  bad((c) => (c.ladder.moves[0].to = "nowhere"), /unknown to nowhere/);
+  bad((c) => (c.decks.air[0].cast = "pilot"), /unknown cast role/);
+  bad((c) => c.cast.splice(0, 2), /no captain in the cast/);
+  bad((c) => c.decks.air[1].options.push(o("C", { rest: -1, morale: +1 }, "c"), o("D", { rest: -1, morale: +1 }, "d")), /2 or 3 options/);
+  bad((c) => c.decks.air[1].options.forEach((x) => (x.when = { rest: [0, 100] })), /without `when`/);
+  bad((c) => delete c.decks.home[0].burner, /burner tag/);
+  bad((c) => (c.decks.air[1].beat = "ground"), /does not match its deck/);
+  bad((c) => (c.decks.air.length = 1), /only 1 drawable cards/);
+  bad((c) => (c.endings = c.endings.filter((e) => e.id !== "plain")), /cause retired needs a fallback/);
+  bad((c) => (c.decks.air[1].id = "air_c"), /duplicate id air_c/);
+  bad((c) => (c.decks.air[1].text = "Hello {pilot.name}"), /unknown text slot/);
+  bad((c) => (c.ladder.routes = c.ladder.routes.filter((r) => r.id !== "reserve")), /reserve route/);
+  bad((c) => (c.decks.special = c.decks.special.filter((x) => x.id !== "check_3")), /no card for step 3/);
+  bad((c) => (c.ladder.moves = c.ladder.moves.filter((m) => !m.stay)), /no unconditional stay move/);
+});
+
+// ---------------------------------------------------------------- cli
+test("cli replays moves, exits 2 on an illegal move and lists what is legal", () => {
+  const cli = path.join(__dirname, "cli.js");
+  const run = (...args) => spawnSync(process.execPath, [cli, "--fixture", "--seed", "7", ...args], { encoding: "utf8" });
+  const ok = run("--moves", "bg pilot_kid; home single; bid short rest");
+  assert.equal(ok.status, 0);
+  assert.match(ok.stdout, /> c 1-/);
+  assert.ok(JSON.parse(run("--json", "--moves", "bg pilot_kid").stdout).view.screen);
+  const bad = run("--moves", "bg nobody");
+  assert.equal(bad.status, 2);
+  assert.match(bad.stdout, /bg pilot_kid/);
+});
+
+// ---------------------------------------------------------------- real content (gated on content/index.js)
+const contentFile = path.join(__dirname, "content", "index.js");
+test("real content lints clean and a seeded smoke run reaches an ending", { skip: fs.existsSync(contentFile) ? false : "content/index.js not present yet" }, () => {
+  const CONTENT = require(contentFile);
+  assert.deepEqual(lintContent(CONTENT), []);
+  const e = createEngine(CONTENT);
+  for (let seed = 0; seed < 20; seed++) {
+    let s = e.newGame("smoke" + seed);
+    for (let n = 0; n < 600 && s.phase.kind !== "end"; n++) { const l = e.legalActions(s); s = e.act(s, l[(seed + n) % l.length]).state; e.getView(s); }
+    assert.equal(s.phase.kind, "end", `smoke seed ${seed}`);
+  }
+});
+
+// ---------------------------------------------------------------- vocabulary shared with the real content
+test("a background's age replaces the start age, so an older start retires sooner", () => {
+  const bg = { id: "old", name: "Old", blurb: "", age: 28, seniority: 5 };
+  const { e } = engineOf({ tuning: { retireAge: 31, drain: { rest: 0, home: 0, friends: 0, file: 0, morale: 0, priorityMult: 1 } }, decks: calmDecks({ home: [homeNeutral("h1", "home"), homeNeutral("h2", "home"), homeNeutral("h3", "friends")] }), setup: { ...makeFixture().setup, backgrounds: [bg] } });
+  const s = drive(e, e.replay("t", {}, ["bg old", "home single", "bid short rest"]));
+  assert.equal(s.trip, 3);
+  assert.equal(e.getView(s).screen.years, 3);
+});
+
+test("tuning.absurdity re-weights cards by abs instead of cutting them", () => {
+  const deck = [card("tame", "assignment", { abs: 1, cooldown: 0 }), card("wild", "assignment", { abs: 3, cooldown: 0 })];
+  const absurdity = { levels: [{ id: 1, weight: { 1: 1, 3: 0 } }, { id: 2, weight: { 1: 1, 3: 1 } }, { id: 3, weight: { 1: 0, 3: 1 } }] };
+  const first = (abs) => { const { e } = engineOf({ tuning: { ...every5, absurdity }, decks: calmDecks({ assignment: deck }) }); return e.getView(e.replay("t", { absurdity: abs }, [...SETUP, "bid short rest"])).screen.title; };
+  assert.equal(first(1), "TAME");
+  assert.equal(first(3), "WILD");
+});
+
+test("seniorityListSize shows seniority as a place on the list", () => {
+  const { e } = engineOf({ tuning: { seniorityListSize: 900 } });
+  const h = e.getView(start(e)).header.seniority;
+  assert.equal(h.of, 900);
+  assert.ok(h.n > 700 && h.n < 900);
+});
