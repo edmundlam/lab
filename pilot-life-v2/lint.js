@@ -1,9 +1,12 @@
 /* Pilot Life v2 content lint: lintContent(content) -> string[] of problems, [] when the content is sound. Pure. */
 (function () {
   "use strict";
-  const U = typeof module === "object" && module.exports ? require("./rules.js") : globalThis.PL2.rules;
-  const BEATS = ["assignment", "air", "ground", "return", "home"];
+  const node = typeof module === "object" && module.exports;
+  const U = node ? require("./rules.js") : globalThis.PL2.rules;
+  const V = node ? require("./view.js") : globalThis.PL2.view;
+  const { BEATS } = V;
   const BANNED = ["dots", "preview", "badge"];
+  const OUT_SETS = [["home"], ["friends"], ["home", "friends"]];
 
   // The closed tuning shape: "n" is a finite number, "range" a [lo, hi] pair, "list" a non-empty array, an object nests.
   // `balance` belongs to sim.js and is checked there.
@@ -20,6 +23,11 @@
     oddsLabels: "list", lowAt: n, lintMinDrawable: n, dots: "range", secondsPerCard: n,
     absurdity: { default: n, levels: "list" },
   };
+
+  const asList = (x) => (x === undefined ? [] : Array.isArray(x) ? x : [x]);
+  const textList = (v) => Array.isArray(v) && v.length && v.every((t) => typeof t === "string" && t.trim());
+  const lifeOut = (outs) => ({ out: { home: outs.includes("home"), friends: outs.includes("friends") } });
+
   function checkShape(spec, v, path, bad) {
     for (const [k, want] of Object.entries(spec)) {
       const x = v[k], at = path ? `${path}.${k}` : k;
@@ -31,53 +39,45 @@
     }
   }
 
-  const asList = (x) => (x === undefined ? [] : Array.isArray(x) ? x : [x]);
-  function lintContent(content) {
-    const P = [];
-    const bad = (where, msg) => P.push(`${where}: ${msg}`);
-    const T = content.tuning, ladder = content.ladder, levelIds = ladder.levels.map((l) => l.id);
+  function checkTuning({ T, bad }) {
     checkShape(TUNING, T, "", bad);
-    if (T.absurdity && Array.isArray(T.absurdity.levels)) {
-      for (const l of T.absurdity.levels) for (const a of [1, 2, 3]) if (!Number.isFinite((l.weight || {})[a])) bad("tuning", `absurdity level ${l.id} needs a weight for abs ${a}`);
-      if (!T.absurdity.levels.some((l) => l.id === T.absurdity.default)) bad("tuning", `absurdity default ${T.absurdity.default} is not a level`);
-    }
-    const roles = [...new Set(content.cast.map((c) => c.role))];
+    if (!(T.absurdity && Array.isArray(T.absurdity.levels))) return;
+    for (const l of T.absurdity.levels) for (const a of [1, 2, 3]) if (!Number.isFinite((l.weight || {})[a])) bad("tuning", `absurdity level ${l.id} needs a weight for abs ${a}`);
+    if (!T.absurdity.levels.some((l) => l.id === T.absurdity.default)) bad("tuning", `absurdity default ${T.absurdity.default} is not a level`);
+  }
 
-    const cards = [];
-    for (const b of BEATS) for (const c of content.decks[b]) cards.push({ c, deck: b });
-    for (const c of content.decks.special) cards.push({ c, deck: c.beat });
-    const special = { check: content.decks.special.filter((c) => c.beat === "check"), out: content.decks.special.filter((c) => c.beat === "out") };
-    const cardIds = new Set(cards.map((x) => x.c.id));
-
+  function checkIds({ content, cards, levelIds, bad }) {
     const dupes = (where, ids) => ids.forEach((id, i) => ids.indexOf(id) !== i && bad(where, `duplicate id ${id}`));
     dupes("cards", cards.map((x) => x.c.id));
     dupes("cast", content.cast.map((c) => c.id));
     dupes("endings", content.endings.map((e) => e.id));
-    dupes("moves", ladder.moves.map((m) => m.id));
+    dupes("moves", content.ladder.moves.map((m) => m.id));
     dupes("levels", levelIds);
-    dupes("routes", ladder.routes.map((r) => r.id));
+    dupes("routes", content.ladder.routes.map((r) => r.id));
     dupes("backgrounds", content.setup.backgrounds.map((b) => b.id));
     dupes("homeSetups", content.setup.homeSetups.map((b) => b.id));
+  }
 
+  function checkBanned({ content, bad }) {
     (function walk(v, path) {
       if (!v || typeof v !== "object") return;
       for (const [k, x] of Object.entries(v)) { if (BANNED.includes(k) && path !== "content.tuning") bad(path, `banned key "${k}" (dots are derived)`); walk(x, `${path}.${k}`); }
     })(content, "content");
+  }
 
-    const rangeOk = (r) => Array.isArray(r) && r.length === 2 && r.every(Number.isFinite) && r[0] <= r[1];
+  /** Builds the condition and option checks that the other passes share. */
+  function languageChecks({ content, levelIds, roles, cardIds, bad }) {
+    const ref = {
+      level: levelIds, route: content.ladder.routes.map((r) => r.id), role: roles,
+      background: content.setup.backgrounds.map((b) => b.id), homeSetup: content.setup.homeSetups.map((h) => h.id),
+      absurdity: content.tuning.absurdity.levels.map((l) => l.id),
+    };
     function checkCond(c, where) {
       if (!c) return;
       for (const [k, v] of Object.entries(c)) {
-        if (!U.COND_KEYS.includes(k)) { bad(where, `unknown condition key "${k}"`); continue; }
-        if (U.RANGE_KEYS.includes(k) && !rangeOk(v)) bad(where, `bad range for ${k}`);
-        if (k === "level") v.forEach((l) => levelIds.includes(l) || bad(where, `unknown level ${l}`));
-        if (k === "route") v.forEach((r) => ladder.routes.some((x) => x.id === r) || bad(where, `unknown route ${r}`));
-        if (k === "background") v.forEach((r) => content.setup.backgrounds.some((x) => x.id === r) || bad(where, `unknown background ${r}`));
-        if (k === "homeSetup") v.forEach((r) => content.setup.homeSetups.some((x) => x.id === r) || bad(where, `unknown homeSetup ${r}`));
-        if (["out", "notOut", "perk"].includes(k)) v.forEach((b) => U.BURNERS.includes(b) || bad(where, `${k} needs a burner, got ${b}`));
-        if (k === "strongest" && !U.BALANCE.includes(v)) bad(where, `unknown strongest ${v}`);
-        if (k === "regard") for (const [r, rg] of Object.entries(v)) { roles.includes(r) || bad(where, `unknown role ${r}`); rangeOk(rg) || bad(where, `bad regard range for ${r}`); }
-        if (k === "any") { if (!v.length) bad(where, "empty `any` (it can never hold and has no lock text)"); v.forEach((a, i) => checkCond(a, `${where}.any[${i}]`)); }
+        if (!U.COND[k]) { bad(where, `unknown condition key "${k}"`); continue; }
+        const sub = (a, i) => (checkCond(a, `${where}.${k}[${i}]`), []);
+        U.COND[k].check(v, { ...ref, sub }).forEach((m) => bad(where, m));
       }
     }
     function checkFx(f, where) {
@@ -86,32 +86,34 @@
         if (k === "regard") for (const r of Object.keys(v)) roles.includes(r) || bad(where, `unknown role ${r}`);
         if (k === "plant") {
           cardIds.has(v.card) || bad(where, `plant.card ${v.card} does not exist`);
-          rangeOk(v.in) || bad(where, "plant.in must be [min,max] with min <= max");
+          U.rangeOk(v.in) || bad(where, "plant.in must be [min,max] with min <= max");
         }
       }
     }
-
-    const header = U.METERS;
+    /** Cards and moves share one option shape. */
     function checkOption(o, where, burner) {
       checkCond(o.when, `${where}.when`);
       checkFx(o.fx, `${where}.fx`);
-      const moved = header.filter((m) => o.fx[m]);
+      const moved = U.METERS.filter((m) => o.fx[m]);
       if (moved.length < 2) bad(where, "must move at least two header meters");
       if (!moved.some((m) => o.fx[m] < 0)) bad(where, "must move at least one header meter down");
-      for (const outs of [["home"], ["friends"], ["home", "friends"]]) {
-        const fake = { out: { home: outs.includes("home"), friends: outs.includes("friends") } };
+      for (const outs of OUT_SETS) {
+        const fake = lifeOut(outs);
         if (U.readsOut(fake, o.when) || (burner && fake.out[burner])) continue;
-        if (!header.some((m) => !outs.includes(m) && o.fx[m] < 0)) bad(where, `free option when ${outs.join("+")} is out (no negative delta left)`);
+        if (!U.METERS.some((m) => !outs.includes(m) && o.fx[m] < 0)) bad(where, `free option when ${outs.join("+")} is out (no negative delta left)`);
       }
     }
+    return { checkCond, checkOption };
+  }
 
+  function checkCards({ cards, special, roles, bad, checkCond, checkOption }) {
     for (const { c, deck } of cards) {
       const w = `card ${c.id}`;
       if (c.beat !== deck) bad(w, `beat "${c.beat}" does not match its deck "${deck}"`);
       checkCond(c.when, `${w}.when`);
       if (c.abs !== undefined && ![1, 2, 3].includes(c.abs)) bad(w, "abs must be 1, 2 or 3");
       if (c.cast && !roles.includes(c.cast)) bad(w, `unknown cast role ${c.cast}`);
-      if (c.burner && !["home", "friends"].includes(c.burner)) bad(w, "burner tag must be home or friends");
+      if (c.burner && !U.LIFE.includes(c.burner)) bad(w, "burner tag must be home or friends");
       if (deck === "home" && !c.burner) bad(w, "every home-deck card needs a burner tag");
       if (deck === "out" && !c.burner) bad(w, "out cards need a burner tag");
       if (deck === "check" && ![1, 2, 3].includes(c.step)) bad(w, "check cards need step 1, 2 or 3");
@@ -120,8 +122,10 @@
       c.options.forEach((o, i) => checkOption(o, `${w}.options[${i}]`, deck === "out" ? null : c.burner));
     }
     for (const step of [1, 2, 3]) special.check.some((c) => c.step === step) || bad("special.check", `no card for step ${step}`);
-    for (const b of ["home", "friends"]) special.out.some((c) => c.burner === b) || bad("special.out", `no out card for ${b}`);
+    for (const b of U.LIFE) special.out.some((c) => c.burner === b) || bad("special.out", `no out card for ${b}`);
+  }
 
+  function checkLadder({ ladder, levelIds, bad, checkCond, checkOption }) {
     for (const m of ladder.moves) {
       const w = `move ${m.id}`;
       if (m.from !== "*" && !levelIds.includes(m.from)) bad(w, `unknown from ${m.from}`);
@@ -130,42 +134,55 @@
       if (m.check && !m.to) bad(w, "a check move needs `to`");
       checkOption(m, w);
     }
-    const textList = (v) => Array.isArray(v) && v.length && v.every((t) => typeof t === "string" && t.trim());
     for (const l of ladder.levels) if ((l.crossroads !== undefined || ladder.moves.some((m) => m.from === l.id)) && !textList(l.crossroads)) bad(`level ${l.id}`, "crossroads must be a non-empty list of non-empty strings");
     for (const l of levelIds) if (ladder.moves.some((m) => m.from === l) && !ladder.moves.some((m) => (m.from === l || m.from === "*") && m.stay && !m.when)) bad("ladder", `level ${l} has moves but no unconditional stay move`);
     if (!ladder.routes.some((r) => r.id === "reserve" && !r.when)) bad("ladder", "needs a reserve route with no `when`");
     ladder.routes.forEach((r) => checkCond(r.when, `route ${r.id}.when`));
     for (const b of U.BURNERS) if (!ladder.priorities.some((p) => p.id === b)) bad("ladder.priorities", `missing ${b}`);
+  }
 
+  function checkSetup({ content, bad }) {
     for (const e of [...content.setup.backgrounds, ...content.setup.homeSetups]) {
-      for (const m of Object.keys(e.start || {})) header.includes(m) || bad(`setup ${e.id}`, `unknown meter ${m}`);
+      for (const m of Object.keys(e.start || {})) U.METERS.includes(m) || bad(`setup ${e.id}`, `unknown meter ${m}`);
       for (const b of Object.keys(e.perks || {})) U.BURNERS.includes(b) || bad(`setup ${e.id}`, `unknown perk ${b}`);
     }
+  }
 
-    const checkFrom = ladder.moves.filter((m) => m.check).map((m) => m.from);
+  /** Every cast role a card uses is bound at every level the card can appear. */
+  function checkCast({ content, cards, levelIds, bad }) {
+    const checkFrom = content.ladder.moves.filter((m) => m.check).map((m) => m.from);
     for (const { c } of cards) {
       if (!c.cast) continue;
       const levels = c.when && c.when.level ? c.when.level : c.beat === "check" ? checkFrom : levelIds;
-      for (const l of levels) if (!content.cast.some((m) => m.role === c.cast && (!m.levels || m.levels.includes(l)))) bad(`card ${c.id}`, `no ${c.cast} in the cast at level ${l}`);
+      for (const l of levels) if (!U.castFor(content, c.cast, l).length) bad(`card ${c.id}`, `no ${c.cast} in the cast at level ${l}`);
     }
     content.cast.forEach((m) => (m.levels || []).forEach((l) => levelIds.includes(l) || bad(`cast ${m.id}`, `unknown level ${l}`)));
+  }
 
-    const min = T.lintMinDrawable;
-    for (const deck of BEATS) for (const l of levelIds) for (const outs of [[], ["home"], ["friends"], ["home", "friends"]]) {
+  /** Each beat deck keeps lintMinDrawable cards at every level and with each set of life burners out. */
+  function checkCoverage({ content, T, levelIds, bad }) {
+    const structural = (w) => Object.fromEntries(["level", "out", "notOut"].filter((k) => k in w).map((k) => [k, w[k]]));
+    for (const deck of BEATS) for (const l of levelIds) for (const outs of [[], ...OUT_SETS]) {
       if (deck === "home" && outs.length === 2) continue;
-      const fake = { out: { home: outs.includes("home"), friends: outs.includes("friends") } };
-      const n = content.decks[deck].filter((c) => {
+      const fake = { level: l, ...lifeOut(outs) };
+      const count = content.decks[deck].filter((c) => {
         const w = c.when || {};
-        return !(c.burner && fake.out[c.burner]) && !U.readsOut(fake, w) && (!w.level || w.level.includes(l)) &&
-          !(w.out && w.out.some((b) => !fake.out[b])) && !(w.notOut && w.notOut.some((b) => fake.out[b])) &&
-          !(c.cast && !content.cast.some((m) => m.role === c.cast && (!m.levels || m.levels.includes(l))));
+        return !(c.burner && fake.out[c.burner]) && !U.readsOut(fake, w) && U.holds(fake, structural(w)) && !(c.cast && !U.castFor(content, c.cast, l).length);
       }).length;
-      if (n < min) bad(`deck ${deck}`, `only ${n} drawable cards at level ${l} with ${outs.join("+") || "nothing"} out (need ${min})`);
+      if (count < T.lintMinDrawable) bad(`deck ${deck}`, `only ${count} drawable cards at level ${l} with ${outs.join("+") || "nothing"} out (need ${T.lintMinDrawable})`);
     }
+  }
 
-    for (const e of content.endings) { checkCond(e.when, `ending ${e.id}.when`); if (!U.CAUSES.includes(e.cause)) bad(`ending ${e.id}`, `unknown cause ${e.cause}`); if (!Number.isFinite(e.priority)) bad(`ending ${e.id}`, "needs a numeric priority"); }
+  function checkEndings({ content, bad, checkCond }) {
+    for (const e of content.endings) {
+      checkCond(e.when, `ending ${e.id}.when`);
+      if (!U.CAUSES.includes(e.cause)) bad(`ending ${e.id}`, `unknown cause ${e.cause}`);
+      if (!Number.isFinite(e.priority)) bad(`ending ${e.id}`, "needs a numeric priority");
+    }
     for (const cause of U.CAUSES) if (!content.endings.some((e) => e.cause === cause && !e.when)) bad("endings", `cause ${cause} needs a fallback ending without \`when\``);
+  }
 
+  function checkLines({ content, bad, checkCond }) {
     for (const b of BEATS) {
       const ls = (content.lines.beats[b] || []).map((l) => (typeof l === "string" ? { text: l } : l));
       if (!ls.some((l) => !l.when)) bad(`lines.${b}`, "needs a line without `when`");
@@ -174,18 +191,45 @@
     for (const k of ["pass", "fail", "logPass", "logFail"]) if (!(content.lines.check && typeof content.lines.check[k] === "string")) bad("lines.check", `missing ${k}`);
     const bid = content.lines.bid || {};
     if (!bid.refused || !asList(bid.refused).length) bad("lines.bid", "missing refused");
-    for (const r of ladder.routes) if (!bid.granted || !asList(bid.granted[r.id]).length) bad("lines.bid", `missing granted line for route ${r.id}`);
+    for (const r of content.ladder.routes) if (!bid.granted || !asList(bid.granted[r.id]).length) bad("lines.bid", `missing granted line for route ${r.id}`);
+  }
 
-    const slotsIn = (text, where) => { for (const m of String(text || "").matchAll(/\{(\w+)(?:\.(\w+))?\}/g)) { const [, a, b] = m; if (b ? !(roles.includes(a) && ["name", "blurb"].includes(b)) : !["route", "priority"].includes(a)) bad(where, `unknown text slot ${m[0]}`); } };
-    for (const { c } of cards) { slotsIn(c.title, `card ${c.id}.title`); slotsIn(c.text, `card ${c.id}.text`); c.options.forEach((o, i) => { slotsIn(o.label, `card ${c.id}.options[${i}].label`); slotsIn(o.out, `card ${c.id}.options[${i}].out`); slotsIn(o.why, `card ${c.id}.options[${i}].why`); }); }
-    for (const m of ladder.moves) { slotsIn(m.label, `move ${m.id}.label`); slotsIn(m.out, `move ${m.id}.out`); }
+  function checkSlots({ content, cards, roles, bad }) {
+    const slotsIn = (text, where) => {
+      for (const m of String(text || "").matchAll(/\{(\w+)(?:\.(\w+))?\}/g)) {
+        const [, a, b] = m;
+        if (b ? !(roles.includes(a) && ["name", "blurb"].includes(b)) : !["route", "priority"].includes(a)) bad(where, `unknown text slot ${m[0]}`);
+      }
+    };
+    for (const { c } of cards) {
+      slotsIn(c.title, `card ${c.id}.title`); slotsIn(c.text, `card ${c.id}.text`);
+      c.options.forEach((o, i) => { slotsIn(o.label, `card ${c.id}.options[${i}].label`); slotsIn(o.out, `card ${c.id}.options[${i}].out`); slotsIn(o.why, `card ${c.id}.options[${i}].why`); });
+    }
+    for (const m of content.ladder.moves) { slotsIn(m.label, `move ${m.id}.label`); slotsIn(m.out, `move ${m.id}.out`); }
+    for (const l of content.ladder.levels) asList(l.crossroads).forEach((t) => slotsIn(t, `level ${l.id}.crossroads`));
     for (const b of BEATS) (content.lines.beats[b] || []).forEach((l) => slotsIn(typeof l === "string" ? l : l.text, `lines.${b}`));
+    const bid = content.lines.bid || {};
     [...asList(bid.refused), ...Object.values(bid.granted || {}).flatMap(asList)].forEach((t) => slotsIn(t, "lines.bid"));
+    Object.values(content.lines.check || {}).forEach((t) => slotsIn(t, "lines.check"));
     content.endings.forEach((e) => slotsIn(e.verdict, `ending ${e.id}`));
-    return P;
+  }
+
+  function lintContent(content) {
+    const problems = [];
+    const bad = (where, msg) => problems.push(`${where}: ${msg}`);
+    checkTuning({ T: content.tuning, bad });
+    if (problems.length) return problems;
+    const cards = [...BEATS.flatMap((b) => content.decks[b].map((c) => ({ c, deck: b }))), ...content.decks.special.map((c) => ({ c, deck: c.beat }))];
+    const ctx = {
+      content, T: content.tuning, bad, cards, ladder: content.ladder, special: V.special(content),
+      levelIds: content.ladder.levels.map((l) => l.id), roles: [...new Set(content.cast.map((c) => c.role))], cardIds: new Set(cards.map((x) => x.c.id)),
+    };
+    Object.assign(ctx, languageChecks(ctx));
+    for (const pass of [checkIds, checkBanned, checkCards, checkLadder, checkSetup, checkCast, checkCoverage, checkEndings, checkLines, checkSlots]) pass(ctx);
+    return problems;
   }
 
   const api = { lintContent };
-  if (typeof module === "object" && module.exports) module.exports = api;
+  if (node) module.exports = api;
   else (globalThis.PL2 = globalThis.PL2 || {}).lint = api;
 })();

@@ -473,6 +473,8 @@ test("lintContent catches each class of content mistake", () => {
   bad((c) => delete c.tuning.career, /tuning: missing career/);
   bad((c) => delete c.ladder.moves.find((m) => m.check).to, /move to_captain: a check move needs `to`/);
   bad((c) => delete c.lines.check.logFail, /lines\.check: missing logFail/);
+  bad((c) => (c.decks.air[1].when = { absurdity: 7 }), /unknown absurdity level 7/);
+  bad((c) => (c.decks.air[1].when = { any: [{ level: ["moon"] }] }), /air_b\.when\.any\[0\]: unknown level moon/);
   bad((c) => delete c.tuning.perks.file.bidBonus, /tuning: missing perks\.file\.bidBonus/);
   bad((c) => (c.tuning.seniorityListSize = "900"), /tuning: seniorityListSize must be a number/);
   bad((c) => delete c.tuning.absurdity.levels[0].weight[2], /absurdity level 1 needs a weight for abs 2/);

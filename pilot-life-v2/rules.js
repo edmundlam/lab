@@ -23,24 +23,10 @@
   const rawVal = (s, k) => (k in s.meters ? s.meters[k] : s[k]);
   const strongest = (s) => BALANCE.reduce((best, m) => (s.meters[m] > s.meters[best] ? m : best), BALANCE[0]);
 
-  function holds(s, c) {
-    if (!c) return true;
-    for (const k of RANGE_KEYS) if (c[k] && !inRange(rawVal(s, k), c[k])) return false;
-    if (c.level && !c.level.includes(s.level)) return false;
-    if (c.route && !(s.roster && c.route.includes(s.roster.route))) return false;
-    if (c.background && !c.background.includes(s.background)) return false;
-    if (c.homeSetup && !c.homeSetup.includes(s.homeSetup)) return false;
-    if (c.flags && !c.flags.every((f) => s.flags[f])) return false;
-    if (c.noFlags && c.noFlags.some((f) => s.flags[f])) return false;
-    if (c.out && !c.out.every((b) => s.out[b])) return false;
-    if (c.notOut && c.notOut.some((b) => s.out[b])) return false;
-    if (c.perk && !c.perk.every((b) => perksActive(s).includes(b))) return false;
-    if (c.regard) for (const [role, r] of Object.entries(c.regard)) if (!inRange((s.regard[s.cast[role]] || 0), r)) return false;
-    if (c.strongest && strongest(s) !== c.strongest) return false;
-    if (c.absurdity !== undefined && s.absurdity < c.absurdity) return false;
-    if (c.any && !c.any.some((a) => holds(s, a))) return false;
-    return true;
-  }
+  /** Cast members of `role` who can appear at `level`. */
+  const castFor = (content, role, level) => content.cast.filter((c) => c.role === role && (!c.levels || c.levels.includes(level)));
+
+  const holds = (s, c) => !c || Object.entries(c).every(([k, v]) => COND[k].test(s, v));
 
   /** True when the condition reads HOME or FRIENDS while that burner is out: such an option is hidden, not locked. */
   function readsOut(s, c) {
@@ -53,24 +39,43 @@
   const rng = (r) => (r[0] === r[1] ? `${r[0]}` : r[1] >= 100 ? `${r[0]}+` : r[0] <= 0 ? `up to ${r[1]}` : `${r[0]}-${r[1]}`);
   const words = (id) => String(id).replace(/_/g, " ");
   const or = (ids) => ids.map(words).join(" or ");
-  const LOCK_TEXT = {
-    ...Object.fromEntries(RANGE_KEYS.map((k) => [k, (v) => `${NAME[k]} ${rng(v)}`])),
-    level: (v) => "rank " + or(v),
-    route: (v) => "a " + or(v) + " roster",
-    background: (v) => "a " + or(v) + " background",
-    homeSetup: (v) => "a " + or(v) + " home",
-    flags: (v) => v.map(words).join(", "),
-    noFlags: (v) => v.map((f) => "no " + words(f)).join(", "),
-    out: (v) => v.map((b) => `${NAME[b]} gone`).join(", "),
-    notOut: (v) => v.map((b) => `${NAME[b]} still in play`).join(", "),
-    perk: (v) => v.map((b) => `the ${NAME[b]} perk`).join(", "),
-    regard: (v) => Object.entries(v).map(([r, x]) => `${words(r)} regard ${rng(x)}`).join(", "),
-    strongest: (v) => `${NAME[v]} as your strongest meter`,
-    absurdity: (v, T) => { const ls = T.absurdity.levels, i = ls.findIndex((l) => l.id === v); return `the ${ls[i].name} setting${i < ls.length - 1 ? " or wilder" : ""}`; },
-    any: (v, T) => v.map((a) => phrases(a, T)).join(" or "),
+  const rangeOk = (r) => Array.isArray(r) && r.length === 2 && r.every(Number.isFinite) && r[0] <= r[1];
+  const known = (kind) => (v, ref) => v.filter((x) => !ref[kind].includes(x)).map((x) => `unknown ${kind} ${x}`);
+  const burnersOnly = (k) => (v) => v.filter((b) => !BURNERS.includes(b)).map((b) => `${k} needs a burner, got ${b}`);
+  const none = () => [];
+  const range = (k) => ({ test: (s, v) => inRange(rawVal(s, k), v), text: (v) => `${NAME[k]} ${rng(v)}`, check: (v) => (rangeOk(v) ? [] : [`bad range for ${k}`]) });
+  /** The condition language, one entry per key: `test` decides it on a state, `text` says what a locked option needs,
+   *  and `check(v, ref)` lists lint problems, where `ref` holds the content ids and `sub(cond, i)` lints a nested condition. */
+  const COND = {
+    ...Object.fromEntries(RANGE_KEYS.map((k) => [k, range(k)])),
+    level: { test: (s, v) => v.includes(s.level), text: (v) => "rank " + or(v), check: known("level") },
+    route: { test: (s, v) => !!s.roster && v.includes(s.roster.route), text: (v) => "a " + or(v) + " roster", check: known("route") },
+    background: { test: (s, v) => v.includes(s.background), text: (v) => "a " + or(v) + " background", check: known("background") },
+    homeSetup: { test: (s, v) => v.includes(s.homeSetup), text: (v) => "a " + or(v) + " home", check: known("homeSetup") },
+    flags: { test: (s, v) => v.every((f) => s.flags[f]), text: (v) => v.map(words).join(", "), check: none },
+    noFlags: { test: (s, v) => !v.some((f) => s.flags[f]), text: (v) => v.map((f) => "no " + words(f)).join(", "), check: none },
+    out: { test: (s, v) => v.every((b) => s.out[b]), text: (v) => v.map((b) => `${NAME[b]} gone`).join(", "), check: burnersOnly("out") },
+    notOut: { test: (s, v) => !v.some((b) => s.out[b]), text: (v) => v.map((b) => `${NAME[b]} still in play`).join(", "), check: burnersOnly("notOut") },
+    perk: { test: (s, v) => v.every((b) => perksActive(s).includes(b)), text: (v) => v.map((b) => `the ${NAME[b]} perk`).join(", "), check: burnersOnly("perk") },
+    regard: {
+      test: (s, v) => Object.entries(v).every(([role, r]) => inRange(s.regard[s.cast[role]] || 0, r)),
+      text: (v) => Object.entries(v).map(([r, x]) => `${words(r)} regard ${rng(x)}`).join(", "),
+      check: (v, ref) => Object.entries(v).flatMap(([r, rg]) => [...(ref.role.includes(r) ? [] : [`unknown role ${r}`]), ...(rangeOk(rg) ? [] : [`bad regard range for ${r}`])]),
+    },
+    strongest: { test: (s, v) => strongest(s) === v, text: (v) => `${NAME[v]} as your strongest meter`, check: (v) => (BALANCE.includes(v) ? [] : [`unknown strongest ${v}`]) },
+    absurdity: {
+      test: (s, v) => s.absurdity >= v,
+      text: (v, T) => { const ls = T.absurdity.levels, i = ls.findIndex((l) => l.id === v); return `the ${ls[i].name} setting${i < ls.length - 1 ? " or wilder" : ""}`; },
+      check: (v, ref) => (ref.absurdity.includes(v) ? [] : [`unknown absurdity level ${v}`]),
+    },
+    any: {
+      test: (s, v) => v.some((a) => holds(s, a)),
+      text: (v, T) => v.map((a) => phrases(a, T)).join(" or "),
+      check: (v, ref) => (v.length ? v.flatMap((a, i) => ref.sub(a, i)) : ["empty `any` (it can never hold and has no lock text)"]),
+    },
   };
-  const COND_KEYS = Object.keys(LOCK_TEXT);
-  const phrases = (c, T) => Object.keys(c).map((k) => LOCK_TEXT[k](c[k], T)).join(", ");
+  const COND_KEYS = Object.keys(COND);
+  const phrases = (c, T) => Object.keys(c).map((k) => COND[k].text(c[k], T)).join(", ");
   const lockedText = (c, T) => "Needs " + phrases(c, T);
 
   /** Writes meters, seniority, skill, regard, flags and planted on `s`. ctx: { skillMult, seniorityMax }. Returns trace lines. */
@@ -141,7 +146,7 @@
   /** First label in tuning.oddsLabels (highest `min` first) whose min the chance reaches. */
   const oddsLabel = (p, tuning) => tuning.oddsLabels.find((l) => p >= l.min).label;
 
-  const api = { bidOdds, passOdds, oddsLabel, settle, ENDERS, CAUSES, BURNERS, LIFE, METER_MAX, BALANCE, METERS, RANGE_KEYS, COND_KEYS, FX_KEYS, NAME, clamp, perksActive, strongest, holds, readsOut, lockedText, applyFx, previewOf, fillText };
+  const api = { COND, rangeOk, castFor, bidOdds, passOdds, oddsLabel, settle, ENDERS, CAUSES, BURNERS, LIFE, METER_MAX, BALANCE, METERS, RANGE_KEYS, COND_KEYS, FX_KEYS, NAME, clamp, perksActive, strongest, holds, readsOut, lockedText, applyFx, previewOf, fillText };
   if (typeof module === "object" && module.exports) module.exports = api;
   else (globalThis.PL2 = globalThis.PL2 || {}).rules = api;
 })();

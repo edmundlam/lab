@@ -18,7 +18,7 @@
 
     function bindCast(s) {
       for (const role of [...new Set(content.cast.map((c) => c.role))]) {
-        const fits = content.cast.filter((c) => c.role === role && (!c.levels || c.levels.includes(s.level)));
+        const fits = U.castFor(content, role, s.level);
         if (!fits.some((c) => c.id === s.cast[role])) {
           if (fits.length) s.cast[role] = R.pick(s, fits).id; else delete s.cast[role];
         }
