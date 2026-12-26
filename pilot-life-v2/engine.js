@@ -40,12 +40,10 @@
       return s;
     }
 
-    function applySetup(s, e) {
-      for (const [m, d] of Object.entries(e.start || {})) s.meters[m] = U.clamp(s.meters[m] + d, 0, 100);
+    function applySetup(s, tr, e) {
+      const set = (k) => (e[k] === undefined ? 0 : e[k] - s[k]);
+      tr.push(...U.applyFx(s, { ...e.start, seniority: set("seniority"), skill: set("skill"), flag: e.flags }, { seniorityMax: T.seniorityMax }));
       if (e.age !== undefined) s.startAge = e.age;
-      if (e.seniority !== undefined) s.seniority = e.seniority;
-      if (e.skill !== undefined) s.skill = e.skill;
-      for (const f of e.flags || []) s.flags[f] = true;
       Object.assign(s.drain, e.drain);
       for (const [b, p] of Object.entries(e.perks || {})) s.perks[b] = { ...s.perks[b], ...p };
     }
@@ -64,7 +62,7 @@
         s.out[b] = true;
         s.moraleCap = Math.max(0, s.moraleCap - T.out.capDrop);
         fx(s, tr, { morale: -T.out.moraleHit });
-        s.planted.push({ card: R.pick(s, special.out.filter((c) => c.burner === b)).id, dueTrip: s.trip });
+        fx(s, tr, { plant: { card: R.pick(s, special.out.filter((c) => c.burner === b)).id, in: [0, 0] } });
         s.outcome.push(`${U.NAME[b]} is gone for good.`);
         s.logbook.push(`Year ${s.years}: ${U.NAME[b]} went out.`);
       }
@@ -178,7 +176,7 @@
       const cur = V.current(content, s), it = V.visible(content, s, cur.list)[action.i];
       fx(s, tr, it.o.fx);
       s.outcome.push(fill(s, it.o.out));
-      if (cur.card && cur.card.cast && s.cast[cur.card.cast]) s.flags["met_" + s.cast[cur.card.cast]] = true;
+      if (cur.card && cur.card.cast && s.cast[cur.card.cast]) fx(s, tr, { flag: ["met_" + s.cast[cur.card.cast]] });
       return { it };
     }
 
@@ -190,8 +188,8 @@
       s.outcome = []; s.beats = [];
       switch (ph.kind) {
         case "setup":
-          if (action.t === "background") { s.background = action.id; applySetup(s, content.setup.backgrounds.find((b) => b.id === action.id)); s.phase = { kind: "setup", step: "home" }; }
-          else { s.homeSetup = action.id; applySetup(s, content.setup.homeSetups.find((h) => h.id === action.id)); s.phase = { kind: "bid" }; }
+          if (action.t === "background") { s.background = action.id; applySetup(s, tr, content.setup.backgrounds.find((b) => b.id === action.id)); s.phase = { kind: "setup", step: "home" }; }
+          else { s.homeSetup = action.id; applySetup(s, tr, content.setup.homeSetups.find((h) => h.id === action.id)); s.phase = { kind: "bid" }; }
           break;
         case "bid": {
           const r = ix.routes[action.route], granted = R.next(s) < U.bidOdds(s, T, r);

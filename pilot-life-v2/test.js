@@ -719,3 +719,11 @@ test("choosing the check at a crossroads on a bid trip still holds that bid seas
   if (s.phase.kind === "crossroads") s = e.act(s, pickMove(e, "stay")(e.getView(s))).state;
   assert.equal(s.phase.kind, "bid");
 });
+
+test("setup meter and seniority deltas are written through applyFx, so they show in the trace", () => {
+  const { e } = engineOf();
+  const bg = e.act(e.newGame("t"), { t: "background", id: "cadet" });
+  assert.ok(bg.trace.includes("rest +10"), bg.trace.join());
+  assert.ok(bg.trace.includes("seniority +4"), bg.trace.join());
+  assert.equal(bg.state.skill, 2);
+});
