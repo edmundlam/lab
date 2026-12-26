@@ -48,7 +48,7 @@
 
     // A life burner going out: an immediate MORALE hit and a lasting cut to the MORALE ceiling.
     // Both out leaves a cap of 50, which is the ADR's "burning both is a real risk".
-    out: { moraleHit: 20, capDrop: 30 },
+    out: { moraleHit: 25, capDrop: 30 },
 
     // Seniority is a 0-100 score (higher is more senior). The view shows it as a list number out of listSize.
     // Crossroads moves to a new list knock it down (ladder.js).
