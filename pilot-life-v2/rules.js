@@ -81,12 +81,12 @@
   const phrases = (c, T) => Object.keys(c).map((k) => COND[k].text(c[k], T)).join(", ");
   const lockedText = (c, T) => "Needs " + phrases(c, T);
 
-  /** Writes meters, seniority, skill, regard, flags and planted on `s`. ctx: { skillMult, seniorityMax }. Returns trace lines. */
   /** Plants `card` due at `dueTrip` unless that card is already pending, so one callback never plays twice. */
   function plantOnce(s, card, dueTrip) {
     if (!s.planted.some((p) => p.card === card)) s.planted.push({ card, dueTrip });
   }
 
+  /** Writes meters, seniority, skill, regard, flags and planted on `s`. ctx: { skillMult, seniorityMax }. Returns trace lines. */
   function applyFx(s, fx, ctx = {}) {
     const trace = [];
     for (const m of METERS) {

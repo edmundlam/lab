@@ -18,7 +18,7 @@
     // the rest are one-liners from lines.js. On trip cards (out cards excepted) fxScale multiplies balance-meter
     // effects and careerScale CAREER effects, so a 5-card trip moves the meters about as much as a 2-3 card one.
     // Skill, seniority and regard stay unscaled, so they build about twice as fast in FULL TRIP.
-    // cooldownScale multiplies card cooldowns, counted in trips (rounded, never below 2). FULL TRIP draws five cards a trip from the same decks, so it scales up: at 0.67 a run replayed whole trips (near repeats 7.8 a run vs 0.7 in HIGHLIGHTS); at 2 they are 1.3. A scaled cooldown can exceed a small deck, then the engine falls back to any drawable card.
+    // cooldownScale multiplies card cooldowns, counted in trips (rounded, never below 2). FULL TRIP draws five cards a trip from the same decks, so it scales up: below 1 a run replayed whole trips. A scaled cooldown can exceed a small deck, then the engine falls back to any drawable card.
     // careerScale also keeps the crossroads clock when the decks' cards carry less CAREER than they did. Raising
     // careerPerTrip instead would turn the crossroads into a timer; retune the scales after a content round.
     defaultMode: "highlights",

@@ -86,7 +86,7 @@
     const drawable = (s, c, taken, strict) =>
       !taken.includes(c.id) && U.holds(s, c.when) && !(c.burner && s.out[c.burner]) && !(c.cast && !s.cast[c.cast]) && (!strict || cooldownOk(s, c));
     // The strict pass honours cooldown. The fallback pass takes only the longest-unseen drawable cards, so a card never repeats while another is older.
-    const seenAt = (s, c) => (s.seen[c.id] === undefined ? -1 : s.seen[c.id]);
+    const seenAt = (s, c) => s.seen[c.id] ?? -1;
     function draw(s, beat, taken) {
       for (const strict of [true, false]) {
         let pool = content.decks[beat].filter((c) => drawable(s, c, taken, strict));
@@ -113,8 +113,12 @@
 
     const pruneDead = (s) => { s.planted = s.planted.filter((p) => { const c = ix.cards[p.card]; return !(c && c.beat !== "out" && c.burner && s.out[c.burner]); }); };
 
-    // The seen trip a drawn card had before this draw, if any, so an endTrip cut can put it back.
-    const prev = (s, id) => (s.seen[id] === undefined ? {} : { prevSeen: s.seen[id] });
+    // A plan entry for a card drawn now. It keeps the card's earlier seen trip (null when it had none) so an endTrip cut or a displacing callback can put it back.
+    function take(s, beat, id, extra) {
+      const entry = { beat, card: id, prevSeen: s.seen[id] ?? null, ...extra };
+      s.seen[id] = s.trip;
+      return entry;
+    }
 
     function planTrip(s) {
       pruneDead(s);
@@ -132,17 +136,16 @@
       for (const beat of BEATS) {
         const k = cardBeats.indexOf(beat);
         if (k < 0) { plan.push({ beat, line: lineFor(s, beat) }); continue; }
-        if (k < due.length) { plan.push({ beat, card: due[k].card, special: true }); taken.push(due[k].card); s.seen[due[k].card] = s.trip; continue; }
+        if (k < due.length) { plan.push(take(s, beat, due[k].card, { special: true })); taken.push(due[k].card); continue; }
         const c = draw(s, beat, taken);
         if (!c) { plan.push({ beat, line: lineFor(s, beat) }); continue; }
         taken.push(c.id);
-        plan.push({ beat, card: c.id, ...prev(s, c.id) });
-        s.seen[c.id] = s.trip;
+        plan.push(take(s, beat, c.id));
       }
       // The chosen beats had nothing drawable: take the first card any other beat can give, so a trip keeps a decision.
       for (let k = 0; k < plan.length && !plan.some((x) => x.card); k++) {
         const c = draw(s, plan[k].beat, taken);
-        if (c) { plan[k] = { beat: plan[k].beat, card: c.id, ...prev(s, c.id) }; s.seen[c.id] = s.trip; }
+        if (c) plan[k] = take(s, plan[k].beat, c.id);
       }
       return plan;
     }
@@ -157,7 +160,7 @@
     }
     // Gives a drawn plan card back the seen trip it had before it was drawn.
     function unsee(s, x) {
-      if (x.prevSeen === undefined) delete s.seen[x.card]; else s.seen[x.card] = x.prevSeen;
+      if (x.prevSeen === null) delete s.seen[x.card]; else s.seen[x.card] = x.prevSeen;
     }
     function injectDue(s) {
       const ph = s.phase;
@@ -166,8 +169,7 @@
         const j = ph.plan.findIndex((x, k) => k >= ph.at && x.card && !x.special);
         if (j < 0) return;
         unsee(s, ph.plan[j]);
-        ph.plan[j] = { beat: ph.plan[j].beat, card: p.card, special: true };
-        s.seen[p.card] = s.trip;
+        ph.plan[j] = take(s, ph.plan[j].beat, p.card, { special: true });
         s.planted.splice(s.planted.indexOf(p), 1);
       }
     }

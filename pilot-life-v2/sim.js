@@ -59,8 +59,6 @@ function scored({ name, bid, score, guard = 10, crossroads }) {
 const climb = (acts, ctx) => moveAct(acts, ctx, (o) => o.check) || moveAct(acts, ctx, (o) => !o.stay);
 
 const CLIMB_FLOOR = 25;
-// A draw within this many trips of the same card counts as a near repeat.
-const NEAR_TRIPS = 6;
 
 const POLICIES = {
   random: { name: "random", oracle: false, pick: (view, acts, ctx) => pickRandom(acts, ctx) },
@@ -148,7 +146,8 @@ function runOne(content, engine, policy, seed, idx, trace, mode) {
   let s = engine.newGame(seed, { mode });
   const ctxRng = { rng: R.seedOf("policy:" + seed, 0) };
   const ctx = { rnd: () => R.next(ctxRng) };
-  const r = { policy: policy.name, bg: bgs[idx % bgs.length].id, home: homes[Math.floor(idx / bgs.length) % homes.length].id, cards: 0, crossroads: 0, check: false, drawn: [], tripCards: 0, filler: 0, near: 0, b2b: false, last: {}, trace: [] };
+  const r = { policy: policy.name, bg: bgs[idx % bgs.length].id, home: homes[Math.floor(idx / bgs.length) % homes.length].id, cards: 0, crossroads: 0, check: false, drawn: [], tripCards: 0, filler: 0, near: 0, b2b: false, trace: [] };
+  const lastSeen = {}, nearTrips = content.tuning.defaultCooldown;
   for (let guard = 0; s.phase.kind !== "end" && guard < 2000; guard++) {
     const view = engine.getView(s), acts = view.actions, ph = s.phase;
     let a;
@@ -156,7 +155,13 @@ function runOne(content, engine, policy, seed, idx, trace, mode) {
       const want = ph.step === "background" ? r.bg : r.home;
       a = (policy.setupPick && policy.setupPick(acts)) || acts.find((x) => x.id === want);
     } else a = policy.pick(view, acts, policy.oracle ? { ...ctx, state: s, content } : ctx);
-    if (ph.kind === "trip" || ph.kind === "check") { r.cards++; const id = V.current(content, s).card.id; r.drawn.push(id); if (r.last[id] !== undefined && s.trip - r.last[id] <= NEAR_TRIPS) r.near++; if (s.trip - r.last[id] === 1) r.b2b = true; r.last[id] = s.trip; }
+    if (ph.kind === "trip" || ph.kind === "check") {
+      const id = V.current(content, s).card.id, gap = s.trip - lastSeen[id];
+      r.cards++; r.drawn.push(id);
+      if (gap <= nearTrips) r.near++;
+      if (gap === 1) r.b2b = true;
+      lastSeen[id] = s.trip;
+    }
     if (ph.kind === "trip") r.tripCards++;
     if (ph.kind === "crossroads") { if (!r.crossroads) r.firstCrossroads = s.trip; r.crossroads++; }
     if (trace) r.trace.push(`${String(r.cards).padStart(3)} ${ph.kind.padEnd(9)} ${view.screen.title || view.screen.text || ""} -> ${formatMove(a)}${view.screen.options && a.i !== undefined ? " [" + view.screen.options[a.i].label + "]" : ""} | ${U.METERS.map((m) => m[0] + ":" + s.meters[m]).join(" ")} L:${s.level}`);
@@ -168,7 +173,9 @@ function runOne(content, engine, policy, seed, idx, trace, mode) {
   r.passed = r.check && content.ladder.moves.some((m) => m.check && m.to === s.level);
   r.setup = r.bg + "/" + r.home;
   r.distinct = new Set(r.drawn).size;
-  r.maxSame = Math.max(...Object.values(r.drawn.reduce((m, id) => ((m[id] = (m[id] || 0) + 1), m), {})));
+  const drawsOf = {};
+  for (const id of r.drawn) drawsOf[id] = (drawsOf[id] || 0) + 1;
+  r.maxSame = Math.max(...Object.values(drawsOf));
   return r;
 }
 
@@ -191,7 +198,7 @@ function summarise(runs, T) {
     firstX: runs.filter((r) => r.firstCrossroads !== undefined).map((r) => r.firstCrossroads),
     bySetup: group("setup"), byHome: group("home"),
     distinct: median(runs.map((r) => r.distinct)), repeat: mean(runs.map((r) => (r.cards ? 1 - r.distinct / r.cards : 0))),
-    maxSame: mean(runs.map((r) => r.maxSame)), near: mean(runs.map((r) => r.near)), b2b: rate(runs, (r) => r.b2b),
+    nearTrips: T.defaultCooldown, maxSame: mean(runs.map((r) => r.maxSame)), near: mean(runs.map((r) => r.near)), b2b: rate(runs, (r) => r.b2b),
     filler: total(runs, "filler") / (total(runs, "filler") + total(runs, "tripCards") || 1),
   };
 }
@@ -211,7 +218,7 @@ function report(stats) {
   for (const [p, st] of Object.entries(stats)) out.push(`  ${p.padEnd(13)} ` + Object.entries(st.byHome).map(([k, v]) => `${k} ${pct(v)}`).join("  "));
   if (stats.balanced) out.push("", "early-end rate by background/home (balanced):", "  " + Object.entries(stats.balanced.bySetup).map(([k, v]) => `${k} ${pct(v)}`).join("  "));
   out.push("", "oracle = reads real option effects. random and avoidDots see only the View.",
-    "dist = median distinct cards a run, rep% = mean share of a run's cards that repeat one already seen, maxS = mean of the most times one card is drawn in a run, near = mean draws a run that repeat a card seen within " + NEAR_TRIPS + " trips, b2b = share of runs that draw a card on two consecutive trips, fill = share of trip beats that printed a line instead of a card.");
+    "dist = median distinct cards a run, rep% = mean share of a run's cards that repeat one already seen, maxS = mean of the most times one card is drawn in a run, near = mean draws a run that repeat a card seen within " + Object.values(stats)[0].nearTrips + " trips, b2b = share of runs that draw a card on two consecutive trips, fill = share of trip beats that printed a line instead of a card.");
   return out.join("\n");
 }
 
