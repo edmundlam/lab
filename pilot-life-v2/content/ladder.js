@@ -28,9 +28,9 @@
         ] },
       { id: "captain", name: "Captain, {airline} short haul",
         crossroads: [
-          "The fleet office has a long-haul command course starting in March. It is a new type rating, no check ride, and a roster with nights away in it.",
+          "The fleet office has a long-haul command course starting in March. It is a conversion course with no upgrade board, and a roster with nights away in it.",
           "A long-haul command slot has opened on the A350. {chief.name} says the word \"natural\" twice and does not say what happens to your weekends.",
-          "{chief.name} slides a bid sheet across the table: left seat, A350, seven nights away a month. \"Sign by Friday, or I ask the next name on the list.\""
+          "{chief.name} slides a bid sheet across the table: left seat, A350, twelve nights away a month. \"Sign by Friday, or I ask the next name on the list.\""
         ] },
       { id: "lhcaptain", name: "Captain, {airline} long haul" }
     ],
@@ -38,10 +38,10 @@
     moves: [
       { id: "sister_short", from: "sister", to: "short", label: "Join {airline} short haul",
         fx: { seniority: -30, rest: 3, home: -10, file: -1, morale: 6 },
-        out: "Two weeks of induction at the training centre mean classroom days, no early reports and home every night, and then you start at the bottom of a longer list." },
+        out: "Two weeks of classroom induction mean no early reports. Then the roster arrives, built for the bottom of a longer list." },
       { id: "short_long", from: "short", to: "long", label: "Take the A350 course",
         fx: { seniority: -20, rest: 3, home: -12, file: -1, morale: 8 },
-        out: "Eight weeks of CCQ course and line training keep you at the training centre, home every night, and the biggest change is where the cupholders are." },
+        out: "Four weeks of ground school and simulator mean no early reports. Then line training starts, and so do the nights in Cape Town. The biggest change is where the cupholders are." },
       { id: "short_captain", from: "short", to: "captain", check: true, label: "Apply for command",
         fx: { rest: -6, home: -4, file: 4 },
         out: "The application is in. Training sends a date, a reading list and a sense of doom in a PDF." },
@@ -52,7 +52,7 @@
 
       { id: "captain_lhcaptain", from: "captain", to: "lhcaptain", label: "Take the long-haul conversion",
         fx: { seniority: -15, home: -14, file: -1, rest: 3, morale: 6 },
-        out: "Eight weeks of type rating at the training centre means no early reports and home every night, and then the roster arrives with the nights away in it." },
+        out: "Four weeks of ground school and simulator mean no early reports. Then line training starts, and the roster arrives with the nights away in it." },
 
       { id: "stay", from: "*", stay: true, label: "Stay put for now",
         fx: { rest: 8, home: 8, friends: 4, morale: -10 },

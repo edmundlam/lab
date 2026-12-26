@@ -104,7 +104,7 @@
       ] },
 
     { id: "ret_no_handling", beat: "return", title: "NO HANDLING AGENT", cast: "purser", when: { level: ["captain", "lhcaptain"] },
-      text: "You have diverted to a field where {airline} has no handling agent, and 180 people need hotels.",
+      text: "You have diverted to a field where {airline} has no handling agent, and every passenger needs a hotel.",
       options: [
         { label: "Put the hotel deposit on your own card", fx: { file: 5, morale: -5, flag: ["money_trouble"] },
           out: "Yours is the only card at the desk. Ops repays it over three months, without interest or apology." },

@@ -35,7 +35,7 @@
       verdict: "Command, a crew that likes you and a good mood nobody in the crew room can explain. You retire mid-season, on purpose, smiling." },
     { id: "retired_spare_room", cause: "retired", priority: 80, when: { out: ["home"] }, name: "The Spare Room",
       verdict: "You retire to a one-bedroom flat under the approach path. Every landing rattles the cups, and nobody else hears them." },
-    { id: "retired_lh_marriage", cause: "retired", priority: 78, when: { level: ["long"], homeSetup: ["partnered", "kids"], home: [1, 40] }, name: "The Long-Haul Marriage",
+    { id: "retired_lh_marriage", cause: "retired", priority: 78, when: { level: ["long", "lhcaptain"], homeSetup: ["partnered", "kids"], home: [1, 40] }, name: "The Long-Haul Marriage",
       verdict: "Sixty-one sunrises over the Atlantic this year, and none over breakfast. The marriage held, at cruising altitude." },
     { id: "retired_lonely_command", cause: "retired", priority: 76, when: { level: ["captain", "lhcaptain"], out: ["friends"] }, name: "Lonely at the Top",
       verdict: "Four stripes and a crew room that goes quiet when you walk in. You retire on a Tuesday. The card is signed by Crewing." },

@@ -58,7 +58,7 @@
 
     // CAREER fills by careerPerTrip + seniority*careerFromSeniority each trip, plus card effects; 100 opens a crossroads.
     // The automatic fill is about 14 a trip; cards add up to 14 more (corner cuts, overtime, ambition) or take some
-    // away (time for life), so a careerist reaches a crossroads near trip 5 and a pilot who protects life near trip 7-8.
+    // away (time for life), and after a move CAREER restarts at career.afterMove, so a careerist moves about every 3 trips (captain near trip 8, long-haul captain near trip 11).
     careerPerTrip: 13,
     careerFromSeniority: 0.05,
     // After "Stay put" CAREER is set to afterStay, so the fleet office asks again a few trips later.

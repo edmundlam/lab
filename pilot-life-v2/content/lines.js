@@ -8,7 +8,7 @@
   const LINES = {
     // Upgrade check results: the outcome line, and the logbook entry after "Year N:".
     check: {
-      pass: "You are cleared for command, and the fleet office gives you a week of leave before line training.",
+      pass: "You pass the check ride. The fleet office gives you a week of leave, then line training, then the fourth stripe.",
       fail: "The board asks you to try again later.",
       logPass: "passed the upgrade check.",
       logFail: "failed the upgrade check."
