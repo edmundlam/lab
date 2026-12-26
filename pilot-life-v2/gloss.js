@@ -35,6 +35,7 @@
 
   function createGloss({ $, h }) {
     let from = null;
+    const notes = new WeakMap();
     function close(refocus) {
       const g = $("#gloss"); if (g.hidden) return false;
       g.hidden = true; g.replaceChildren();
@@ -42,12 +43,14 @@
       from = null; return true;
     }
     function open(el) {
-      const e = GLOSSARY[el.dataset.term], g = $("#gloss");
+      const e = notes.get(el) || GLOSSARY[el.dataset.term], g = $("#gloss");
       from = el;
-      g.replaceChildren(h("div", { class: "gt", text: e.title }), h("p", { text: e.text }), h("button", { class: "ghost", type: "button", id: "glossX", text: "GOT IT [ESC]", onclick: () => close(true) }));
+      g.replaceChildren(h("div", { class: "gt", text: e.title }), ...[].concat(e.text).map((t) => h("p", { text: t })), h("button", { class: "ghost", type: "button", id: "glossX", text: "GOT IT [ESC]", onclick: () => close(true) }));
       g.hidden = false; $("#glossX").focus({ preventScroll: true });
     }
     const term = (key, label) => h("span", { class: "gl", role: "button", tabindex: "0", "data-term": key, "aria-haspopup": "dialog", text: label });
+    // A term whose note is not in the glossary, e.g. a cast member: `note` is { title, text } with text a string or a list of paragraphs.
+    const noteTerm = (label, note, cls) => { const el = h("span", { class: "gl " + cls, role: "button", tabindex: "0", "aria-haspopup": "dialog", text: label }); notes.set(el, note); return el; };
     function rich(text) {
       const out = []; let last = 0; text = String(text);
       text.replace(TERM_RE, (m, i) => { out.push(text.slice(last, i), term(FORM[m], m)); last = i + m.length; return m; });
@@ -66,7 +69,7 @@
       if (ev.key === "Escape" && close(true)) ev.preventDefault();
       else if ((ev.key === "Enter" || ev.key === " ") && ev.target.classList && ev.target.classList.contains("gl")) { ev.preventDefault(); open(ev.target); }
     });
-    return { rich, term, glossaryDialog, close };
+    return { rich, term, noteTerm, glossaryDialog, close };
   }
 
   const api = { GLOSSARY, createGloss };

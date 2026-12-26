@@ -55,8 +55,8 @@
       history.replaceState(null, "", location.pathname);
     } else { G.moves.push(M.formatMove(action)); G.prev = pv.header; }
     G.state = r.state; G.view = E.getView(G.state); G.bid = {};
-    const { outcome, beats } = G.view;
-    G.result = action.t !== "next" && (outcome.length || beats.length) ? { kick: kickFor(pv.screen, action), outcome, beats } : null;
+    G.result = action.t !== "next" ? resultOf(pv.screen, action, G.view) : null;
+    if (G.result) $("#live").textContent = "Result: " + [...G.result.outcome, ...G.result.beats].join(" ");
     save();
     if (action.t === "home") track("run_start", { background: G.state.background, home: G.state.homeSetup, absurdity: G.abs });
     if (G.view.screen.kind === "end" && pv.screen.kind !== "end") onEnd();
@@ -68,11 +68,17 @@
     if (!G.sandbox && sc.years > best) { store.set("best", sc.years); G.newBest = true; }
     track("run_end", { ending: sc.ending.id, cause: sc.cause, years: yearsBucket(sc.years) });
   }
-  // The kick line names what the result answers: the screen the choice was made on, and the option picked there.
-  function kickFor(sc, action) {
+  // What the result page prints for `action` taken on screen `sc`, or null when the action printed nothing (setup).
+  // The kick line names the screen and the option picked. A bid's own line (granted or refused) is its outcome, not a beat.
+  function resultOf(sc, action, v) {
+    let { outcome, beats } = v;
+    if (!outcome.length && !beats.length) return null;
+    const name = (list, id) => list.find((x) => x.id === id).name;
+    const picked = action.t === "choose" ? sc.options.find((o) => o.i === action.i).label
+      : action.t === "bid" ? `${name(sc.routes, action.route)}, ${name(sc.priorities, action.priority)}` : null;
+    if (sc.kind === "bid") [outcome, beats] = [[beats[0], ...outcome], beats.slice(1)];
     const title = { card: sc.title, check: `UPGRADE CHECK ${sc.step}/3`, crossroads: "CROSSROADS", bid: "BID SEASON" }[sc.kind];
-    const picked = action.t === "choose" && sc.options.find((o) => o.i === action.i);
-    return picked ? `${title}: ${picked.label}` : title;
+    return { kick: picked ? `${title}: ${picked}` : title, outcome, beats, done: false };
   }
   const act = (pred) => G.view.actions.find(pred);
   const chooseAction = (i) => act((a) => a.t === "choose" && a.i === i);
@@ -108,20 +114,19 @@
   }
 
   // The result page: the choice's slip feeds out of the line printer one line at a time, then CONTINUE goes on to the next screen.
-  // SKIP (the button, Enter or a tap on the paper) prints the rest at once. The live region announces the whole result once.
+  // SKIP (the button, Enter or a tap on the paper) prints the rest at once. A slip that finished once (`r.done`) re-renders finished.
   function result(r) {
     const lines = [h("p", { class: "kick", text: r.kick }), ...r.outcome.map((l) => h("p", { class: "out", text: l })), ...r.beats.map((l) => h("p", { class: "dim", text: l }))];
     const head = h("div", { class: "printer", "aria-hidden": "true" }, h("span", { class: "lbl", text: "CREWTRAK/87 LINE PRINTER" }), h("span", { class: "led" }), h("span", { class: "slot" }));
     const paper = h("div", { class: "paper receipt" }, lines), prt = h("div", { class: "prt" }, head, h("div", { class: "feed" }, paper, h("div", { class: "tear" })));
     let done = false;
-    const finish = () => { G.timers.forEach(clearTimeout); G.timers = []; lines.forEach((p) => (p.hidden = false)); head.classList.remove("on"); btn.textContent = "CONTINUE [ENTER]"; done = true; };
+    const finish = () => { G.timers.forEach(clearTimeout); G.timers = []; lines.forEach((p) => (p.hidden = false)); head.classList.remove("on"); prt.classList.remove("printing"); btn.textContent = "CONTINUE [ENTER]"; done = r.done = true; };
     const btn = h("button", { class: "go", id: "cont", type: "button", text: "SKIP [ENTER]", onclick: () => { if (!done) return finish(); G.result = null; render(); } });
     prt.addEventListener("click", () => done || finish());
-    $("#live").textContent = "Result: " + [...r.outcome, ...r.beats].join(" ");
     const pace = P.printer.paceFor(S.print), { at, total } = P.printer.plan(lines.length, pace);
-    if (!pace) finish();
+    if (!pace || r.done) finish();
     else {
-      head.classList.add("on");
+      head.classList.add("on"); prt.classList.add("printing");
       lines.forEach((p, i) => { p.hidden = true; G.timers.push(setTimeout(() => (p.hidden = false), at[i])); });
       G.timers.push(setTimeout(finish, total));
     }
@@ -177,10 +182,15 @@
     return [
       beatsStrip(sc),
       h("h1", { class: "scr", id: "ttl", tabindex: "-1" }, h("span", { class: "dim", text: BEAT_LABEL[sc.beat] || sc.beat.toUpperCase() }), " ", sc.title),
-      sc.cast ? h("div", { class: "cast", text: `${sc.cast.name} (${sc.cast.role})` }) : null,
+      sc.cast ? castChip(sc.cast) : null,
       h("p", { class: "ev" }, rich(sc.text)),
       optionButtons(sc.options, pickChoice),
     ];
+  }
+
+  function castChip(c) {
+    const role = P.gloss.GLOSSARY[c.role];
+    return h("div", {}, gloss.noteTerm(`${c.name} (${c.role})`, { title: c.name.toUpperCase(), text: [role && `${role.title}: ${role.text}`, c.blurb].filter(Boolean) }, "cast"));
   }
 
   function check(sc) {
@@ -250,16 +260,18 @@
   }
 
   $("#btnGloss").onclick = gloss.glossaryDialog;
-  $("#btnPrint").onclick = () => { S.print = PRINTS[(PRINTS.indexOf(S.print) + 1) % PRINTS.length]; store.set("settings", S); render(false); };
+  $("#btnPrint").onclick = () => { if (G.result) G.result.done = true; S.print = PRINTS[(PRINTS.indexOf(S.print) + 1) % PRINTS.length]; store.set("settings", S); render(false); };
   $("#btnNew").onclick = async () => {
-    const mid = G.moves.length && G.view.screen.kind !== "end";
+    const mid = G.moves.length && (G.view.screen.kind !== "end" || G.result);
     if (G.sandbox ? !(await okToReplaceSave()) : mid && !(await ask("Abandon this run and start a new one?", "ABANDON RUN"))) return;
     history.replaceState(null, "", location.pathname);
     startFresh(randomSeed(), G.abs); render();
   };
   document.addEventListener("keydown", (ev) => {
-    if (G.result && ev.key === "Enter" && !ev.target.matches("button,a,input") && !$("#dlg").open) { ev.preventDefault(); $("#cont").click(); return; }
-    if (ev.ctrlKey || ev.metaKey || ev.altKey || !/^[1-9]$/.test(ev.key) || ev.target.matches("input") || $("#dlg").open || !$("#gloss").hidden) return;
+    if (G.result && ev.key === "Enter" && ev.repeat) return ev.preventDefault();
+    if (ev.ctrlKey || ev.metaKey || ev.altKey || ev.isComposing || ev.defaultPrevented || ev.target.matches("input") || $("#dlg").open || !$("#gloss").hidden) return;
+    if (G.result && ev.key === "Enter" && !ev.target.matches("button,a,[role=button]")) { ev.preventDefault(); $("#cont").click(); return; }
+    if (!/^[1-9]$/.test(ev.key)) return;
     const b = document.querySelector(`#screen .opt[data-i="${Number(ev.key) - 1}"]`);
     if (b) b.click();
   });

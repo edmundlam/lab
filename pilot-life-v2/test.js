@@ -188,7 +188,7 @@ test("cast: roles bind per level, fill text slots, set met_ flags and move regar
   assert.equal(s.cast.captain, "cpt_moreau");
   s = drive(e, s, { stop: (x) => e.getView(x).screen.beat === "air" });
   assert.match(e.getView(s).screen.text, /Capt\. Moreau has a friend/);
-  assert.deepEqual(e.getView(s).screen.cast, { name: "Capt. Moreau", role: "captain" });
+  assert.deepEqual(e.getView(s).screen.cast, { name: "Capt. Moreau", role: "captain", blurb: "Loud." });
   s = e.act(s, { t: "choose", i: 1 }).state;
   assert.equal(s.flags.met_cpt_moreau, true);
   assert.equal(s.regard.cpt_moreau, -1);
