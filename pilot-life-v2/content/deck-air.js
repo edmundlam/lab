@@ -111,7 +111,7 @@
     { id: "air_checker", beat: "air", title: "READ-BACK OF A READ-BACK", cast: "captain", when: { level: FO_LEVELS },
       text: "{captain.name} corrects your read-back of a read-back.",
       options: [
-        { label: "SOP by the book", fx: { rest: -6, file: 5, regard: { captain: 1 } },
+        { label: "SOP by the book", fx: { rest: -3, file: 5, regard: { captain: 1 } },
           out: "Six sectors of perfect read-backs. On the last one {captain.name} says \"better\", unprompted." },
         { label: "Push back on the nitpick", fx: { morale: 6, file: -5, regard: { captain: -1 } },
           out: "You cite the manual and get the paragraph slightly wrong. {captain.name} reads you the right one, aloud." },
@@ -231,11 +231,11 @@
     { id: "air_deice", beat: "air", title: "14TH IN THE DE-ICE QUEUE", when: { level: SHORT_LEVELS }, abs: 1,
       text: "You are 14th in the de-icing queue with 1 hour 50 of duty left.",
       options: [
-        { label: "Wait", fx: { rest: -6, file: 3 },
+        { label: "Wait", fx: { rest: -4, file: 3 },
           out: "You are de-iced with eight minutes of duty to spare. The cabin applauds the fluid." },
         { label: "Cancel and nightstop", fx: { home: -6, rest: 4, file: -2 },
           out: "The airport hotel has one room left, next to the snowplough depot." },
-        { label: "Take a one-step spray and go", fx: { career: 10, file: -5 },
+        { label: "Take a one-step spray and go", fx: { career: 10, file: -8 },
           out: "One coat, airborne with three minutes of duty to spare. The holdover table and Safety both have opinions." }
       ] },
 

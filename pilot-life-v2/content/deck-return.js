@@ -7,9 +7,9 @@
     { id: "ret_long_landing", beat: "return", title: "A LONG LANDING",
       text: "Tired, late, wet runway. You touch down past the markers. Nobody in the back noticed.",
       options: [
-        { label: "File it", fx: { file: 2, rest: -5, morale: -2, skill: 1 },
+        { label: "File it", fx: { file: 2, rest: -3, morale: -2, skill: 1 },
           out: "Twenty minutes of forms at 01:00. Safety thanks you in a template, and the report sits on your file as a good mark." },
-        { label: "Let it go", fx: { rest: 6, morale: -1, plant: { card: "skel_long_landing", in: [2, 5] } },
+        { label: "Let it go", fx: { rest: 4, file: -3, morale: -1, plant: { card: "skel_long_landing", in: [2, 5] } },
           out: "You are home by 00:40. The data recorder is not." }
       ] },
 
@@ -28,10 +28,10 @@
     { id: "ret_two_more_hours", beat: "return", title: "TWO MORE HOURS", cast: "captain", when: { level: FO_LEVELS },
       text: "Heraklion, 34 degrees, 180 boarded, and the delay will take you into commander's discretion. {captain.name} asks how you feel about two more hours.",
       options: [
-        { label: "\"Fine\"", fx: { rest: -10, file: 2, career: 8, regard: { captain: 1 } },
-          out: "It is not fine by hour twelve. It is in writing by hour fourteen, with both your names on it." },
-        { label: "\"I'm fatigued\"", fx: { rest: 5, file: -3, regard: { captain: 1 } },
-          out: "{captain.name} refuses for you both, with visible relief. They were waiting for someone to say it." }
+        { label: "\"Fine\"", fx: { rest: -10, file: -3, career: 8, regard: { captain: 1 } },
+          out: "It is not fine by hour twelve. The discretion report goes in at hour fourteen with both your names on it, and a line saying the first officer said fine." },
+        { label: "\"I'm fatigued\"", fx: { rest: 5, file: 2, home: -4, career: -2, regard: { captain: 1 } },
+          out: "{captain.name} refuses for you both, with visible relief. They were waiting for someone to say it. You nightstop in Heraklion, get home a day late, and ops counts the cancelled rotation." }
       ] },
 
     { id: "ret_discretion", beat: "return", title: "COMMANDER'S DISCRETION", cast: "crewing", when: { level: ["captain"] },
@@ -55,9 +55,9 @@
     { id: "ret_laser", beat: "return", title: "GREEN LASER", abs: 1, cooldown: 99,
       text: "A green laser hits the flight deck on short final.",
       options: [
-        { label: "Full report and police statement", fx: { rest: -6, file: 3 },
+        { label: "Full report and police statement", fx: { rest: -4, file: 3 },
           out: "The police find him from your timestamp. He says he was looking for his cat." },
-        { label: "Shrug it off", fx: { rest: 4, morale: -1, plant: { card: "skel_laser", in: [2, 5] } },
+        { label: "Shrug it off", fx: { rest: 4, file: -3, morale: -1, plant: { card: "skel_laser", in: [2, 5] } },
           out: "Your eyes stop watering by the gate. The next crew get the same laser and no warning." }
       ] },
 
