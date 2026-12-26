@@ -52,7 +52,7 @@
       options: [
         { label: "A big wedding", fx: { home: 10, rest: -6, flag: ["married"] },
           out: "The cake is shaped like an A320. Half the pilots in the room critique the flap setting." },
-        { label: "Registry office and a pub", fx: { home: 6, friends: 4, file: -2, flag: ["married"] },
+        { label: "Registry office and a pub", fx: { home: 6, friends: 4, rest: -2, flag: ["married"] },
           out: "Twelve guests, and you win the pub quiz. Crewing finds out from the photos." },
         { label: "\"After the next upgrade\"", fx: { home: -10, career: 4, morale: -2 },
           out: "{partner.name} nods and starts reading about upgrade timelines. They are long." }
@@ -117,7 +117,7 @@
     { id: "home_party", beat: "home", title: "A PARTY ON SATURDAY", cast: "friend", burner: "friends",
       text: "{friend.name} is having a party on Saturday. You are rostered on a Saturday. You are always rostered on a Saturday.",
       options: [
-        { label: "Swap and go", fx: { friends: 8, file: -3, rest: -3 },
+        { label: "Swap and go", fx: { friends: 8, career: -3, rest: -3 },
           out: "You arrive with wine from the duty-free and leave at 03:00 with a new best friend from the kitchen." },
         { label: "Send a voice note from the crew bus", fx: { friends: -5, morale: -3 },
           out: "Your voice note is played to the party at full volume. Somebody replies with a photo of the cake." },

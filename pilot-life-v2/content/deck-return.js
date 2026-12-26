@@ -47,7 +47,7 @@
       options: [
         { label: "Declare minimum fuel and divert", fx: { rest: -6, home: -5, file: 4 },
           out: "You land in Bremen with your reserve intact and 180 people who wanted Paris." },
-        { label: "One more lap", fx: { rest: -4, file: -5, home: 3 },
+        { label: "One more lap", fx: { rest: -4, morale: -5, home: 3 },
           out: "The approach comes on the last lap. FDM counts the fuel for you, in minutes, in an email." }
       ] },
 

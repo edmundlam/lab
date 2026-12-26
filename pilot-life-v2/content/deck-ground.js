@@ -8,7 +8,7 @@
           out: "You are asleep by 00:10. The group chat reports a karaoke version of the safety briefing, and you miss it." },
         { label: "One drink, then bed", fx: { friends: 4, morale: 3, rest: -3 },
           out: "One drink, one good story, bed by 00:30. Nobody can fault the plan." },
-        { label: "See where the night goes", fx: { friends: 8, morale: 6, rest: -10, file: -2 },
+        { label: "See where the night goes", fx: { friends: 8, morale: 6, rest: -10, career: -2 },
           out: "The night goes to a second bar, a taxi and a kebab. You arrive at 07:00 in sunglasses and a good mood." }
       ] },
 
@@ -83,7 +83,7 @@
           out: "You are in bed by 01:40. At 03:00 the group chat reports a story about a pelican that you missed." },
         { label: "Stay, then call in unfit at 06:00", fx: { friends: 6, file: -8, rest: 2 },
           out: "You call in unfit at 06:00, honestly. The standby who covers it sends one emoji." },
-        { label: "Stay and fly anyway", when: { flags: ["never"] }, why: "This was never an option.", fx: { friends: 8, file: -20 },
+        { label: "Stay and fly anyway", when: { flags: ["never"] }, why: "This was never an option.", fx: { friends: 8, morale: -20 },
           out: "This was never an option." }
       ] },
 

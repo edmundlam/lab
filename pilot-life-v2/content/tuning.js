@@ -12,7 +12,7 @@
 
     // Drain per trip on each balance meter, in endTrip. Small on purpose: cards decide the run, the drain only
     // stops a pilot from parking. REST is low because cards already cost REST on average (about -1.2 a card). The bid-priority burner drains at priorityMult. Home setups override per key.
-    drain: { rest: 1, home: 3, friends: 3, file: 2, morale: 2, priorityMult: 0.5 },
+    drain: { rest: 1, home: 3, friends: 5, file: 1, morale: 2, priorityMult: 0.5 },
 
     // Trip shape: of the five beats, this many [min, max] become cards; the rest are one-liners from lines.js.
     cardsPerTrip: [2, 3],
@@ -87,7 +87,9 @@
       balancedRetired: [0.5, 1]  ,      // and often retires
       checkPassRate: [0.35, 0.85],       // balanced player, runs that reached the check
       burnoutGivenOut: 0.2,              // random play: share of runs with a burner out that end in burnout (at least)
-      outRate: [0.05, 0.6],              // random play: share of runs where HOME or FRIENDS goes out (either one in band)
+      outRate: [0.07, 0.6],              // random play: share of runs where each of HOME and FRIENDS goes out
+      lifeFirstEarly: [0.3, 0.75],       // protecting life and ignoring FILE should hurt, not be a death sentence
+      lifeFirstReleasedMax: 0.65,
       setupSpread: 0.3,                  // worst background/home combination vs the average early-end rate (balanced)
       kidsEarlyMax: 0.6,                 // kids setup is harder but not hopeless (balanced early-end rate below this)
       minDrawsPerCard: 1,                // every card drawn at least once across the sim runs

@@ -236,7 +236,9 @@ function check(content, opts = {}) {
   if (!inBand(bal.retired, B.balancedRetired)) fail(`balanced retirement rate ${pct(bal.retired).trim()} outside ${B.balancedRetired}`);
   if (!inBand(bal.checkPass, B.checkPassRate)) fail(`balanced check pass rate ${pct(bal.checkPass).trim()} outside ${B.checkPassRate}`);
   if (rand.outRuns >= 5 && rand.burnoutGivenOut < B.burnoutGivenOut) fail(`random: burnout given a burner out is ${pct(rand.burnoutGivenOut).trim()}, below ${B.burnoutGivenOut}`);
-  if (![rand.out.home, rand.out.friends].some((x) => inBand(x, B.outRate))) fail("random: no life burner goes out at a rate in " + B.outRate);
+  for (const b of ["home", "friends"]) if (!inBand(rand.out[b], B.outRate)) fail(`random: ${b} goes out in ${pct(rand.out[b]).trim()} of runs, outside ${B.outRate}`);
+  if (!inBand(stats.lifeFirst.early, B.lifeFirstEarly)) fail(`lifeFirst early-end rate ${pct(stats.lifeFirst.early).trim()} outside ${B.lifeFirstEarly}`);
+  if (stats.lifeFirst.causes.released > B.lifeFirstReleasedMax) fail(`lifeFirst is released in ${pct(stats.lifeFirst.causes.released).trim()} of runs, above ${B.lifeFirstReleasedMax}`);
 
   const combos = Object.values(bal.bySetup);
   if (Math.max(...combos) > mean(combos) + B.setupSpread) fail(`a setup combination ends early ${pct(Math.max(...combos)).trim()} vs average ${pct(mean(combos)).trim()} (balanced)`);
@@ -244,7 +246,14 @@ function check(content, opts = {}) {
 
   const drawCounts = {};
   for (const r of allRuns) for (const id of r.drawn) drawCounts[id] = (drawCounts[id] || 0) + 1;
-  const never = Object.keys(V.index(content).cards).filter((id) => !(drawCounts[id] >= B.minDrawsPerCard));
+  // Callback cards (when.flags met_<castId>) depend on a chain of luck, so they are checked structurally instead:
+  // the flag's cast member must exist and its role must be used by some card that sets the flag when resolved.
+  const callback = (c) => ((c.when && c.when.flags) || []).filter((f) => f.startsWith("met_"));
+  const cards = Object.values(V.index(content).cards);
+  const roleUsed = (castId) => { const m = content.cast.find((x) => x.id === castId); return !!m && cards.some((c) => c.cast === m.role); };
+  const orphan = cards.filter((c) => callback(c).some((f) => !roleUsed(f.slice(4)))).map((c) => c.id);
+  if (orphan.length) fail(`callback cards whose cast member never appears on a card: ${orphan.join(", ")}`);
+  const never = cards.filter((c) => !callback(c).length && !(drawCounts[c.id] >= B.minDrawsPerCard)).map((c) => c.id);
   if (never.length) fail(`cards never drawn: ${never.join(", ")}`);
   return { ok: !failures.length, failures, stats, drawCounts };
 }

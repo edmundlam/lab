@@ -52,7 +52,7 @@
         { label: "Take November", fx: { rest: 8, home: -6, morale: -2 },
           out: "Lanzarote is lovely in November. Nobody you know can come." },
         { label: "Take it up with the union", when: { flags: ["union"] }, why: "You are not in the union.",
-          fx: { home: 8, file: -6, friends: 3 },
+          fx: { home: 8, morale: -6, friends: 3 },
           out: "The union finds a clause. The clause finds you a week in August and a meeting with the fleet office." }
       ] },
 
@@ -72,7 +72,7 @@
       options: [
         { label: "Accept the integration", fx: { seniority: -8, morale: -6, file: 3 },
           out: "You drop eleven places overnight behind people who flew turboprops last week. The newsletter calls it a family." },
-        { label: "Fight it through the union", fx: { seniority: 6, file: -6, friends: 4 },
+        { label: "Fight it through the union", fx: { seniority: 6, rest: -6, friends: 4 },
           out: "The arbitration takes a year and gets you back your number plus three. The fleet office remembers your face." },
         { label: "Write to the Chief Pilot", fx: { seniority: 3, rest: -5, file: 2, regard: { chief: -1 } },
           out: "Your letter is eight pages. The reply is two lines and grants you four places, apparently to make the letters stop." }
