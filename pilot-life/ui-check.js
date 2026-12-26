@@ -283,7 +283,7 @@ async function checkSplitDays({ page, sizeName, screens, problems }) {
 }
 
 async function checkCurtainsSplit({ page, sizeName, problems }) {
-  // a crashing payslip: curtains in the basket end the crash, the pips grow by a day, and a 1+1+1 split of the new days confirms
+  // a crashing payslip: curtains in the basket end the crash, the pips grow by a day, and a 1+1 split of the new days confirms
   const moves = "bg selfsponsored;trait airbuslifer;bid lates f0;c 1;off hobby;bid nightstop f0;c 1;off crash_pad;bid earlies f0;c 1;c 1;c 1;off home;amb four_stripes;skip grind;c 1;x stay;bid islands f0;c 1";
   await page.goto(`${PAGE}?seed=c1&abs=2&moves=${encodeURIComponent(moves)}`);
   await page.waitForSelector("#screen .order");
