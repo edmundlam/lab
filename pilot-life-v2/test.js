@@ -11,7 +11,7 @@ const { lintContent } = require("./lint.js");
 const { parseMove, formatMove } = require("./moves.js");
 const U = require("./rules.js");
 const R = require("./rng.js");
-const { makeFixture, card, o } = require("./test-fixture.js");
+const { makeFixture, card, o, noDrain } = require("./test-fixture.js");
 
 const SETUP = ["bg plain", "home single"];
 const engineOf = (over) => { const content = makeFixture(over); return { content, e: createEngine(content) }; };
@@ -107,7 +107,7 @@ test("bid screen: hidden routes are absent, odds are labelled, an out burner can
   let s = start(e);
   const v = e.getView(s);
   assert.deepEqual(v.screen.routes.map((r) => r.id), ["short", "reserve"]);
-  assert.equal(v.screen.routes.find((r) => r.id === "reserve").odds, "LIKELY");
+  assert.equal(v.screen.routes.find((r) => r.id === "reserve").odds.label, "LIKELY");
   s = drive(e, toTrip(e), { stop: (x) => x.phase.kind === "bid" });
   assert.equal(s.trip, 2);
   s.out.home = true;
@@ -212,7 +212,7 @@ test("routes bias draws toward cards that name the granted route", () => {
 
 test("a let-go report plants a skeleton that replaces a card inside its window", () => {
   const ret = makeFixture().decks.return[0];
-  const { e } = engineOf({ tuning: { ...every5, drain: { rest: 0, home: 0, friends: 0, file: 0, morale: 0, priorityMult: 1 } }, decks: calmDecks({ return: [ret] }) });
+  const { e } = engineOf({ tuning: { ...every5, drain: noDrain }, decks: calmDecks({ return: [ret] }) });
   let s = toTrip(e);
   s = drive(e, s, { stop: (x) => e.getView(x).screen.beat === "return" });
   s = e.act(s, { t: "choose", i: 1 }).state;
@@ -221,7 +221,7 @@ test("a let-go report plants a skeleton that replaces a card inside its window",
   assert.ok(due >= s.trip + 1 && due <= s.trip + 2);
   s = drive(e, s, { stop: (x) => x.phase.kind === "trip" && e.getView(x).screen.title === "FLIGHT DATA MONITORING" });
   assert.equal(e.getView(s).screen.title, "FLIGHT DATA MONITORING");
-  assert.ok(s.trip >= due && s.trip <= due);
+  assert.equal(s.trip, due);
   assert.equal(s.planted.length, 0);
 });
 
@@ -245,7 +245,7 @@ test("a planted skeleton tagged with a burner that is out when it falls due is d
   const skel = card("skel_h", "skeleton", { burner: "home", title: "HOME SKELETON" });
   const ret = card("ret_plant", "return", { options: [o("Let go", { home: -100, rest: -1, plant: { card: "skel_h", in: [1, 1] } }, "Gone."), o("Hold", { home: -100, rest: -2, plant: { card: "skel_h", in: [1, 1] } }, "Held.")] });
   const base = makeFixture();
-  const { e } = engineOf({ tuning: { ...every5, drain: { rest: 0, home: 0, friends: 0, file: 0, morale: 0, priorityMult: 1 } }, decks: calmDecks({ return: [ret], special: [...base.decks.special, skel] }) });
+  const { e } = engineOf({ tuning: { ...every5, drain: noDrain }, decks: calmDecks({ return: [ret], special: [...base.decks.special, skel] }) });
   let s = toTrip(e);
   const titles = [];
   while (s.phase.kind !== "end" && s.trip < 4) { const sc = e.getView(s).screen; if (sc.kind === "card") titles.push(sc.title); s = e.act(s, first(e, s)).state; }
@@ -293,7 +293,7 @@ test("the drain can end a run the same way a card does", () => {
 });
 
 test("retirement comes at retireAge and the highest-priority matching ending wins", () => {
-  const calmT = { retireAge: 28, seniorityPerTrip: 0, careerPerTrip: 0, drain: { rest: 0, home: 0, friends: 0, file: 0, morale: 0, priorityMult: 1 } };
+  const calmT = { retireAge: 28, seniorityPerTrip: 0, careerPerTrip: 0, drain: noDrain };
   const decks = calmDecks({ home: [homeNeutral("h1", "home"), homeNeutral("h2", "home"), homeNeutral("h3", "friends")] });
   const run = (tuning, bg) => { const { e } = engineOf({ tuning: { ...calmT, ...tuning }, decks, setup: { ...makeFixture().setup, backgrounds: [bg] } }); const s = drive(e, e.replay("t", {}, [`bg ${bg.id}`, "home single", "bid short rest"])); return { s, v: e.getView(s) }; };
   const vet = run({ start: { home: 100, friends: 10 } }, { id: "vet", name: "Vet", blurb: "", seniority: 95 });
@@ -306,18 +306,18 @@ test("retirement comes at retireAge and the highest-priority matching ending win
 });
 
 test("the HOME perk refills MORALE each trip, the REST perk doubles skill gains, the FILE perk lifts bid odds", () => {
-  const dr = { rest: 0, home: 0, friends: 0, file: 0, morale: 0, priorityMult: 1 };
+  const dr = noDrain;
   const decks = calmDecks({ home: [homeNeutral("h1", "home"), homeNeutral("h2", "home"), homeNeutral("h3", "friends")] });
   const morale = (home) => { const { e } = engineOf({ tuning: { drain: dr, start: { home } }, decks }); return drive(e, toTrip(e), { stop: (x) => x.trip === 1 }).meters.morale; };
   assert.equal(morale(90) - morale(10), 5);
   const skill = (rest) => { const { e } = engineOf({ tuning: { ...every5, drain: dr, start: { rest } }, decks: calmDecks({ return: [card("sk", "return", { options: [o("A", { skill: +1, morale: +1 }, "a"), o("B", { skill: +1, morale: +1 }, "b")] })], home: decks.home }) }); const s = drive(e, e.replay("t", {}, [...SETUP, "bid short rest"]), { stop: (x) => e.getView(x).screen.beat === "return" }); return e.act(s, first(e, s)).state.skill; };
   assert.equal(skill(90) - skill(40), 1);
-  const odds = (file) => { const { e } = engineOf({ tuning: { bid: { base: 0.4, perFile: 0, perSeniority: 0 }, start: { file }, perks: { file: { threshold: 80, bidBonus: 0.3 } } } }); return e.getView(start(e)).screen.routes[0].odds; };
+  const odds = (file) => { const { e } = engineOf({ tuning: { bid: { base: 0.4, perFile: 0, perSeniority: 0 }, start: { file }, perks: { file: { threshold: 80, bidBonus: 0.3 } } } }); return e.getView(start(e)).screen.routes[0].odds.label; };
   assert.equal(odds(90), "LIKELY");
   assert.equal(odds(50), "EVEN");
 });
 
-const ladderTuning = (extra = {}) => ({ careerPerTrip: 100, seniorityPerTrip: 0, retireAge: 99, drain: { rest: 0, home: 0, friends: 0, file: 0, morale: 0, priorityMult: 1 }, ...extra });
+const ladderTuning = (extra = {}) => ({ careerPerTrip: 100, seniorityPerTrip: 0, retireAge: 99, drain: noDrain, ...extra });
 const ladderContent = (extra) => ({ tuning: ladderTuning(extra), decks: calmDecks({ home: [homeNeutral("h1", "home"), homeNeutral("h2", "home"), homeNeutral("h3", "friends")] }) });
 const stopAt = (k) => ({ stop: (x) => x.phase.kind === k });
 const pickMove = (e, id) => { const labels = { to_short: "Move to the main airline", to_long: "Go long haul", to_captain: "Take the upgrade check", stay: "Stay put" }; return (v) => v.actions.find((a) => v.screen.options[a.i].label === labels[id]) || v.actions[0]; };
@@ -339,7 +339,7 @@ test("a full CAREER bar opens a crossroads whose move changes the level, resets 
   assert.deepEqual(labels, ["Go long haul", "Take the upgrade check", "Stay put"]);
   const opts = e.getView(s).screen.options;
   assert.deepEqual(opts.filter((x) => x.check).map((x) => x.label), ["Take the upgrade check"]);
-  assert.match(opts.find((x) => x.check).odds, /LIKELY|EVEN|LONG SHOT/);
+  assert.match(opts.find((x) => x.check).odds.label, /LIKELY|EVEN|LONG SHOT/);
   assert.ok(opts.filter((x) => !x.check).every((x) => x.odds === undefined));
   assert.equal(e.getView(s).screen.checkOdds, undefined);
 });
@@ -471,6 +471,7 @@ test("lintContent catches each class of content mistake", () => {
   bad((c) => (c.ladder.levels[0].crossroads = ["Fine.", ""]), /level sister: crossroads/);
   bad((c) => delete c.ladder.levels[1].crossroads, /level short: crossroads/);
   bad((c) => delete c.tuning.career, /tuning: missing career/);
+  bad((c) => delete c.tuning.oddsLabels[1].id, /oddsLabels entry needs id/);
   bad((c) => delete c.ladder.moves.find((m) => m.check).to, /move to_captain: a check move needs `to`/);
   bad((c) => delete c.lines.check.logFail, /lines\.check: missing logFail/);
   bad((c) => (c.decks.air[1].when = { absurdity: 7 }), /unknown absurdity level 7/);
@@ -508,7 +509,7 @@ test("real content lints clean and a seeded smoke run reaches an ending", { skip
 
 test("a background's age replaces the start age, so an older start retires sooner", () => {
   const bg = { id: "old", name: "Old", blurb: "", age: 28, seniority: 5 };
-  const { e } = engineOf({ tuning: { retireAge: 31, drain: { rest: 0, home: 0, friends: 0, file: 0, morale: 0, priorityMult: 1 } }, decks: calmDecks({ home: [homeNeutral("h1", "home"), homeNeutral("h2", "home"), homeNeutral("h3", "friends")] }), setup: { ...makeFixture().setup, backgrounds: [bg] } });
+  const { e } = engineOf({ tuning: { retireAge: 31, drain: noDrain }, decks: calmDecks({ home: [homeNeutral("h1", "home"), homeNeutral("h2", "home"), homeNeutral("h3", "friends")] }), setup: { ...makeFixture().setup, backgrounds: [bg] } });
   const s = drive(e, e.replay("t", {}, ["bg old", "home single", "bid short rest"]));
   assert.equal(s.trip, 3);
   assert.equal(e.getView(s).screen.years, 3);
@@ -587,7 +588,7 @@ const linesOf3 = () => ({
 
 test("beat one-liners do not repeat until the beat's pool is used up", () => {
   const noCards = Object.fromEntries(["assignment", "air", "ground", "return", "home"].map((b) => [b, []]));
-  const { e } = engineOf({ tuning: { cardsPerTrip: [0, 0], bidEvery: 6, retireAge: 99, careerPerTrip: 0, drain: { rest: 0, home: 0, friends: 0, file: 0, morale: 0, priorityMult: 1 } }, lines: linesOf3(), decks: { ...noCards, special: makeFixture().decks.special } });
+  const { e } = engineOf({ tuning: { cardsPerTrip: [0, 0], bidEvery: 6, retireAge: 99, careerPerTrip: 0, drain: noDrain }, lines: linesOf3(), decks: { ...noCards, special: makeFixture().decks.special } });
   const s = e.act(start(e), { t: "bid", route: "short", priority: "rest" }).state;
   assert.equal(s.trip, 6);
   for (const b of ["assignment", "air", "ground", "return", "home"]) {
@@ -615,7 +616,7 @@ test("bid result lines do not repeat until their pool is used up, and print only
 });
 
 test("cards respect tuning.defaultCooldown when the deck has enough cards", () => {
-  const { e } = engineOf({ tuning: { ...every5, defaultCooldown: 3, retireAge: 99, drain: { rest: 0, home: 0, friends: 0, file: 0, morale: 0, priorityMult: 1 } }, decks: calmDecks({ ...calm(4), home: [1, 2, 3, 4].map((k) => homeNeutral("h" + k, "home")) }) });
+  const { e } = engineOf({ tuning: { ...every5, defaultCooldown: 3, retireAge: 99, drain: noDrain }, decks: calmDecks({ ...calm(4), home: [1, 2, 3, 4].map((k) => homeNeutral("h" + k, "home")) }) });
   let s = toTrip(e);
   const last = {};
   while (s.trip < 8) {
@@ -752,7 +753,7 @@ test("danger matches the real settle: a cap drop that empties MORALE is marked, 
 
 test("a trip always has a card when any beat deck can supply one", () => {
   const empty = Object.fromEntries(["assignment", "air", "return", "home"].map((b) => [b, []]));
-  const { e } = engineOf({ tuning: { cardsPerTrip: [1, 1], retireAge: 99, careerPerTrip: 0, drain: { rest: 0, home: 0, friends: 0, file: 0, morale: 0, priorityMult: 1 } }, decks: { ...makeFixture().decks, ...empty, ground: calm().ground } });
+  const { e } = engineOf({ tuning: { cardsPerTrip: [1, 1], retireAge: 99, careerPerTrip: 0, drain: noDrain }, decks: { ...makeFixture().decks, ...empty, ground: calm().ground } });
   let s = toTrip(e);
   for (let trip = 0; trip < 8; trip++) {
     assert.equal(s.phase.kind, "trip", `trip ${s.trip} had no card`);

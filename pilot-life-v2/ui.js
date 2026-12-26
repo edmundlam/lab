@@ -70,18 +70,17 @@
   const chooseAction = (i) => act((a) => a.t === "choose" && a.i === i);
   function flash(msg) { const e = $("#screen").appendChild(h("p", { class: "err", role: "alert", text: msg })); setTimeout(() => e.remove(), 4000); }
 
-  const NAMES = { rest: "REST", home: "HOME", friends: "FRIENDS", file: "FILE", morale: "MORALE", career: "CAREER" };
   const dots = (n) => "●".repeat(n) + "○".repeat(3 - n);
 
   function bar(m, prev) {
     const filled = Math.round(m.value / 10), cap = Math.round(m.max / 10);
     const cells = Array.from({ length: 10 }, (_, i) => (i < filled ? "█" : i < cap ? "░" : "·")).join("");
     const d = prev ? m.value - prev : 0;
-    const label = h("span", { class: "n" }, gloss.term(m.id, NAMES[m.id]), m.perk ? h("span", { class: "perk", title: "Perk active", "aria-label": "perk active", text: "★" }) : null);
+    const label = h("span", { class: "n" }, gloss.term(m.id, m.name), m.perk ? h("span", { class: "perk", title: "Perk active", "aria-label": "perk active", text: "★" }) : null);
     return h("div", { class: "bar" + (m.low && !m.out ? " low" : "") + (m.out ? " out" : "") + (m.perk ? " perk" : ""), "data-meter": m.id },
       label,
       m.out ? h("span", { class: "m", text: "OUT" })
-        : [h("span", { class: "m", role: "meter", "aria-label": `${NAMES[m.id]}${m.perk ? ", perk active" : ""}${m.low ? ", low" : ""}`, "aria-valuemin": 0, "aria-valuemax": m.max, "aria-valuenow": m.value, text: cells }),
+        : [h("span", { class: "m", role: "meter", "aria-label": `${m.name}${m.perk ? ", perk active" : ""}${m.low ? ", low" : ""}`, "aria-valuemin": 0, "aria-valuemax": m.max, "aria-valuenow": m.value, text: cells }),
           h("span", { class: "v", text: String(m.value) + (m.max < 100 ? "/" + m.max : "") }),
           d ? h("span", { class: "d " + (d > 0 ? "up" : "down"), text: (d > 0 ? "+" : "") + d }) : null]);
   }
@@ -127,7 +126,7 @@
       const ok = !o.locked;
       return h("button", { class: "opt" + (ok ? "" : " locked"), type: "button", "aria-disabled": ok ? null : "true", "data-i": o.i, onclick: () => ok && onPick(o) },
         h("span", { class: "k", "aria-hidden": "true", text: String(o.i + 1) }), h("span", { class: "t", text: o.label }),
-        h("span", { class: "dots" }, dim.map(([m, n]) => h("span", { class: "dm" }, NAMES[m], " ", h("span", { "aria-hidden": "true", text: dots(n) }), h("span", { class: "sr", text: ` ${n} of 3` })))),
+        h("span", { class: "dots" }, dim.map(([m, n]) => h("span", { class: "dm" }, P.rules.NAME[m], " ", h("span", { "aria-hidden": "true", text: dots(n) }), h("span", { class: "sr", text: ` ${n} of 3` })))),
         o.danger ? h("span", { class: "x danger", text: "⚠ This could end your career." }) : null,
         o.locked ? h("span", { class: "x", text: "LOCKED: " + o.locked }) : null);
     }));
@@ -167,7 +166,7 @@
     return [
       h("h1", { class: "scr", id: "ttl", tabindex: "-1", text: "CROSSROADS" }),
       h("p", { class: "ev" }, rich(sc.text)),
-      (() => { const o = sc.options.find((x) => x.check); return o ? h("p", { class: "odds" }, "Option " + (o.i + 1) + " opens the ", gloss.term("upgrade", "upgrade"), " check. Odds: ", h("span", { class: "b " + o.odds.replace(" ", ""), text: o.odds })) : null; })(),
+      (() => { const o = sc.options.find((x) => x.check); return o ? h("p", { class: "odds" }, "Option " + (o.i + 1) + " opens the ", gloss.term("upgrade", "upgrade"), " check. Odds: ", h("span", { class: "b " + o.odds.id, text: o.odds.label })) : null; })(),
       optionButtons(sc.options, pickChoice),
     ];
   }
@@ -181,7 +180,7 @@
       h("p", { class: "sub" }, "Pick a route and one priority. The routes below show your odds of ", gloss.term("bid", "winning the bid"), ". A refused bid puts you on ", gloss.term("reserve", "Reserve"), "."),
       h("h2", { id: "g-route", text: "ROUTE" }),
       group("route", sc.routes, (r, on) => h("button", { class: "opt" + (on ? " sel" : ""), type: "button", "aria-pressed": String(on), "data-id": r.id, onclick: () => toggle("route", r.id) },
-        h("span", { class: "t", text: r.name }), h("span", { class: "b " + r.odds.replace(" ", ""), text: r.odds }), h("span", { class: "x", text: r.blurb }))),
+        h("span", { class: "t", text: r.name }), h("span", { class: "b " + r.odds.id, text: r.odds.label }), h("span", { class: "x", text: r.blurb }))),
       h("h2", { id: "g-priority", text: "PRIORITY" }),
       h("p", { class: "sub", text: "Your priority meter drains slower until the next bid season." }),
       group("priority", sc.priorities, (p, on) => h("button", { class: "opt" + (on ? " sel" : ""), type: "button", "aria-pressed": String(on), "data-id": p.id, onclick: () => toggle("priority", p.id) },

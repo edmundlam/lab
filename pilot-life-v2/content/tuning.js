@@ -60,7 +60,7 @@
     check: { base: 0.5, pivot: 50, perPoint: 0.015, min: 0.1, max: 0.9, careerAfterFail: 50 },
 
     // Odds badges for bids and the check, highest `min` first.
-    oddsLabels: [{ min: 0.65, label: "LIKELY" }, { min: 0.35, label: "EVEN" }, { min: 0, label: "LONG SHOT" }],
+    oddsLabels: [{ id: "likely", min: 0.65, label: "LIKELY" }, { id: "even", min: 0.35, label: "EVEN" }, { id: "long_shot", min: 0, label: "LONG SHOT" }],
 
     // A header meter at or below lowAt shows as low (the warning state).
     lowAt: 25,

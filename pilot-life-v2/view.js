@@ -64,7 +64,7 @@
     };
     const header = {
       meters: U.METERS.map((id) => {
-        const m = { id, value: s.meters[id], max: id === "morale" ? s.moraleCap : U.METER_MAX, low: id !== "career" && s.meters[id] <= T.lowAt, perk: U.perksActive(s).includes(id) };
+        const m = { id, name: U.NAME[id], value: s.meters[id], max: id === "morale" ? s.moraleCap : U.METER_MAX, low: id !== "career" && s.meters[id] <= T.lowAt, perk: U.perksActive(s).includes(id) };
         if (s.out[id]) m.out = true;
         return m;
       }),

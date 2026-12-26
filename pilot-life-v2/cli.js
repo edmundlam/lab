@@ -26,12 +26,12 @@ function loadContent(useFixture) {
   }
 }
 
-const opt = (o) => ` ${o.i + 1}. ${o.label}${Object.keys(o.dots).length ? "  [" + Object.entries(o.dots).map(([m, n]) => m.toUpperCase().slice(0, 3) + ".".repeat(n)).join(" ") + "]" : ""}${o.check ? "  <UPGRADE CHECK: " + o.odds + ">" : ""}${o.danger ? "  !DANGER: could end the run" : ""}${o.locked ? "  (LOCKED: " + o.locked + ")" : ""}`;
+const opt = (o) => ` ${o.i + 1}. ${o.label}${Object.keys(o.dots).length ? "  [" + Object.entries(o.dots).map(([m, n]) => m.toUpperCase().slice(0, 3) + ".".repeat(n)).join(" ") + "]" : ""}${o.check ? "  <UPGRADE CHECK: " + o.odds.label + ">" : ""}${o.danger ? "  !DANGER: could end the run" : ""}${o.locked ? "  (LOCKED: " + o.locked + ")" : ""}`;
 
 function body(sc) {
   switch (sc.kind) {
     case "setup": return sc.options.map((o) => `${o.id}: ${o.name}. ${o.blurb}`);
-    case "bid": return ["== BID SEASON ==", ...sc.routes.map((r) => `${r.id}: ${r.name} (${r.odds}). ${r.blurb}`), "priority: " + sc.priorities.map((p) => p.id).join("|")];
+    case "bid": return ["== BID SEASON ==", ...sc.routes.map((r) => `${r.id}: ${r.name} (${r.odds.label}). ${r.blurb}`), "priority: " + sc.priorities.map((p) => p.id).join("|")];
     case "card": return [`== ${sc.beat.toUpperCase()}: ${sc.title} ==${sc.cast ? " " + sc.cast.name + " (" + sc.cast.role + ")" : ""}`, sc.text, ...sc.options.map(opt)];
     case "check": return [`== UPGRADE CHECK ${sc.step}/3: ${sc.title} ==`, sc.text, ...sc.options.map(opt)];
     case "crossroads": return [`== CROSSROADS ==`, sc.text, ...sc.options.map(opt)];

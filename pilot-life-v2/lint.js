@@ -41,6 +41,7 @@
 
   function checkTuning({ T, bad }) {
     checkShape(TUNING, T, "", bad);
+    for (const l of asList(T.oddsLabels)) if (!(typeof l.id === "string" && typeof l.label === "string" && Number.isFinite(l.min))) bad("tuning", "each oddsLabels entry needs id, label and min");
     if (!(T.absurdity && Array.isArray(T.absurdity.levels))) return;
     for (const l of T.absurdity.levels) for (const a of [1, 2, 3]) if (!Number.isFinite((l.weight || {})[a])) bad("tuning", `absurdity level ${l.id} needs a weight for abs ${a}`);
     if (!T.absurdity.levels.some((l) => l.id === T.absurdity.default)) bad("tuning", `absurdity default ${T.absurdity.default} is not a level`);

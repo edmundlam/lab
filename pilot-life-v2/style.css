@@ -65,7 +65,7 @@ h2{font-size:14px;color:var(--hi);margin:14px 0 2px;letter-spacing:.06em}
 .cast{display:inline-block;border:1px dashed var(--faint);padding:1px 8px;margin:2px 0;font-size:13px;color:var(--dim)}
 .odds{font-size:13px;color:var(--dim)}
 .b{font-size:12px;border:1px solid currentColor;padding:0 6px;white-space:nowrap}
-.b.LIKELY{color:var(--good)} .b.EVEN{color:var(--ph)} .b.LONGSHOT{color:var(--bad)}
+.b.likely{color:var(--good)} .b.even{color:var(--ph)} .b.long_shot{color:var(--bad)}
 /* options */
 .opts{display:grid;gap:8px;margin:10px 0}
 .opt{display:grid;grid-template-columns:auto 1fr auto;gap:2px 10px;align-items:baseline;text-align:left;background:transparent;border:1px solid var(--line);padding:10px 12px;min-height:44px;cursor:pointer;width:100%}

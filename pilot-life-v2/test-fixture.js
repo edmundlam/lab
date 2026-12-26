@@ -25,7 +25,7 @@
       out: { moraleHit: 10, capDrop: 10 },
       seniorityListSize: 900, career: { afterStay: 50 },
       absurdity: { default: 2, levels: [{ id: 1, name: "Tame", weight: { 1: 1, 2: 1, 3: 0 } }, { id: 2, name: "Normal", weight: { 1: 1, 2: 1, 3: 0 } }, { id: 3, name: "Wild", weight: { 1: 1, 2: 1, 3: 1 } }] },
-      dots: [3, 7], lowAt: 25, oddsLabels: [{ min: 0.66, label: "LIKELY" }, { min: 0.34, label: "EVEN" }, { min: 0, label: "LONG SHOT" }], secondsPerCard: 12,
+      dots: [3, 7], lowAt: 25, oddsLabels: [{ id: "likely", min: 0.66, label: "LIKELY" }, { id: "even", min: 0.34, label: "EVEN" }, { id: "long_shot", min: 0, label: "LONG SHOT" }], secondsPerCard: 12,
     },
     setup: {
       base: "frousse",
@@ -122,7 +122,8 @@
     }
     return c;
   }
-  const api = { makeFixture, FIXTURE: makeFixture(), card, o };
+  const noDrain = { rest: 0, home: 0, friends: 0, file: 0, morale: 0, priorityMult: 1 };
+  const api = { makeFixture, FIXTURE: makeFixture(), card, o, noDrain };
   if (typeof module === "object" && module.exports) module.exports = api;
   else (globalThis.PL2 = globalThis.PL2 || {}).fixture = api;
 })();

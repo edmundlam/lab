@@ -144,7 +144,7 @@
   }
   const passOdds = (s, tuning, score) => { const c = tuning.check; return clamp(c.base + (s.skill + score - c.pivot) * c.perPoint, c.min, c.max); };
   /** First label in tuning.oddsLabels (highest `min` first) whose min the chance reaches. */
-  const oddsLabel = (p, tuning) => tuning.oddsLabels.find((l) => p >= l.min).label;
+  const oddsLabel = (p, tuning) => { const { id, label } = tuning.oddsLabels.find((l) => p >= l.min); return { id, label }; };
 
   const api = { COND, rangeOk, castFor, bidOdds, passOdds, oddsLabel, settle, ENDERS, CAUSES, BURNERS, LIFE, METER_MAX, BALANCE, METERS, RANGE_KEYS, COND_KEYS, FX_KEYS, NAME, clamp, perksActive, strongest, holds, readsOut, lockedText, applyFx, previewOf, fillText };
   if (typeof module === "object" && module.exports) module.exports = api;

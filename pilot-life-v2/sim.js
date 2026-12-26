@@ -34,7 +34,7 @@ const moveAct = (acts, ctx, want) => acts.find((a) => want(optOf(ctx, a)));
 function bidWith(prefs, priorityOf) {
   return (view, acts, ctx) => {
     const sc = view.screen, open = sc.priorities.map((p) => p.id);
-    const route = prefs.find((r) => sc.routes.some((x) => x.id === r && x.odds !== "LONG SHOT")) || "reserve";
+    const route = prefs.find((r) => sc.routes.some((x) => x.id === r && x.odds.id !== "long_shot")) || "reserve";
     const priority = priorityOf(view, open);
     return acts.find((a) => a.route === route && a.priority === priority) || pickRandom(acts, ctx);
   };
