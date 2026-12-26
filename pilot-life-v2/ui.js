@@ -80,10 +80,10 @@
     const cells = Array.from({ length: 10 }, (_, i) => (i < filled ? "█" : i < cap ? "░" : "·")).join("");
     const d = prev ? m.value - prev : 0;
     const label = h("span", { class: "n" }, gloss.term(m.id, NAMES[m.id]), m.perk ? h("span", { class: "perk", title: "Perk active", "aria-label": "perk active", text: "★" }) : null);
-    return h("div", { class: "bar" + (m.low && !m.out && m.id !== "career" ? " low" : "") + (m.out ? " out" : "") + (m.perk ? " perk" : ""), "data-meter": m.id },
+    return h("div", { class: "bar" + (m.low && !m.out ? " low" : "") + (m.out ? " out" : "") + (m.perk ? " perk" : ""), "data-meter": m.id },
       label,
       m.out ? h("span", { class: "m", text: "OUT" })
-        : [h("span", { class: "m", role: "meter", "aria-label": `${NAMES[m.id]}${m.perk ? ", perk active" : ""}${m.low && m.id !== "career" ? ", low" : ""}`, "aria-valuemin": 0, "aria-valuemax": m.max, "aria-valuenow": m.value, text: cells }),
+        : [h("span", { class: "m", role: "meter", "aria-label": `${NAMES[m.id]}${m.perk ? ", perk active" : ""}${m.low ? ", low" : ""}`, "aria-valuemin": 0, "aria-valuemax": m.max, "aria-valuenow": m.value, text: cells }),
           h("span", { class: "v", text: String(m.value) + (m.max < 100 ? "/" + m.max : "") }),
           d ? h("span", { class: "d " + (d > 0 ? "up" : "down"), text: (d > 0 ? "+" : "") + d }) : null]);
   }
@@ -94,9 +94,11 @@
     const [career] = hd.meters.filter((m) => m.id === "career");
     el.replaceChildren(
       h("div", { class: "hl1" }, h("span", {}, gloss.term("years", "YEARS"), " ", h("b", { class: "hi", text: String(hd.years) })), h("span", { class: "pos", text: hd.level }), h("span", { class: "dim", text: `AGE ${hd.age} · TRIP ${hd.trip}` })),
+      hd.roster ? h("div", { class: "roster", id: "roster", text: `${hd.roster.route.toUpperCase()} · PROTECTING ${hd.roster.priority.toUpperCase()}` }) : null,
       h("div", { class: "bars" }, hd.meters.filter((m) => m.id !== "career").map((m) => bar(m, pm[m.id]))),
       h("div", { class: "careerrow" }, bar(career, pm.career),
-        h("label", { class: "sen" }, gloss.term("seniority", "SENIORITY"), " ", h("output", { id: "sen", "aria-label": `Seniority number ${hd.seniority.n} of ${hd.seniority.of}`, text: `No. ${hd.seniority.n} / ${hd.seniority.of}` }))));
+        h("label", { class: "sen" }, gloss.term("seniority", "SENIORITY"), " ", h("output", { id: "sen", "aria-label": `Seniority number ${hd.seniority.n} of ${hd.seniority.of}, ${hd.seniority.best} is most senior`, text: `No. ${hd.seniority.n} of ${hd.seniority.of}` }))),
+      h("p", { class: "legend" }, h("span", { class: "perk", "aria-hidden": "true", text: "★" }), " perk on · ", h("span", { class: "bad", text: "red" }), " low · No. ", String(hd.seniority.best), " = most senior"));
     el.hidden = false;
   }
 
@@ -184,7 +186,7 @@
       group("route", sc.routes, (r, on) => h("button", { class: "opt" + (on ? " sel" : ""), type: "button", "aria-pressed": String(on), "data-id": r.id, onclick: () => toggle("route", r.id) },
         h("span", { class: "t", text: r.name }), h("span", { class: "b " + r.odds.replace(" ", ""), text: r.odds }), h("span", { class: "x" }, rich(r.blurb)))),
       h("h2", { id: "g-priority", text: "PRIORITY" }),
-      h("p", { class: "sub", text: "Your priority meter drains slower this trip." }),
+      h("p", { class: "sub", text: "Your priority meter drains slower until the next bid season." }),
       group("priority", sc.priorities, (p, on) => h("button", { class: "opt" + (on ? " sel" : ""), type: "button", "aria-pressed": String(on), "data-id": p.id, onclick: () => toggle("priority", p.id) },
         h("span", { class: "t", text: p.name }), h("span", { class: "x", text: p.blurb || "" }))),
       h("div", { class: "row" }, h("button", { class: "go", id: "confirm", type: "button", "aria-disabled": a ? null : "true", text: "SUBMIT BID", onclick: () => a && doAct(a) })),

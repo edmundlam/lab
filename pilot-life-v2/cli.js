@@ -48,7 +48,9 @@ function legalLine(E, v) {
 function frame(E, v, movesText) {
   const h = v.header;
   const m = h.meters.map((x) => `${x.id.toUpperCase()} ${x.out ? "OUT" : x.value}${x.low && !x.out ? "!" : ""}${x.perk ? "*" : ""}`).join(" ");
-  return ["moves: " + movesText, ...v.beats.map((l) => "~ " + l), ...v.outcome, `Y${h.years} AGE ${h.age} | ${h.level.toUpperCase()} | SEN ${h.seniority.n}/${h.seniority.of} | TRIP ${h.trip}`, m, ...body(v.screen), legalLine(E, v)].join("\n");
+  const roster = h.roster ? ` | ${h.roster.route.toUpperCase()} · PROTECTING ${h.roster.priority.toUpperCase()}` : "";
+  const legend = `(* perk on, ! low, SEN ${h.seniority.best} = most senior)`;
+  return ["moves: " + movesText, ...v.beats.map((l) => "~ " + l), ...v.outcome, `Y${h.years} AGE ${h.age} | ${h.level.toUpperCase()}${roster} | SEN ${h.seniority.n} of ${h.seniority.of} | TRIP ${h.trip}`, m, legend, ...body(v.screen), legalLine(E, v)].join("\n");
 }
 
 function main() {

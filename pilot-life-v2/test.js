@@ -675,3 +675,12 @@ test("lockedText describes every condition key in words and never falls back to 
   assert.match(U.lockedText({ absurdity: 3 }), /absurdity/i);
   assert.match(U.lockedText({ flags: ["union_member"] }), /union member/);
 });
+
+test("the header names the current roster once a bid is in, and seniority says which way is senior", () => {
+  const { e } = engineOf({ tuning: { bid: { base: 1, min: 1, max: 1 } } });
+  assert.equal(e.getView(start(e)).header.roster, null);
+  assert.deepEqual(e.getView(toTrip(e, SETUP, "bid short home")).header.roster, { route: "Short haul", priority: "HOME" });
+  const { e: e2 } = engineOf({ tuning: { seniorityListSize: 900 } });
+  assert.equal(e2.getView(start(e2)).header.seniority.best, 1);
+  assert.equal(e.getView(start(e)).header.meters.find((m) => m.id === "career").low, false);
+});

@@ -54,11 +54,13 @@
     };
     const header = {
       meters: U.METERS.map((id) => {
-        const m = { id, value: s.meters[id], max: id === "morale" ? s.moraleCap : 100, low: s.meters[id] <= T.lowAt, perk: U.perksActive(s).includes(id) };
+        const m = { id, value: s.meters[id], max: id === "morale" ? s.moraleCap : 100, low: id !== "career" && s.meters[id] <= T.lowAt, perk: U.perksActive(s).includes(id) };
         if (s.out[id]) m.out = true;
         return m;
       }),
-      seniority: T.seniorityListSize ? { n: T.seniorityListSize - Math.round((s.seniority / T.seniorityMax) * (T.seniorityListSize - 1)), of: T.seniorityListSize } : { n: s.seniority, of: T.seniorityMax },
+      // `best` is the most senior value: No. 1 on a list, the top of a raw score.
+      seniority: T.seniorityListSize ? { n: T.seniorityListSize - Math.round((s.seniority / T.seniorityMax) * (T.seniorityListSize - 1)), of: T.seniorityListSize, best: 1 } : { n: s.seniority, of: T.seniorityMax, best: T.seniorityMax },
+      roster: s.roster ? { route: U.fillText(s, "{route}", content), priority: U.fillText(s, "{priority}", content) } : null,
       years: s.years, age: s.startAge + s.years, level: ix.levels[s.level].name, trip: s.trip,
     };
     let screen;
