@@ -7,7 +7,7 @@
 
   // The engine hands over the rules and tables a view reads, the way it takes format.js; view.js imports nothing from the engine.
   function createView(engine) {
-    const { CROSS, FAVOUR_BOOST, MONTHS, QUIT_YEAR, ROSTERS, WARN_AT, WARN_CASH, actionsOf, affordable, badge, bidP, careerYear, choiceLock, crashSlots, payCrash, crashText, crashedHome, crossOptions, crossReqs, effectiveChoices, evCtx, eventById, flashSetting, freeSlots, isBlocked, isDecember, money, quit, rattle, result, rollP, seniorityN, sheetLine, weekdayShown } = engine;
+    const { CROSS, FAVOUR_BOOST, MONTHS, QUIT_YEAR, ROSTERS, WARN_AT, WARN_CASH, actionsOf, affordable, badge, bidP, careerYear, choiceLock, crashSlots, payCrash, crashText, crashedHome, creativeP, crossOptions, crossReqs, effectiveChoices, evCtx, eventById, flashSetting, freeSlots, isBlocked, isDecember, money, quit, rattle, reportFx, result, rollP, seniorityN, sheetLine, weekdayShown } = engine;
 
     // The concrete steps left for an ambition: the next position with its unmet requirements, or the target value to hold.
     function ambitionNeeds(s, amb) {
@@ -67,7 +67,7 @@
       } else {
         out.outcome = ev.outcome;
         if (ev.verdict) out.verdict = ev.verdict;
-        if (ev.rk >= 1) out.report = { rk: ev.rk, kind: ev.kind, styles: C.reports.styles.map((r) => ({ id: r.id, label: r.label, risk: r.risk })) };
+        if (ev.rk >= 1) out.report = { rk: ev.rk, kind: ev.kind, styles: C.reports.styles.map((r) => ({ id: r.id, label: r.label, risk: r.risk, fx: reportFxText(s, ev, r.id) })) };
       }
       if (e.id === "last_line_check") out.castList = s.cast.map((m) => ({ name: m.name, slot: m.slot, att: m.att }));
       return out;
@@ -101,6 +101,15 @@
       };
     }
     const priceText = (i) => (i.price ? money(i.price) : i.monthly ? "" : i.onBuy && (i.onBuy.cash || i.onBuy.debt) ? ["cash", "debt"].filter((k) => i.onBuy[k]).map((k) => "+" + money(i.onBuy[k]) + " " + k).join(", ") : "FREE") + (i.monthly ? (i.price ? " + " : "") + money(i.monthly) + "/MONTH" : "");
+    const signed = (n) => (n > 0 ? "+" : "") + n;
+    function reportFxText(s, ev, style) {
+      const f = C.reports.fx[style];
+      if (style === "t") { const t = reportFx.thoroughFx(s, ev); return `FATIGUE ${signed(t.fatigue)}, FILE ${signed(t.file)}.`; }
+      if (style === "b") return `Nothing now. ${Math.round(100 * f.elaborateP)}% chance Safety asks you to elaborate next month.`;
+      if (style === "c") { const p = creativeP(s); return `MORALE ${signed(f.morale)}. Flying Skill roll, ${badge(p)}${hasTrait(s, "spreadsheet") ? ` (${Math.round(100 * p)}%)` : ""}: FILE ${signed(f.okFx.file)} and a published report (+${C.score.publishedEach} score), otherwise FILE ${signed(f.failFx.file)}.`; }
+      const n = reportFx.skelGain(ev);
+      return `FATIGUE ${signed(f.fatigue)}, +${n} skeleton${n === 1 ? "" : "s"} in the filing cabinet. Safety may dig ${n === 1 ? "it" : "them"} up later.`;
+    }
     function slipView(s) {
       const crash = payCrash(s);
       const free = freeSlots(s, crash);

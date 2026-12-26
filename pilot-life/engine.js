@@ -396,23 +396,28 @@
     if (ev.verdict) s.log.push(ev.verdict);
     if (ev.rk === 0 || s.ending) advance(s);
   }
+  // What each report style costs, shared by fileReport and the report screen's effect lines.
+  const RF = C.reports.fx;
+  const thoroughFx = (s, ev) => ({ fatigue: RF.t.fatigue + modSum(s, "thoroughFat"), file: RF.t.filePerRk * ev.rk + (ev.own ? RF.t.ownFile : 0) + modSum(s, "thoroughFile") });
+  const creativeP = (s) => clamp(0.5 + (s[RF.c.rollStat] + modSum(s, "creativeProf") - 55) / 50, 0.1, 0.9);
+  const skelGain = (ev) => ev.rk * (ev.kind === "m" ? RF.s.skelM : RF.s.skelE);
   function fileReport(s, style) {
-    const ev = s.event, rk = ev.rk, f = C.reports.fx[style];
+    const ev = s.event, f = RF[style];
     s.reportsFiled += 1;
     const before = snapChoice(s, null);
     if (style === "t") {
-      addBar(s, "fatigue", f.fatigue + modSum(s, "thoroughFat"));
-      addBar(s, "file", f.filePerRk * rk + (ev.own ? f.ownFile : 0) + modSum(s, "thoroughFile"));
+      const t = thoroughFx(s, ev);
+      addBar(s, "fatigue", t.fatigue);
+      addBar(s, "file", t.file);
     } else if (style === "b") {
       if (rnd(s) < f.elaborateP) s.pending.push({ id: "please_elaborate", due: s.turn + 1 });
     } else if (style === "c") {
       addBar(s, "morale", f.morale);
-      const p = clamp(0.5 + (s[f.rollStat] + modSum(s, "creativeProf") - 55) / 50, 0.1, 0.9);
-      if (rnd(s) < p) { applyFx(s, f.okFx); s.log.push(f.okLog); }
+      if (rnd(s) < creativeP(s)) { applyFx(s, f.okFx); s.log.push(f.okLog); }
       else { applyFx(s, f.failFx); s.log.push(f.failLog); }
     } else {
       addBar(s, "fatigue", f.fatigue);
-      s.skel += rk * (ev.kind === "m" ? f.skelM : f.skelE);
+      s.skel += skelGain(ev);
     }
     s.choiceDelta = choiceDeltaOf(s, before, null);
     say(s, "report." + style);
@@ -928,7 +933,7 @@
   }
   const isOver = (s) => s.phase === "END";
 
-  const getView = V.createView({ CROSS, FAVOUR_BOOST, MONTHS, QUIT_YEAR, ROSTERS, WARN_AT, WARN_CASH, actionsOf, affordable, badge, bidP, careerYear, choiceLock, crashSlots, payCrash, crashText, crashedHome, crossOptions, crossReqs, effectiveChoices, evCtx, eventById, flashSetting, freeSlots, isBlocked, isDecember, money, quit, rattle, result, rollP, seniorityN, sheetLine, weekdayShown });
+  const getView = V.createView({ CROSS, FAVOUR_BOOST, MONTHS, QUIT_YEAR, ROSTERS, WARN_AT, WARN_CASH, actionsOf, affordable, badge, bidP, careerYear, choiceLock, crashSlots, payCrash, crashText, crashedHome, creativeP, crossOptions, crossReqs, effectiveChoices, evCtx, eventById, flashSetting, freeSlots, isBlocked, isDecember, money, quit, rattle, reportFx: { thoroughFx, skelGain }, result, rollP, seniorityN, sheetLine, weekdayShown });
 
   const PilotEngine = { newGame, getView, act, isOver, result, parseMove, formatMove, replay, cyrb53, hashPick, fillNames, makeRng, money, _internals: { HOOKS, payday, advance, buildQueue, finish, catSen, enterBid, crashSlots, drawEvent, CROSS } };
   typeof module === "object" ? (module.exports = PilotEngine) : (globalThis.PilotEngine = PilotEngine);

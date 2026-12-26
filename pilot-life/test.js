@@ -448,6 +448,20 @@ test("reports: skipping adds weighted skeletons, thorough own reports pay in fil
   assert.equal(thorough.after.fatigue - reportOn(1, "e", true, "b").after.fatigue, 6);
 });
 
+test("each report style says what it does, with the numbers the engine applies", () => {
+  const { before } = reportOn(2, "m", true, "t");
+  const fx = Object.fromEntries(E.getView(before).month.event.report.styles.map((r) => [r.id, r.fx]));
+  const nil = reportOn(2, "m", true, "b").after, thorough = reportOn(2, "m", true, "t").after, skipped = reportOn(2, "m", true, "s").after;
+  assert.match(fx.t, new RegExp(`FATIGUE \\+${thorough.fatigue - nil.fatigue}, FILE \\+${thorough.file - nil.file}`));
+  assert.match(fx.s, new RegExp(`FATIGUE ${skipped.fatigue - nil.fatigue}, \\+${skipped.skel - nil.skel} skeletons`));
+  assert.match(fx.b, new RegExp(`${Math.round(100 * C.reports.fx.b.elaborateP)}%`));
+  const creative = (prof) => E.getView(Object.assign(clone(before), { prof })).month.event.report.styles.find((r) => r.id === "c").fx;
+  assert.match(creative(100), /LIKELY/);
+  assert.doesNotMatch(creative(100), /%/, "Flying Skill stays hidden without Spreadsheet Brain");
+  assert.match(E.getView(Object.assign(clone(before), { prof: 55, traits: ["spreadsheet"] })).month.event.report.styles.find((r) => r.id === "c").fx, /50%/);
+  assert.match(E.getView(reportOn(1, "e", false, "s").before).month.event.report.styles.find((r) => r.id === "s").fx, /\+1 skeleton in/);
+});
+
 test("the view carries the contract fields for every phase reached", () => {
   const seen = new Set();
   for (let i = 0; i < 6; i++) {

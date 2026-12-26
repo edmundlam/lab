@@ -465,8 +465,8 @@ function eventBlock(ev, intro) {
         h("div", { class: "fld" }, h("b", { text: "EVENT" }), h("span", { text: ev.title })),
         h("div", { class: "fld" }, h("b", { text: "SEVERITY" }), h("span", { text: `${r.rk}, ${mand ? "mandatory" : "embarrassment"}` })),
         h("div", { class: "fld" }, h("b", { text: "FILED BY" }), h("span", { text: "F/O (YOU), AGAIN" })),
-        h("p", { class: "dim", text: "Skipping costs file points and leaves a skeleton in the cabinet." }),
-        h("div", { class: "opts" }, r.styles.map((s, i) => RP.opt({ key: String(i + 1), title: s.label, badge: "RISK " + s.risk.toUpperCase() }, () => doAct({ t: "report", style: s.id })))), RP.row));
+        h("p", { class: "dim", text: "Skeletons cost nothing today. Each one makes Safety likelier to dig the event up, and each left at retirement costs score." }),
+        h("div", { class: "opts" }, r.styles.map((s, i) => RP.opt({ key: String(i + 1), title: s.label, sub: s.fx, badge: "RISK " + s.risk.toUpperCase() }, () => doAct({ t: "report", style: s.id })))), RP.row));
     }
   }
   out.push(after);
