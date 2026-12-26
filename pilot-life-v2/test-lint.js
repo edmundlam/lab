@@ -1,0 +1,77 @@
+"use strict";
+/* Lint tests for Pilot Life v2: lintContent on the fixture, with one mutation per class of content mistake. Run: node --test pilot-life-v2/test*.js */
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const { lintContent } = require("./lint.js");
+const { makeFixture, card, o } = require("./test-fixture.js");
+const { start } = require("./test-support.js");
+
+test("the fixture lints clean", () => assert.deepEqual(lintContent(makeFixture()), []));
+
+test("lintContent catches each class of content mistake", () => {
+  const bad = (mutate, re) => {
+    const c = makeFixture();
+    mutate(c);
+    const p = lintContent(c);
+    assert.ok(p.some((x) => re.test(x)), `expected ${re} in ${JSON.stringify(p)}`);
+  };
+  bad((c) => (c.decks.air[1].options[0].dots = 1), /banned key "dots"/);
+  bad((c) => (c.decks.air[1].options[0].fx = { rest: -2 }), /at least two header meters/);
+  bad((c) => (c.decks.air[1].options[0].fx = { rest: +2, morale: +2 }), /at least one header meter down/);
+  bad((c) => (c.decks.air[1].options[0].fx = { friends: -2, morale: +2 }), /free option when friends is out/);
+  bad((c) => (c.decks.air[1].options[0].fx.nope = 1), /unknown effect key "nope"/);
+  bad((c) => (c.decks.air[1].when = { nope: 1 }), /unknown condition key "nope"/);
+  bad((c) => (c.decks.air[1].when = { rest: [9, 1] }), /bad range/);
+  bad((c) => (c.decks.return[0].options[1].fx.plant.card = "ghost"), /plant\.card ghost/);
+  bad((c) => (c.ladder.moves[0].to = "nowhere"), /unknown to nowhere/);
+  bad((c) => (c.decks.air[0].cast = "pilot"), /unknown cast role/);
+  bad((c) => c.cast.splice(0, 2), /no captain in the cast/);
+  bad((c) => c.decks.air[1].options.push(o("C", { rest: -1, morale: +1 }, "c"), o("D", { rest: -1, morale: +1 }, "d")), /2 or 3 options/);
+  bad((c) => c.decks.air[1].options.forEach((x) => (x.when = { rest: [0, 100] })), /without `when`/);
+  bad((c) => delete c.decks.home[0].burner, /burner tag/);
+  bad((c) => (c.decks.air[1].beat = "ground"), /does not match its deck/);
+  bad((c) => (c.decks.air.length = 1), /only 1 drawable cards/);
+  bad((c) => (c.endings = c.endings.filter((e) => e.id !== "plain")), /cause retired needs a fallback/);
+  bad((c) => (c.decks.air[1].id = "air_c"), /duplicate id air_c/);
+  bad((c) => (c.decks.air[1].text = "Hello {pilot.name}"), /unknown text slot/);
+  bad((c) => (c.ladder.levels[0].name = "FO, {airlne}"), /level sister\.name: unknown text slot \{airlne\}/);
+  bad((c) => (c.endings[0].name = "{sistr} Lifer"), /unknown text slot \{sistr\}/);
+  bad((c) => (c.setup.backgrounds[0].blurb = "{airlin} paid"), /setup background pilot_kid\.blurb: unknown text slot/);
+  bad((c) => (c.ladder.priorities[0].name = "{rout}"), /priority rest\.name: unknown text slot/);
+  bad((c) => (c.cast[0].blurb = "{pilot.name}"), /cast cpt_moreau\.blurb: unknown text slot/);
+  bad((c) => (c.decks.air[1].options[0].why = "{airlne}"), /\.why: unknown text slot/);
+  bad((c) => (c.ladder.routes = c.ladder.routes.filter((r) => r.id !== "reserve")), /reserve route/);
+  bad((c) => (c.decks.special = c.decks.special.filter((x) => x.id !== "check_3")), /no card for step 3/);
+  bad((c) => (c.ladder.moves = c.ladder.moves.filter((m) => !m.stay)), /no unconditional stay move/);
+  bad((c) => (c.decks.air[1].options[1].when = { any: [] }), /empty `any`/);
+  bad((c) => (c.ladder.levels[0].crossroads = ["Fine.", ""]), /level sister: crossroads/);
+  bad((c) => delete c.ladder.levels[1].crossroads, /level short: crossroads/);
+  bad((c) => delete c.tuning.career, /tuning: missing career/);
+  bad((c) => delete c.tuning.oddsLabels[1].id, /oddsLabels entry needs id/);
+  bad((c) => delete c.ladder.moves.find((m) => m.check).to, /move to_captain: a check move needs `to`/);
+  bad((c) => delete c.lines.check.logFail, /lines\.check: missing logFail/);
+  bad((c) => (c.decks.air[1].when = { absurdity: 7 }), /unknown absurdity level 7/);
+  bad((c) => (c.decks.air[1].when = { any: [{ level: ["moon"] }] }), /air_b\.when\.any\[0\]: unknown level moon/);
+  bad((c) => delete c.tuning.perks.file.bidBonus, /tuning: missing perks\.file\.bidBonus/);
+  bad((c) => (c.tuning.seniorityListSize = "900"), /tuning: seniorityListSize must be a number/);
+  bad((c) => delete c.tuning.absurdity.levels[0].weight[2], /absurdity level 1 needs a weight for abs 2/);
+  bad((c) => (c.tuning.absurdity.default = 9), /absurdity default 9 is not a level/);
+  bad((c) => (c.tuning.defaultMode = "marathon"), /defaultMode marathon is not a mode/);
+  bad((c) => (c.tuning.modes.full.cardsPerTrip = [5, 6]), /modes\.full\.cardsPerTrip must be within 0\.\.5/);
+  bad((c) => delete c.tuning.modes.full.fxScale, /tuning: missing modes\.full\.fxScale/);
+  bad((c) => (c.setup.backgrounds[0].start = { stamina: 5 }), /unknown meter stamina/);
+  bad((c) => delete c.lines.beatLabels.long.ground, /lines\.beatLabels: missing ground label for route long/);
+  bad((c) => (c.lines.beats.ground = [{ text: "The hotel has a lobby.", when: { route: ["long", "reserve"] } }]), /lines\.ground: needs a line for route short/);
+  bad((c) => c.decks.air.forEach((x) => (x.when = { ...x.when, route: ["long"] })), /only 0 drawable cards on short/);
+});
+
+test("lint: endTrip must be true and belongs on assignment, air or ground cards", () => {
+  const mk = (deckName, fx) => {
+    const base = makeFixture();
+    const c = { ...base.decks[deckName][0], options: [o("A", { rest: -1, morale: 1, ...fx }, "a"), o("B", { rest: 1, morale: -1 }, "b")] };
+    return lintContent({ ...base, decks: { ...base.decks, [deckName]: [c, ...base.decks[deckName].slice(1)] } });
+  };
+  assert.deepEqual(mk("air", { endTrip: true }), []);
+  assert.match(mk("air", { endTrip: false }).join("\n"), /endTrip must be true/);
+  assert.match(mk("return", { endTrip: true }).join("\n"), /endTrip only skips/);
+});
