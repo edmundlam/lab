@@ -66,8 +66,8 @@
 
     // Upgrade check. score = skill + the sum of the `check` values picked on the three check cards.
     // Pass odds = clamp(base + (score - pivot) * perPoint, min, max). Skill 45 plus a decent 15 from the cards: 0.65.
-    // After a fail, CAREER is set to careerAfterFail so a retry crossroads can still come in a 15-trip run.
-    check: { base: 0.5, pivot: 50, perPoint: 0.015, min: 0.1, max: 0.9, careerAfterFail: 50 },
+    // After a fail, CAREER is set to careerAfterFail so a retry crossroads can still come in a 15-trip run. A pass adds moraleOnPass MORALE: the upgrade is the run's big win.
+    check: { base: 0.5, pivot: 50, perPoint: 0.015, min: 0.1, max: 0.9, careerAfterFail: 50, moraleOnPass: 15 },
 
     // Odds badges for bids and the check, highest `min` first.
     oddsLabels: [{ id: "likely", min: 0.65, label: "LIKELY" }, { id: "even", min: 0.35, label: "EVEN" }, { id: "long_shot", min: 0, label: "LONG SHOT" }],

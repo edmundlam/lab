@@ -114,7 +114,7 @@
       options: [
         { label: "Enjoy it", fx: { morale: 10, home: -8, file: -2 },
           out: "Six days of custard tarts on the company. Home gets a postcard, then you." },
-        { label: "Take the heroic train home", fx: { home: 8, rest: -8 },
+        { label: "Take the heroic train home", fx: { home: 8, rest: -8, endTrip: true },
           out: "Five trains and 41 hours to get home. Half of Europe is on the same trains." },
         { label: "Volunteer for repositioning", fx: { file: 6, career: 6, rest: -6 },
           out: "On day six you fly the first empty aircraft out. It is the quietest flight of your career." }
@@ -174,7 +174,7 @@
       options: [
         { label: "Fly it within your hours", fx: { rest: -6, file: 3 },
           out: "You block on at 22:31. Crewing sends a thumbs-up, and moves tomorrow's report an hour earlier." },
-        { label: "Ask crewing for a standby crew", fx: { rest: 4, career: -4, regard: { crewing: -1 } },
+        { label: "Ask crewing for a standby crew", fx: { rest: 4, career: -4, regard: { crewing: -1 }, endTrip: true },
           out: "{crewing.name} finds a standby crew, and remembers your name." }
       ] },
 
@@ -285,7 +285,7 @@
     { id: "gnd_nightstop_cancelled", beat: "ground", title: "HOME TONIGHT, ALLOWANCE GONE", when: { route: ["overtime", "reserve"], level: ["sister", "short", "captain"] }, cast: "crewing",
       text: "{crewing.name} offers to cancel tonight's nightstop: position home on the last flight, no allowance, in your own bed by 23:30.",
       options: [
-        { label: "Take the bed", fx: { home: 6, rest: -2, morale: -3 },
+        { label: "Take the bed", fx: { home: 6, rest: -2, morale: -3, endTrip: true },
           out: "Your own bed, and next month a payslip with a hole in it the shape of a hotel night." },
         { label: "Keep the nightstop", fx: { morale: 5, rest: -2, home: -4 },
           out: "The allowance pays for dinner by the harbour. Home asks why you chose the harbour." }

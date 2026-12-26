@@ -159,10 +159,21 @@
         s.planted.splice(s.planted.indexOf(p), 1);
       }
     }
+    // An `endTrip` option cuts the flying beats still to come; the home beat (DAYS OFF) stays. A cut planted callback is planted again for next trip, and a cut drawn card is unseen so it can return.
+    function cutFlying(s) {
+      const ph = s.phase;
+      ph.plan.forEach((x, k) => {
+        if (k < ph.at || x.beat === "home") return;
+        if (x.special) s.planted.push({ card: x.card, dueTrip: s.trip + 1 });
+        else if (x.card) delete s.seen[x.card];
+        ph.plan[k] = { beat: x.beat, skipped: true };
+      });
+    }
     function advance(s, tr) {
       const ph = s.phase;
       injectDue(s);
-      while (ph.at < ph.plan.length && !ph.plan[ph.at].card) { s.beats.push(ph.plan[ph.at].line); s.beatOf.push(ph.plan[ph.at].beat); ph.at++; }
+      while (ph.at < ph.plan.length && !ph.plan[ph.at].card) {
+        if (ph.plan[ph.at].skipped) { ph.at++; continue; } s.beats.push(ph.plan[ph.at].line); s.beatOf.push(ph.plan[ph.at].beat); ph.at++; }
       if (ph.at >= ph.plan.length) endTrip(s, tr);
     }
 
@@ -215,9 +226,10 @@
           break;
         }
         case "trip": {
-          chooseOption(s, tr, action);
+          const { it } = chooseOption(s, tr, action);
           s.phase.plan[s.phase.at].out = s.outcome[s.outcome.length - 1];
           s.phase.at++;
+          if (it.o.fx.endTrip) cutFlying(s);
           if (!settleOrEnd(s, tr)) advance(s, tr);
           break;
         }
@@ -229,6 +241,7 @@
           const L = content.lines.check;
           if (R.next(s) < U.passOdds(s, T, ph.score)) {
             setLevel(s, ph.to);
+            fx(s, tr, { morale: T.check.moraleOnPass });
             s.outcome.push(fill(s, L.pass));
             s.logbook.push(`Year ${s.years}: ${fill(s, L.logPass)}`);
           } else {

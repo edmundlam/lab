@@ -12,7 +12,7 @@
   const BALANCE = [...BURNERS, "morale"];
   const METERS = [...BALANCE, "career"];
   const RANGE_KEYS = [...METERS, "seniority", "skill", "years"];
-  const FX_KEYS = [...METERS, ..."seniority skill regard flag unflag plant check".split(" ")];
+  const FX_KEYS = [...METERS, ..."seniority skill regard flag unflag plant check endTrip".split(" ")];
   const NAME = Object.fromEntries([["rest", "REST"], ["home", "HOME"], ["friends", "FRIENDS"], ["file", "FILE"], ["morale", "MORALE"], ["career", "CAREER"], ["seniority", "SENIORITY"], ["skill", "SKILL"], ["years", "YEARS"]]);
 
   const inRange = (v, [lo, hi]) => v >= lo && v <= hi;
