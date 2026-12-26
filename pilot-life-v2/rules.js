@@ -82,6 +82,11 @@
   const lockedText = (c, T) => "Needs " + phrases(c, T);
 
   /** Writes meters, seniority, skill, regard, flags and planted on `s`. ctx: { skillMult, seniorityMax }. Returns trace lines. */
+  /** Plants `card` due at `dueTrip` unless that card is already pending, so one callback never plays twice. */
+  function plantOnce(s, card, dueTrip) {
+    if (!s.planted.some((p) => p.card === card)) s.planted.push({ card, dueTrip });
+  }
+
   function applyFx(s, fx, ctx = {}) {
     const trace = [];
     for (const m of METERS) {
@@ -97,7 +102,7 @@
     }
     for (const f of fx.flag || []) s.flags[f] = true;
     for (const f of fx.unflag || []) delete s.flags[f];
-    if (fx.plant && !s.planted.some((p) => p.card === fx.plant.card)) { const [lo, hi] = fx.plant.in; s.planted.push({ card: fx.plant.card, dueTrip: s.trip + (lo === hi ? lo : R.int(s, lo, hi)) }); }
+    if (fx.plant) { const [lo, hi] = fx.plant.in; plantOnce(s, fx.plant.card, s.trip + (lo === hi ? lo : R.int(s, lo, hi))); }
     for (const m of METERS) s.meters[m] = Math.round(clamp(s.meters[m], 0, m === "morale" ? s.moraleCap : METER_MAX));
     s.seniority = Math.round(clamp(s.seniority, 0, ctx.seniorityMax === undefined ? Infinity : ctx.seniorityMax));
     s.skill = Math.max(0, s.skill);
@@ -167,7 +172,7 @@
   /** First label in tuning.oddsLabels (highest `min` first) whose min the chance reaches. */
   const oddsLabel = (p, tuning) => { const { id, label } = tuning.oddsLabels.find((l) => p >= l.min); return { id, label }; };
 
-  const api = { COND, rangeOk, castFor, bidOdds, passOdds, oddsLabel, settle, ENDERS, CAUSES, BURNERS, LIFE, METER_MAX, BALANCE, METERS, RANGE_KEYS, COND_KEYS, FX_KEYS, NAME, clamp, perksActive, strongest, holds, routeAt, readsOut, lockedText, applyFx, scaleFx, previewOf, fillText, nameOf, SLOTS };
+  const api = { COND, rangeOk, castFor, bidOdds, passOdds, oddsLabel, settle, ENDERS, CAUSES, BURNERS, LIFE, METER_MAX, BALANCE, METERS, RANGE_KEYS, COND_KEYS, FX_KEYS, NAME, clamp, perksActive, strongest, holds, routeAt, readsOut, lockedText, applyFx, plantOnce, scaleFx, previewOf, fillText, nameOf, SLOTS };
   if (typeof module === "object" && module.exports) module.exports = api;
   else (globalThis.PL2 = globalThis.PL2 || {}).rules = api;
 })();

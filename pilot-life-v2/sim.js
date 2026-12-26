@@ -271,8 +271,7 @@ function main(argv) {
   try {
     for (let i = 0; i < argv.length; i++) {
       if (argv[i] === "--policy") o.policy = value("--policy", ++i);
-      else if (argv[i] === "--n") o.n = Number(value("--n", ++i));
-      if (!Number.isInteger(o.n) || o.n < 1) throw new Error("--n needs a positive whole number");
+      else if (argv[i] === "--n") { o.n = Number(value("--n", ++i)); if (!Number.isInteger(o.n) || o.n < 1) throw new Error("--n needs a positive whole number"); }
       else if (argv[i] === "--check") o.check = true;
       else if (argv[i] === "--mode") o.mode = value("--mode", ++i);
       else if (argv[i] === "--seed") o.seed = value("--seed", ++i);
