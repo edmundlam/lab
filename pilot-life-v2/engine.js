@@ -61,7 +61,7 @@
       const e = fits.reduce((a, b) => (b.priority > a.priority ? b : a));
       s.ending = e.id;
       s.phase = { kind: "end", cause };
-      s.logbook.push(`${e.name}: ${s.years} years flown.`);
+      s.logbook.push(`${fill(s, e.name)}: ${s.years} years flown.`);
     }
 
     function settleOrEnd(s, tr) {
@@ -169,7 +169,7 @@
     function endTrip(s, tr) {
       s.years += T.yearsPerTrip;
       s.trip++;
-      s.logbook.push(`Year ${s.years}: ${ix.levels[s.level].name}.`);
+      s.logbook.push(`Year ${s.years}: ${fill(s, ix.levels[s.level].name)}.`);
       const refill = U.perksActive(s).includes("home") ? { morale: s.perks.home.moraleRefill } : {};
       const drain = {};
       for (const b of U.BALANCE) if (!s.out[b] && s.drain[b]) drain[b] = -s.drain[b] * (s.roster && s.roster.priority === b ? s.drain.priorityMult : 1);
@@ -251,7 +251,7 @@
             s.phase = { kind: "check", to: move.to, step: 1, score: 0, cards: [pick(1), pick(2), pick(3)] };
             break;
           }
-          if (move.to) { setLevel(s, move.to); s.logbook.push(`Year ${s.years}: ${ix.levels[move.to].name}.`); }
+          if (move.to) { setLevel(s, move.to); s.logbook.push(`Year ${s.years}: ${fill(s, ix.levels[move.to].name)}.`); }
           nextTrip(s, tr);
           break;
         }

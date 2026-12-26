@@ -198,7 +198,7 @@
       ] },
 
     { id: "air_set_tone", beat: "air", title: "YOU SET THE TONE", cast: "fo", when: { level: ["captain"] },
-      text: "{fo.name} is fresh from Transavachi and terrified of you. You are now the captain whose tone sets the flight.",
+      text: "{fo.name} is fresh from {sister} and terrified of you. You are now the captain whose tone sets the flight.",
       options: [
         { label: "Relaxed", fx: { morale: 5, friends: 4, file: -3, regard: { fo: 1 } },
           out: "{fo.name} relaxes by the second sector. By the fourth they are telling you which captains to avoid." },

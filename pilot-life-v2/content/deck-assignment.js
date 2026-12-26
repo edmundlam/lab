@@ -69,7 +69,7 @@
       ] },
 
     { id: "asg_merger", beat: "assignment", title: "THE LISTS ARE MERGING", when: { level: ["short", "long", "captain"] }, cooldown: 99,
-      text: "Air Frousse is absorbing a regional airline. The two seniority lists will be integrated, a word that has never meant good news.",
+      text: "{airline} is absorbing a regional airline. The two seniority lists will be integrated, a word that has never meant good news.",
       options: [
         { label: "Accept the integration", fx: { seniority: -8, morale: -6, file: 3 },
           out: "You drop down the list overnight, behind people who flew turboprops last week. The newsletter calls it a family." },

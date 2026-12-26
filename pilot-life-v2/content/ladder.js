@@ -7,29 +7,29 @@
 (function () {
   const LADDER = {
     levels: [
-      { id: "sister", name: "FO, Transavachi", short: "FO TVX",
+      { id: "sister", name: "FO, {sister}", short: "FO TVX",
         crossroads: [
-          "Air Frousse is hiring from its sister airline again. The letter says \"exciting\" twice and \"seniority\" once, in small print.",
-          "A first officer two years junior to you has just joined Air Frousse. They send a photo of the better hat.",
-          "The Air Frousse recruitment day is in a hotel by the airport. The coffee is free; the seniority list is not."
+          "{airline} is hiring from its sister airline again. The letter says \"exciting\" twice and \"seniority\" once, in small print.",
+          "A first officer two years junior to you has just joined {airline}. They send a photo of the better hat.",
+          "The {airline} recruitment day is in a hotel by the airport. The coffee is free; the seniority list is not."
         ] },
-      { id: "short", name: "FO, Air Frousse short haul", short: "FO SH",
+      { id: "short", name: "FO, {airline} short haul", short: "FO SH",
         crossroads: [
           "Your CAREER is full and the fleet office has two doors: the A350 course and Cape Town, or the command course and Düsseldorf.",
           "The fleet office posts two notices on the same day: A350 conversions, and command upgrades. The crew room picks sides by lunch.",
           "{chief.name} stops you in the corridor: \"Long haul or left seat? Don't answer now. Answer by Friday.\""
         ] },
-      { id: "long", name: "FO, Air Frousse long haul", short: "FO LH",
+      { id: "long", name: "FO, {airline} long haul", short: "FO LH",
         crossroads: [
           "Long haul has been kind to your tan and cruel to your calendar. Command means going back to short haul. Everyone knows someone who did.",
           "A command slot has opened on short haul. Taking it means Clermont-Ferrand instead of Cape Town, and a check ride first.",
           "Your long-haul captain retires this year and says, over the Sahara, \"If you want the fourth stripe, go back now.\""
         ] },
-      { id: "captain", name: "Captain, Air Frousse short haul", short: "CPT SH" }
+      { id: "captain", name: "Captain, {airline} short haul", short: "CPT SH" }
     ],
 
     moves: [
-      { id: "sister_short", from: "sister", to: "short", label: "Join Air Frousse short haul",
+      { id: "sister_short", from: "sister", to: "short", label: "Join {airline} short haul",
         fx: { seniority: -30, rest: -4, home: -5, morale: 8 },
         out: "You start at the bottom of a longer list. The uniform is the same blue with a better hat." },
       { id: "short_long", from: "short", to: "long", label: "Take the A350 course",

@@ -78,18 +78,18 @@
       }),
       seniority: { n: T.seniorityListSize - Math.round((s.seniority / T.seniorityMax) * (T.seniorityListSize - 1)), of: T.seniorityListSize, mostSenior: 1 },
       roster: s.roster ? { route: U.fillText(s, "{route}", content), priority: U.fillText(s, "{priority}", content) } : null,
-      years: s.years, age: s.startAge + s.years, level: ix.levels[s.level].name, trip: s.trip,
+      years: s.years, age: s.startAge + s.years, level: fill(ix.levels[s.level].name), trip: s.trip,
     };
     let screen;
     if (ph.kind === "setup") {
       const list = ph.step === "background" ? content.setup.backgrounds : content.setup.homeSetups;
-      screen = { kind: "setup", step: ph.step, options: list.map(({ id, name, blurb }) => ({ id, name, blurb })), absurdity: { levels: T.absurdity.levels.map(({ id, name }) => ({ id, name })), current: s.absurdity },
+      screen = { kind: "setup", step: ph.step, options: list.map(({ id, name, blurb }) => ({ id, name: fill(name), blurb: fill(blurb) })), absurdity: { levels: T.absurdity.levels.map(({ id, name }) => ({ id, name })), current: s.absurdity },
         mode: { modes: Object.entries(T.modes).map(([id, { name }]) => ({ id, name })), current: s.mode } };
     } else if (ph.kind === "bid") {
       screen = {
         kind: "bid",
-        routes: visibleRoutes(content, s).map((r) => ({ id: r.id, name: r.name, blurb: r.blurb, odds: U.oddsLabel(U.bidOdds(s, T, r), T) })),
-        priorities: openPriorities(content, s).map(({ id, name, blurb }) => ({ id, name, blurb })),
+        routes: visibleRoutes(content, s).map((r) => ({ id: r.id, name: fill(r.name), blurb: fill(r.blurb), odds: U.oddsLabel(U.bidOdds(s, T, r), T) })),
+        priorities: openPriorities(content, s).map(({ id, name, blurb }) => ({ id, name: fill(name), blurb: fill(blurb) })),
       };
     } else if (ph.kind === "trip") {
       const cur = current(content, s), role = cur.card.cast;
@@ -111,7 +111,7 @@
       screen = { kind: "crossroads", text: fill(text), options: visible(content, s, cur.list).map((x) => ({ ...optView(x), ...(x.o.check ? { check: true, odds } : {}) })) };
     } else {
       const e = ix.endings[s.ending];
-      screen = { kind: "end", ending: { id: e.id, name: e.name, verdict: e.verdict }, years: s.years, cause: ph.cause, logbook: s.logbook.slice(), seed: s.seed };
+      screen = { kind: "end", ending: { id: e.id, name: fill(e.name), verdict: fill(e.verdict) }, years: s.years, cause: ph.cause, logbook: s.logbook.slice(), seed: s.seed };
     }
     // Labels for the five beats on the route flown this trip; null before the first bid.
     const beatLabels = s.roster ? { ...content.lines.beatLabels[s.roster.route] } : null;

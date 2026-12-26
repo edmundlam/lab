@@ -7,7 +7,7 @@
     backgrounds: [
       {
         id: "cadet", name: "Bonded Cadet",
-        blurb: "Air Frousse paid for your training, and Air Frousse remembers. Your file starts clean and supervised.",
+        blurb: "{airline} paid for your training, and {airline} remembers. Your file starts clean and supervised.",
         start: { file: 10, morale: -5 }, seniority: 12, skill: 42, flags: ["bonded"],
         perks: { file: { threshold: 65 } }
       },
