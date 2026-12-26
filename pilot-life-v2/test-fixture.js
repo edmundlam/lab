@@ -23,6 +23,8 @@
       bid: { base: 0.5, perSeniority: 0.005, perFile: 0.003, min: 0.05, max: 0.95, routeBias: 3 },
       check: { base: 0.2, pivot: 0, perPoint: 0.05, min: 0, max: 1, careerAfterFail: 50 },
       out: { moraleHit: 10, capDrop: 10 },
+      seniorityListSize: 900, career: { afterStay: 50 },
+      absurdity: { default: 2, levels: [{ id: 1, name: "Tame", weight: { 1: 1, 2: 1, 3: 0 } }, { id: 2, name: "Normal", weight: { 1: 1, 2: 1, 3: 0 } }, { id: 3, name: "Wild", weight: { 1: 1, 2: 1, 3: 1 } }] },
       dots: [3, 7], lowAt: 25, oddsLabels: [{ min: 0.66, label: "LIKELY" }, { min: 0.34, label: "EVEN" }, { min: 0, label: "LONG SHOT" }], secondsPerCard: 12,
     },
     setup: {
@@ -38,14 +40,13 @@
       ],
     },
     ladder: {
-      levels: [{ id: "sister", name: "Sister airline FO", crossroads: "The main airline is hiring from the sister airline." }, { id: "short", name: "Short-haul FO" }, { id: "long", name: "Long-haul FO" }, { id: "captain", name: "Captain" }],
+      levels: [{ id: "sister", name: "Sister airline FO", crossroads: ["The main airline is hiring from the sister airline."] }, { id: "short", name: "Short-haul FO", crossroads: ["The company offers a move."] }, { id: "long", name: "Long-haul FO" }, { id: "captain", name: "Captain" }],
       routes: [
         { id: "short", name: "Short haul", blurb: "Many sectors.", weight: { air: 1.5 } },
         { id: "long", name: "Long haul", blurb: "Few, far.", when: { level: ["short", "long", "captain"] }, weight: { ground: 1.5 }, oddsAdj: -0.2 },
         { id: "reserve", name: "Reserve", blurb: "On call." },
       ],
       priorities: [{ id: "rest", name: "REST" }, { id: "home", name: "HOME" }, { id: "friends", name: "FRIENDS" }, { id: "file", name: "FILE" }],
-      crossroads: { text: "The company offers a move." },
       moves: [
         { id: "to_short", from: "sister", to: "short", label: "Move to the main airline", fx: { seniority: -4, home: -5, morale: +8, rest: -3 }, out: "New uniform, same coffee." },
         { id: "to_long", from: "short", to: "long", label: "Go long haul", fx: { rest: -6, morale: +6 }, out: "Fewer sunsets, more of them." },

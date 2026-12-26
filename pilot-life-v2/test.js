@@ -66,7 +66,7 @@ test("applyFx scales positive skill by ctx.skillMult only", () => {
 test("previewOf buckets by size and ignores direction; lockedText names what is needed", () => {
   const t = { dots: [3, 7] };
   assert.deepEqual(U.previewOf({ rest: -2, home: +5, morale: -20, skill: 3, seniority: 4 }, t), { rest: 1, home: 2, morale: 3 });
-  assert.match(U.lockedText({ friends: [40, 100], perk: ["rest"] }), /FRIENDS 40\+.*REST perk/);
+  assert.match(U.lockedText({ friends: [40, 100], perk: ["rest"] }, makeFixture().tuning), /FRIENDS 40\+.*REST perk/);
 });
 
 test("setup: background and home setup overlay the start meters, drain and perks", () => {
@@ -189,18 +189,6 @@ test("cast: roles bind per level, fill text slots, set met_ flags and move regar
   s = e.act(s, { t: "choose", i: 1 }).state;
   assert.equal(s.flags.met_cpt_moreau, true);
   assert.equal(s.regard.cpt_moreau, -1);
-});
-
-test("absurdity filters cards above the setting", () => {
-  const deck = [card("tame", "assignment", { options: [o("A", { morale: +1 }, "a"), o("B", { morale: +1 }, "b")] }), card("wild", "assignment", { abs: 3, cooldown: 0, options: [o("A", { morale: +1 }, "a"), o("B", { morale: +1 }, "b")] })];
-  const titles = (abs) => {
-    const { e } = engineOf({ tuning: { ...every5, retireAge: 40, drain: { rest: 0, home: 0, friends: 0, file: 0, morale: 0, priorityMult: 1 } }, decks: calmDecks({ assignment: deck }) });
-    const seen = new Set();
-    for (const seed of ["a", "b", "c", "d"]) { let s = e.replay(seed, { absurdity: abs }, [...SETUP, "bid short rest"]); while (s.phase.kind !== "end" && s.trip < 6) { const sc = e.getView(s).screen; if (sc.kind === "card") seen.add(sc.title); s = e.act(s, first(e, s)).state; } }
-    return seen;
-  };
-  assert.ok(!titles(1).has("WILD") && !titles(2).has("WILD"));
-  assert.ok(titles(3).has("WILD"));
 });
 
 test("an empty or cooling-down deck falls back to a line, never an empty trip with no end", () => {
@@ -480,8 +468,13 @@ test("lintContent catches each class of content mistake", () => {
   bad((c) => (c.decks.special = c.decks.special.filter((x) => x.id !== "check_3")), /no card for step 3/);
   bad((c) => (c.ladder.moves = c.ladder.moves.filter((m) => !m.stay)), /no unconditional stay move/);
   bad((c) => (c.decks.air[1].options[1].when = { any: [] }), /empty `any`/);
-  bad((c) => (c.ladder.levels[0].crossroadsVariants = ["Fine.", ""]), /crossroadsVariants/);
-  bad((c) => (c.ladder.levels[0].crossroadsVariants = []), /crossroadsVariants/);
+  bad((c) => (c.ladder.levels[0].crossroads = ["Fine.", ""]), /level sister: crossroads/);
+  bad((c) => delete c.ladder.levels[1].crossroads, /level short: crossroads/);
+  bad((c) => delete c.tuning.career, /tuning: missing career/);
+  bad((c) => delete c.tuning.perks.file.bidBonus, /tuning: missing perks\.file\.bidBonus/);
+  bad((c) => (c.tuning.seniorityListSize = "900"), /tuning: seniorityListSize must be a number/);
+  bad((c) => delete c.tuning.absurdity.levels[0].weight[2], /absurdity level 1 needs a weight for abs 2/);
+  bad((c) => (c.tuning.absurdity.default = 9), /absurdity default 9 is not a level/);
   bad((c) => (c.setup.backgrounds[0].start = { stamina: 5 }), /unknown meter stamina/);
 });
 
@@ -630,9 +623,9 @@ test("cards respect tuning.defaultCooldown when the deck has enough cards", () =
   }
 });
 
-test("staying put at a crossroads sets CAREER to tuning.career.afterStay (default 50) and skips the next trip's crossroads", () => {
-  for (const [career, want] of [[undefined, 50], [{ afterStay: 30 }, 30]]) {
-    const { e } = engineOf(ladderContent(career ? { career } : {}));
+test("staying put at a crossroads sets CAREER to tuning.career.afterStay and skips the next trip's crossroads", () => {
+  for (const want of [50, 30]) {
+    const { e } = engineOf(ladderContent({ career: { afterStay: want } }));
     let s = drive(e, toTrip(e), stopAt("crossroads"));
     const t0 = s.trip;
     s = e.act(s, pickMove(e, "stay")(e.getView(s))).state;
@@ -653,20 +646,19 @@ test("fillText capitalises a slot that starts a sentence and leaves mid-sentence
 test("lockedText describes every condition key in words and never falls back to a placeholder", () => {
   const sample = { level: ["short"], route: ["long"], background: ["cadet"], homeSetup: ["kids"], flags: ["union_member"], noFlags: ["gulf_dream"], out: ["home"], notOut: ["friends"], perk: ["friends"], regard: { captain: [2, 99] }, strongest: "home", absurdity: 3, any: [{ rest: [60, 100] }, { flags: ["commuter"] }] };
   for (const k of U.COND_KEYS) {
-    const text = U.lockedText({ [k]: k in sample ? sample[k] : [40, 100] });
+    const text = U.lockedText({ [k]: k in sample ? sample[k] : [40, 100] }, makeFixture().tuning);
     assert.match(text, /^Needs \S/, k);
     assert.doesNotMatch(text, /something else|undefined|_/, `${k}: ${text}`);
   }
-  assert.match(U.lockedText({ absurdity: 3 }), /absurdity/i);
-  assert.match(U.lockedText({ flags: ["union_member"] }), /union member/);
+  assert.equal(U.lockedText({ absurdity: 3 }, makeFixture().tuning), "Needs the Wild setting");
+  assert.match(U.lockedText({ flags: ["union_member"] }, makeFixture().tuning), /union member/);
 });
 
 test("the header names the current roster once a bid is in, and seniority says which way is senior", () => {
   const { e } = engineOf({ tuning: { bid: { base: 1, min: 1, max: 1 } } });
   assert.equal(e.getView(start(e)).header.roster, null);
   assert.deepEqual(e.getView(toTrip(e, SETUP, "bid short home")).header.roster, { route: "Short haul", priority: "HOME" });
-  const { e: e2 } = engineOf({ tuning: { seniorityListSize: 900 } });
-  assert.equal(e2.getView(start(e2)).header.seniority.mostSenior, 1);
+  assert.equal(e.getView(start(e)).header.seniority.mostSenior, 1);
   assert.equal(e.getView(start(e)).header.meters.find((m) => m.id === "career").low, false);
 });
 
@@ -679,9 +671,9 @@ test("an option whose fx would take REST, FILE or MORALE to 0 is marked danger; 
   assert.deepEqual(low.map((x) => !!x.danger), [true, true, false]);
 });
 
-test("the crossroads text is one of the level's crossroadsVariants, fixed per run and crossroads, with no shift in the game rng", () => {
+test("the crossroads text is one of the level's crossroads texts, fixed per run and crossroads, with no shift in the game rng", () => {
   const variants = ["Variant A.", "Variant B.", "Variant C."];
-  const withVariants = () => { const f = makeFixture(ladderContent()); f.ladder.levels[0].crossroadsVariants = variants; return f; };
+  const withVariants = () => { const f = makeFixture(ladderContent()); f.ladder.levels[0].crossroads = variants; return f; };
   const at = (content, seed) => { const e = createEngine(content); return { e, s: drive(e, e.replay(seed, {}, [...SETUP, "bid short rest"]), stopAt("crossroads")) }; };
   const seen = new Set();
   for (let k = 0; k < 12; k++) {
@@ -694,4 +686,11 @@ test("the crossroads text is one of the level's crossroadsVariants, fixed per ru
     seen.add(text);
   }
   assert.ok(seen.size > 1);
+});
+
+test("absurdity: the default comes from tuning and the setup screen lists the levels by name", () => {
+  const { e } = engineOf({ tuning: { absurdity: { ...makeFixture().tuning.absurdity, default: 3 } } });
+  const s = e.newGame("t");
+  assert.equal(s.absurdity, 3);
+  assert.deepEqual(e.getView(s).screen.absurdity, { levels: [{ id: 1, name: "Tame" }, { id: 2, name: "Normal" }, { id: 3, name: "Wild" }], current: 3 });
 });

@@ -26,8 +26,8 @@
   }
 
   /** Options the player sees. Hidden ones (reading an out burner) are dropped before indexing; locked ones keep their place. */
-  function visible(s, list) {
-    return list.filter((o) => !U.readsOut(s, o.when)).map((o, i) => ({ i, o, locked: U.holds(s, o.when) ? null : o.why || U.lockedText(o.when) }));
+  function visible(content, s, list) {
+    return list.filter((o) => !U.readsOut(s, o.when)).map((o, i) => ({ i, o, locked: U.holds(s, o.when) ? null : o.why || U.lockedText(o.when, content.tuning) }));
   }
 
   function endsRun(s, fx, T) {
@@ -37,8 +37,8 @@
   }
 
   function hashedCrossroadsText(content, s) {
-    const lv = index(content).levels[s.level], vs = lv.crossroadsVariants;
-    return vs && vs.length ? vs[R.cyrb53(`${s.seed}:${s.level}:${s.trip}`) % vs.length] : lv.crossroads;
+    const texts = index(content).levels[s.level].crossroads;
+    return texts[R.cyrb53(`${s.seed}:${s.level}:${s.trip}`) % texts.length];
   }
 
   const visibleRoutes = (content, s) => content.ladder.routes.filter((r) => U.holds(s, r.when));
@@ -49,7 +49,7 @@
     switch (ph.kind) {
       case "setup": return ph.step === "background" ? content.setup.backgrounds.map((b) => ({ t: "background", id: b.id })) : content.setup.homeSetups.map((h) => ({ t: "home", id: h.id }));
       case "bid": return visibleRoutes(content, s).flatMap((r) => openPriorities(content, s).map((p) => ({ t: "bid", route: r.id, priority: p.id })));
-      case "trip": case "check": case "crossroads": return visible(s, current(content, s).list).filter((v) => !v.locked).map((v) => ({ t: "choose", i: v.i }));
+      case "trip": case "check": case "crossroads": return visible(content, s, current(content, s).list).filter((v) => !v.locked).map((v) => ({ t: "choose", i: v.i }));
       default: return [{ t: "next" }];
     }
   }
@@ -64,18 +64,18 @@
     };
     const header = {
       meters: U.METERS.map((id) => {
-        const m = { id, value: s.meters[id], max: id === "morale" ? s.moraleCap : 100, low: id !== "career" && s.meters[id] <= T.lowAt, perk: U.perksActive(s).includes(id) };
+        const m = { id, value: s.meters[id], max: id === "morale" ? s.moraleCap : U.METER_MAX, low: id !== "career" && s.meters[id] <= T.lowAt, perk: U.perksActive(s).includes(id) };
         if (s.out[id]) m.out = true;
         return m;
       }),
-      seniority: T.seniorityListSize ? { n: T.seniorityListSize - Math.round((s.seniority / T.seniorityMax) * (T.seniorityListSize - 1)), of: T.seniorityListSize, mostSenior: 1 } : { n: s.seniority, of: T.seniorityMax, mostSenior: T.seniorityMax },
+      seniority: { n: T.seniorityListSize - Math.round((s.seniority / T.seniorityMax) * (T.seniorityListSize - 1)), of: T.seniorityListSize, mostSenior: 1 },
       roster: s.roster ? { route: U.fillText(s, "{route}", content), priority: U.fillText(s, "{priority}", content) } : null,
       years: s.years, age: s.startAge + s.years, level: ix.levels[s.level].name, trip: s.trip,
     };
     let screen;
     if (ph.kind === "setup") {
       const list = ph.step === "background" ? content.setup.backgrounds : content.setup.homeSetups;
-      screen = { kind: "setup", step: ph.step, options: list.map(({ id, name, blurb }) => ({ id, name, blurb })) };
+      screen = { kind: "setup", step: ph.step, options: list.map(({ id, name, blurb }) => ({ id, name, blurb })), absurdity: { levels: T.absurdity.levels.map(({ id, name }) => ({ id, name })), current: s.absurdity } };
     } else if (ph.kind === "bid") {
       screen = {
         kind: "bid",
@@ -90,16 +90,16 @@
         beatsDone: ph.plan.slice(0, ph.at).map((x) => ({ beat: x.beat, line: x.line || x.out })),
         title: fill(cur.card.title), text: fill(cur.card.text),
         ...(castEntry ? { cast: { name: castEntry.name, role } } : {}),
-        options: visible(s, cur.list).map(optView),
+        options: visible(content, s, cur.list).map(optView),
       };
     } else if (ph.kind === "check") {
       const cur = current(content, s);
-      screen = { kind: "check", step: ph.step, title: fill(cur.card.title), text: fill(cur.card.text), options: visible(s, cur.list).map(optView) };
+      screen = { kind: "check", step: ph.step, title: fill(cur.card.title), text: fill(cur.card.text), options: visible(content, s, cur.list).map(optView) };
     } else if (ph.kind === "crossroads") {
       const cur = current(content, s);
-      const text = hashedCrossroadsText(content, s) || (content.ladder.crossroads && content.ladder.crossroads.text) || "A fork in the roster.";
+      const text = hashedCrossroadsText(content, s);
       const odds = U.oddsLabel(U.passOdds(s, T, 0), T);
-      screen = { kind: "crossroads", text: fill(text), options: visible(s, cur.list).map((x) => ({ ...optView(x), ...(x.o.check ? { check: true, odds } : {}) })) };
+      screen = { kind: "crossroads", text: fill(text), options: visible(content, s, cur.list).map((x) => ({ ...optView(x), ...(x.o.check ? { check: true, odds } : {}) })) };
     } else {
       const e = ix.endings[s.ending];
       screen = { kind: "end", ending: { id: e.id, name: e.name, verdict: e.verdict }, years: s.years, cause: ph.cause, logbook: s.logbook.slice(), seed: s.seed };

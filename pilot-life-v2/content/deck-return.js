@@ -127,7 +127,7 @@
           out: "Engineering finds a dent, a feather and no pigeon. Safety files your form under COMPLETE." },
         { label: "Write NIL FURTHER", fx: { rest: 4, morale: -1, plant: { card: "skel_nil_further", in: [1, 4] } },
           out: "One line, signed, in the tray by 23:10. Safety will want a second line." },
-        { label: "Enter the species as SMUG", when: { absurdity: 3 }, why: "Only on Unhinged Ops.", fx: { morale: 6, file: -4 },
+        { label: "Enter the species as SMUG", when: { absurdity: 3 }, fx: { morale: 6, file: -4 },
           out: "Safety circulates it as an example of what not to write. It is the most-read form of the year." }
       ] }
   ];

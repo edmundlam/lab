@@ -30,9 +30,10 @@
   }
   const yearsBucket = (n) => (n < 10 ? "<10" : n < 20 ? "10-19" : n < 30 ? "20-29" : "30+");
 
-  const G = { seed: "", abs: 2, moves: [], sandbox: false, state: null, view: null, prev: null, bid: {}, newBest: false, bestBefore: 0, timers: [] };
+  const ABS = P.CONTENT.tuning.absurdity;
+  const G = { seed: "", abs: ABS.default, moves: [], sandbox: false, state: null, view: null, prev: null, bid: {}, newBest: false, bestBefore: 0, timers: [] };
   const randomSeed = () => String(Math.floor(Math.random() * 1e6));
-  const parseAbs = (x) => (["1", "2", "3"].includes(String(x)) ? Number(x) : null);
+  const parseAbs = (x) => (ABS.levels.some((l) => String(l.id) === String(x)) ? Number(x) : null);
   const save = () => { if (!G.sandbox) store.set("save", { seed: G.seed, absurdity: G.abs, moves: G.moves }); };
 
   function load(seed, abs, moves, sandbox) {
@@ -136,15 +137,14 @@
     return [
       h("h1", { class: "scr", id: "ttl", tabindex: "-1", text: sc.step === "background" ? "WHO ARE YOU?" : "WHAT IS WAITING AT HOME?" }),
       h("p", { class: "sub", text: sc.step === "background" ? "Pick the pilot you were before the first trip. It changes your start and your age." : "Pick who you go home to. It changes how fast HOME drains and what it pays back." }),
-      sc.step === "background" && !G.moves.length ? absPicker() : null,
+      sc.step === "background" && !G.moves.length ? absPicker(sc.absurdity) : null,
       h("div", { class: "opts" }, sc.options.map((o, i) => h("button", { class: "opt", type: "button", "data-i": i, onclick: () => pick(o) },
         h("span", { class: "k", "aria-hidden": "true", text: String(i + 1) }), h("span", { class: "t", text: o.name }), h("span", { class: "x" }, rich(o.blurb))))),
     ];
   }
-  const ABS = { 1: "Plausible", 2: "Mildly Unlikely", 3: "Layover Legend" };
-  function absPicker() {
+  function absPicker(abs) {
     return h("div", { class: "field" }, h("span", { class: "dim", id: "absl", text: "ABSURDITY" }), h("div", { class: "seg", role: "group", "aria-labelledby": "absl" },
-      [1, 2, 3].map((n) => h("button", { type: "button", "aria-pressed": String(G.abs === n), text: `${n} ${ABS[n]}`, onclick: () => { if (G.abs !== n) { load(G.seed, n, [], false); save(); render(); } } }))));
+      abs.levels.map(({ id, name }) => h("button", { type: "button", "aria-pressed": String(abs.current === id), text: `${id} ${name}`, onclick: () => { if (abs.current !== id) { load(G.seed, id, [], false); save(); render(); } } }))));
   }
 
   function card(sc) {
@@ -240,11 +240,11 @@
   function boot() {
     const q = new URLSearchParams(location.search), qAbs = parseAbs(q.get("abs")), saved = store.get("save", null);
     try {
-      if (q.get("seed") && q.get("moves") != null) load(q.get("seed"), qAbs || 2, parseMoves(q.get("moves")), true);
-      else if (q.get("seed")) { startFresh(q.get("seed"), qAbs || 2); history.replaceState(null, "", location.pathname); }
-      else if (saved && saved.seed) load(saved.seed, parseAbs(saved.absurdity) || 2, saved.moves || [], false);
-      else startFresh(randomSeed(), qAbs || 2);
-    } catch (e) { startFresh(randomSeed(), qAbs || 2); }
+      if (q.get("seed") && q.get("moves") != null) load(q.get("seed"), qAbs || ABS.default, parseMoves(q.get("moves")), true);
+      else if (q.get("seed")) { startFresh(q.get("seed"), qAbs || ABS.default); history.replaceState(null, "", location.pathname); }
+      else if (saved && saved.seed) load(saved.seed, parseAbs(saved.absurdity) || ABS.default, saved.moves || [], false);
+      else startFresh(randomSeed(), qAbs || ABS.default);
+    } catch (e) { startFresh(randomSeed(), qAbs || ABS.default); }
     render();
   }
   boot();

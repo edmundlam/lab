@@ -2,28 +2,25 @@
    Every move is an Option (label, fx, out) plus from/to. `stay` keeps the level; `check` sends the pilot to the
    upgrade check (the move's fx applies first). The engine resets CAREER after a move, and sets it to
    tuning.career.afterStay after the stay, so a pilot who waits gets another chance soon. The one `from:'*'` stay
-   move is offered at every crossroads. `crossroads` on a level is the card text; `crossroadsVariants` are
-   alternatives for the engine to pick from (first is the same as `crossroads`). */
+   move is offered at every crossroads. `crossroads` on a level with moves lists the card texts; the view picks one
+   per run and crossroads. */
 (function () {
   const LADDER = {
     levels: [
       { id: "sister", name: "FO, Transavachi", short: "FO TVX",
-        crossroads: "Air Frousse is hiring from its sister airline again. The letter says \"exciting\" twice and \"seniority\" once, in small print.",
-        crossroadsVariants: [
+        crossroads: [
           "Air Frousse is hiring from its sister airline again. The letter says \"exciting\" twice and \"seniority\" once, in small print.",
           "A first officer two years junior to you has just joined Air Frousse. They send a photo of the better hat.",
           "The Air Frousse recruitment day is in a hotel by the airport. The coffee is free; the seniority list is not."
         ] },
       { id: "short", name: "FO, Air Frousse short haul", short: "FO SH",
-        crossroads: "Your CAREER is full and the fleet office has two doors: the A350 course and Cape Town, or the command course and Düsseldorf.",
-        crossroadsVariants: [
+        crossroads: [
           "Your CAREER is full and the fleet office has two doors: the A350 course and Cape Town, or the command course and Düsseldorf.",
           "The fleet office posts two notices on the same day: A350 conversions, and command upgrades. The crew room picks sides by lunch.",
           "{chief.name} stops you in the corridor: \"Long haul or left seat? Don't answer now. Answer by Friday.\""
         ] },
       { id: "long", name: "FO, Air Frousse long haul", short: "FO LH",
-        crossroads: "Long haul has been kind to your tan and cruel to your calendar. Command means going back to short haul. Everyone knows someone who did.",
-        crossroadsVariants: [
+        crossroads: [
           "Long haul has been kind to your tan and cruel to your calendar. Command means going back to short haul. Everyone knows someone who did.",
           "A command slot has opened on short haul. Taking it means Clermont-Ferrand instead of Cape Town, and a check ride first.",
           "Your long-haul captain retires this year and says, over the Sahara, \"If you want the fourth stripe, go back now.\""

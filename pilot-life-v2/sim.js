@@ -25,7 +25,7 @@ function best(acts, ctx, score) {
   for (const a of acts) { const sc = score(a); if (sc > top + 1e-9) { top = sc; tied = [a]; } else if (Math.abs(sc - top) <= 1e-9) tied.push(a); }
   return pickRandom(tied, ctx);
 }
-const optOf = (ctx, a) => V.visible(ctx.state, V.current(ctx.content, ctx.state).list)[a.i].o;
+const optOf = (ctx, a) => V.visible(ctx.content, ctx.state, V.current(ctx.content, ctx.state).list)[a.i].o;
 const after = (ctx, o) => Object.fromEntries(BAL.map((m) => [m, ctx.state.out[m] ? 100 : clamp100(ctx.state.meters[m] + (o.fx[m] || 0))]));
 const lowestOpen = (view) => view.header.meters.filter((m) => BAL.includes(m.id) && !m.out).sort((a, b) => a.value - b.value)[0].id;
 const fx = (o, m) => o.fx[m] || 0;

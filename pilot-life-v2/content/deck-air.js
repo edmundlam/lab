@@ -51,7 +51,7 @@
           out: "Paramedics board in Nantes and thank the vet, who was right." },
         { label: "Ground medical on the phone, the vet assisting", fx: { rest: -4, morale: 5 },
           out: "Ground medical agrees with the vet. The vet asks for that in writing." },
-        { label: "Let 23C take charge", when: { absurdity: 3 }, why: "Only on Unhinged Ops.", fx: { morale: 8, file: -6 },
+        { label: "Let 23C take charge", when: { absurdity: 3 }, fx: { morale: 8, file: -6 },
           out: "23C reads the certificate aloud. The patient recovers, mainly to make it stop." }
       ] },
 

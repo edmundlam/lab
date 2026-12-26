@@ -5,6 +5,7 @@
 
   const BURNERS = ["rest", "home", "friends", "file"];
   const LIFE = ["home", "friends"];
+  const METER_MAX = 100;
   const BALANCE = [...BURNERS, "morale"];
   const METERS = [...BALANCE, "career"];
   const RANGE_KEYS = [...METERS, "seniority", "skill", "years"];
@@ -62,12 +63,12 @@
     perk: (v) => v.map((b) => `the ${NAME[b]} perk`).join(", "),
     regard: (v) => Object.entries(v).map(([r, x]) => `${words(r)} regard ${rng(x)}`).join(", "),
     strongest: (v) => `${NAME[v]} as your strongest meter`,
-    absurdity: (v) => `absurdity ${v} or higher`,
-    any: (v) => v.map(phrases).join(" or "),
+    absurdity: (v, T) => { const ls = T.absurdity.levels, i = ls.findIndex((l) => l.id === v); return `the ${ls[i].name} setting${i < ls.length - 1 ? " or wilder" : ""}`; },
+    any: (v, T) => v.map((a) => phrases(a, T)).join(" or "),
   };
   const COND_KEYS = Object.keys(LOCK_TEXT);
-  const phrases = (c) => Object.keys(c).map((k) => LOCK_TEXT[k](c[k])).join(", ");
-  const lockedText = (c) => "Needs " + phrases(c);
+  const phrases = (c, T) => Object.keys(c).map((k) => LOCK_TEXT[k](c[k], T)).join(", ");
+  const lockedText = (c, T) => "Needs " + phrases(c, T);
 
   /** Writes meters, seniority, skill, regard, flags and planted on `s`. ctx: { skillMult, seniorityMax }. Returns trace lines. */
   function applyFx(s, fx, ctx = {}) {
@@ -86,7 +87,7 @@
     for (const f of fx.flag || []) s.flags[f] = true;
     for (const f of fx.unflag || []) delete s.flags[f];
     if (fx.plant) s.planted.push({ card: fx.plant.card, dueTrip: s.trip + R.int(s, fx.plant.in[0], fx.plant.in[1]) });
-    for (const m of METERS) s.meters[m] = Math.round(clamp(s.meters[m], 0, m === "morale" ? s.moraleCap : 100));
+    for (const m of METERS) s.meters[m] = Math.round(clamp(s.meters[m], 0, m === "morale" ? s.moraleCap : METER_MAX));
     s.seniority = Math.round(clamp(s.seniority, 0, ctx.seniorityMax === undefined ? Infinity : ctx.seniorityMax));
     s.skill = Math.max(0, s.skill);
     return trace;
@@ -120,14 +121,14 @@
 
   function bidOdds(s, tuning, route) {
     if (route.id === "reserve") return 1;
-    const b = tuning.bid, bonus = perksActive(s).includes("file") ? s.perks.file.bidBonus || 0 : 0;
+    const b = tuning.bid, bonus = perksActive(s).includes("file") ? s.perks.file.bidBonus : 0;
     return clamp(b.base + s.seniority * b.perSeniority + s.meters.file * b.perFile + bonus + (route.oddsAdj || 0), b.min, b.max);
   }
   const passOdds = (s, tuning, score) => { const c = tuning.check; return clamp(c.base + (s.skill + score - c.pivot) * c.perPoint, c.min, c.max); };
   /** First label in tuning.oddsLabels (highest `min` first) whose min the chance reaches. */
   const oddsLabel = (p, tuning) => tuning.oddsLabels.find((l) => p >= l.min).label;
 
-  const api = { bidOdds, passOdds, oddsLabel, BURNERS, LIFE, BALANCE, METERS, RANGE_KEYS, COND_KEYS, FX_KEYS, NAME, clamp, perksActive, strongest, holds, readsOut, lockedText, applyFx, previewOf, fillText };
+  const api = { bidOdds, passOdds, oddsLabel, BURNERS, LIFE, METER_MAX, BALANCE, METERS, RANGE_KEYS, COND_KEYS, FX_KEYS, NAME, clamp, perksActive, strongest, holds, readsOut, lockedText, applyFx, previewOf, fillText };
   if (typeof module === "object" && module.exports) module.exports = api;
   else (globalThis.PL2 = globalThis.PL2 || {}).rules = api;
 })();

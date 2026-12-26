@@ -13,7 +13,7 @@
   function createEngine(content) {
     const T = content.tuning, ix = V.index(content), special = V.special(content);
 
-    const ctxOf = (s) => ({ skillMult: U.perksActive(s).includes("rest") ? s.perks.rest.skillMult || 1 : 1, seniorityMax: T.seniorityMax });
+    const ctxOf = (s) => ({ skillMult: U.perksActive(s).includes("rest") ? s.perks.rest.skillMult : 1, seniorityMax: T.seniorityMax });
     const fx = (s, tr, effect) => tr.push(...U.applyFx(s, effect, ctxOf(s)));
     const fill = (s, t) => U.fillText(s, t, content);
 
@@ -27,12 +27,12 @@
     }
 
     function newGame(seed, opts = {}) {
-      const absurdity = opts.absurdity || 2;
+      const absurdity = opts.absurdity || T.absurdity.default;
       const s = {
         v: 2, seed: String(seed), rng: R.seedOf(String(seed), absurdity), absurdity,
         phase: { kind: "setup", step: "background" }, background: null, homeSetup: null, base: content.setup.base,
-        meters: { rest: 0, home: 0, friends: 0, file: 0, morale: 0, career: 0, ...T.start }, moraleCap: 100, out: { home: false, friends: false },
-        startAge: T.startAge, seniority: T.startSeniority || 0, skill: 0, years: 0, trip: 0, level: content.ladder.levels[0].id, checkFails: 0, roster: null, noCrossroadsThrough: 0,
+        meters: { rest: 0, home: 0, friends: 0, file: 0, morale: 0, career: 0, ...T.start }, moraleCap: U.METER_MAX, out: { home: false, friends: false },
+        startAge: T.startAge, seniority: 0, skill: 0, years: 0, trip: 0, level: content.ladder.levels[0].id, checkFails: 0, roster: null, noCrossroadsThrough: 0,
         cast: {}, regard: Object.fromEntries(content.cast.map((c) => [c.id, c.regard || 0])), flags: {}, planted: [], seen: {}, used: {},
         outcome: [], beats: [], logbook: [], ending: null, drain: clone(T.drain), perks: clone(T.perks),
       };
@@ -75,10 +75,9 @@
 
     const route = (s) => (s.roster ? ix.routes[s.roster.route] : null);
     const cooldownOk = (s, c) => s.seen[c.id] === undefined || s.trip - s.seen[c.id] >= (c.cooldown === undefined ? T.defaultCooldown : c.cooldown);
-    const absWeight = (s, c) => { if (!T.absurdity) return 1; const l = T.absurdity.levels.find((x) => x.id === s.absurdity); const w = l && l.weight[c.abs || 2]; return w === undefined ? 1 : w; };
-    const absOk = (s, c) => T.absurdity || (c.abs || 1) <= s.absurdity;
+    const absWeight = (s, c) => T.absurdity.levels.find((x) => x.id === s.absurdity).weight[c.abs || 2];
     const drawable = (s, c, taken, strict) =>
-      !taken.includes(c.id) && absOk(s, c) && U.holds(s, c.when) && !(c.burner && s.out[c.burner]) && !(c.cast && !s.cast[c.cast]) && (!strict || cooldownOk(s, c));
+      !taken.includes(c.id) && U.holds(s, c.when) && !(c.burner && s.out[c.burner]) && !(c.cast && !s.cast[c.cast]) && (!strict || cooldownOk(s, c));
     function draw(s, beat, taken) {
       for (const strict of [true, false]) {
         const pool = content.decks[beat].filter((c) => drawable(s, c, taken, strict));
@@ -176,7 +175,7 @@
     const nextTrip = (s, tr) => (s.trip % T.bidEvery === 0 ? (s.phase = { kind: "bid" }) : startTrip(s, tr));
 
     function chooseOption(s, tr, action) {
-      const cur = V.current(content, s), it = V.visible(s, cur.list)[action.i];
+      const cur = V.current(content, s), it = V.visible(content, s, cur.list)[action.i];
       fx(s, tr, it.o.fx);
       s.outcome.push(fill(s, it.o.out));
       if (cur.card && cur.card.cast && s.cast[cur.card.cast]) s.flags["met_" + s.cast[cur.card.cast]] = true;
@@ -229,7 +228,7 @@
         case "crossroads": {
           const { it } = chooseOption(s, tr, action);
           const move = it.o;
-          fx(s, tr, { career: (move.stay ? T.career?.afterStay ?? 50 : 0) - s.meters.career });
+          fx(s, tr, { career: (move.stay ? T.career.afterStay : 0) - s.meters.career });
           if (move.stay) s.noCrossroadsThrough = s.trip + 1;
           if (settleOrEnd(s, tr)) break;
           if (move.check) {

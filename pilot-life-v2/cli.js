@@ -5,7 +5,7 @@
 const { createEngine } = require("./engine.js");
 
 function parseArgs(argv) {
-  const o = { moves: "", abs: 2, json: false, fixture: false };
+  const o = { moves: "", abs: undefined, json: false, fixture: false };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === "--seed") o.seed = argv[++i];

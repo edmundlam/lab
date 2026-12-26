@@ -100,7 +100,7 @@
           out: "Dinner is lovely. They ask if you have seen the Northern Lights, and you have, from 38,000 feet, on a Tuesday." },
         { label: "Cancel for a standby", fx: { home: -5, file: 3, morale: -2 },
           out: "The standby is never called. The match is also never called." },
-        { label: "Bring your roster to the first date", when: { absurdity: 3 }, why: "Only on Unhinged Ops.", fx: { home: 8, morale: -6 },
+        { label: "Bring your roster to the first date", when: { absurdity: 3 }, fx: { home: 8, morale: -6 },
           out: "They read all of it, and stay. You marry them in your head on the drive home." }
       ] },
 

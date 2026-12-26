@@ -6,11 +6,42 @@
   const CAUSES = ["retired", "grounded", "released", "burnout"];
   const BANNED = ["dots", "preview", "badge"];
 
+  // The closed tuning shape: "n" is a finite number, "range" a [lo, hi] pair, "list" a non-empty array, an object nests.
+  // `balance` belongs to sim.js and is checked there.
+  const n = "n";
+  const TUNING = {
+    startAge: n, retireAge: n, yearsPerTrip: n, cardsPerTrip: "range", defaultCooldown: n, defaultWeight: n, bidEvery: n,
+    start: { rest: n, home: n, friends: n, file: n, morale: n, career: n },
+    drain: { rest: n, home: n, friends: n, file: n, morale: n, priorityMult: n },
+    bid: { base: n, perSeniority: n, perFile: n, min: n, max: n, routeBias: n },
+    perks: { rest: { threshold: n, skillMult: n }, home: { threshold: n, moraleRefill: n }, friends: { threshold: n }, file: { threshold: n, bidBonus: n } },
+    out: { moraleHit: n, capDrop: n },
+    seniorityPerTrip: n, seniorityMax: n, seniorityListSize: n, careerPerTrip: n, careerFromSeniority: n, career: { afterStay: n },
+    check: { base: n, pivot: n, perPoint: n, min: n, max: n, careerAfterFail: n },
+    oddsLabels: "list", lowAt: n, lintMinDrawable: n, dots: "range", secondsPerCard: n,
+    absurdity: { default: n, levels: "list" },
+  };
+  function checkShape(spec, v, path, bad) {
+    for (const [k, want] of Object.entries(spec)) {
+      const x = v[k], at = path ? `${path}.${k}` : k;
+      if (x === undefined) bad("tuning", `missing ${at}`);
+      else if (want === n && !Number.isFinite(x)) bad("tuning", `${at} must be a number`);
+      else if (want === "range" && !(Array.isArray(x) && x.length === 2 && x.every(Number.isFinite))) bad("tuning", `${at} must be [lo, hi]`);
+      else if (want === "list" && !(Array.isArray(x) && x.length)) bad("tuning", `${at} must be a non-empty list`);
+      else if (typeof want === "object") typeof x === "object" ? checkShape(want, x, at, bad) : bad("tuning", `${at} must be an object`);
+    }
+  }
+
   const asList = (x) => (x === undefined ? [] : Array.isArray(x) ? x : [x]);
   function lintContent(content) {
     const P = [];
     const bad = (where, msg) => P.push(`${where}: ${msg}`);
     const T = content.tuning, ladder = content.ladder, levelIds = ladder.levels.map((l) => l.id);
+    checkShape(TUNING, T, "", bad);
+    if (T.absurdity && Array.isArray(T.absurdity.levels)) {
+      for (const l of T.absurdity.levels) for (const a of [1, 2, 3]) if (!Number.isFinite((l.weight || {})[a])) bad("tuning", `absurdity level ${l.id} needs a weight for abs ${a}`);
+      if (!T.absurdity.levels.some((l) => l.id === T.absurdity.default)) bad("tuning", `absurdity default ${T.absurdity.default} is not a level`);
+    }
     const roles = [...new Set(content.cast.map((c) => c.role))];
 
     const cards = [];
@@ -100,7 +131,7 @@
       checkOption(m, w);
     }
     const textList = (v) => Array.isArray(v) && v.length && v.every((t) => typeof t === "string" && t.trim());
-    for (const l of ladder.levels) if (l.crossroadsVariants !== undefined && !textList(l.crossroadsVariants)) bad(`level ${l.id}`, "crossroadsVariants must be a non-empty list of non-empty strings");
+    for (const l of ladder.levels) if ((l.crossroads !== undefined || ladder.moves.some((m) => m.from === l.id)) && !textList(l.crossroads)) bad(`level ${l.id}`, "crossroads must be a non-empty list of non-empty strings");
     for (const l of levelIds) if (ladder.moves.some((m) => m.from === l) && !ladder.moves.some((m) => (m.from === l || m.from === "*") && m.stay && !m.when)) bad("ladder", `level ${l} has moves but no unconditional stay move`);
     if (!ladder.routes.some((r) => r.id === "reserve" && !r.when)) bad("ladder", "needs a reserve route with no `when`");
     ladder.routes.forEach((r) => checkCond(r.when, `route ${r.id}.when`));
@@ -119,7 +150,7 @@
     }
     content.cast.forEach((m) => (m.levels || []).forEach((l) => levelIds.includes(l) || bad(`cast ${m.id}`, `unknown level ${l}`)));
 
-    const min = T.lintMinDrawable === undefined ? 2 : T.lintMinDrawable;
+    const min = T.lintMinDrawable;
     for (const deck of BEATS) for (const l of levelIds) for (const outs of [[], ["home"], ["friends"], ["home", "friends"]]) {
       if (deck === "home" && outs.length === 2) continue;
       const fake = { out: { home: outs.includes("home"), friends: outs.includes("friends") } };

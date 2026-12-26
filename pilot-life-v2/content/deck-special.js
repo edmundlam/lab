@@ -32,7 +32,7 @@
           out: "Your story ends with the captain thanking you. It is not quite how it happened. The board likes that ending." },
         { label: "The story where you were right", fx: { morale: 7, rest: -3, check: -3 },
           out: "Your story ends with you being right, which you were. The board does not like that ending." },
-        { label: "Offer {examiner.name} a biscuit", when: { absurdity: 2 }, why: "Not on By the Book.", fx: { friends: 4, file: -5, check: 3, regard: { examiner: 1 } },
+        { label: "Offer {examiner.name} a biscuit", when: { absurdity: 2 }, fx: { friends: 4, file: -5, check: 3, regard: { examiner: 1 } },
           out: "{examiner.name} takes one and records it under \"malfunctions handled\"." }
       ] },
 
