@@ -104,7 +104,7 @@
       const e = ix.endings[s.ending];
       screen = { kind: "end", ending: { id: e.id, name: e.name, verdict: e.verdict }, years: s.years, cause: ph.cause, logbook: s.logbook.slice(), seed: s.seed };
     }
-    return { header, outcome: s.outcome.slice(), beats: s.beats.slice(), screen, actions: legalActions(content, s) };
+    return { header, outcome: s.outcome.slice(), beats: s.beats.slice(), beatOf: s.beatOf.slice(), screen, actions: legalActions(content, s) };
   }
 
   const api = { BEATS, special, index, current, visible, visibleRoutes, openPriorities, legalActions, getView };

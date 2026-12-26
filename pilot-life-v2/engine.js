@@ -34,7 +34,7 @@
         meters: { rest: 0, home: 0, friends: 0, file: 0, morale: 0, career: 0, ...T.start }, moraleCap: U.METER_MAX, out: { home: false, friends: false },
         startAge: T.startAge, seniority: 0, skill: 0, years: 0, trip: 0, level: content.ladder.levels[0].id, checkFails: 0, roster: null, lastBid: 0, noCrossroadsThrough: 0,
         cast: {}, regard: Object.fromEntries(content.cast.map((c) => [c.id, c.regard || 0])), flags: {}, planted: [], seen: {}, used: {},
-        outcome: [], beats: [], logbook: [], ending: null, drain: clone(T.drain), perks: clone(T.perks),
+        outcome: [], beats: [], beatOf: [], logbook: [], ending: null, drain: clone(T.drain), perks: clone(T.perks),
       };
       bindCast(s);
       return s;
@@ -152,7 +152,7 @@
     function advance(s, tr) {
       const ph = s.phase;
       injectDue(s);
-      while (ph.at < ph.plan.length && !ph.plan[ph.at].card) { s.beats.push(ph.plan[ph.at].line); ph.at++; }
+      while (ph.at < ph.plan.length && !ph.plan[ph.at].card) { s.beats.push(ph.plan[ph.at].line); s.beatOf.push(ph.plan[ph.at].beat); ph.at++; }
       if (ph.at >= ph.plan.length) endTrip(s, tr);
     }
 
@@ -190,7 +190,7 @@
       if (!legal.includes(key)) throw new Error(`illegal: "${key}" is not available. Legal: ${legal.join(" | ")}`);
       if (action.t === "next") return { state: newGame(state.seed + "+", { absurdity: state.absurdity }), trace: [] };
       const s = clone(state), tr = [], ph = s.phase;
-      s.outcome = []; s.beats = [];
+      s.outcome = []; s.beats = []; s.beatOf = [];
       switch (ph.kind) {
         case "setup":
           if (action.t === "background") { s.background = action.id; applySetup(s, tr, content.setup.backgrounds.find((b) => b.id === action.id)); s.phase = { kind: "setup", step: "home" }; }
@@ -200,7 +200,7 @@
           const r = ix.routes[action.route], granted = R.next(s) < U.bidOdds(s, T, r);
           s.roster = { route: granted ? r.id : "reserve", priority: action.priority, granted };
           s.lastBid = s.trip;
-          s.beats.push(bidLine(s));
+          s.beats.push(bidLine(s)); s.beatOf.push(null);
           startTrip(s, tr);
           break;
         }

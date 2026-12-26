@@ -56,7 +56,7 @@
     } else { G.moves.push(M.formatMove(action)); G.prev = pv.header; }
     G.state = r.state; G.view = E.getView(G.state); G.bid = {};
     G.result = action.t !== "next" ? resultOf(pv.screen, action, G.view) : null;
-    if (G.result) $("#live").textContent = "Result: " + [...G.result.outcome, ...G.result.beats].join(" ");
+    if (G.result) $("#live").textContent = "Result: " + [...G.result.outcome, ...G.result.beats.map((b) => b.text)].join(" ");
     save();
     if (action.t === "home") track("run_start", { background: G.state.background, home: G.state.homeSetup, absurdity: G.abs });
     if (G.view.screen.kind === "end" && pv.screen.kind !== "end") onEnd();
@@ -70,13 +70,14 @@
   }
   // What the result page prints for `action` taken on screen `sc`, or null when the action printed nothing (setup).
   // The kick line names the screen and the option picked. A bid's own line (granted or refused) is its outcome, not a beat.
+  // Each beat line is { tag, text }: the trip beat that drew no card and printed it instead.
   function resultOf(sc, action, v) {
-    let { outcome, beats } = v;
-    if (!outcome.length && !beats.length) return null;
+    if (!v.outcome.length && !v.beats.length) return null;
+    let outcome = v.outcome, beats = v.beats.map((text, i) => ({ tag: BEAT_LABEL[v.beatOf[i]], text }));
     const name = (list, id) => list.find((x) => x.id === id).name;
     const picked = action.t === "choose" ? sc.options.find((o) => o.i === action.i).label
       : action.t === "bid" ? `${name(sc.routes, action.route)}, ${name(sc.priorities, action.priority)}` : null;
-    if (sc.kind === "bid") [outcome, beats] = [[beats[0], ...outcome], beats.slice(1)];
+    if (sc.kind === "bid") [outcome, beats] = [[beats[0].text, ...outcome], beats.slice(1)];
     const title = { card: sc.title, check: `UPGRADE CHECK ${sc.step}/3`, crossroads: "CROSSROADS", bid: "BID SEASON" }[sc.kind];
     return { kick: picked ? `${title}: ${picked}` : title, outcome, beats, done: false };
   }
@@ -116,7 +117,7 @@
   // The result page: the choice's slip feeds out of the line printer one line at a time, then CONTINUE goes on to the next screen.
   // SKIP (the button, Enter or a tap on the paper) prints the rest at once. A slip that finished once (`r.done`) re-renders finished.
   function result(r) {
-    const lines = [h("p", { class: "kick", text: r.kick }), ...r.outcome.map((l) => h("p", { class: "out", text: l })), ...r.beats.map((l) => h("p", { class: "dim", text: l }))];
+    const lines = [h("p", { class: "kick", text: r.kick }), ...r.outcome.map((l) => h("p", { class: "out", text: l })), ...r.beats.flatMap((b) => [b.tag && h("p", { class: "src", text: b.tag }), h("p", { class: "dim", text: b.text })].filter(Boolean))];
     const head = h("div", { class: "printer", "aria-hidden": "true" }, h("span", { class: "lbl", text: "CREWTRAK/87 LINE PRINTER" }), h("span", { class: "led" }), h("span", { class: "slot" }));
     const paper = h("div", { class: "paper receipt" }, lines), prt = h("div", { class: "prt" }, head, h("div", { class: "feed" }, paper, h("div", { class: "tear" })));
     let done = false;
@@ -190,7 +191,7 @@
 
   function castChip(c) {
     const role = P.gloss.GLOSSARY[c.role];
-    return h("div", {}, gloss.noteTerm(`${c.name} (${c.role})`, { title: c.name.toUpperCase(), text: [role && `${role.title}: ${role.text}`, c.blurb].filter(Boolean) }, "cast"));
+    return h("div", { class: "cast" }, gloss.noteTerm(`${c.name} (${c.role})`, { title: c.name.toUpperCase(), text: [role && `${role.title}: ${role.text}`, c.blurb].filter(Boolean) }));
   }
 
   function check(sc) {

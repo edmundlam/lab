@@ -50,7 +50,7 @@
     }
     const term = (key, label) => h("span", { class: "gl", role: "button", tabindex: "0", "data-term": key, "aria-haspopup": "dialog", text: label });
     // A term whose note is not in the glossary, e.g. a cast member: `note` is { title, text } with text a string or a list of paragraphs.
-    const noteTerm = (label, note, cls) => { const el = h("span", { class: "gl " + cls, role: "button", tabindex: "0", "aria-haspopup": "dialog", text: label }); notes.set(el, note); return el; };
+    const noteTerm = (label, note) => { const el = h("span", { class: "gl", role: "button", tabindex: "0", "aria-haspopup": "dialog", text: label }); notes.set(el, note); return el; };
     function rich(text) {
       const out = []; let last = 0; text = String(text);
       text.replace(TERM_RE, (m, i) => { out.push(text.slice(last, i), term(FORM[m], m)); last = i + m.length; return m; });

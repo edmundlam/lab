@@ -204,7 +204,7 @@ async function main() {
     await page.reload(); await page.waitForSelector(".pass");
   }
   await browser.close();
-  for (const c of ["kick", "out", "dim"]) if (!slipClasses.has(c)) bad(`no screen showed a .receipt p.${c} line, so its contrast went unchecked`);
+  for (const c of ["kick", "out", "src", "dim"]) if (!slipClasses.has(c)) bad(`no screen showed a .receipt p.${c} line, so its contrast went unchecked`);
   console.log(problems.length ? `\n${problems.length} problem(s)` : "\nui-check: all clear");
   process.exit(problems.length ? 1 : 0);
 }

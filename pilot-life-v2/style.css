@@ -66,6 +66,7 @@ a{color:var(--hi)}
 .receipt .kick{font-size:12px;letter-spacing:.04em;color:var(--inkdim)}
 .receipt .out{color:var(--ink);font-weight:bold;font-size:19px;line-height:1.4;margin:14px 0}
 .receipt .dim{color:var(--inkdim)}
+.receipt .src{font-size:11px;letter-spacing:.08em;color:var(--inkdim);margin:12px 0 2px}
 /* trip strip */
 .beats{display:flex;gap:4px;list-style:none;margin:10px 0 0;padding:0;font-size:12px;flex-wrap:wrap}
 .beat{border:1px solid var(--line);padding:1px 7px;color:var(--faint)}
@@ -78,7 +79,7 @@ h1.scr:focus{outline:none}
 h2{font-size:14px;color:var(--hi);margin:14px 0 2px;letter-spacing:.06em}
 .sub{color:var(--dim);margin:0 0 8px;max-width:72ch;font-size:14px}
 .ev{font-size:16px;max-width:68ch;margin:6px 0 10px}
-.cast{display:inline-block;line-height:1.5;border:1px dashed var(--faint);padding:1px 8px;margin:2px 0;font-size:13px;color:var(--dim)}
+.cast{display:inline-block;border:1px dashed var(--faint);padding:1px 8px;margin:2px 0;font-size:13px;color:var(--dim)}
 .odds{font-size:13px;color:var(--dim)}
 .b{font-size:12px;border:1px solid currentColor;padding:0 6px;white-space:nowrap}
 .b.likely{color:var(--good)} .b.even{color:var(--ph)} .b.long_shot{color:var(--bad)}
