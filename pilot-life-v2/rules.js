@@ -121,7 +121,7 @@
     return dots;
   }
 
-  /** Fills `{role.name}`, `{role.blurb}`, `{route}` and `{priority}`, capitalised where a sentence starts. Unknown slots stay as written. */
+  /** Fills `{role.name}`, `{role.blurb}`, `{route}`, `{priority}`, `{airline}` (the run's base name) and `{sister}` (its low-cost sister), capitalised where a sentence starts. Unknown slots stay as written. */
   function fillText(s, text, content) {
     const atStart = (str, at) => /(^|[.!?]["')]?\s+)["'(]?$/.test(str.slice(0, at));
     return String(text).replace(/\{(\w+)(?:\.(name|blurb))?\}/g, (whole, a, b, at, str) => {
@@ -135,6 +135,10 @@
       }
       if (a === "route" && s.roster) return (content.ladder.routes.find((r) => r.id === s.roster.route) || { name: s.roster.route }).name;
       if (a === "priority" && s.roster) return (content.ladder.priorities.find((p) => p.id === s.roster.priority) || { name: s.roster.priority }).name;
+      if (a === "airline" || a === "sister") {
+        const base = content.setup.bases.find((x) => x.id === s.base);
+        return base ? base[a === "airline" ? "name" : "sister"] : whole;
+      }
       return whole;
     }
   }

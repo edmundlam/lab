@@ -215,7 +215,7 @@
     const slotsIn = (text, where) => {
       for (const m of String(text || "").matchAll(/\{(\w+)(?:\.(\w+))?\}/g)) {
         const [, a, b] = m;
-        if (b ? !(roles.includes(a) && ["name", "blurb"].includes(b)) : !["route", "priority"].includes(a)) bad(where, `unknown text slot ${m[0]}`);
+        if (b ? !(roles.includes(a) && ["name", "blurb"].includes(b)) : !["route", "priority", "airline", "sister"].includes(a)) bad(where, `unknown text slot ${m[0]}`);
       }
     };
     for (const { c } of cards) {

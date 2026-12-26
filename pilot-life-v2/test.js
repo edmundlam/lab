@@ -757,6 +757,12 @@ test("fillText capitalises a slot that starts a sentence and leaves mid-sentence
   assert.equal(U.fillText(s, "\"{parent.name} again.\"", content), "\"Your mother again.\"");
 });
 
+test("fillText fills {airline} and {sister} from the run's base and leaves them alone when the base is unknown", () => {
+  const content = { cast: [], ladder: { routes: [], priorities: [] }, setup: { bases: [{ id: "frousse", name: "Air Frousse", sister: "Transavachi" }] } };
+  assert.equal(U.fillText({ cast: {}, roster: null, base: "frousse" }, "{airline} owns {sister}. {sister} flies.", content), "Air Frousse owns Transavachi. Transavachi flies.");
+  assert.equal(U.fillText({ cast: {}, roster: null, base: "nope" }, "{airline}", content), "{airline}");
+});
+
 test("lockedText describes every condition key in words and never falls back to a placeholder", () => {
   const sample = { level: ["short"], route: ["long"], background: ["cadet"], homeSetup: ["kids"], flags: ["union_member"], noFlags: ["gulf_dream"], out: ["home"], notOut: ["friends"], perk: ["friends"], regard: { captain: [2, 99] }, strongest: "home", absurdity: 3, any: [{ rest: [60, 100] }, { flags: ["commuter"] }] };
   for (const k of U.COND_KEYS) {
