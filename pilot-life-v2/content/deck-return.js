@@ -133,7 +133,7 @@
       ] },
 
     { id: "ret_stand_up", beat: "return", title: "ROW 3 STANDS UP",
-      text: "Taxiing in at 21:50, forty seconds from the stand, row 3 stands up and opens a locker. Rows 4 to 31 follow, in a wave.",
+      text: "Taxiing in at 16:50, forty seconds from the stand, row 3 stands up and opens a locker. Rows 4 to 30 follow, in a wave.",
       options: [
         { label: "Stop, and make the PA", fx: { file: 2, morale: -3 },
           out: "You stop on the taxiway and say you will continue when everyone is seated. They sit, slowly, like a jury. The purser logs it as handled." },
@@ -141,20 +141,20 @@
           out: "A wheelie case from 3C meets 4C at four knots. The purser's report asks where the seatbelt sign was. It was on." }
       ] },
 
-    { id: "ret_chorus", beat: "return", title: "WELCOME TO", cast: "purser", abs: 2, when: { level: SHORT_LEVELS },
+    { id: "ret_chorus", beat: "return", title: "WELCOME TO", cast: "purser", abs: 2, burner: "friends", when: { level: SHORT_LEVELS },
       text: "Fourth sector of six, the same there-and-back all day. On the arrival PA you say \"Welcome to\" and the city is not there. Ninety passengers say it for you.",
       options: [
         { label: "Laugh, and thank them", fx: { morale: 6, file: -3 },
           out: "You thank them as the best crew you have flown with today. Someone films it, and the fleet office gets the link with the subject line \"Is this ours?\"" },
-        { label: "Hand the PAs to {purser.name}", fx: { friends: 3, morale: -3, regard: { purser: 1 } },
-          out: "{purser.name} does the last two arrivals herself, naming each city slowly and twice, looking at the flight deck door." }
+        { label: "Hand the PAs to {purser.name}", fx: { morale: 2, friends: -2, regard: { purser: -1 } },
+          out: "{purser.name} does the last two arrivals, naming each city slowly and twice, and looks at the flight deck door each time." }
       ] },
 
     { id: "ret_stand_occupied", beat: "return", title: "EARLY, AND PARKED NOWHERE", burner: "home",
       text: "You land eleven minutes early. Your stand still has the outbound on it, pushing late, and the time that counts is when you park.",
       options: [
         { label: "Tell the cabin it will be twenty minutes", fx: { morale: 2, home: -3 },
-          out: "The cabin groans once and gets out its phones. Nobody rings a call bell. You are on blocks at 23:31, and the early landing is gone." },
+          out: "The cabin groans once and gets out its phones. Nobody rings a call bell. You are on blocks at 19:31, and the early landing is gone." },
         { label: "Ask for a remote stand and buses", fx: { rest: 3, morale: -4 },
           out: "You are released fifteen minutes sooner. 180 passengers wait for two buses in the rain, and twelve of them tell you about it at the door." }
       ] },
@@ -166,18 +166,18 @@
         { label: "Fly the 06:40 with strangers", fx: { rest: -3, home: 4 },
           out: "Pickup at 05:15. The new purser is excellent, and you will never see her again. You are home before lunch." },
         { label: "Ask crewing to move you to the 14:55", fx: { friends: 5, home: -4, regard: { purser: 1 } },
-          out: "Crewing agrees, because another pilot wanted the 06:40. You finish the trip with the crew you started it with, and are home for a late dinner." }
+          out: "Crewing agrees and gives the 06:40 to a pilot from the other crew in the hotel, who has legal rest and wanted to get home early. You finish the trip with the crew you started it with, and are home for a late dinner." }
       ] },
 
-    { id: "ret_planned_discretion", beat: "return", title: "DISCRETION, ROSTERED", burner: "home", when: { level: SHORT_LEVELS },
-      text: "The Thursday four-sector day has needed commander's discretion three weeks running, always on the sector home. Discretion is for the unforeseen. This one is on the roster.",
+    { id: "ret_planned_extension", beat: "return", title: "THE PLANNED HOUR", burner: "home", when: { level: SHORT_LEVELS },
+      text: "Next week's roster plans the Thursday four-sector day with the one-hour extension. It is legal: at most two in seven days, with extra rest after it. Thursday is your second this week.",
       options: [
-        { label: "Report the pattern", fx: { file: 3, rest: -3 },
-          out: "You write it up at 00:10 with the times for all three Thursdays. Rostering takes a sector off the day and moves the report to 05:20." },
-        { label: "Extend again, and sleep at home", fx: { home: 4, rest: -6 },
-          out: "The crew agree, again. You are home at 01:40, and the fourth discretion report reads like the third." },
-        { label: "Say no to discretion, and nightstop", fx: { rest: 5, home: -5 },
-          out: "Crewing finds a hotel downroute and does not sound surprised. You are home on the first sector back, at 10:00." }
+        { label: "Raise it with rostering", fx: { file: 2, rest: -3 },
+          out: "You write to rostering at 21:30 tonight with both dates and the rule. The reply comes at 22:40: it is legal, which was your first line." },
+        { label: "Fly the extended day", fx: { rest: -6, home: 3, file: -2 },
+          out: "The thirteenth hour ends in a long landing, and flight data monitoring asks about it. The four hours of extra rest after it are spent at home." },
+        { label: "Ask crewing to swap the Thursday", fx: { rest: 4, home: -4 },
+          out: "Crewing swaps you onto Friday's 05:40 report. Friday was going to be a day at home." }
       ] },
 
     { id: "ret_unfit", beat: "return", title: "THE SAME LINE THREE TIMES", abs: 1, when: { rest: [0, 50] },
@@ -186,9 +186,9 @@
         { label: "Declare yourself unfit to fly", fx: { rest: 8, home: -6, career: -2 },
           out: "Crewing finds you a hotel and positions a standby pilot in for the sector. The meeting turns out to be a form and a coffee. It is still a meeting." },
         { label: "Fly it, and file a fatigue report", fx: { rest: -8, file: 3, home: 2 },
-          out: "You fly it and write the report at the crew room table at 20:15. It takes an hour. The form asks how tired you were, on a scale." },
+          out: "You fly it and write the report at the crew room table at 15:20. It takes an hour. The form asks how tired you were, on a scale." },
         { label: "Fly it, and say nothing", fx: { rest: -6, home: 4, morale: -2 },
-          out: "You fly it on coffee and checklists. You are home at 19:30 and asleep at 19:40, in uniform." }
+          out: "You fly it on coffee and checklists. You are home at 16:10 and asleep at 16:20, in uniform." }
       ] },
 
     { id: "ret_paperwork", beat: "return", title: "AFTER THE CHOCKS", abs: 1, burner: "home",
@@ -201,19 +201,19 @@
       ] },
 
     { id: "ret_firm_arrival", beat: "return", title: "ARRIVED", abs: 3,
-      text: "You land firmly enough that three overhead lockers open in sympathy. Everyone is fine. Everyone is also looking at the flight deck door.",
+      text: "You land firmly enough that three overhead lockers open in sympathy. Everyone is fine, and the hard landing goes in the tech log for an inspection. Everyone is also looking at the flight deck door.",
       options: [
         { label: "PA: \"Ladies and gentlemen, we have arrived. Twice.\"", fx: { morale: 6, file: -3 },
-          out: "The cabin laughs. One passenger writes to customer relations, quoting you word for word, and the letter reaches the fleet office." },
-        { label: "Say nothing, and write up the hard landing", fx: { file: 2, rest: -3, morale: -2 },
-          out: "The tech log entry means an inspection before the aircraft flies again. Engineering finds nothing at 01:10. The next crew's delay has your name on it." }
+          out: "The cabin laughs. Customer relations receives two letters, one about the landing and one about the joke." },
+        { label: "Apologise on the PA", fx: { morale: -4, file: 2 },
+          out: "You apologise for the landing in two sentences. The cabin leaves quietly, and one passenger writes in to praise the honesty." }
       ] },
 
-    { id: "ret_twelve_hours", beat: "return", title: "TWELVE HOURS, TO THE MINUTE", burner: "home",
+    { id: "ret_twelve_hours", beat: "return", title: "BACK AT 11:20", burner: "home", when: { level: SHORT_LEVELS },
       text: "Released at 23:20. Tomorrow's report is 11:20, which is the minimum rest, for the third time this week.",
       options: [
         { label: "Straight to bed", fx: { rest: 6, home: -4 },
-          out: "Everyone at home was asleep when you got in and gone when you woke. There is a note on the fridge, and a plate." },
+          out: "You say goodnight at the door and are asleep by 23:55. Everyone is gone when you wake. There is a note on the fridge, and a plate." },
         { label: "Stay up with whoever is still awake", fx: { home: 5, rest: -5 },
           out: "Cheese on toast at 00:40 and the whole day's news. You get seven hours before the 08:30 alarm." }
       ] }
