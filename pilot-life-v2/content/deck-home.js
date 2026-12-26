@@ -3,6 +3,7 @@
    dating for a single pilot, a partner for a partnered one, a partner and kids for the kids setup. */
 (function () {
   const COUPLED = ["partnered", "kids"];
+  const SH_LEVELS = ["sister", "short", "captain"];
   const DECK = [
     { id: "home_boiler", beat: "home", title: "THE BOILER DIES", burner: "home", abs: 1,
       text: "The boiler dies on your first day off. It is January in spirit.",
@@ -40,7 +41,7 @@
     { id: "home_lisbon_job", beat: "home", title: "A JOB IN LISBON", cast: "partner", burner: "home", when: { homeSetup: ["partnered"] }, cooldown: 99,
       text: "{partner.name} has been offered a job in Lisbon.",
       options: [
-        { label: "Move, and commute to work", fx: { home: 8, rest: -8, flag: ["commuter"] },
+        { label: "Move, and commute to work", when: { noFlags: ["commuter"] }, why: "You already commute to work.", fx: { home: 8, rest: -8, flag: ["commuter"] },
           out: "You move to Lisbon. Your commute to work is now a flight someone else flies." },
         { label: "Ask {partner.name} to decline", fx: { home: -10, career: 10, morale: -2 },
           out: "{partner.name} declines. Lisbon comes up from time to time, in arguments about the bins." },
@@ -155,6 +156,84 @@
           out: "They believe every word and ask for a cockpit visit. You spend your next day off arranging one." },
         { label: "Get them a staff-travel ticket", fx: { friends: 8, file: -5 },
           out: "They come on your Lisbon trip in flip-flops. The staff-travel dress code is now in your file." }
+      ] },
+
+    { id: "home_fixed_pattern", beat: "home", title: "FIVE ON, FOUR OFF", burner: "home", when: { level: SH_LEVELS }, abs: 1,
+      text: "Rostering offers a fixed pattern for the year: five earlies, four off, five lates, four off, round and round. The same four airports, on a cycle you can count forward to Christmas.",
+      options: [
+        { label: "Take the fixed pattern", fx: { home: 8, morale: -5, career: -3 },
+          out: "You can tell anyone which Christmas you will have off. By March you know the Bilbao early by heart, and the fleet office has stopped seeing your name on anything new." },
+        { label: "Stay on the mixed roster", fx: { morale: 4, home: -5 },
+          out: "Next month is Seville, Riga and a night-stop in Naples. Nobody at home can plan past Thursday." }
+      ] },
+
+    { id: "home_in_ink", beat: "home", title: "SATURDAY THE 14TH", burner: "home",
+      text: "The new roster is out. Saturday the 14th, six weeks away, is a day off, and you want to book something. Rosters change in disruption.",
+      options: [
+        { label: "Book it, phone off on the day", fx: { home: 7, file: -3 },
+          out: "On the 14th a storm cancels half the morning and crewing rings round the day-off list. A day off is yours, so your phone stays in a drawer. Next month, crewing remembers who picked up." },
+        { label: "Book the refundable version", fx: { home: 3, morale: -3 },
+          out: "It costs a third more. You call this the pilot rate." },
+        { label: "Book nothing, just in case", fx: { home: -6, file: 3, rest: -3 },
+          out: "Crewing rings on the 14th and you say yes. You had booked nothing, so nothing at home happens either." }
+      ] },
+
+    { id: "home_staff_travel", beat: "home", title: "TWELVE SEATS FREE, ON THURSDAY", burner: "home",
+      text: "Four days off and a long weekend in Porto. On Thursday, staff travel shows twelve free seats. Staff travel is standby: last to board, in priority order, and only if there is room.",
+      options: [
+        { label: "List on staff travel", fx: { morale: 4, rest: -5, home: -3 },
+          out: "By Friday the twelve seats are four. You all get on the 21:40, for almost nothing, and nobody sits together. The weekend starts on Saturday." },
+        { label: "Buy confirmed seats", fx: { home: 5, morale: -4 },
+          out: "You pay full fare and leave on Friday morning. The flight goes with nine empty seats, and you count them." }
+      ] },
+
+    { id: "home_three_seats", beat: "home", title: "THREE SEATS, TWENTY STAFF", cast: "friend", burner: "friends", abs: 2,
+      text: "You and {friend.name} are listed for a weekend in Seville. At the gate: three seats, twenty staff and one person crying by the window. You are numbers 3 and 4.",
+      options: [
+        { label: "Take seat 3 and go", fx: { friends: -6, morale: 4 },
+          out: "Seville is lovely and you send photos. {friend.name} replies from the gate, then from the bus home." },
+        { label: "Give it to {friend.name}", fx: { friends: 4, home: 4, morale: -4 },
+          out: "{friend.name} boards, waving. You ring home from the gate and are at Sunday lunch by one." },
+        { label: "Both stay, and stay together", fx: { friends: 8, morale: -6 },
+          out: "You watch fifteen others make new plans. Seville becomes a weekend in your kitchen, with {friend.name} and a bag of oranges from the airport shop." }
+      ] },
+
+    { id: "home_move_away", beat: "home", title: "ONE FLIGHT FROM BASE", burner: "home", when: { noFlags: ["commuter"] }, cooldown: 99,
+      text: "Rent near base takes half your pay. A house with a garden costs less, one flight away and near family.",
+      options: [
+        { label: "Move, and commute in", fx: { home: 7, rest: -6, flag: ["commuter"] },
+          out: "You are twenty minutes from family and a whole flight from work. Every trip now starts the evening before, on the staff-travel standby list." },
+        { label: "Stay near base", fx: { rest: 4, home: -5 },
+          out: "You stay in the flat by the airport, ten minutes from the crew room and from nothing else. You sleep well, considering the approach path." }
+      ] },
+
+    { id: "home_offloaded", beat: "home", title: "OFFLOADED FOR WEIGHT", burner: "home", when: { flags: ["commuter"] }, abs: 3,
+      text: "You are commuting in for tomorrow's 06:00 report, in the last seat on the last flight. It is hot, the runway is short, and the load sheet needs one passenger off. You are the one passenger.",
+      options: [
+        { label: "Argue it at the door", fx: { file: -6, morale: 3 },
+          out: "You make your case at the door, and make it well. The gate agent writes down your staff number, the door closes anyway, and you feel better for having said it." },
+        { label: "Step off and call crewing", fx: { file: -3, home: 4, morale: -2 },
+          out: "You watch your commute push back without you. Crewing calls out a standby and adds a line to your file, and the evening you had written off goes to home." },
+        { label: "Buy a seat on the 22:15 with another airline", fx: { rest: -5, morale: -4 },
+          out: "You land at 23:50, sleep five hours at the airport hotel and report at 06:00. You have paid twice to go to work." }
+      ] },
+
+    { id: "home_request_points", beat: "home", title: "TEN REQUEST POINTS", burner: "home",
+      text: "Rostering gives everyone ten request points a month, and the optimiser tries to give every pilot the same share. One Saturday that matters at home costs seven.",
+      options: [
+        { label: "Seven on the Saturday", fx: { home: 7, morale: -4, friends: -2 },
+          out: "You get the Saturday. Next month your requests come last, and you get none of the people you like flying with." },
+        { label: "Spread them across the month", fx: { morale: 4, home: -5 },
+          out: "You get four small wishes: two lates, a Lisbon and a Friday off. The Saturday goes to someone who put seven points on it." }
+      ] },
+
+    { id: "home_wedding_swap", beat: "home", title: "THEIR SISTER'S WEDDING", burner: "friends", when: { level: SH_LEVELS },
+      text: "A colleague needs Saturday off for their sister's wedding. They are on a four-sector early, report 05:10. Saturday is the second of your four days off. They ask you to swap.",
+      options: [
+        { label: "Take their early", fx: { friends: 6, home: -5, rest: -4 },
+          out: "You fly Bilbao twice before lunch. The wedding photos arrive at 16:00, and one of them is captioned with your name." },
+        { label: "Keep your Saturday", fx: { home: 4, friends: -5 },
+          out: "You spend Saturday at home. Your colleague finds a swap on Friday night and is carefully polite to you in the crew room for a month." }
       ] }
   ];
 
