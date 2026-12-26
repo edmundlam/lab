@@ -5,7 +5,7 @@
 // Needs Playwright: `require("playwright")`, else the npx cache (~/.npm/_npx/*/node_modules/playwright).
 const fs = require("fs"), path = require("path"), os = require("os");
 const { createEngine } = require("./engine.js");
-const E = createEngine(require("./content/index.js"));
+const CONTENT = require("./content/index.js"), E = createEngine(CONTENT);
 
 const OUT = (process.argv.includes("--out") ? process.argv[process.argv.indexOf("--out") + 1] : path.join(__dirname, "../context/notes/2026-12-26-pilot-life-v2/ui"));
 const URL0 = "file://" + path.join(__dirname, "index.html");
@@ -35,7 +35,11 @@ const SCENARIOS = {
   "result-bid": (v) => v.screen.kind === "bid",
   "strip-short": (v, s) => v.screen.kind === "card" && s.roster.route === "short" && v.screen.beat === "return",
   "result-long": (v, s) => v.screen.kind === "card" && s.roster.route === "long" && E.getView(E.act(s, firstChoice(v)).state).beatOf.includes("ground"),
+  "setup-mode": (v) => v.screen.kind === "setup" && v.screen.step === "background",
+  "strip-full": (v) => v.screen.kind === "card" && v.screen.beat === "ground" && v.screen.beatsDone.length === 2,
 };
+// Scenarios played in a mode other than the default.
+const MODE = { "setup-mode": "full", "strip-full": "full" };
 // Result scenarios open on the screen before the choice; these clicks make it, the same way the player would.
 const firstChoice = (v) => v.actions.find((a) => a.t === "choose" && !v.screen.options.find((o) => o.i === a.i).locked);
 async function submitBid(page) { await page.click("#screen [aria-labelledby=g-route] [data-id]"); await page.click("#screen [aria-labelledby=g-priority] [data-id]"); await page.click("#confirm"); }
@@ -50,13 +54,13 @@ const towardLong = (v) => {
   return prefer.length ? prefer : v.actions;
 };
 const STEER = { "result-long": towardLong };
-function find(want, steer = (v) => v.actions) {
+function find(want, steer = (v) => v.actions, mode) {
   for (let k = 1; k < 400; k++) {
-    let s = E.newGame("ui" + k, { absurdity: 2 }), x = k * 7919, mv = [];
+    let s = E.newGame("ui" + k, { absurdity: 2, mode }), x = k * 7919, mv = [];
     const rr = () => (x = (x * 1103515245 + 12345) % 2147483648) / 2147483648;
     for (let n = 0; n < 300; n++) {
       const v = E.getView(s);
-      if (want(v, s)) return { seed: "ui" + k, moves: mv };
+      if (want(v, s)) return { seed: "ui" + k, mode: s.mode, moves: mv };
       if (v.screen.kind === "end") break;
       const acts = steer(v), a = acts[Math.floor(rr() * acts.length)];
       mv.push(E.formatMove(a)); s = E.act(s, a).state;
@@ -138,15 +142,17 @@ async function main() {
     const ctx = await browser.newContext({ viewport: { width: size.width, height: size.height } });
     const errors = [];
     for (const [name, want] of Object.entries(SCENARIOS)) {
-      const sc = find(want, STEER[name]), page = await ctx.newPage();
+      const sc = find(want, STEER[name], MODE[name]), page = await ctx.newPage();
       page.on("pageerror", (e) => errors.push(name + ": " + e.message));
       page.on("console", (m) => m.type() === "error" && !/umami|net::ERR/.test(m.text()) && errors.push(name + ": " + m.text()));
-      await page.addInitScript(([seed, moves]) => {
+      await page.addInitScript(([seed, mode, moves]) => {
         localStorage.setItem("pilotlife2.settings", JSON.stringify({ print: "off" }));
-        localStorage.setItem("pilotlife2.save", JSON.stringify({ seed, absurdity: 2, moves }));
-      }, [sc.seed, sc.moves]);
+        localStorage.setItem("pilotlife2.save", JSON.stringify({ seed, absurdity: 2, mode, moves }));
+      }, [sc.seed, sc.mode, sc.moves]);
       await page.goto(URL0);
       await page.waitForSelector("#ttl");
+      const foot = await page.textContent("#seedline"), modeName = CONTENT.tuning.modes[sc.mode].name;
+      if (!foot.endsWith(modeName)) bad(`${name}: footer "${foot}" does not name the ${modeName} mode`);
       if (CLICKS[name]) { await CLICKS[name](page); await page.waitForSelector("#cont"); }
       const label = `${name}@${size.name}`;
       console.log(label, sc.seed, sc.moves.length + " moves");

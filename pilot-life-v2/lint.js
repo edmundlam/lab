@@ -12,7 +12,7 @@
   // `balance` belongs to sim.js and is checked there.
   const n = "n";
   const TUNING = {
-    startAge: n, retireAge: n, yearsPerTrip: n, cardsPerTrip: "range", defaultCooldown: n, defaultWeight: n, bidEvery: n,
+    startAge: n, retireAge: n, yearsPerTrip: n, defaultCooldown: n, defaultWeight: n, bidEvery: n,
     start: { rest: n, home: n, friends: n, file: n, morale: n, career: n },
     drain: { rest: n, home: n, friends: n, file: n, morale: n, priorityMult: n },
     bid: { base: n, perSeniority: n, perFile: n, min: n, max: n, routeBias: n },
@@ -33,14 +33,26 @@
       const x = v[k], at = path ? `${path}.${k}` : k;
       if (x === undefined) bad("tuning", `missing ${at}`);
       else if (want === n && !Number.isFinite(x)) bad("tuning", `${at} must be a number`);
+      else if (want === "string" && !(typeof x === "string" && x.trim())) bad("tuning", `${at} must be a non-empty string`);
       else if (want === "range" && !(Array.isArray(x) && x.length === 2 && x.every(Number.isFinite))) bad("tuning", `${at} must be [lo, hi]`);
       else if (want === "list" && !(Array.isArray(x) && x.length)) bad("tuning", `${at} must be a non-empty list`);
       else if (typeof want === "object") typeof x === "object" ? checkShape(want, x, at, bad) : bad("tuning", `${at} must be an object`);
     }
   }
 
+  const MODE = { name: "string", cardsPerTrip: "range", fxScale: n, cooldownScale: n };
+
   function checkTuning({ T, bad }) {
     checkShape(TUNING, T, "", bad);
+    if (!(T.modes && typeof T.modes === "object")) bad("tuning", "missing modes");
+    else {
+      for (const [id, m] of Object.entries(T.modes)) {
+        checkShape(MODE, m, "modes." + id, bad);
+        if (Array.isArray(m.cardsPerTrip) && !(m.cardsPerTrip[0] >= 0 && m.cardsPerTrip[0] <= m.cardsPerTrip[1] && m.cardsPerTrip[1] <= BEATS.length)) bad("tuning", `modes.${id}.cardsPerTrip must be within 0..${BEATS.length}, lo <= hi`);
+        if (m.fxScale <= 0 || m.cooldownScale < 0) bad("tuning", `modes.${id} needs fxScale > 0 and cooldownScale >= 0`);
+      }
+      if (!Object.hasOwn(T.modes, T.defaultMode)) bad("tuning", `defaultMode ${T.defaultMode} is not a mode`);
+    }
     for (const l of asList(T.oddsLabels)) if (!(typeof l.id === "string" && typeof l.label === "string" && Number.isFinite(l.min))) bad("tuning", "each oddsLabels entry needs id, label and min");
     if (!(T.absurdity && Array.isArray(T.absurdity.levels))) return;
     for (const l of T.absurdity.levels) for (const a of [1, 2, 3]) if (!Number.isFinite((l.weight || {})[a])) bad("tuning", `absurdity level ${l.id} needs a weight for abs ${a}`);

@@ -28,8 +28,10 @@
     function newGame(seed, opts = {}) {
       const absurdity = opts.absurdity || T.absurdity.default, levels = T.absurdity.levels.map((l) => l.id);
       if (!levels.includes(absurdity)) throw new Error(`illegal: unknown absurdity ${absurdity}. Legal: ${levels.join(", ")}`);
+      const mode = opts.mode || T.defaultMode;
+      if (!Object.hasOwn(T.modes, mode)) throw new Error(`illegal: unknown mode ${mode}. Legal: ${Object.keys(T.modes).join(", ")}`);
       const s = {
-        v: 2, seed: String(seed), rng: R.seedOf(String(seed), absurdity), absurdity,
+        v: 2, seed: String(seed), rng: R.seedOf(String(seed), absurdity), absurdity, mode,
         phase: { kind: "setup", step: "background" }, background: null, homeSetup: null, base: content.setup.base,
         meters: { rest: 0, home: 0, friends: 0, file: 0, morale: 0, career: 0, ...T.start }, moraleCap: U.METER_MAX, out: { home: false, friends: false },
         startAge: T.startAge, seniority: 0, skill: 0, years: 0, trip: 0, level: content.ladder.levels[0].id, checkFails: 0, roster: null, lastBid: 0, noCrossroadsThrough: 0,
@@ -71,7 +73,7 @@
     }
 
     const route = (s) => (s.roster ? ix.routes[s.roster.route] : null);
-    const cooldownOk = (s, c) => s.seen[c.id] === undefined || s.trip - s.seen[c.id] >= (c.cooldown === undefined ? T.defaultCooldown : c.cooldown);
+    const cooldownOk = (s, c) => s.seen[c.id] === undefined || s.trip - s.seen[c.id] >= Math.round((c.cooldown === undefined ? T.defaultCooldown : c.cooldown) * T.modes[s.mode].cooldownScale);
     const absWeight = (s, c) => T.absurdity.levels.find((x) => x.id === s.absurdity).weight[c.abs || 2];
     const drawable = (s, c, taken, strict) =>
       !taken.includes(c.id) && U.holds(s, c.when) && !(c.burner && s.out[c.burner]) && !(c.cast && !s.cast[c.cast]) && (!strict || cooldownOk(s, c));
@@ -104,7 +106,7 @@
       pruneDead(s);
       const due = s.planted.filter((p) => p.dueTrip <= s.trip && ix.cards[p.card]).sort((a, b) => a.dueTrip - b.dueTrip).slice(0, BEATS.length);
       s.planted = s.planted.filter((p) => !due.includes(p));
-      const n = Math.min(BEATS.length, Math.max(R.int(s, T.cardsPerTrip[0], T.cardsPerTrip[1]), due.length));
+      const [lo, hi] = T.modes[s.mode].cardsPerTrip, n = Math.min(BEATS.length, Math.max(R.int(s, lo, hi), due.length));
       const r = route(s), pool = BEATS.slice(), chosen = [];
       while (chosen.length < n) {
         const b = R.weighted(s, pool, (x) => (r && r.weight && r.weight[x]) || 1);
@@ -179,7 +181,7 @@
 
     function chooseOption(s, tr, action) {
       const cur = V.current(content, s), it = V.visible(content, s, cur.list)[action.i];
-      fx(s, tr, it.o.fx);
+      fx(s, tr, V.optionFx(content, s, it.o));
       s.outcome.push(fill(s, it.o.out));
       if (cur.card && cur.card.cast && s.cast[cur.card.cast]) fx(s, tr, { flag: ["met_" + s.cast[cur.card.cast]] });
       return { it };
@@ -188,7 +190,7 @@
     function act(state, action) {
       const key = M.formatMove(action), legal = V.legalActions(content, state).map(M.formatMove);
       if (!legal.includes(key)) throw new Error(`illegal: "${key}" is not available. Legal: ${legal.join(" | ")}`);
-      if (action.t === "next") return { state: newGame(state.seed + "+", { absurdity: state.absurdity }), trace: [] };
+      if (action.t === "next") return { state: newGame(state.seed + "+", { absurdity: state.absurdity, mode: state.mode }), trace: [] };
       const s = clone(state), tr = [], ph = s.phase;
       s.outcome = []; s.beats = []; s.beatOf = [];
       switch (ph.kind) {

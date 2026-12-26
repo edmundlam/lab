@@ -14,8 +14,18 @@
     // stops a pilot from parking. REST is low because cards already cost REST on average (about -1.2 a card). The bid-priority burner drains at priorityMult. Home setups override per key.
     drain: { rest: 1, home: 3, friends: 6, file: 1, morale: 3, priorityMult: 0.5 },
 
-    // Trip shape: of the five beats, this many [min, max] become cards; the rest are one-liners from lines.js.
-    cardsPerTrip: [2, 3],
+    // Game modes, picked per run like absurdity. Trip shape: of the five beats, cardsPerTrip [min, max] become cards;
+    // the rest are one-liners from lines.js. fxScale multiplies the meter and CAREER effects of beat-deck cards (planted,
+    // check and crossroads cards keep theirs), so a 5-card trip moves the meters about as much as a 2-3 card one.
+    // cooldownScale multiplies card cooldowns (rounded): 75 draws a run against about 84 trip cards must repeat.
+    // FULL TRIP, sim fix round (n=300): fxScale 0.5 matches a HIGHLIGHTS trip's mean meter change but, spread over
+    // five smaller cards, the run varies less (random play burns HOME out in 5% of runs, the crossroads trip sd 0.86);
+    // 0.55 puts both back in band. Cooldown 6 x 0.67 = 4 trips gave more distinct cards a run than 3 trips (x0.5).
+    defaultMode: "highlights",
+    modes: {
+      highlights: { name: "HIGHLIGHTS", cardsPerTrip: [2, 3], fxScale: 1, cooldownScale: 1 },
+      full: { name: "FULL TRIP", cardsPerTrip: [5, 5], fxScale: 0.55, cooldownScale: 0.67 }
+    },
     // Cooldown in trips for a card that names none, and draw weight for a card that names none.
     // 6 trips is 12 years: a card seen in a run does not come back within about five trips.
     defaultCooldown: 6,
@@ -100,7 +110,10 @@
       // so the crossroads comes from play, not a timer. Fix round, n=300: pooled sd 1.04, policy means 5.0 to 7.0.
       crossroadsSpread: { minSd: 0.9, minPolicyRange: 1.5 },
       minDrawsPerCard: 1,                // every card drawn at least once across the sim runs
-      simRuns: 1000                      // random runs used for card coverage
+      simRuns: 1000,                     // random runs used for card coverage
+      // Per-mode overrides of the bands above. FULL TRIP keeps the 15 trips and plays five cards in each, so a run is
+      // about twice as long; every other band is shared.
+      byMode: { full: { medianMinutes: [10, 30] } }
     }
   };
 

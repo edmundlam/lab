@@ -26,7 +26,9 @@ function drive(e, s, { pick = (v) => v.actions[0], stop = () => false, max = 400
 const toTrip = (e, moves = SETUP, bid = "bid short rest") => e.replay("t", {}, [...moves, bid]);
 const calm = (n = 3) => Object.fromEntries(["assignment", "air", "ground", "return"].map((b) => [b, Array.from({ length: n }, (_, i) => card(`${b}_${i}`, b, { options: [o("A", { morale: +1 }, "a"), o("B", { morale: +1 }, "b")] }))]));
 const calmDecks = (over = {}) => ({ ...makeFixture().decks, ...calm(), ...over });
-const every5 = { cardsPerTrip: [5, 5] };
+const FIX_MODES = makeFixture().tuning.modes;
+const cardCount = (lo, hi = lo) => ({ modes: { ...FIX_MODES, highlights: { ...FIX_MODES.highlights, cardsPerTrip: [lo, hi] } } });
+const every5 = cardCount(5);
 const deepFreeze = (x) => { if (x && typeof x === "object") { Object.values(x).forEach(deepFreeze); Object.freeze(x); } return x; };
 const beatsOfTrip = (e, s) => {
   const seen = [];
@@ -132,7 +134,7 @@ test("a trip walks five beats in order, with two or three cards by default", () 
 });
 
 test("beats that are not cards print a line into the log, and the bid result opens the trip", () => {
-  const { e } = engineOf({ tuning: { cardsPerTrip: [2, 2] } });
+  const { e } = engineOf({ tuning: { ...cardCount(2) } });
   const s = toTrip(e);
   const v = e.getView(s);
   assert.match(v.beats.join(" "), /Awarded: Short haul, feeding REST/);
@@ -484,6 +486,9 @@ test("lintContent catches each class of content mistake", () => {
   bad((c) => (c.tuning.seniorityListSize = "900"), /tuning: seniorityListSize must be a number/);
   bad((c) => delete c.tuning.absurdity.levels[0].weight[2], /absurdity level 1 needs a weight for abs 2/);
   bad((c) => (c.tuning.absurdity.default = 9), /absurdity default 9 is not a level/);
+  bad((c) => (c.tuning.defaultMode = "marathon"), /defaultMode marathon is not a mode/);
+  bad((c) => (c.tuning.modes.full.cardsPerTrip = [5, 6]), /modes\.full\.cardsPerTrip must be within 0\.\.5/);
+  bad((c) => delete c.tuning.modes.full.fxScale, /tuning: missing modes\.full\.fxScale/);
   bad((c) => (c.setup.backgrounds[0].start = { stamina: 5 }), /unknown meter stamina/);
   bad((c) => delete c.lines.beatLabels.long.ground, /lines\.beatLabels: missing ground label for route long/);
   bad((c) => (c.lines.beats.ground = [{ text: "The hotel has a lobby.", when: { route: ["long", "reserve"] } }]), /lines\.ground: needs a line for route short/);
@@ -503,11 +508,70 @@ test("cli replays moves, exits 2 on an illegal move and lists what is legal", ()
   const abs = run("--abs", "7");
   assert.equal(abs.status, 2);
   assert.match(abs.stdout, /unknown absurdity 7.*1, 2, 3/);
+  const mode = run("--mode", "marathon");
+  assert.equal(mode.status, 2);
+  assert.match(mode.stdout, /unknown mode marathon.*highlights, full/);
+  assert.match(run("--mode", "full", "--moves", "bg pilot_kid; home single; bid short rest").stdout, /> c 1-/);
 });
 
 test("newGame rejects an absurdity that is not a tuning level", () => {
   const { e } = engineOf();
   assert.throws(() => e.newGame("t", { absurdity: 7 }), /^Error: illegal: unknown absurdity 7/);
+});
+
+test("mode: newGame rejects an unknown mode, and a game started without one (an old save) plays as highlights", () => {
+  const { e } = engineOf();
+  assert.throws(() => e.newGame("t", { mode: "marathon" }), /^Error: illegal: unknown mode marathon. Legal: highlights, full/);
+  assert.throws(() => e.newGame("t", { mode: "toString" }), /unknown mode toString/);
+  const moves = [...SETUP, "bid short rest", "c 1", "c 1"];
+  assert.equal(e.newGame("t").mode, "highlights");
+  assert.deepEqual(e.replay("t", { absurdity: 2 }, moves), e.replay("t", { absurdity: 2, mode: "highlights" }, moves));
+  assert.deepEqual(e.getView(e.newGame("t", { mode: "full" })).screen.mode, { modes: [{ id: "highlights", name: "HIGHLIGHTS" }, { id: "full", name: "FULL TRIP" }], current: "full" });
+});
+
+test("full mode deals a card on every beat of every trip while the decks can supply one, and NEW RUN keeps the mode", () => {
+  const homes = [1, 2, 3].map((k) => homeNeutral("h" + k, k === 3 ? "friends" : "home"));
+  const { e } = engineOf({ tuning: { retireAge: 99, drain: noDrain }, decks: calmDecks({ home: homes }) });
+  let s = e.replay("t", { mode: "full" }, [...SETUP, "bid short rest"]);
+  for (let trip = 0; trip < 3; trip++) {
+    assert.deepEqual(beatsOfTrip(e, s), ["assignment", "air", "ground", "return", "home"], `trip ${trip}`);
+    s = drive(e, s, { stop: (x) => x.phase.kind === "trip" && x.trip > trip });
+    s = drive(e, s, { stop: (x) => x.phase.kind === "trip" });
+  }
+  const ended = drive(e, s);
+  assert.equal(e.act(ended, { t: "next" }).state.mode, "full");
+});
+
+test("scaleFx scales meter and CAREER deltas, keeps the sign and at least 1, and leaves other effects alone", () => {
+  const fx = { rest: -1, home: 3, friends: -5, file: 2, morale: 10, career: 7, skill: 4, seniority: 3, check: 2, flag: ["x"], regard: { captain: 2 } };
+  assert.deepEqual(U.scaleFx(fx, 0.5), { ...fx, rest: -1, home: 2, friends: -3, file: 1, morale: 5, career: 4 });
+  assert.equal(U.scaleFx(fx, 1), fx);
+});
+
+test("full mode applies scaled trip-card effects, and the dots and danger warning read the scaled effect", () => {
+  const big = card("big", "assignment", { options: [o("Hard", { rest: -10, morale: +4 }, "hard"), o("Easy", { rest: +1, morale: -1 }, "easy")] });
+  const lone = (id, b) => card(id, b, { options: [o("A", { morale: +1, rest: -1 }, "a"), o("B", { morale: +1, rest: -1 }, "b")] });
+  const decks = calmDecks({ assignment: [big], air: [lone("a1", "air")], ground: [lone("g1", "ground")], return: [lone("r1", "return")], home: [homeNeutral("h1", "home")] });
+  const at = (mode, start) => {
+    const { e } = engineOf({ tuning: { start: { ...makeFixture().tuning.start, rest: start }, drain: noDrain, ...(mode === "highlights" ? every5 : {}) }, decks });
+    return { e, s: e.replay("t", { mode }, [...SETUP, "bid short rest"]) };
+  };
+  const hl = at("highlights", 70), full = at("full", 70);
+  assert.equal(hl.e.getView(hl.s).screen.title, "BIG");
+  assert.deepEqual(hl.e.getView(hl.s).screen.options[0].dots, { rest: 3, morale: 2 });
+  assert.deepEqual(full.e.getView(full.s).screen.options[0].dots, { rest: 2, morale: 1 });
+  assert.equal(full.e.act(full.s, { t: "choose", i: 0 }).state.meters.rest, full.s.meters.rest - 5);
+  const edge = at("full", 8);
+  assert.ok(!edge.e.getView(edge.s).screen.options[0].danger, "rest 8 - 5 survives in full mode");
+  const edgeHl = at("highlights", 8);
+  assert.ok(edgeHl.e.getView(edgeHl.s).screen.options[0].danger, "rest 8 - 10 ends a highlights run");
+});
+
+test("replay is deterministic per mode, and the two modes deal different trips from one seed", () => {
+  const { e } = engineOf();
+  const moves = [...SETUP, "bid short rest", "c 1", "c 1", "c 1"];
+  for (const mode of ["highlights", "full"]) assert.deepEqual(e.replay("seed", { mode }, moves), e.replay("seed", { mode }, moves));
+  assert.notDeepEqual(e.replay("seed", { mode: "full" }, moves).phase, e.replay("seed", { mode: "highlights" }, moves).phase);
 });
 
 const contentFile = path.join(__dirname, "content", "index.js");
@@ -604,7 +668,7 @@ const linesOf3 = () => ({
 
 test("beat one-liners do not repeat until the beat's pool is used up", () => {
   const noCards = Object.fromEntries(["assignment", "air", "ground", "return", "home"].map((b) => [b, []]));
-  const { e } = engineOf({ tuning: { cardsPerTrip: [0, 0], bidEvery: 6, retireAge: 99, careerPerTrip: 0, drain: noDrain }, lines: linesOf3(), decks: { ...noCards, special: makeFixture().decks.special } });
+  const { e } = engineOf({ tuning: { ...cardCount(0), bidEvery: 6, retireAge: 99, careerPerTrip: 0, drain: noDrain }, lines: linesOf3(), decks: { ...noCards, special: makeFixture().decks.special } });
   const s = e.act(start(e), { t: "bid", route: "short", priority: "rest" }).state;
   assert.equal(s.trip, 6);
   for (const b of ["assignment", "air", "ground", "return", "home"]) {
@@ -625,7 +689,7 @@ test("bid result lines do not repeat until their pool is used up, and print only
     s = drive(e, s, stopAt("bid"));
   }
   assert.deepEqual(got.sort(), ["Short A.", "Short B."]);
-  const { e: e2 } = engineOf({ tuning: { cardsPerTrip: [1, 1], bidEvery: 4, bid: { base: 1, min: 1, max: 1 } }, lines: linesOf3() });
+  const { e: e2 } = engineOf({ tuning: { ...cardCount(1), bidEvery: 4, bid: { base: 1, min: 1, max: 1 } }, lines: linesOf3() });
   let t = e2.act(start(e2), { t: "bid", route: "short", priority: "rest" }).state;
   t = drive(e2, t, { stop: (x) => x.trip === 1 && x.beats.length > 0 });
   assert.ok(!t.beats.some((l) => /^Short/.test(l)), t.beats.join(" | "));
@@ -769,7 +833,7 @@ test("danger matches the real settle: a cap drop that empties MORALE is marked, 
 
 test("a trip always has a card when any beat deck can supply one", () => {
   const empty = Object.fromEntries(["assignment", "air", "return", "home"].map((b) => [b, []]));
-  const { e } = engineOf({ tuning: { cardsPerTrip: [1, 1], retireAge: 99, careerPerTrip: 0, drain: noDrain }, decks: { ...makeFixture().decks, ...empty, ground: calm().ground } });
+  const { e } = engineOf({ tuning: { ...cardCount(1), retireAge: 99, careerPerTrip: 0, drain: noDrain }, decks: { ...makeFixture().decks, ...empty, ground: calm().ground } });
   let s = toTrip(e);
   for (let trip = 0; trip < 8; trip++) {
     assert.equal(s.phase.kind, "trip", `trip ${s.trip} had no card`);

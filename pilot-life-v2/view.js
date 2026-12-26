@@ -25,6 +25,10 @@
     return null;
   }
 
+  /** The effect choosing option `o` applies now. A trip card's meter deltas scale by the run's mode, planted cards included,
+   *  since more cards a trip also plant more; check and crossroads options keep theirs. */
+  const optionFx = (content, s, o) => (s.phase.kind === "trip" ? U.scaleFx(o.fx, content.tuning.modes[s.mode].fxScale) : o.fx);
+
   /** Options the player sees. Hidden ones (reading an out burner) are dropped before indexing; locked ones keep their place. */
   function visible(content, s, list) {
     return list.filter((o) => !U.readsOut(s, o.when)).map((o, i) => ({ i, o, locked: U.holds(s, o.when) ? null : o.why || U.lockedText(o.when, content.tuning) }));
@@ -58,9 +62,9 @@
     const T = content.tuning, ix = index(content), ph = s.phase;
     const fill = (t) => U.fillText(s, t, content);
     const optView = (v) => {
-      const dots = U.previewOf(v.o.fx, T);
+      const fx = optionFx(content, s, v.o), dots = U.previewOf(fx, T);
       for (const b of U.LIFE) if (s.out[b]) delete dots[b];
-      return { i: v.i, label: fill(v.o.label), dots, ...(v.locked ? { locked: v.locked } : {}), ...(endsRun(s, v.o.fx, T) ? { danger: true } : {}) };
+      return { i: v.i, label: fill(v.o.label), dots, ...(v.locked ? { locked: v.locked } : {}), ...(endsRun(s, fx, T) ? { danger: true } : {}) };
     };
     const header = {
       meters: U.METERS.map((id) => {
@@ -75,7 +79,8 @@
     let screen;
     if (ph.kind === "setup") {
       const list = ph.step === "background" ? content.setup.backgrounds : content.setup.homeSetups;
-      screen = { kind: "setup", step: ph.step, options: list.map(({ id, name, blurb }) => ({ id, name, blurb })), absurdity: { levels: T.absurdity.levels.map(({ id, name }) => ({ id, name })), current: s.absurdity } };
+      screen = { kind: "setup", step: ph.step, options: list.map(({ id, name, blurb }) => ({ id, name, blurb })), absurdity: { levels: T.absurdity.levels.map(({ id, name }) => ({ id, name })), current: s.absurdity },
+        mode: { modes: Object.entries(T.modes).map(([id, { name }]) => ({ id, name })), current: s.mode } };
     } else if (ph.kind === "bid") {
       screen = {
         kind: "bid",
@@ -109,7 +114,7 @@
     return { header, outcome: s.outcome.slice(), beats: s.beats.slice(), beatOf: s.beatOf.slice(), beatLabels, screen, actions: legalActions(content, s) };
   }
 
-  const api = { BEATS, special, index, current, visible, visibleRoutes, openPriorities, legalActions, getView };
+  const api = { BEATS, special, index, current, optionFx, visible, visibleRoutes, openPriorities, legalActions, getView };
   if (typeof module === "object" && module.exports) module.exports = api;
   else (globalThis.PL2 = globalThis.PL2 || {}).view = api;
 })();

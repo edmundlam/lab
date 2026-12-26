@@ -1,4 +1,4 @@
-/* Pilot Life v2 UI: the only DOM code. It renders getView, sends actions from view.actions, and saves {seed, absurdity, moves}. */
+/* Pilot Life v2 UI: the only DOM code. It renders getView, sends actions from view.actions, and saves {seed, absurdity, mode, moves}. */
 (function () {
   "use strict";
   const P = globalThis.PL2, E = P.engine.createEngine(P.CONTENT), M = P.moves, V = P.view;
@@ -31,20 +31,22 @@
   }
   const yearsBucket = (n) => (n < 10 ? "<10" : n < 20 ? "10-19" : n < 30 ? "20-29" : "30+");
 
-  const ABS = P.CONTENT.tuning.absurdity;
-  const G = { seed: "", abs: ABS.default, moves: [], sandbox: false, state: null, view: null, prev: null, bid: {}, result: null, newBest: false, bestBefore: 0, timers: [] };
+  const ABS = P.CONTENT.tuning.absurdity, MODES = P.CONTENT.tuning.modes, MODE0 = P.CONTENT.tuning.defaultMode;
+  const G = { seed: "", abs: ABS.default, mode: MODE0, moves: [], sandbox: false, state: null, view: null, prev: null, bid: {}, result: null, newBest: false, bestBefore: 0, timers: [] };
   const randomSeed = () => String(Math.floor(Math.random() * 1e6));
   const parseAbs = (x) => (ABS.levels.some((l) => String(l.id) === String(x)) ? Number(x) : null);
-  const save = () => { if (!G.sandbox) store.set("save", { seed: G.seed, absurdity: G.abs, moves: G.moves }); };
+  // An old save has no mode and plays as the default; an unknown one does too, like an unknown absurdity.
+  const parseMode = (x) => (typeof x === "string" && Object.hasOwn(MODES, x) ? x : MODE0);
+  const save = () => { if (!G.sandbox) store.set("save", { seed: G.seed, absurdity: G.abs, mode: G.mode, moves: G.moves }); };
 
-  function load(seed, abs, moves, sandbox) {
+  function load(seed, abs, mode, moves, sandbox) {
     if (moves.some((m) => M.parseMove(m).t === "next")) throw new Error("illegal: a replay cannot contain next");
-    let state = E.newGame(String(seed), { absurdity: abs });
+    let state = E.newGame(String(seed), { absurdity: abs, mode });
     for (const m of moves) state = E.act(state, M.parseMove(m)).state;
-    Object.assign(G, { seed: String(seed), abs, moves: moves.slice(), sandbox, state, view: E.getView(state), prev: null, bid: {}, result: null, newBest: false, bestBefore: store.get("best", 0) });
+    Object.assign(G, { seed: String(seed), abs, mode, moves: moves.slice(), sandbox, state, view: E.getView(state), prev: null, bid: {}, result: null, newBest: false, bestBefore: store.get("best", 0) });
   }
   const parseMoves = (s) => String(s || "").split(";").map((x) => x.trim()).filter(Boolean);
-  function startFresh(seed, abs) { load(seed || randomSeed(), abs || G.abs, [], false); save(); }
+  function startFresh(seed, abs, mode) { load(seed || randomSeed(), abs || G.abs, mode || G.mode, [], false); save(); }
 
   function doAct(action) {
     // All or nothing: everything that can throw runs before G changes, so a failure leaves the screen bound to its state.
@@ -61,7 +63,7 @@
     Object.assign(G, { state, view, result, bid: {} });
     if (G.result) $("#live").textContent = "Result: " + [...G.result.outcome, ...G.result.beats.map((b) => b.text)].join(" ");
     save();
-    if (action.t === "home") track("run_start", { background: G.state.background, home: G.state.homeSetup, absurdity: G.abs });
+    if (action.t === "home") track("run_start", { background: G.state.background, home: G.state.homeSetup, absurdity: G.abs, mode: G.mode });
     if (G.view.screen.kind === "end" && pv.screen.kind !== "end") onEnd();
     render();
   }
@@ -165,6 +167,7 @@
       h("h1", { class: "scr", id: "ttl", tabindex: "-1", text: sc.step === "background" ? "WHO ARE YOU?" : "WHAT IS WAITING AT HOME?" }),
       h("p", { class: "sub", text: sc.step === "background" ? "Pick the pilot you were before the first trip. It changes your start and your age." : "Pick who you go home to. It changes how fast HOME drains and what it pays back." }),
       sc.step === "background" && !G.moves.length ? absPicker(sc.absurdity) : null,
+      sc.step === "background" && !G.moves.length ? modePicker(sc.mode) : null,
       sc.step === "background" && !G.moves.length ? seedPicker() : null,
       h("div", { class: "opts" }, sc.options.map((o, i) => h("button", { class: "opt", type: "button", "data-i": i, onclick: () => pick(o) },
         h("span", { class: "k", "aria-hidden": "true", text: String(i + 1) }), h("span", { class: "t", text: o.name }), h("span", { class: "x", text: o.blurb })))),
@@ -172,12 +175,16 @@
   }
   function absPicker(abs) {
     return h("div", { class: "field" }, h("span", { class: "dim", id: "absl", text: "ABSURDITY" }), h("div", { class: "seg", role: "group", "aria-labelledby": "absl" },
-      abs.levels.map(({ id, name }) => h("button", { type: "button", "aria-pressed": String(abs.current === id), text: `${id} ${name}`, onclick: async () => { if (abs.current !== id && await okToReplaceSave()) { load(G.seed, id, [], false); save(); render(); } } }))));
+      abs.levels.map(({ id, name }) => h("button", { type: "button", "aria-pressed": String(abs.current === id), text: `${id} ${name}`, onclick: async () => { if (abs.current !== id && await okToReplaceSave()) { load(G.seed, id, G.mode, [], false); save(); render(); } } }))));
+  }
+  function modePicker(mode) {
+    return h("div", { class: "field" }, h("span", { class: "dim", id: "tripl", text: "TRIP" }), h("div", { class: "seg", role: "group", "aria-labelledby": "tripl" },
+      mode.modes.map(({ id, name }) => h("button", { type: "button", "aria-pressed": String(mode.current === id), text: name, onclick: async () => { if (mode.current !== id && await okToReplaceSave()) { load(G.seed, G.abs, id, [], false); save(); render(); } } }))));
   }
 
   function seedPicker() {
     const input = h("input", { id: "seedin", value: G.seed, autocomplete: "off", spellcheck: "false" });
-    const use = async (ev) => { ev.preventDefault(); const v = input.value.trim(); if (v && v !== G.seed && await okToReplaceSave()) { load(v, G.abs, [], false); save(); render(); } };
+    const use = async (ev) => { ev.preventDefault(); const v = input.value.trim(); if (v && v !== G.seed && await okToReplaceSave()) { load(v, G.abs, G.mode, [], false); save(); render(); } };
     return h("form", { class: "field", onsubmit: use }, h("label", { class: "dim", for: "seedin", text: "SEED" }), input, h("button", { class: "go", type: "submit", text: "USE" }));
   }
 
@@ -247,7 +254,7 @@
 
   function replayLink() {
     const base = location.href.split(/[?#]/)[0];
-    return `${base}?seed=${encodeURIComponent(G.seed)}&abs=${G.abs}&moves=${encodeURIComponent(G.moves.join("; "))}`;
+    return `${base}?seed=${encodeURIComponent(G.seed)}&abs=${G.abs}&mode=${G.mode}&moves=${encodeURIComponent(G.moves.join("; "))}`;
   }
 
   function render(keepFocus) {
@@ -255,7 +262,7 @@
     G.timers.forEach(clearTimeout); G.timers = [];
     renderHeader(v.header);
     $("#screen").replaceChildren(...(G.result ? result(G.result) : SCREENS[sc.kind](sc)).filter(Boolean));
-    $("#seedline").textContent = `SEED ${G.seed} · ABS ${G.abs}`;
+    $("#seedline").textContent = `SEED ${G.seed} · ABS ${G.abs} · ${MODES[G.mode].name}`;
     $("#btnPrint").textContent = "PRINT: " + S.print.toUpperCase();
     $("#banner").hidden = !G.sandbox;
     if (G.sandbox) $("#banner").replaceChildren("REPLAY of seed " + G.seed + ". Your saved run is untouched. ", h("a", { href: location.href.split(/[?#]/)[0], text: "PLAY YOUR OWN" }));
@@ -293,23 +300,23 @@
     const saved = store.get("save", null);
     if (!G.sandbox || !saved || !(saved.moves || []).length) return true;
     let inProgress = true;
-    try { inProgress = E.replay(saved.seed, { absurdity: parseAbs(saved.absurdity) || ABS.default }, saved.moves).phase.kind !== "end"; } catch (e) { /* a save that no longer replays is still the player's */ }
+    try { inProgress = E.replay(saved.seed, { absurdity: parseAbs(saved.absurdity) || ABS.default, mode: parseMode(saved.mode) }, saved.moves).phase.kind !== "end"; } catch (e) { /* a save that no longer replays is still the player's */ }
     return !inProgress || ask("This replaces your saved run in progress. Start a new run?", "START NEW RUN");
   }
 
   // A replay or save that no longer matches the game never touches storage: a broken replay opens a blank sandbox,
   // and a broken save is kept under pilotlife2.save.broken before a fresh run replaces it.
   function boot() {
-    const q = new URLSearchParams(location.search), qAbs = parseAbs(q.get("abs")), saved = store.get("save", null);
+    const q = new URLSearchParams(location.search), qAbs = parseAbs(q.get("abs")), qMode = parseMode(q.get("mode")), saved = store.get("save", null);
     let notice = null;
     if (q.get("seed") && q.get("moves") != null) {
-      try { load(q.get("seed"), qAbs || ABS.default, parseMoves(q.get("moves")), true); }
-      catch (e) { load(q.get("seed"), qAbs || ABS.default, [], true); notice = "This replay link no longer matches the game, so it starts from the beginning."; }
-    } else if (q.get("seed")) { startFresh(q.get("seed"), qAbs || ABS.default); history.replaceState(null, "", location.pathname); }
+      try { load(q.get("seed"), qAbs || ABS.default, qMode, parseMoves(q.get("moves")), true); }
+      catch (e) { load(q.get("seed"), qAbs || ABS.default, qMode, [], true); notice = "This replay link no longer matches the game, so it starts from the beginning."; }
+    } else if (q.get("seed")) { startFresh(q.get("seed"), qAbs || ABS.default, qMode); history.replaceState(null, "", location.pathname); }
     else if (saved && saved.seed) {
-      try { load(saved.seed, parseAbs(saved.absurdity) || ABS.default, saved.moves || [], false); }
-      catch (e) { store.set("save.broken", saved); startFresh(randomSeed(), ABS.default); notice = "Your saved run no longer matches the game, so a new run has started."; }
-    } else startFresh(randomSeed(), qAbs || ABS.default);
+      try { load(saved.seed, parseAbs(saved.absurdity) || ABS.default, parseMode(saved.mode), saved.moves || [], false); }
+      catch (e) { store.set("save.broken", saved); startFresh(randomSeed(), ABS.default, MODE0); notice = "Your saved run no longer matches the game, so a new run has started."; }
+    } else startFresh(randomSeed(), qAbs || ABS.default, qMode);
     render();
     if (notice) flash(notice);
   }

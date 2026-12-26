@@ -1,10 +1,10 @@
 #!/usr/bin/env node
 "use strict";
 /* Pilot Life v2 balance sim. Plays bot policies through createEngine and reports what the runs looked like.
-   node pilot-life-v2/sim.js --policy all --n 300 [--check] [--trace SEED]
+   node pilot-life-v2/sim.js --policy all --n 300 [--mode highlights|full] [--check] [--trace SEED]
    Policies get the View and its actions, as a player does. A policy with `oracle: true` also gets ctx.state and
    ctx.content, so it can read the real option effects the preview dots only hint at; the report labels those.
-   --check gates on the bands in content/tuning.js `balance`; exit 1 when a gate fails. */
+   --check gates on the bands in content/tuning.js `balance`, with `balance.byMode[mode]` overriding them; exit 1 when a gate fails. */
 const { createEngine } = require("./engine.js");
 const V = require("./view.js");
 const U = require("./rules.js");
@@ -15,6 +15,7 @@ const BAL = U.BALANCE;
 const median = (a) => { const s = a.slice().sort((x, y) => x - y); const h = s.length >> 1; return s.length ? (s.length % 2 ? s[h] : (s[h - 1] + s[h]) / 2) : 0; };
 const mean = (a) => (a.length ? a.reduce((x, y) => x + y, 0) / a.length : 0);
 const sd = (a) => { const m = mean(a); return Math.sqrt(mean(a.map((x) => (x - m) ** 2))); };
+const total = (runs, k) => runs.reduce((t, r) => t + r[k], 0);
 const rate = (a, f) => (a.length ? a.filter(f).length / a.length : 0);
 const pct = (x) => (100 * x).toFixed(0).padStart(3) + "%";
 const clamp100 = (x) => Math.min(100, Math.max(0, x));
@@ -25,7 +26,8 @@ function best(acts, ctx, score) {
   for (const a of acts) { const sc = score(a); if (sc > top + 1e-9) { top = sc; tied = [a]; } else if (Math.abs(sc - top) <= 1e-9) tied.push(a); }
   return pickRandom(tied, ctx);
 }
-const optOf = (ctx, a) => V.visible(ctx.content, ctx.state, V.current(ctx.content, ctx.state).list)[a.i].o;
+// The option as it plays in this mode: `fx` is the effect choosing it applies (scaled in FULL TRIP).
+const optOf = (ctx, a) => { const o = V.visible(ctx.content, ctx.state, V.current(ctx.content, ctx.state).list)[a.i].o; return { ...o, fx: V.optionFx(ctx.content, ctx.state, o) }; };
 const after = (ctx, o) => Object.fromEntries(BAL.map((m) => [m, ctx.state.out[m] ? 100 : clamp100(ctx.state.meters[m] + (o.fx[m] || 0))]));
 const lowestOpen = (view) => view.header.meters.filter((m) => BAL.includes(m.id) && !m.out).sort((a, b) => a.value - b.value)[0].id;
 const fx = (o, m) => o.fx[m] || 0;
@@ -137,12 +139,12 @@ function chase(content, endingId) {
 }
 
 /** Plays one run. Setup cycles through background x home setup by `idx` unless the policy picks its own. */
-function runOne(content, engine, policy, seed, idx, trace) {
+function runOne(content, engine, policy, seed, idx, trace, mode) {
   const bgs = content.setup.backgrounds, homes = content.setup.homeSetups;
-  let s = engine.newGame(seed);
+  let s = engine.newGame(seed, { mode });
   const ctxRng = { rng: R.seedOf("policy:" + seed, 0) };
   const ctx = { rnd: () => R.next(ctxRng) };
-  const r = { policy: policy.name, bg: bgs[idx % bgs.length].id, home: homes[Math.floor(idx / bgs.length) % homes.length].id, cards: 0, crossroads: 0, check: false, drawn: [], trace: [] };
+  const r = { policy: policy.name, bg: bgs[idx % bgs.length].id, home: homes[Math.floor(idx / bgs.length) % homes.length].id, cards: 0, crossroads: 0, check: false, drawn: [], tripCards: 0, filler: 0, trace: [] };
   for (let guard = 0; s.phase.kind !== "end" && guard < 2000; guard++) {
     const view = engine.getView(s), acts = view.actions, ph = s.phase;
     let a;
@@ -151,18 +153,21 @@ function runOne(content, engine, policy, seed, idx, trace) {
       a = (policy.setupPick && policy.setupPick(acts)) || acts.find((x) => x.id === want);
     } else a = policy.pick(view, acts, policy.oracle ? { ...ctx, state: s, content } : ctx);
     if (ph.kind === "trip" || ph.kind === "check") { r.cards++; r.drawn.push(V.current(content, s).card.id); }
+    if (ph.kind === "trip") r.tripCards++;
     if (ph.kind === "crossroads") { if (!r.crossroads) r.firstCrossroads = s.trip; r.crossroads++; }
     if (trace) r.trace.push(`${String(r.cards).padStart(3)} ${ph.kind.padEnd(9)} ${view.screen.title || view.screen.text || ""} -> ${formatMove(a)}${view.screen.options && a.i !== undefined ? " [" + view.screen.options[a.i].label + "]" : ""} | ${U.METERS.map((m) => m[0] + ":" + s.meters[m]).join(" ")} L:${s.level}`);
     s = engine.act(s, a).state;
+    r.filler += s.beatOf.filter(Boolean).length;
     if (s.phase.kind === "check") r.check = true;
   }
   Object.assign(r, { ending: s.ending, cause: s.phase.cause, years: s.years, trips: s.trip, level: s.level, out: { home: s.out.home, friends: s.out.friends } });
   r.passed = r.check && content.ladder.moves.some((m) => m.check && m.to === s.level);
   r.setup = r.bg + "/" + r.home;
+  r.distinct = new Set(r.drawn).size;
   return r;
 }
 
-const simulate = (content, engine, policy, n, seedBase = "sim") => Array.from({ length: n }, (_, i) => runOne(content, engine, policy, `${seedBase}-${i}`, i));
+const simulate = (content, engine, policy, n, seedBase = "sim", mode) => Array.from({ length: n }, (_, i) => runOne(content, engine, policy, `${seedBase}-${i}`, i, false, mode));
 
 function summarise(runs, T) {
   const early = (r) => r.cause !== "retired";
@@ -180,36 +185,40 @@ function summarise(runs, T) {
     checkReach: rate(runs, (r) => r.check), checkPass: rate(checked, (r) => r.passed), crossroads: mean(runs.map((r) => r.crossroads)),
     firstX: runs.filter((r) => r.firstCrossroads !== undefined).map((r) => r.firstCrossroads),
     bySetup: group("setup"), byHome: group("home"),
+    distinct: median(runs.map((r) => r.distinct)), repeat: mean(runs.map((r) => (r.cards ? 1 - r.distinct / r.cards : 0))),
+    filler: total(runs, "filler") / (total(runs, "filler") + total(runs, "tripCards") || 1),
   };
 }
 
 function report(stats) {
-  const out = ["policy         oracle    n early retir grnd  rel burn  trips cards   min medYr  outH  outF b|out chkRch chkPas xroads  x1st  x1sd"];
+  const out = ["policy         oracle    n early retir grnd  rel burn  trips cards   min medYr  outH  outF b|out chkRch chkPas xroads  x1st  x1sd  dist  rep%  fill"];
   for (const [name, st] of Object.entries(stats)) {
     out.push([
       name.padEnd(14), (st.oracle ? "yes" : "no").padEnd(6), String(st.n).padStart(4), pct(st.early), pct(st.retired), pct(st.causes.grounded), pct(st.causes.released), pct(st.causes.burnout),
       st.trips.toFixed(1).padStart(6), st.cards.toFixed(0).padStart(5), st.minutes.toFixed(1).padStart(5), String(st.medYears).padStart(5), pct(st.out.home), pct(st.out.friends),
       st.outRuns ? pct(st.burnoutGivenOut) : "   -", pct(st.checkReach), pct(st.checkPass), st.crossroads.toFixed(1).padStart(6),
       mean(st.firstX).toFixed(1).padStart(5), sd(st.firstX).toFixed(1).padStart(5),
+      String(st.distinct).padStart(5), pct(st.repeat).padStart(5), pct(st.filler).padStart(5),
     ].join(" "));
   }
   out.push("", "early-end rate by home setup:");
   for (const [p, st] of Object.entries(stats)) out.push(`  ${p.padEnd(13)} ` + Object.entries(st.byHome).map(([k, v]) => `${k} ${pct(v)}`).join("  "));
   if (stats.balanced) out.push("", "early-end rate by background/home (balanced):", "  " + Object.entries(stats.balanced.bySetup).map(([k, v]) => `${k} ${pct(v)}`).join("  "));
-  out.push("", "oracle = reads real option effects. random and avoidDots see only the View.");
+  out.push("", "oracle = reads real option effects. random and avoidDots see only the View.",
+    "dist = median distinct cards a run, rep% = mean share of a run's cards that repeat one already seen, fill = share of trip beats that printed a line instead of a card.");
   return out.join("\n");
 }
 
 const inBand = (x, [lo, hi]) => x >= lo && x <= hi;
 /** Runs every policy and every chase, then checks the bands in tuning.balance. Returns { ok, failures, stats, drawCounts }. */
 function check(content, opts = {}) {
-  const T = content.tuning, B = T.balance, engine = createEngine(content);
+  const mode = opts.mode || content.tuning.defaultMode, T = content.tuning, B = { ...T.balance, ...((T.balance.byMode || {})[mode] || {}) }, engine = createEngine(content);
   const n = opts.n || 300, chaseN = opts.chaseN || Math.max(20, Math.floor(n / 6)), simRuns = opts.simRuns || B.simRuns;
   const runsBy = {}, stats = {}, failures = [];
   const fail = (m) => failures.push(m);
-  for (const [name, p] of Object.entries(POLICIES)) runsBy[name] = simulate(content, engine, p, n);
-  const extra = content.endings.flatMap((e) => simulate(content, engine, chase(content, e.id), chaseN, "chase-" + e.id));
-  extra.push(...simulate(content, engine, POLICIES.random, simRuns, "cover"));
+  for (const [name, p] of Object.entries(POLICIES)) runsBy[name] = simulate(content, engine, p, n, "sim", mode);
+  const extra = content.endings.flatMap((e) => simulate(content, engine, chase(content, e.id), chaseN, "chase-" + e.id, mode));
+  extra.push(...simulate(content, engine, POLICIES.random, simRuns, "cover", mode));
   for (const [name, runs] of Object.entries(runsBy)) stats[name] = { ...summarise(runs, T), oracle: POLICIES[name].oracle };
   const allRuns = [...Object.values(runsBy).flat(), ...extra];
 
@@ -257,17 +266,20 @@ function main(argv) {
     if (argv[i] === "--policy") o.policy = argv[++i];
     else if (argv[i] === "--n") o.n = Number(argv[++i]);
     else if (argv[i] === "--check") o.check = true;
+    else if (argv[i] === "--mode") o.mode = argv[++i];
     else if (argv[i] === "--trace") o.trace = argv[++i];
   }
   const content = require("./content/index.js"), engine = createEngine(content), T = content.tuning;
+  if (o.mode !== undefined && !Object.hasOwn(T.modes, o.mode)) { console.error(`unknown mode ${o.mode}. Legal: ${Object.keys(T.modes).join(", ")}`); return 2; }
+  console.log(`mode ${T.modes[o.mode || T.defaultMode].name}`);
   const policyOf = (name) => (name.startsWith("chase:") ? chase(content, name.slice(6)) : POLICIES[name]);
   if (o.trace !== undefined) {
-    const r = runOne(content, engine, policyOf(o.policy === "all" ? "balanced" : o.policy), `trace-${o.trace}`, Number(o.trace) || 0, true);
+    const r = runOne(content, engine, policyOf(o.policy === "all" ? "balanced" : o.policy), `trace-${o.trace}`, Number(o.trace) || 0, true, o.mode);
     console.log(r.trace.join("\n") + `\n== ${r.ending} (${r.cause}) years ${r.years} cards ${r.cards} ${r.setup}`);
     return 0;
   }
   if (o.check) {
-    const res = check(content, { n: o.n });
+    const res = check(content, { n: o.n, mode: o.mode });
     console.log(report(res.stats));
     const counts = Object.values(res.drawCounts).sort((a, b) => a - b);
     console.log(`\ndraws per card (all runs): min ${counts[0]}, median ${median(counts)}, max ${counts[counts.length - 1]}`);
@@ -276,7 +288,7 @@ function main(argv) {
   }
   const names = o.policy === "all" ? Object.keys(POLICIES) : o.policy.split(",");
   const stats = {};
-  for (const name of names) stats[name] = { ...summarise(simulate(content, engine, policyOf(name), o.n), T), oracle: policyOf(name).oracle };
+  for (const name of names) stats[name] = { ...summarise(simulate(content, engine, policyOf(name), o.n, "sim", o.mode), T), oracle: policyOf(name).oracle };
   console.log(report(stats));
   return 0;
 }

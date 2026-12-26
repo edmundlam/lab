@@ -101,6 +101,14 @@
     return trace;
   }
 
+  /** `fx` with its meter and CAREER deltas times k, rounded half away from zero; a non-zero delta keeps its sign and at least 1. */
+  function scaleFx(fx, k) {
+    if (k === 1) return fx;
+    const out = { ...fx };
+    for (const m of METERS) if (fx[m]) out[m] = Math.sign(fx[m]) * Math.max(1, Math.round(Math.abs(fx[m]) * k));
+    return out;
+  }
+
   /** Preview dots (1-3) for each header meter an effect moves, from tuning.dots = [smallMax, mediumMax]. */
   function previewOf(fx, tuning) {
     const [a, b] = tuning.dots;
@@ -146,7 +154,7 @@
   /** First label in tuning.oddsLabels (highest `min` first) whose min the chance reaches. */
   const oddsLabel = (p, tuning) => { const { id, label } = tuning.oddsLabels.find((l) => p >= l.min); return { id, label }; };
 
-  const api = { COND, rangeOk, castFor, bidOdds, passOdds, oddsLabel, settle, ENDERS, CAUSES, BURNERS, LIFE, METER_MAX, BALANCE, METERS, RANGE_KEYS, COND_KEYS, FX_KEYS, NAME, clamp, perksActive, strongest, holds, readsOut, lockedText, applyFx, previewOf, fillText };
+  const api = { COND, rangeOk, castFor, bidOdds, passOdds, oddsLabel, settle, ENDERS, CAUSES, BURNERS, LIFE, METER_MAX, BALANCE, METERS, RANGE_KEYS, COND_KEYS, FX_KEYS, NAME, clamp, perksActive, strongest, holds, readsOut, lockedText, applyFx, scaleFx, previewOf, fillText };
   if (typeof module === "object" && module.exports) module.exports = api;
   else (globalThis.PL2 = globalThis.PL2 || {}).rules = api;
 })();
