@@ -146,12 +146,12 @@
   }
   function absPicker(abs) {
     return h("div", { class: "field" }, h("span", { class: "dim", id: "absl", text: "ABSURDITY" }), h("div", { class: "seg", role: "group", "aria-labelledby": "absl" },
-      abs.levels.map(({ id, name }) => h("button", { type: "button", "aria-pressed": String(abs.current === id), text: `${id} ${name}`, onclick: () => { if (abs.current !== id && okToReplaceSave()) { load(G.seed, id, [], false); save(); render(); } } }))));
+      abs.levels.map(({ id, name }) => h("button", { type: "button", "aria-pressed": String(abs.current === id), text: `${id} ${name}`, onclick: async () => { if (abs.current !== id && await okToReplaceSave()) { load(G.seed, id, [], false); save(); render(); } } }))));
   }
 
   function seedPicker() {
     const input = h("input", { id: "seedin", value: G.seed, autocomplete: "off", spellcheck: "false" });
-    const use = (ev) => { ev.preventDefault(); const v = input.value.trim(); if (v && v !== G.seed && okToReplaceSave()) { load(v, G.abs, [], false); save(); render(); } };
+    const use = async (ev) => { ev.preventDefault(); const v = input.value.trim(); if (v && v !== G.seed && await okToReplaceSave()) { load(v, G.abs, [], false); save(); render(); } };
     return h("form", { class: "field", onsubmit: use }, h("label", { class: "dim", for: "seedin", text: "SEED" }), input, h("button", { class: "go", type: "submit", text: "USE" }));
   }
 
@@ -209,7 +209,7 @@
           h("div", {}, h("span", { class: "lab", text: "YEARS FLOWN" }), h("div", { class: "big", text: String(sc.years) }), h("div", { class: "rank", text: G.newBest ? "NEW BEST" : `BEST ${best}` })),
           h("div", {}, h("span", { class: "lab", text: "SEED" }), h("div", { class: "seed", text: sc.seed })),
           h("a", { class: "replay", href: link, text: "REPLAY LINK" }))),
-      h("div", { class: "row" }, h("button", { class: "go", type: "button", text: "NEW RUN", onclick: () => okToReplaceSave() && doAct(act((a) => a.t === "next")) })),
+      h("div", { class: "row" }, h("button", { class: "go", type: "button", text: "NEW RUN", onclick: async () => (await okToReplaceSave()) && doAct(act((a) => a.t === "next")) })),
     ];
   }
   const SCREENS = { setup, card, check, crossroads, bid, end };
@@ -233,9 +233,9 @@
 
   $("#btnGloss").onclick = gloss.glossaryDialog;
   $("#btnPrint").onclick = () => { S.print = PRINTS[(PRINTS.indexOf(S.print) + 1) % PRINTS.length]; store.set("settings", S); render(false); };
-  $("#btnNew").onclick = () => {
+  $("#btnNew").onclick = async () => {
     const mid = G.moves.length && G.view.screen.kind !== "end";
-    if (G.sandbox ? !okToReplaceSave() : mid && !confirm("Abandon this run and start a new one?")) return;
+    if (G.sandbox ? !(await okToReplaceSave()) : mid && !(await ask("Abandon this run and start a new one?", "ABANDON RUN"))) return;
     history.replaceState(null, "", location.pathname);
     startFresh(randomSeed(), G.abs); render();
   };
@@ -245,13 +245,22 @@
     if (b) b.click();
   });
 
+  /** Resolves true only on the confirm button; CANCEL and Escape resolve false. Focus starts on CANCEL. */
+  function ask(text, okLabel) {
+    const d = $("#dlg"), cancel = h("button", { class: "ghost", type: "button", text: "CANCEL", onclick: () => d.close() });
+    d.replaceChildren(h("h2", { id: "dlgT", text }), h("div", { class: "row" }, h("button", { class: "go", type: "button", text: okLabel, onclick: () => d.close("ok") }), cancel));
+    d.returnValue = "";
+    d.showModal(); cancel.focus();
+    return new Promise((res) => d.addEventListener("close", () => res(d.returnValue === "ok"), { once: true }));
+  }
+
   /** A replay starting a run of its own would overwrite the saved run; ask first when that run is still in progress. */
-  function okToReplaceSave() {
+  async function okToReplaceSave() {
     const saved = store.get("save", null);
     if (!G.sandbox || !saved || !(saved.moves || []).length) return true;
     let inProgress = true;
     try { inProgress = E.replay(saved.seed, { absurdity: parseAbs(saved.absurdity) || ABS.default }, saved.moves).phase.kind !== "end"; } catch (e) { /* a save that no longer replays is still the player's */ }
-    return !inProgress || confirm("This replaces your saved run in progress. Start a new run?");
+    return !inProgress || ask("This replaces your saved run in progress. Start a new run?", "START NEW RUN");
   }
 
   // A replay or save that no longer matches the game never touches storage: a broken replay opens a blank sandbox,

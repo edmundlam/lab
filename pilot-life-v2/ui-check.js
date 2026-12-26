@@ -178,9 +178,9 @@ async function main() {
     await r4.evaluate((v) => localStorage.setItem("pilotlife2.save", v), midSave);
     await r4.goto(link);
     await r4.waitForSelector(".pass");
-    let asked = false;
-    r4.on("dialog", (d) => { asked = true; d.dismiss(); });
     await r4.click("text=NEW RUN >> nth=-1");
+    const asked = await r4.waitForSelector("#dlg[open]", { timeout: 2000 }).then(() => true, () => false);
+    if (asked) await r4.click("#dlg >> text=CANCEL");
     const midAfter = await r4.evaluate(() => localStorage.getItem("pilotlife2.save"));
     if (!asked || midAfter !== midSave) bad("NEW RUN from a replay replaced a saved run in progress without asking");
     await r4.evaluate((v) => localStorage.setItem("pilotlife2.save", v), JSON.stringify(saved));
