@@ -104,11 +104,12 @@
     return trace;
   }
 
-  /** `fx` with its meter and CAREER deltas times k, rounded half away from zero; a non-zero delta keeps its sign and at least 1. */
-  function scaleFx(fx, k) {
-    if (k === 1) return fx;
+  /** `fx` with its balance-meter deltas times k and its CAREER delta times kCareer, rounded half away from zero;
+   *  a non-zero delta keeps its sign and at least 1. */
+  function scaleFx(fx, k, kCareer) {
+    if (k === 1 && kCareer === 1) return fx;
     const out = { ...fx };
-    for (const m of METERS) if (fx[m]) out[m] = Math.sign(fx[m]) * Math.max(1, Math.round(Math.abs(fx[m]) * k));
+    for (const m of METERS) if (fx[m]) out[m] = Math.sign(fx[m]) * Math.max(1, Math.round(Math.abs(fx[m]) * (m === "career" ? kCareer : k)));
     return out;
   }
 

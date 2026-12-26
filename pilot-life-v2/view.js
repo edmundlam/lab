@@ -25,9 +25,13 @@
     return null;
   }
 
-  /** The effect choosing option `o` applies now. A trip card's meter deltas scale by the run's mode, planted cards included,
-   *  since more cards a trip also plant more; check and crossroads options keep theirs. */
-  const optionFx = (content, s, o) => (s.phase.kind === "trip" ? U.scaleFx(o.fx, content.tuning.modes[s.mode].fxScale) : o.fx);
+  /** The effect choosing option `o` applies now. A trip card's meter deltas scale by the run's mode, planted callbacks included,
+   *  since more cards a trip also plant more. Out cards (one per burner going out, in any mode), check and crossroads options keep theirs. */
+  function optionFx(content, s, o) {
+    const ph = s.phase, c = ph.kind === "trip" && index(content).cards[ph.plan[ph.at].card];
+    const m = content.tuning.modes[s.mode];
+    return c && c.beat !== "out" ? U.scaleFx(o.fx, m.fxScale, m.careerScale) : o.fx;
+  }
 
   /** Options the player sees. Hidden ones (reading an out burner) are dropped before indexing; locked ones keep their place. */
   function visible(content, s, list) {

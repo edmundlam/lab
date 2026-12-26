@@ -79,7 +79,9 @@
     }
 
     const route = (s) => (s.roster ? ix.routes[s.roster.route] : null);
-    const cooldownOk = (s, c) => s.seen[c.id] === undefined || s.trip - s.seen[c.id] >= Math.round((c.cooldown === undefined ? T.defaultCooldown : c.cooldown) * T.modes[s.mode].cooldownScale);
+    // A scaled cooldown never drops below 2 (or the authored one, if lower), so a card does not come back on the very next trip.
+    const cooldownOf = (s, c) => { const cd = c.cooldown === undefined ? T.defaultCooldown : c.cooldown; return Math.max(Math.min(cd, 2), Math.round(cd * T.modes[s.mode].cooldownScale)); };
+    const cooldownOk = (s, c) => s.seen[c.id] === undefined || s.trip - s.seen[c.id] >= cooldownOf(s, c);
     const absWeight = (s, c) => T.absurdity.levels.find((x) => x.id === s.absurdity).weight[c.abs || 2];
     const drawable = (s, c, taken, strict) =>
       !taken.includes(c.id) && U.holds(s, c.when) && !(c.burner && s.out[c.burner]) && !(c.cast && !s.cast[c.cast]) && (!strict || cooldownOk(s, c));

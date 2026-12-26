@@ -17,7 +17,7 @@
     tuning: {
       startAge: 25, retireAge: 31, yearsPerTrip: 1, bidEvery: 3, defaultCooldown: 2, defaultWeight: 1,
       defaultMode: "highlights",
-      modes: { highlights: { name: "HIGHLIGHTS", cardsPerTrip: [2, 3], fxScale: 1, cooldownScale: 1 }, full: { name: "FULL TRIP", cardsPerTrip: [5, 5], fxScale: 0.5, cooldownScale: 0.5 } },
+      modes: { highlights: { name: "HIGHLIGHTS", cardsPerTrip: [2, 3], fxScale: 1, careerScale: 1, cooldownScale: 1 }, full: { name: "FULL TRIP", cardsPerTrip: [5, 5], fxScale: 0.5, careerScale: 0.5, cooldownScale: 0.5 } },
       seniorityMax: 100, seniorityPerTrip: 2, careerPerTrip: 30, careerFromSeniority: 0.2, lintMinDrawable: 2,
       start: { rest: 70, home: 60, friends: 60, file: 60, morale: 70, career: 0 },
       drain: { rest: 2, home: 2, friends: 2, file: 1, morale: 1, priorityMult: 0.5 },

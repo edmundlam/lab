@@ -15,16 +15,15 @@
     drain: { rest: 1, home: 3, friends: 6, file: 1, morale: 3, priorityMult: 0.5 },
 
     // Game modes, picked per run like absurdity. Trip shape: of the five beats, cardsPerTrip [min, max] become cards;
-    // the rest are one-liners from lines.js. fxScale multiplies the meter and CAREER effects of beat-deck cards (planted,
-    // check and crossroads cards keep theirs), so a 5-card trip moves the meters about as much as a 2-3 card one.
-    // cooldownScale multiplies card cooldowns (rounded): 75 draws a run against about 84 trip cards must repeat.
-    // FULL TRIP, sim fix round (n=300): fxScale 0.5 matches a HIGHLIGHTS trip's mean meter change but, spread over
-    // five smaller cards, the run varies less (random play burns HOME out in 5% of runs, the crossroads trip sd 0.86);
-    // 0.55 puts both back in band. Cooldown 6 x 0.67 = 4 trips gave more distinct cards a run than 3 trips (x0.5).
+    // the rest are one-liners from lines.js. On trip cards (out cards excepted) fxScale multiplies balance-meter
+    // effects and careerScale CAREER effects, so a 5-card trip moves the meters about as much as a 2-3 card one.
+    // Skill, seniority and regard stay unscaled, so they build about twice as fast in FULL TRIP.
+    // cooldownScale multiplies card cooldowns (rounded, never below 2): 75 draws a run against about 84 trip cards repeat.
+    // FULL TRIP, sim (n=300): CAREER at 0.7 rather than 0.55 keeps the first crossroads trip varied (pooled sd 1.0).
     defaultMode: "highlights",
     modes: {
-      highlights: { name: "HIGHLIGHTS", cardsPerTrip: [2, 3], fxScale: 1, cooldownScale: 1 },
-      full: { name: "FULL TRIP", cardsPerTrip: [5, 5], fxScale: 0.55, cooldownScale: 0.67 }
+      highlights: { name: "HIGHLIGHTS", cardsPerTrip: [2, 3], fxScale: 1, careerScale: 1, cooldownScale: 1 },
+      full: { name: "FULL TRIP", cardsPerTrip: [5, 5], fxScale: 0.55, careerScale: 0.7, cooldownScale: 0.67 }
     },
     // Cooldown in trips for a card that names none, and draw weight for a card that names none.
     // 6 trips is 12 years: a card seen in a run does not come back within about five trips.
@@ -112,8 +111,9 @@
       minDrawsPerCard: 1,                // every card drawn at least once across the sim runs
       simRuns: 1000,                     // random runs used for card coverage
       // Per-mode overrides of the bands above. FULL TRIP keeps the 15 trips and plays five cards in each, so a run is
-      // about twice as long; every other band is shared.
-      byMode: { full: { medianMinutes: [10, 30] } }
+      // about twice as long (at most about 80 cards, 24 minutes). Five smaller cards a trip swing HOME less, so random
+      // play burns it out in 5-9% of runs whatever the scale; the floor drops to 4%.
+      byMode: { full: { medianMinutes: [10, 25], outRate: [0.04, 0.6] } }
     }
   };
 

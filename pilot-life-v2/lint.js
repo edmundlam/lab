@@ -40,7 +40,7 @@
     }
   }
 
-  const MODE = { name: "string", cardsPerTrip: "range", fxScale: n, cooldownScale: n };
+  const MODE = { name: "string", cardsPerTrip: "range", fxScale: n, careerScale: n, cooldownScale: n };
 
   function checkTuning({ T, bad }) {
     checkShape(TUNING, T, "", bad);
@@ -49,7 +49,7 @@
       for (const [id, m] of Object.entries(T.modes)) {
         checkShape(MODE, m, "modes." + id, bad);
         if (Array.isArray(m.cardsPerTrip) && !(m.cardsPerTrip[0] >= 0 && m.cardsPerTrip[0] <= m.cardsPerTrip[1] && m.cardsPerTrip[1] <= BEATS.length)) bad("tuning", `modes.${id}.cardsPerTrip must be within 0..${BEATS.length}, lo <= hi`);
-        if (m.fxScale <= 0 || m.cooldownScale < 0) bad("tuning", `modes.${id} needs fxScale > 0 and cooldownScale >= 0`);
+        if (m.fxScale <= 0 || m.careerScale <= 0 || m.cooldownScale < 0) bad("tuning", `modes.${id} needs fxScale and careerScale > 0 and cooldownScale >= 0`);
       }
       if (!Object.hasOwn(T.modes, T.defaultMode)) bad("tuning", `defaultMode ${T.defaultMode} is not a mode`);
     }

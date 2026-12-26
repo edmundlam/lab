@@ -542,10 +542,11 @@ test("full mode deals a card on every beat of every trip while the decks can sup
   assert.equal(e.act(ended, { t: "next" }).state.mode, "full");
 });
 
-test("scaleFx scales meter and CAREER deltas, keeps the sign and at least 1, and leaves other effects alone", () => {
+test("scaleFx scales balance-meter and CAREER deltas by their own factors, keeps the sign and at least 1, and leaves other effects alone", () => {
   const fx = { rest: -1, home: 3, friends: -5, file: 2, morale: 10, career: 7, skill: 4, seniority: 3, check: 2, flag: ["x"], regard: { captain: 2 } };
-  assert.deepEqual(U.scaleFx(fx, 0.5), { ...fx, rest: -1, home: 2, friends: -3, file: 1, morale: 5, career: 4 });
-  assert.equal(U.scaleFx(fx, 1), fx);
+  assert.deepEqual(U.scaleFx(fx, 0.5, 0.5), { ...fx, rest: -1, home: 2, friends: -3, file: 1, morale: 5, career: 4 });
+  assert.deepEqual(U.scaleFx(fx, 0.5, 1), { ...fx, rest: -1, home: 2, friends: -3, file: 1, morale: 5, career: 7 });
+  assert.equal(U.scaleFx(fx, 1, 1), fx);
 });
 
 test("full mode applies scaled trip-card effects, and the dots and danger warning read the scaled effect", () => {
@@ -613,6 +614,11 @@ test("balance gate: the real content meets the tuning.balance bands on a small f
   const { check } = require("./sim.js");
   const res = check(require("./content/index.js"), { n: 80, chaseN: 20, simRuns: 1000 });
   assert.deepEqual(res.failures, []);
+});
+
+test("balance gate: FULL TRIP meets its bands at the sim CLI's n=300", { skip: fs.existsSync(contentFile) ? false : "content/index.js not built yet" }, () => {
+  const { check } = require("./sim.js");
+  assert.deepEqual(check(require("./content/index.js"), { n: 300, mode: "full" }).failures, []);
 });
 
 const ladderPatched = (patch) => { const l = makeFixture().ladder; return { ...l, moves: l.moves.map((m) => (patch[m.id] ? { ...m, fx: { ...m.fx, ...patch[m.id] } } : m)) }; };
@@ -707,6 +713,28 @@ test("cards respect tuning.defaultCooldown when the deck has enough cards", () =
     }
     s = e.act(s, first(e, s)).state;
   }
+});
+
+test("full mode keeps a scaled cooldown of at least 2, so a card never returns on the very next trip", () => {
+  const { e } = engineOf({ tuning: { defaultCooldown: 2, retireAge: 99, drain: noDrain }, decks: calmDecks({ ...calm(3), home: [1, 2, 3].map((k) => homeNeutral("h" + k, "home")) }) });
+  let s = e.replay("t", { mode: "full" }, [...SETUP, "bid short rest"]);
+  const last = {};
+  while (s.trip < 8) {
+    if (s.phase.kind === "trip") {
+      const id = s.phase.plan[s.phase.at].card;
+      if (last[id] !== undefined) assert.ok(s.trip - last[id] >= 2, `${id} at ${last[id]} and ${s.trip}`);
+      last[id] = s.trip;
+    }
+    s = e.act(s, first(e, s)).state;
+  }
+});
+
+test("full mode leaves an out card's effects unscaled: it comes once per burner going out in either mode", () => {
+  const { e } = engineOf({ tuning: { bidEvery: 9, retireAge: 99, start: { ...makeFixture().tuning.start, home: 3 }, drain: { ...noDrain, home: 5 } }, decks: calmDecks({ home: [1, 2, 3].map((k) => homeNeutral("h" + k, "friends")) }) });
+  const s = drive(e, e.replay("t", { mode: "full" }, [...SETUP, "bid short rest"]), { stop: (x) => x.phase.kind === "trip" && e.getView(x).screen.title === "THE QUIET FLAT" });
+  const accept = e.getView(s).screen.options[0];
+  assert.deepEqual(accept.dots, U.previewOf({ morale: -5, rest: +2 }, makeFixture().tuning));
+  assert.equal(e.act(s, { t: "choose", i: 0 }).state.meters.rest, s.meters.rest + 2);
 });
 
 test("staying put at a crossroads sets CAREER to tuning.career.afterStay and skips the next trip's crossroads", () => {
