@@ -260,7 +260,7 @@
           const L = content.lines.check;
           if (R.next(s) < U.passOdds(s, T, ph.score)) {
             setLevel(s, ph.to);
-            fx(s, tr, { morale: T.check.moraleOnPass });
+            fx(s, tr, { morale: T.check.moraleOnPass, rest: T.check.restOnPass, career: T.career.afterMove - s.meters.career });
             s.outcome.push(fill(s, L.pass));
             s.logbook.push(`Year ${s.years}: ${fill(s, L.logPass)}`);
           } else {
@@ -275,7 +275,7 @@
         case "crossroads": {
           const { it } = chooseOption(s, tr, action);
           const move = it.o;
-          fx(s, tr, { career: (move.stay ? T.career.afterStay : 0) - s.meters.career });
+          fx(s, tr, { career: (move.stay ? T.career.afterStay : move.check ? 0 : T.career.afterMove) - s.meters.career });
           if (move.stay) s.noCrossroadsThrough = s.trip + 1;
           if (settleOrEnd(s, tr)) break;
           if (move.check) {

@@ -8,7 +8,7 @@
   const LINES = {
     // Upgrade check results: the outcome line, and the logbook entry after "Year N:".
     check: {
-      pass: "You are cleared for command.",
+      pass: "You are cleared for command, and the fleet office gives you a week of leave before line training.",
       fail: "The board asks you to try again later.",
       logPass: "passed the upgrade check.",
       logFail: "failed the upgrade check."
@@ -83,7 +83,7 @@
         "The crew bus to the car park leaves as you reach it. The next one is in forty minutes.",
         "You hand-fly the approach because the weather is perfect and the autopilot deserves a rest.",
         "The tug driver waves with the wrong hand. You wave back with both.",
-        { text: "The cabin crew share the leftover business-class cheese on the way home. It is the best meal of the trip.", when: { level: ["long"] } }
+        { text: "The cabin crew share the leftover business-class cheese on the way home. It is the best meal of the trip.", when: { level: ["long", "lhcaptain"] } }
       ],
       home: [
         "You crash for fourteen hours. When you wake you cannot say which day it is.",

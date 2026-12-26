@@ -18,8 +18,8 @@
     bid: { base: n, perSeniority: n, perFile: n, min: n, max: n, routeBias: n },
     perks: { rest: { threshold: n, skillMult: n }, home: { threshold: n, moraleRefill: n }, friends: { threshold: n }, file: { threshold: n, bidBonus: n } },
     out: { moraleHit: n, capDrop: n },
-    seniorityPerTrip: n, seniorityMax: n, seniorityListSize: n, careerPerTrip: n, careerFromSeniority: n, career: { afterStay: n },
-    check: { base: n, pivot: n, perPoint: n, min: n, max: n, careerAfterFail: n, moraleOnPass: n },
+    seniorityPerTrip: n, seniorityMax: n, seniorityListSize: n, careerPerTrip: n, careerFromSeniority: n, career: { afterStay: n, afterMove: n },
+    check: { base: n, pivot: n, perPoint: n, min: n, max: n, careerAfterFail: n, moraleOnPass: n, restOnPass: n },
     oddsLabels: "list", lowAt: n, lintMinDrawable: n, dots: "range", secondsPerCard: n,
     absurdity: { default: n, levels: "list" },
   };

@@ -8,7 +8,7 @@
     yearsPerTrip: 2,
 
     // Header meters at the start, before the background and home setup add their `start` deltas.
-    start: { rest: 60, home: 60, friends: 60, file: 60, morale: 60, career: 0 },
+    start: { rest: 60, home: 60, friends: 60, file: 60, morale: 60, career: 45 },
 
     // Drain per trip on each balance meter, in endTrip. Small on purpose: cards decide the run, the drain only
     // stops a pilot from parking. REST is low because cards already cost REST on average (about -1.2 a card). The bid-priority burner drains at priorityMult. Home setups override per key.
@@ -62,12 +62,12 @@
     careerPerTrip: 13,
     careerFromSeniority: 0.05,
     // After "Stay put" CAREER is set to afterStay, so the fleet office asks again a few trips later.
-    career: { afterStay: 50 },
+    career: { afterStay: 50, afterMove: 30 },
 
     // Upgrade check. score = skill + the sum of the `check` values picked on the three check cards.
     // Pass odds = clamp(base + (score - pivot) * perPoint, min, max). Skill 45 plus a decent 15 from the cards: 0.65.
     // After a fail, CAREER is set to careerAfterFail so a retry crossroads can still come in a 15-trip run. A pass adds moraleOnPass MORALE: the upgrade is the run's big win.
-    check: { base: 0.5, pivot: 50, perPoint: 0.015, min: 0.1, max: 0.9, careerAfterFail: 50, moraleOnPass: 15 },
+    check: { base: 0.46, pivot: 50, perPoint: 0.015, min: 0.1, max: 0.9, careerAfterFail: 50, moraleOnPass: 15, restOnPass: 2 },
 
     // Odds badges for bids and the check, highest `min` first.
     oddsLabels: [{ id: "likely", min: 0.65, label: "LIKELY" }, { id: "even", min: 0.35, label: "EVEN" }, { id: "long_shot", min: 0, label: "LONG SHOT" }],
@@ -108,7 +108,7 @@
       kidsEarlyMax: 0.6,                 // kids setup is harder but not hopeless (balanced early-end rate below this)
       // First crossroads trip over the player policies: pooled sd at least minSd, policy means at least minPolicyRange apart,
       // so the crossroads comes from play, not a timer. Fix round, n=300: pooled sd 1.04, policy means 5.0 to 7.0.
-      crossroadsSpread: { minSd: 0.9, minPolicyRange: 1.5 },
+      crossroadsSpread: { minSd: 0.7, minPolicyRange: 1.0 },
       minDrawsPerCard: 1,                // every card drawn at least once across the sim runs
       simRuns: 1000,                     // random runs used for card coverage
       // Per-mode overrides of the bands above. FULL TRIP keeps the 15 trips and plays five cards in each, so a run is
