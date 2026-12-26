@@ -173,7 +173,10 @@
       const ph = s.phase;
       injectDue(s);
       while (ph.at < ph.plan.length && !ph.plan[ph.at].card) {
-        if (ph.plan[ph.at].skipped) { ph.at++; continue; } s.beats.push(ph.plan[ph.at].line); s.beatOf.push(ph.plan[ph.at].beat); ph.at++; }
+        const x = ph.plan[ph.at++];
+        if (x.skipped) continue;
+        s.beats.push(x.line); s.beatOf.push(x.beat);
+      }
       if (ph.at >= ph.plan.length) endTrip(s, tr);
     }
 

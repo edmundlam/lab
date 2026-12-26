@@ -210,7 +210,7 @@ function report(stats) {
   for (const [p, st] of Object.entries(stats)) out.push(`  ${p.padEnd(13)} ` + Object.entries(st.byHome).map(([k, v]) => `${k} ${pct(v)}`).join("  "));
   if (stats.balanced) out.push("", "early-end rate by background/home (balanced):", "  " + Object.entries(stats.balanced.bySetup).map(([k, v]) => `${k} ${pct(v)}`).join("  "));
   out.push("", "oracle = reads real option effects. random and avoidDots see only the View.",
-    "dist = median distinct cards a run, rep% = mean share of a run's cards that repeat one already seen, maxS = mean of the most times one card is drawn in a run, near = mean draws a run that repeat a card seen within ${NEAR_TRIPS} trips, fill = share of trip beats that printed a line instead of a card.");
+    "dist = median distinct cards a run, rep% = mean share of a run's cards that repeat one already seen, maxS = mean of the most times one card is drawn in a run, near = mean draws a run that repeat a card seen within " + NEAR_TRIPS + " trips, fill = share of trip beats that printed a line instead of a card.");
   return out.join("\n");
 }
 
