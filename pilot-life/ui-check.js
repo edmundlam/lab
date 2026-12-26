@@ -40,6 +40,12 @@ async function newPage(browser, viewport, { storage = {}, onlyIfNew = false, uma
   return { ctx, page, dialog };
 }
 
+// On a payslip every free day needs its own tap on a pick; elsewhere one key press picks.
+async function fillDays(page) {
+  const n = await page.evaluate(() => parseInt((document.querySelector(".freeslots") || { getAttribute: () => "1" }).getAttribute("aria-label")) || 1);
+  for (let i = 0; i < n; i++) await page.keyboard.press("1");
+}
+
 // The outcome page shows the result text alone: no stat header, a CONTINUE button, and nothing advances until it is used.
 async function checkOutcomePage(page, size, problems, what) {
   const at = `${what}@${size}`;
@@ -175,7 +181,7 @@ async function checkOutcomePages({ page, sizeName, screens, seeds, kinds, rows, 
   await checkOutcomePage(page, sizeName, problems, "bid");
   await page.goto(`${PAGE}?seed=42&abs=2&moves=${encodeURIComponent(screens.payslip.join(";"))}`);
   await page.waitForSelector("#screen .order");
-  await page.keyboard.press("1");
+  await fillDays(page);
   await page.keyboard.press("Enter");
   await checkOutcomePage(page, sizeName, problems, "days off");
 }
@@ -225,7 +231,7 @@ async function checkPayslip({ page, sizeName, screens, seeds, kinds, rows, probl
   await page.goto(`${PAGE}?seed=42&abs=2&moves=${encodeURIComponent(screens.payslip.join(";"))}`);
   await page.waitForSelector("#screen .order");
   const n0 = screens.payslip.length;
-  await page.keyboard.press("1");
+  await fillDays(page);
   if ((await savedN(page)) !== n0) problems.push(`payslip: choosing days off committed at once on ${sizeName}`);
   const shopBtn = await page.$("#screen .item:not([disabled])");
   if (shopBtn) {
@@ -265,7 +271,7 @@ async function checkPayslipInRed({ page, sizeName, screens, seeds, kinds, rows, 
     const neg = ["bg bonded", "trait spreadsheet", "bid ferry f1", "c 1"];
     await page.goto(`${PAGE}?seed=neg1&abs=2&moves=${encodeURIComponent(neg.join(";"))}`);
     await page.waitForSelector("#screen .order");
-    await page.keyboard.press("1");
+    await fillDays(page);
     if (await page.evaluate(() => document.querySelector("#screen .orderbar .go").disabled)) problems.push(`payslip: confirm locked with negative cash and an empty basket on ${sizeName}`);
     await page.keyboard.press("Enter");
     await page.waitForTimeout(150);
@@ -612,7 +618,7 @@ async function checkPrinter(browser, { screens, problems, consoleErrors }) {
         await page.waitForTimeout(1500);
         if (!(await page.evaluate(() => document.querySelector("#live").textContent.trim()))) problems.push("printer(a11y): the event announcement left the live region");
       }
-      await page.keyboard.press("1"); await page.keyboard.press("Enter");
+      await fillDays(page); await page.keyboard.press("Enter");
       await page.waitForSelector("#screen .prt");
       await page.waitForTimeout(150);
       const printing = await page.evaluate(() => !!document.querySelector("#screen .printer.on"));
