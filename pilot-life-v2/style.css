@@ -123,4 +123,4 @@ dialog h2{margin-bottom:10px}
   .ev{font-size:15px}
 }
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
-#log p.out{color:var(--hi)} #log p.dim{color:var(--faint)}
+#log p.out{color:var(--ink)} #log p.dim{color:var(--inkdim)}
