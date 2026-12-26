@@ -229,13 +229,14 @@
           const { it } = chooseOption(s, tr, action);
           const move = it.o;
           fx(s, tr, { career: -s.meters.career });
+          if (settle(s, tr)) break;
           if (move.check) {
             const pick = (step) => R.pick(s, special.check.filter((c) => c.step === step)).id;
             s.phase = { kind: "check", step: 1, score: 0, cards: [pick(1), pick(2), pick(3)] };
             break;
           }
           if (move.to) { s.level = move.to; bindCast(s); s.logbook.push(`Year ${s.years}: ${ix.levels[move.to].name}.`); }
-          if (!settle(s, tr)) nextTrip(s, tr);
+          nextTrip(s, tr);
           break;
         }
         default: throw new Error("illegal: no action in phase " + ph.kind);

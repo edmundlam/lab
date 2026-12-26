@@ -548,3 +548,49 @@ test("balance gate: the real content meets the tuning.balance bands on a small f
   const res = check(require("./content/index.js"), { n: 80, chaseN: 20, simRuns: 1000 });
   assert.deepEqual(res.failures, []);
 });
+
+// ---------------------------------------------------------------- settle runs after every effect, on every path
+const ladderPatched = (patch) => { const l = makeFixture().ladder; return { ...l, moves: l.moves.map((m) => (patch[m.id] ? { ...m, fx: { ...m.fx, ...patch[m.id] } } : m)) }; };
+const specialPatched = (id, fx) => makeFixture().decks.special.map((c) => (c.id === id ? { ...c, options: c.options.map((x) => ({ ...x, fx: { ...x.fx, ...fx } })) } : c));
+const causeOf = (e, s) => (s.phase.kind === "end" ? e.getView(s).screen.cause : s.phase.kind);
+
+test("settle: a crossroads move, stay or check move that empties REST ends the run before anything else opens", () => {
+  for (const id of ["to_short", "stay"]) {
+    const { e } = engineOf({ ...ladderContent(), ladder: ladderPatched({ [id]: { rest: -99 } }) });
+    const s = drive(e, toTrip(e), stopAt("crossroads"));
+    assert.equal(causeOf(e, e.act(s, pickMove(e, id)(e.getView(s))).state), "grounded", id);
+  }
+  const { e } = engineOf({ ...ladderContent(), ladder: ladderPatched({ to_captain: { rest: -99 } }) });
+  const s = atFork(e);
+  assert.equal(causeOf(e, e.act(s, pickMove(e, "to_captain")(e.getView(s))).state), "grounded");
+});
+
+test("settle: each upgrade check step that empties REST ends the run at that step", () => {
+  for (const step of [1, 2, 3]) {
+    const base = ladderContent();
+    const { e } = engineOf({ ...base, decks: { ...base.decks, special: specialPatched(`check_${step}`, { rest: -99 }) } });
+    let s = atFork(e);
+    s = e.act(s, pickMove(e, "to_captain")(e.getView(s))).state;
+    for (let k = 1; k < step; k++) s = e.act(s, first(e, s)).state;
+    assert.equal(causeOf(e, e.act(s, first(e, s)).state), "grounded", `step ${step}`);
+  }
+});
+
+test("settle: a bid whose trip has no cards ends the run if the drain empties REST", () => {
+  const empty = Object.fromEntries(["assignment", "air", "ground", "return", "home"].map((b) => [b, []]));
+  const { e } = engineOf({ tuning: { start: { rest: 3 }, drain: { rest: 5, home: 0, friends: 0, file: 0, morale: 0, priorityMult: 1 } }, decks: { ...empty, special: makeFixture().decks.special } });
+  assert.equal(causeOf(e, e.act(start(e), { t: "bid", route: "short", priority: "home" }).state), "grounded");
+});
+
+test("settle: an out card or a skeleton that empties a job meter ends the run", () => {
+  const home = [homeNeutral("h1", "home"), homeNeutral("h2", "home"), homeNeutral("h3", "friends")];
+  const out = engineOf({ tuning: { ...every5, start: { home: 1 } }, decks: calmDecks({ home, special: specialPatched("out_home", { morale: -99 }) }) });
+  const s = drive(out.e, toTrip(out.e), { stop: (x) => x.phase.kind === "trip" && out.e.getView(x).screen.title === "THE QUIET FLAT" });
+  assert.equal(causeOf(out.e, out.e.act(s, first(out.e, s)).state), "burnout");
+  const sk = engineOf({ tuning: every5, decks: calmDecks({ home, special: specialPatched("skel_long_landing", { file: -99 }) }) });
+  const t = JSON.parse(JSON.stringify(toTrip(sk.e)));
+  t.planted.push({ card: "skel_long_landing", dueTrip: t.trip });
+  const at = sk.e.act(t, first(sk.e, t)).state;
+  assert.equal(sk.e.getView(at).screen.title, "FLIGHT DATA MONITORING");
+  assert.equal(causeOf(sk.e, sk.e.act(at, first(sk.e, at)).state), "released");
+});
