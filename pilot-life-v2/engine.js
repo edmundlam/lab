@@ -240,8 +240,7 @@
           const { it } = chooseOption(s, tr, action);
           const move = it.o;
           // Staying keeps part of the bar and skips the next trip's crossroads; a move starts the new rung at 0.
-          const afterStay = T.career && T.career.afterStay !== undefined ? T.career.afterStay : 50;
-          fx(s, tr, { career: (move.stay ? afterStay : 0) - s.meters.career });
+          fx(s, tr, { career: (move.stay ? T.career?.afterStay ?? 50 : 0) - s.meters.career });
           if (move.stay) s.noCrossroadsThrough = s.trip + 1;
           if (settle(s, tr)) break;
           if (move.check) {

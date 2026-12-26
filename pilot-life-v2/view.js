@@ -59,7 +59,7 @@
     const optView = (v) => {
       const dots = U.previewOf(v.o.fx, T);
       for (const b of ["home", "friends"]) if (s.out[b]) delete dots[b];
-      return { i: v.i, label: fill(v.o.label), dots, ...(v.locked ? { locked: v.locked } : {}), ...(endsRun(s, v.o.fx || {}, T) ? { danger: true } : {}) };
+      return { i: v.i, label: fill(v.o.label), dots, ...(v.locked ? { locked: v.locked } : {}), ...(endsRun(s, v.o.fx, T) ? { danger: true } : {}) };
     };
     const header = {
       meters: U.METERS.map((id) => {
