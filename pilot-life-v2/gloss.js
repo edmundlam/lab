@@ -14,7 +14,7 @@
     out: { title: "OUT", text: "A meter that hit 0 and is gone for the rest of the run. Options that depend on it disappear.", match: ["OUT"] },
     fo: { title: "FO", text: "First Officer: the right-hand seat, and the junior pilot of two.", match: ["FO", "First Officer"] },
     captain: { title: "Captain", text: "The pilot in command, left seat. Becoming one takes a command upgrade check.", match: ["Captain", "captain"] },
-    bid: { title: "Bid", text: "Pilots rank the routes they want. Seniority and FILE decide who gets what. A refused bid lands you on standby.", match: ["bid", "bids", "Bid", "bidding"] },
+    bid: { title: "Roster requests", text: "Pilots rank the routes they want. Seniority and FILE decide who gets what. A refused request lands you on standby.", match: ["roster request", "roster requests", "Roster request", "Roster requests"] },
     crewing: { title: "Crewing", text: "The desk that runs the day: it calls standbys and changes trips. Rostering builds next month.", match: ["Crewing", "crewing"] },
     roster: { title: "Roster", text: "Your month of trips and days off, built by the rostering office.", match: ["roster", "rosters", "Roster", "rostering", "Rostering"] },
     sector: { title: "Sector", text: "One takeoff and landing. A short-haul day is often four of them.", match: ["sector", "sectors"] },

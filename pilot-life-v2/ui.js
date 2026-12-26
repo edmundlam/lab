@@ -83,7 +83,7 @@
     const picked = action.t === "choose" ? sc.options.find((o) => o.i === action.i).label
       : action.t === "bid" ? `${name(sc.routes, action.route)}, ${name(sc.priorities, action.priority)}` : null;
     if (sc.kind === "bid") [outcome, beats] = [[beats[0].text, ...outcome], beats.slice(1)];
-    const title = { card: sc.title, check: `UPGRADE CHECK ${sc.step}/3`, crossroads: "CROSSROADS", bid: "BID SEASON" }[sc.kind];
+    const title = { card: sc.title, check: `UPGRADE CHECK ${sc.step}/3`, crossroads: "CROSSROADS", bid: "ROSTER REQUESTS" }[sc.kind];
     return { kick: picked ? `${title}: ${picked}` : title, outcome, beats, done: false };
   }
   const act = (pred) => G.view.actions.find(pred);
@@ -231,16 +231,16 @@
     const toggle = (key, id) => { G.bid[key] = id; render(true); const b = document.querySelector(`[data-id="${id}"]`); if (b) b.focus(); };
     const group = (key, items, body) => h("div", { class: "opts", role: "group", "aria-labelledby": "g-" + key }, items.map((it) => body(it, sel[key] === it.id)));
     return [
-      h("h1", { class: "scr", id: "ttl", tabindex: "-1", text: "BID SEASON" }),
-      h("p", { class: "sub" }, "Pick a route and one priority. The routes below show your odds of ", gloss.term("bid", "winning the bid"), ". A refused bid puts you on ", gloss.term("standby", "standby"), "."),
+      h("h1", { class: "scr", id: "ttl", tabindex: "-1", text: "ROSTER REQUESTS" }),
+      h("p", { class: "sub" }, "Pick a route and one priority. The routes below show your odds of ", gloss.term("bid", "getting your request"), ". A refused request puts you on ", gloss.term("standby", "standby"), "."),
       h("h2", { id: "g-route", text: "ROUTE" }),
       group("route", sc.routes, (r, on) => h("button", { class: "opt" + (on ? " sel" : ""), type: "button", "aria-pressed": String(on), "data-id": r.id, onclick: () => toggle("route", r.id) },
         h("span", { class: "t", text: r.name }), h("span", { class: "b " + r.odds.id, text: r.odds.label }), h("span", { class: "x", text: r.blurb }))),
       h("h2", { id: "g-priority", text: "PRIORITY" }),
-      h("p", { class: "sub", text: "Your priority meter drains slower until the next bid season." }),
+      h("p", { class: "sub", text: "Your priority meter drains slower until the next roster requests." }),
       group("priority", sc.priorities, (p, on) => h("button", { class: "opt" + (on ? " sel" : ""), type: "button", "aria-pressed": String(on), "data-id": p.id, onclick: () => toggle("priority", p.id) },
         h("span", { class: "t", text: p.name }), h("span", { class: "x", text: p.blurb || "" }))),
-      h("div", { class: "row" }, h("button", { class: "go", id: "confirm", type: "button", "aria-disabled": a ? null : "true", text: "SUBMIT BID", onclick: () => a && doAct(a) })),
+      h("div", { class: "row" }, h("button", { class: "go", id: "confirm", type: "button", "aria-disabled": a ? null : "true", text: "SUBMIT REQUEST", onclick: () => a && doAct(a) })),
     ];
   }
 
