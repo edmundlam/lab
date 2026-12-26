@@ -586,7 +586,8 @@ const linesOf3 = () => ({
 });
 
 test("beat one-liners do not repeat until the beat's pool is used up", () => {
-  const { e } = engineOf({ tuning: { cardsPerTrip: [0, 0], bidEvery: 6, retireAge: 99, careerPerTrip: 0, drain: { rest: 0, home: 0, friends: 0, file: 0, morale: 0, priorityMult: 1 } }, lines: linesOf3() });
+  const noCards = Object.fromEntries(["assignment", "air", "ground", "return", "home"].map((b) => [b, []]));
+  const { e } = engineOf({ tuning: { cardsPerTrip: [0, 0], bidEvery: 6, retireAge: 99, careerPerTrip: 0, drain: { rest: 0, home: 0, friends: 0, file: 0, morale: 0, priorityMult: 1 } }, lines: linesOf3(), decks: { ...noCards, special: makeFixture().decks.special } });
   const s = e.act(start(e), { t: "bid", route: "short", priority: "rest" }).state;
   assert.equal(s.trip, 6);
   for (const b of ["assignment", "air", "ground", "return", "home"]) {
@@ -747,4 +748,26 @@ test("danger matches the real settle: a cap drop that empties MORALE is marked, 
       t = next;
     }
   }
+});
+
+test("a trip always has a card when any beat deck can supply one", () => {
+  const empty = Object.fromEntries(["assignment", "air", "return", "home"].map((b) => [b, []]));
+  const { e } = engineOf({ tuning: { cardsPerTrip: [1, 1], retireAge: 99, careerPerTrip: 0, drain: { rest: 0, home: 0, friends: 0, file: 0, morale: 0, priorityMult: 1 } }, decks: { ...makeFixture().decks, ...empty, ground: calm().ground } });
+  let s = toTrip(e);
+  for (let trip = 0; trip < 8; trip++) {
+    assert.equal(s.phase.kind, "trip", `trip ${s.trip} had no card`);
+    assert.equal(e.getView(s).screen.beat, "ground");
+    s = e.act(s, first(e, s)).state;
+    if (s.phase.kind === "bid") s = e.act(s, { t: "bid", route: "short", priority: "rest" }).state;
+  }
+});
+
+test("a planted deck card injected mid-trip starts its own cooldown", () => {
+  const { e } = engineOf({ tuning: every5, decks: calmDecks({ home: [homeNeutral("h1", "home"), homeNeutral("h2", "home"), homeNeutral("h3", "friends")] }) });
+  const t = JSON.parse(JSON.stringify(toTrip(e)));
+  t.planted.push({ card: "ground_0", dueTrip: t.trip });
+  t.phase.plan = t.phase.plan.map((x) => (x.card === "ground_0" ? { beat: x.beat, card: "ground_1" } : x));
+  delete t.seen.ground_0;
+  const at = e.act(t, first(e, t)).state;
+  assert.equal(at.seen.ground_0, at.trip);
 });

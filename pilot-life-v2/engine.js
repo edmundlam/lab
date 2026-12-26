@@ -121,6 +121,11 @@
         taken.push(c.id); s.seen[c.id] = s.trip;
         plan.push({ beat, card: c.id });
       }
+      // The chosen beats had nothing drawable: take the first card any other beat can give, so a trip keeps a decision.
+      for (let k = 0; k < plan.length && !plan.some((x) => x.card); k++) {
+        const c = draw(s, plan[k].beat, taken);
+        if (c) { s.seen[c.id] = s.trip; plan[k] = { beat: plan[k].beat, card: c.id }; }
+      }
       return plan;
     }
 
@@ -139,6 +144,7 @@
         const j = ph.plan.findIndex((x, k) => k >= ph.at && x.card && !x.special);
         if (j < 0) return;
         ph.plan[j] = { beat: ph.plan[j].beat, card: p.card, special: true };
+        s.seen[p.card] = s.trip;
         s.planted.splice(s.planted.indexOf(p), 1);
       }
     }
