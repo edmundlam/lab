@@ -9,7 +9,6 @@
   };
   const paceFor = (setting) => PACES[setting] || null;
 
-  // Too much text squeezes every line to fit the cap, so no slip takes longer than `cap` ms.
   function plan(count, pace) {
     if (!pace) return { at: Array(count).fill(0), total: 0 };
     const per = pace.feed + pace.line, k = Math.min(1, (pace.cap - INTRO) / Math.max(1, count * per));

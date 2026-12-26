@@ -1,5 +1,4 @@
-/* Pilot Life v2 tap-to-explain: dotted terms in the page's text open a short note. Browser only.
-   The glossary is one table. `match` lists the case-sensitive forms that link in text; the header's meter names link too. */
+/* Pilot Life v2 tap-to-explain: dotted terms in the page's text open a short note. Browser only. */
 (function () {
   "use strict";
   const GLOSSARY = {
@@ -34,7 +33,6 @@
   for (const [k, e] of Object.entries(GLOSSARY)) for (const m of e.match) FORM[m] = k;
   const TERM_RE = new RegExp("\\b(?:" + Object.keys(FORM).sort((a, b) => b.length - a.length).map(esc).join("|") + ")\\b", "g");
 
-  // The page hands over its DOM helpers.
   function createGloss({ $, h }) {
     let from = null;
     function close(refocus) {
@@ -50,7 +48,6 @@
       g.hidden = false; $("#glossX").focus({ preventScroll: true });
     }
     const term = (key, label) => h("span", { class: "gl", role: "button", tabindex: "0", "data-term": key, "aria-haspopup": "dialog", text: label });
-    // Text with tappable terms: returns an array of strings and term spans.
     function rich(text) {
       const out = []; let last = 0; text = String(text);
       text.replace(TERM_RE, (m, i) => { out.push(text.slice(last, i), term(FORM[m], m)); last = i + m.length; return m; });
@@ -64,7 +61,6 @@
         h("div", { class: "row" }, h("button", { class: "go", type: "button", text: "CLOSE [ESC]", onclick: () => d.close() })));
       d.showModal();
     }
-    // One delegated listener for taps and Enter/Space on any term.
     document.addEventListener("click", (ev) => { const t = ev.target.closest && ev.target.closest(".gl"); if (t) open(t); else if (!ev.target.closest("#gloss")) close(false); });
     document.addEventListener("keydown", (ev) => {
       if (ev.key === "Escape" && close(true)) ev.preventDefault();

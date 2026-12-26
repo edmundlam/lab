@@ -12,13 +12,12 @@ const URL0 = "file://" + path.join(__dirname, "index.html");
 const SIZES = [{ name: "375", width: 375, height: 800 }, { name: "1280", width: 1280, height: 900 }];
 
 function loadPlaywright() {
-  try { return require("playwright"); } catch (e) { /* fall through */ }
+  try { return require("playwright"); } catch (e) { }
   const root = path.join(os.homedir(), ".npm/_npx");
-  for (const d of fs.existsSync(root) ? fs.readdirSync(root) : []) { try { return require(path.join(root, d, "node_modules/playwright")); } catch (e) { /* next */ } }
+  for (const d of fs.existsSync(root) ? fs.readdirSync(root) : []) { try { return require(path.join(root, d, "node_modules/playwright")); } catch (e) { } }
   throw new Error("Playwright not found: npx --yes playwright@latest install chromium");
 }
 
-// Scenarios: the first run position (seeded random walk) whose view satisfies `want`, as a move list.
 const SCENARIOS = {
   "setup-background": (v) => v.screen.kind === "setup" && v.screen.step === "background",
   "setup-home": (v) => v.screen.kind === "setup" && v.screen.step === "home",
@@ -68,7 +67,6 @@ async function pageChecks(page, label) {
   if (r.leak) bad(`${label}: placeholder text on screen: ${r.leak}`);
   if (r.posTab) bad(`${label}: positive tabindex`);
   if (r.noH1 || r.noMain) bad(`${label}: missing h1 or main landmark`);
-  // Focus order: Tab through everything and compare with DOM order of focusables.
   const order = await page.evaluate(() => {
     const sel = "button:not([disabled]),a[href],[tabindex='0'],[tabindex='-1']";
     const all = [...document.querySelectorAll(sel)].filter((e) => e.tabIndex >= 0 && e.offsetParent !== null);
@@ -107,7 +105,6 @@ async function main() {
     await ctx.close();
   }
 
-  // Playthrough by clicking: first enabled option every time, from a fresh page. Checks save, best, and that a replay link leaves the save alone.
   const ctx = await browser.newContext({ viewport: SIZES[0] }), page = await ctx.newPage();
   await page.addInitScript(() => localStorage.getItem("pilotlife2.settings") || localStorage.setItem("pilotlife2.settings", JSON.stringify({ print: "off" })));
   await page.goto(URL0 + "?seed=playthrough&abs=2");

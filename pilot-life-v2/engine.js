@@ -50,7 +50,6 @@
       for (const [b, p] of Object.entries(e.perks || {})) s.perks[b] = { ...s.perks[b], ...p };
     }
 
-    // ------------------------------------------------------------ ending and outs
     function end(s, cause) {
       const fits = content.endings.filter((e) => e.cause === cause && U.holds(s, e.when));
       const e = fits.reduce((a, b) => (b.priority > a.priority ? b : a));
@@ -59,7 +58,6 @@
       s.logbook.push(`${e.name}: ${s.years} years flown.`);
     }
 
-    /** The only place a run ends or a burner goes out. Returns true when the run ended. */
     function settle(s, tr) {
       for (const b of ["home", "friends"]) {
         if (s.out[b] || s.meters[b] > 0) continue;
@@ -75,10 +73,8 @@
       return !!hit;
     }
 
-    // ------------------------------------------------------------ planning
     const route = (s) => (s.roster ? ix.routes[s.roster.route] : null);
     const cooldownOk = (s, c) => s.seen[c.id] === undefined || s.trip - s.seen[c.id] >= (c.cooldown === undefined ? T.defaultCooldown : c.cooldown);
-    // With tuning.absurdity the setting re-weights cards by their `abs` (default 2); without it, cards above the setting are cut.
     const absWeight = (s, c) => { if (!T.absurdity) return 1; const l = T.absurdity.levels.find((x) => x.id === s.absurdity); const w = l && l.weight[c.abs || 2]; return w === undefined ? 1 : w; };
     const absOk = (s, c) => T.absurdity || (c.abs || 1) <= s.absurdity;
     const drawable = (s, c, taken, strict) =>
@@ -92,7 +88,6 @@
       }
       return null;
     }
-    /** Picks a text from `pool` that this run has not shown under `key`; once all are shown, the memory for `key` starts over. */
     function fresh(s, key, pool) {
       if (!pool.length) return "";
       const used = (s.used[key] = s.used[key] || []);
@@ -107,7 +102,6 @@
       return fill(s, fresh(s, "beat:" + beat, pool));
     }
 
-    /** Drops planted cards whose burner is out (out cards excepted: they exist because it is). */
     const pruneDead = (s) => { s.planted = s.planted.filter((p) => { const c = ix.cards[p.card]; return !(c && c.beat !== "out" && c.burner && s.out[c.burner]); }); };
 
     function planTrip(s) {
@@ -139,13 +133,11 @@
       const b = content.lines.bid, list = s.roster.granted ? b.granted[s.roster.route] : b.refused;
       return fill(s, Array.isArray(list) ? fresh(s, "bid:" + (s.roster.granted ? s.roster.route : "refused"), list) : list);
     }
-    /** The bid result prints only on the first trip after a bid. */
     function startTrip(s, tr, afterBid) {
       if (afterBid) s.beats.push(bidLine(s));
       s.phase = { kind: "trip", plan: planTrip(s), at: 0 };
       advance(s, tr);
     }
-    /** A burner that went out mid-trip puts its card into the next card slot of this trip, if any remain. */
     function injectDue(s) {
       const ph = s.phase;
       pruneDead(s);
@@ -156,7 +148,6 @@
         s.planted.splice(s.planted.indexOf(p), 1);
       }
     }
-    /** Skips line slots into the log; runs out the trip when no card slot is left. */
     function advance(s, tr) {
       const ph = s.phase;
       injectDue(s);
@@ -185,7 +176,6 @@
     }
     const nextTrip = (s, tr) => (s.trip % T.bidEvery === 0 ? (s.phase = { kind: "bid" }) : startTrip(s, tr));
 
-    // ------------------------------------------------------------ actions
     function chooseOption(s, tr, action) {
       const cur = V.current(content, s), it = V.visible(s, cur.list)[action.i];
       fx(s, tr, it.o.fx);
@@ -239,7 +229,6 @@
         case "crossroads": {
           const { it } = chooseOption(s, tr, action);
           const move = it.o;
-          // Staying keeps part of the bar and skips the next trip's crossroads; a move starts the new rung at 0.
           fx(s, tr, { career: (move.stay ? T.career?.afterStay ?? 50 : 0) - s.meters.career });
           if (move.stay) s.noCrossroadsThrough = s.trip + 1;
           if (settle(s, tr)) break;

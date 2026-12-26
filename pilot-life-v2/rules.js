@@ -13,7 +13,6 @@
   const inRange = (v, [lo, hi]) => v >= lo && v <= hi;
   const clamp = (x, lo, hi) => Math.min(hi, Math.max(lo, x));
 
-  /** Burners whose perk is on: in play, and at or above their perk threshold. */
   const perksActive = (s) => BURNERS.filter((b) => !s.out[b] && s.perks[b] && s.meters[b] >= s.perks[b].threshold);
 
   const rawVal = (s, k) => (k in s.meters ? s.meters[k] : s[k]);
@@ -49,7 +48,6 @@
   const rng = (r) => (r[0] === r[1] ? `${r[0]}` : r[1] >= 100 ? `${r[0]}+` : r[0] <= 0 ? `up to ${r[1]}` : `${r[0]}-${r[1]}`);
   const words = (id) => String(id).replace(/_/g, " ");
   const or = (ids) => ids.map(words).join(" or ");
-  /** One phrase per condition key: what the player would need. COND_KEYS is this table's keys, so lint rejects any key it cannot describe. */
   const LOCK_TEXT = {
     ...Object.fromEntries(RANGE_KEYS.map((k) => [k, (v) => `${NAME[k]} ${rng(v)}`])),
     level: (v) => "rank " + or(v),
@@ -68,7 +66,6 @@
   };
   const COND_KEYS = Object.keys(LOCK_TEXT);
   const phrases = (c) => Object.keys(c).map((k) => LOCK_TEXT[k](c[k])).join(", ");
-  /** Generated text for a locked option: what the player would have to change. */
   const lockedText = (c) => "Needs " + phrases(c);
 
   /** Writes meters, seniority, skill, regard, flags and planted on `s`. ctx: { skillMult, seniorityMax }. Returns trace lines. */
@@ -120,13 +117,11 @@
     }
   }
 
-  /** Chance the bid for `route` is granted; Reserve is always granted. */
   function bidOdds(s, tuning, route) {
     if (route.id === "reserve") return 1;
     const b = tuning.bid, bonus = perksActive(s).includes("file") ? s.perks.file.bidBonus || 0 : 0;
     return clamp(b.base + s.seniority * b.perSeniority + s.meters.file * b.perFile + bonus + (route.oddsAdj || 0), b.min, b.max);
   }
-  /** Chance the upgrade check passes with `score` added to skill. */
   const passOdds = (s, tuning, score) => { const c = tuning.check; return clamp(c.base + (s.skill + score - c.pivot) * c.perPoint, c.min, c.max); };
   /** First label in tuning.oddsLabels (highest `min` first) whose min the chance reaches. */
   const oddsLabel = (p, tuning) => tuning.oddsLabels.find((l) => p >= l.min).label;

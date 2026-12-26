@@ -19,22 +19,18 @@ const rate = (a, f) => (a.length ? a.filter(f).length / a.length : 0);
 const pct = (x) => (100 * x).toFixed(0).padStart(3) + "%";
 const clamp100 = (x) => Math.min(100, Math.max(0, x));
 
-// ---------------------------------------------------------------- policy helpers
 const pickRandom = (acts, ctx) => acts[Math.floor(ctx.rnd() * acts.length)];
-/** Highest score wins; ties go to a random one. */
 function best(acts, ctx, score) {
   let top = -Infinity, tied = [];
   for (const a of acts) { const sc = score(a); if (sc > top + 1e-9) { top = sc; tied = [a]; } else if (Math.abs(sc - top) <= 1e-9) tied.push(a); }
   return pickRandom(tied, ctx);
 }
-/** The real option (or crossroads move) behind a `choose` action. Oracle only. */
 const optOf = (ctx, a) => V.visible(ctx.state, V.current(ctx.content, ctx.state).list)[a.i].o;
 const after = (ctx, o) => Object.fromEntries(BAL.map((m) => [m, ctx.state.out[m] ? 100 : clamp100(ctx.state.meters[m] + (o.fx[m] || 0))]));
 const lowestOpen = (view) => view.header.meters.filter((m) => BAL.includes(m.id) && !m.out).sort((a, b) => a.value - b.value)[0].id;
 const fx = (o, m) => o.fx[m] || 0;
 const moveAct = (acts, ctx, want) => acts.find((a) => want(optOf(ctx, a)));
 
-/** Bid choice: first preferred route not marked LONG SHOT, with a priority. */
 function bidWith(prefs, priorityOf) {
   return (view, acts, ctx) => {
     const sc = view.screen, open = sc.priorities.map((p) => p.id);
@@ -45,7 +41,6 @@ function bidWith(prefs, priorityOf) {
 }
 const fixedPriority = (id) => (view, open) => (open.includes(id) ? id : open[0]);
 
-/** A policy from an option score and a crossroads rule. `guard` skips options that sink REST, FILE or MORALE below it. */
 function scored({ name, bid, score, guard = 10, crossroads }) {
   return {
     name, oracle: true,
@@ -60,13 +55,11 @@ function scored({ name, bid, score, guard = 10, crossroads }) {
 }
 const climb = (acts, ctx) => moveAct(acts, ctx, (o) => o.check) || moveAct(acts, ctx, (o) => !o.stay);
 
-/** The balanced bot takes a promotion move when it would leave every balance meter at or above this. */
 const CLIMB_FLOOR = 25;
 
 const POLICIES = {
   random: { name: "random", oracle: false, pick: (view, acts, ctx) => pickRandom(acts, ctx) },
 
-  /** Maximises the lowest balance meter after each option. */
   balanced: {
     name: "balanced", oracle: true,
     pick(view, acts, ctx) {
@@ -95,14 +88,12 @@ const POLICIES = {
     crossroads: (acts, ctx) => moveAct(acts, ctx, (o) => o.stay),
   }),
 
-  /** Chases CAREER and skill and ignores what it costs FILE. */
   cornerCutter: scored({
     name: "cornerCutter", bid: bidWith(["overtime", "long", "short", "reserve"], fixedPriority("rest")), guard: 5,
     score: (o) => 2 * fx(o, "career") + 3 * fx(o, "skill") + 4 * fx(o, "check") + fx(o, "seniority") + 0.5 * fx(o, "rest"),
     crossroads: climb,
   }),
 
-  /** Picks the option with the fewest preview dots. It needs no oracle: that is the point. */
   avoidDots: {
     name: "avoidDots", oracle: false,
     pick(view, acts, ctx) {
@@ -115,7 +106,6 @@ const POLICIES = {
 };
 
 const EARLY = { grounded: "rest", released: "file", burnout: "morale" };
-/** A policy that steers toward one ending, read from its `when` and cause. */
 function chase(content, endingId) {
   const e = content.endings.find((x) => x.id === endingId), w = { ...(e.when || {}) };
   const want = {}, flags = w.flags || [], early = EARLY[e.cause];
@@ -139,7 +129,6 @@ function chase(content, endingId) {
       const safe = early ? acts : acts.filter((a) => { const post = after(ctx, optOf(ctx, a)); return ["rest", "file", "morale"].every((m) => want[m] < 0 || post[m] >= 12); });
       return best(safe.length ? safe : acts, ctx, (a) => {
         const o = optOf(ctx, a);
-        // CAREER comes from choices, so an ending that needs a higher rung chases CAREER and check points until it gets there.
         const climbing = level && level !== "sister" && ctx.state.level !== level ? fx(o, "career") + 3 * fx(o, "check") : 0;
         return Object.entries(want).reduce((t, [m, wt]) => t + wt * fx(o, m), 0) + climbing + 6 * flags.filter((f) => (o.fx.flag || []).includes(f)).length;
       });
@@ -147,7 +136,6 @@ function chase(content, endingId) {
   };
 }
 
-// ---------------------------------------------------------------- one run
 /** Plays one run. Setup cycles through background x home setup by `idx` unless the policy picks its own. */
 function runOne(content, engine, policy, seed, idx, trace) {
   const bgs = content.setup.backgrounds, homes = content.setup.homeSetups;
@@ -176,7 +164,6 @@ function runOne(content, engine, policy, seed, idx, trace) {
 
 const simulate = (content, engine, policy, n, seedBase = "sim") => Array.from({ length: n }, (_, i) => runOne(content, engine, policy, `${seedBase}-${i}`, i));
 
-// ---------------------------------------------------------------- stats
 function summarise(runs, T) {
   const early = (r) => r.cause !== "retired";
   const outAny = runs.filter((r) => r.out.home || r.out.friends), noOut = runs.filter((r) => !(r.out.home || r.out.friends)), checked = runs.filter((r) => r.check);
@@ -213,7 +200,6 @@ function report(stats) {
   return out.join("\n");
 }
 
-// ---------------------------------------------------------------- gates
 const inBand = (x, [lo, hi]) => x >= lo && x <= hi;
 /** Runs every policy and every chase, then checks the bands in tuning.balance. Returns { ok, failures, stats, drawCounts }. */
 function check(content, opts = {}) {
@@ -245,7 +231,6 @@ function check(content, opts = {}) {
   if (!inBand(stats.lifeFirst.early, B.lifeFirstEarly)) fail(`lifeFirst early-end rate ${pct(stats.lifeFirst.early).trim()} outside ${B.lifeFirstEarly}`);
   if (stats.lifeFirst.causes.released > B.lifeFirstReleasedMax) fail(`lifeFirst is released in ${pct(stats.lifeFirst.causes.released).trim()} of runs, above ${B.lifeFirstReleasedMax}`);
 
-  // Crossroads timing should come from play, not a timer: the first crossroads trip varies within a policy and between policies.
   const firstX = players.flatMap((p) => stats[p].firstX), xMeans = players.filter((p) => stats[p].firstX.length >= 10).map((p) => mean(stats[p].firstX));
   if (sd(firstX) < B.crossroadsSpread.minSd) fail(`first crossroads trip sd ${sd(firstX).toFixed(2)} below ${B.crossroadsSpread.minSd}`);
   if (Math.max(...xMeans) - Math.min(...xMeans) < B.crossroadsSpread.minPolicyRange) fail(`first crossroads mean differs by ${(Math.max(...xMeans) - Math.min(...xMeans)).toFixed(2)} trips across policies, below ${B.crossroadsSpread.minPolicyRange}`);
@@ -256,8 +241,6 @@ function check(content, opts = {}) {
 
   const drawCounts = {};
   for (const r of allRuns) for (const id of r.drawn) drawCounts[id] = (drawCounts[id] || 0) + 1;
-  // Callback cards (when.flags met_<castId>) depend on a chain of luck, so they are checked structurally instead:
-  // the flag's cast member must exist and its role must be used by some card that sets the flag when resolved.
   const callback = (c) => ((c.when && c.when.flags) || []).filter((f) => f.startsWith("met_"));
   const cards = Object.values(V.index(content).cards);
   const roleUsed = (castId) => { const m = content.cast.find((x) => x.id === castId); return !!m && cards.some((c) => c.cast === m.role); };
@@ -268,7 +251,6 @@ function check(content, opts = {}) {
   return { ok: !failures.length, failures, stats, drawCounts };
 }
 
-// ---------------------------------------------------------------- cli
 function main(argv) {
   const o = { policy: "all", n: 300 };
   for (let i = 0; i < argv.length; i++) {

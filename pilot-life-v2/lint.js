@@ -13,14 +13,12 @@
     const T = content.tuning, ladder = content.ladder, levelIds = ladder.levels.map((l) => l.id);
     const roles = [...new Set(content.cast.map((c) => c.role))];
 
-    // cards, with where they live
     const cards = [];
     for (const b of BEATS) for (const c of content.decks[b]) cards.push({ c, deck: b });
     for (const c of content.decks.special) cards.push({ c, deck: c.beat });
     const special = { check: content.decks.special.filter((c) => c.beat === "check"), out: content.decks.special.filter((c) => c.beat === "out") };
     const cardIds = new Set(cards.map((x) => x.c.id));
 
-    // unique ids
     const dupes = (where, ids) => ids.forEach((id, i) => ids.indexOf(id) !== i && bad(where, `duplicate id ${id}`));
     dupes("cards", cards.map((x) => x.c.id));
     dupes("cast", content.cast.map((c) => c.id));
@@ -31,13 +29,11 @@
     dupes("backgrounds", content.setup.backgrounds.map((b) => b.id));
     dupes("homeSetups", content.setup.homeSetups.map((b) => b.id));
 
-    // no dots / preview / badge anywhere
     (function walk(v, path) {
       if (!v || typeof v !== "object") return;
       for (const [k, x] of Object.entries(v)) { if (BANNED.includes(k) && path !== "content.tuning") bad(path, `banned key "${k}" (dots are derived)`); walk(x, `${path}.${k}`); }
     })(content, "content");
 
-    // closed key sets
     const rangeOk = (r) => Array.isArray(r) && r.length === 2 && r.every(Number.isFinite) && r[0] <= r[1];
     function checkCond(c, where) {
       if (!c) return;
@@ -65,7 +61,6 @@
       }
     }
 
-    // options (cards and moves share one shape)
     const header = U.METERS;
     function checkOption(o, where, burner) {
       checkCond(o.when, `${where}.when`);
@@ -97,7 +92,6 @@
     for (const step of [1, 2, 3]) special.check.some((c) => c.step === step) || bad("special.check", `no card for step ${step}`);
     for (const b of ["home", "friends"]) special.out.some((c) => c.burner === b) || bad("special.out", `no out card for ${b}`);
 
-    // ladder
     for (const m of ladder.moves) {
       const w = `move ${m.id}`;
       if (m.from !== "*" && !levelIds.includes(m.from)) bad(w, `unknown from ${m.from}`);
@@ -112,13 +106,11 @@
     ladder.routes.forEach((r) => checkCond(r.when, `route ${r.id}.when`));
     for (const b of U.BURNERS) if (!ladder.priorities.some((p) => p.id === b)) bad("ladder.priorities", `missing ${b}`);
 
-    // setup entries
     for (const e of [...content.setup.backgrounds, ...content.setup.homeSetups]) {
       for (const m of Object.keys(e.start || {})) header.includes(m) || bad(`setup ${e.id}`, `unknown meter ${m}`);
       for (const b of Object.keys(e.perks || {})) U.BURNERS.includes(b) || bad(`setup ${e.id}`, `unknown perk ${b}`);
     }
 
-    // cast: every role is bound at every level that uses it
     const checkFrom = ladder.moves.filter((m) => m.check).map((m) => m.from);
     for (const { c } of cards) {
       if (!c.cast) continue;
@@ -127,7 +119,6 @@
     }
     content.cast.forEach((m) => (m.levels || []).forEach((l) => levelIds.includes(l) || bad(`cast ${m.id}`, `unknown level ${l}`)));
 
-    // deck depth with HOME / FRIENDS out
     const min = T.lintMinDrawable === undefined ? 2 : T.lintMinDrawable;
     for (const deck of BEATS) for (const l of levelIds) for (const outs of [[], ["home"], ["friends"], ["home", "friends"]]) {
       if (deck === "home" && outs.length === 2) continue;
@@ -141,11 +132,9 @@
       if (n < min) bad(`deck ${deck}`, `only ${n} drawable cards at level ${l} with ${outs.join("+") || "nothing"} out (need ${min})`);
     }
 
-    // endings
     for (const e of content.endings) { checkCond(e.when, `ending ${e.id}.when`); if (!CAUSES.includes(e.cause)) bad(`ending ${e.id}`, `unknown cause ${e.cause}`); if (!Number.isFinite(e.priority)) bad(`ending ${e.id}`, "needs a numeric priority"); }
     for (const cause of CAUSES) if (!content.endings.some((e) => e.cause === cause && !e.when)) bad("endings", `cause ${cause} needs a fallback ending without \`when\``);
 
-    // lines
     for (const b of BEATS) {
       const ls = (content.lines.beats[b] || []).map((l) => (typeof l === "string" ? { text: l } : l));
       if (!ls.some((l) => !l.when)) bad(`lines.${b}`, "needs a line without `when`");
@@ -155,7 +144,6 @@
     if (!bid.refused || !asList(bid.refused).length) bad("lines.bid", "missing refused");
     for (const r of ladder.routes) if (!bid.granted || !asList(bid.granted[r.id]).length) bad("lines.bid", `missing granted line for route ${r.id}`);
 
-    // text slots
     const slotsIn = (text, where) => { for (const m of String(text || "").matchAll(/\{(\w+)(?:\.(\w+))?\}/g)) { const [, a, b] = m; if (b ? !(roles.includes(a) && ["name", "blurb"].includes(b)) : !["route", "priority"].includes(a)) bad(where, `unknown text slot ${m[0]}`); } };
     for (const { c } of cards) { slotsIn(c.title, `card ${c.id}.title`); slotsIn(c.text, `card ${c.id}.text`); c.options.forEach((o, i) => { slotsIn(o.label, `card ${c.id}.options[${i}].label`); slotsIn(o.out, `card ${c.id}.options[${i}].out`); slotsIn(o.why, `card ${c.id}.options[${i}].why`); }); }
     for (const m of ladder.moves) { slotsIn(m.label, `move ${m.id}.label`); slotsIn(m.out, `move ${m.id}.out`); }

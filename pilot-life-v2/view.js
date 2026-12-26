@@ -6,11 +6,9 @@
   const R = node ? require("./rng.js") : globalThis.PL2.rng;
 
   const BEATS = ["assignment", "air", "ground", "return", "home"];
-  /** Check, out and skeleton cards, split out of the flat `decks.special` list by their `beat`. */
   const special = (content) => Object.fromEntries(["check", "out", "skeleton"].map((k) => [k, content.decks.special.filter((c) => c.beat === k)]));
   const byId = (arr) => Object.fromEntries(arr.map((x) => [x.id, x]));
   const cache = new WeakMap();
-  /** Lookup tables for one content object, built once. */
   function index(content) {
     if (!cache.has(content)) {
       const cards = [...BEATS.flatMap((b) => content.decks[b]), ...content.decks.special];
@@ -19,7 +17,6 @@
     return cache.get(content);
   }
 
-  /** The card (or crossroads moves) the player is answering now, or null. */
   function current(content, s) {
     const ix = index(content), ph = s.phase;
     if (ph.kind === "trip") { const card = ix.cards[ph.plan[ph.at].card]; return { card, beat: ph.plan[ph.at].beat, list: card.options }; }
@@ -33,7 +30,6 @@
     return list.filter((o) => !U.readsOut(s, o.when)).map((o, i) => ({ i, o, locked: U.holds(s, o.when) ? null : o.why || U.lockedText(o.when) }));
   }
 
-  /** True when `fx` alone, plus the MORALE hit of a life burner it puts out, would take REST, FILE or MORALE to 0. */
   function endsRun(s, fx, T) {
     const after = (m) => s.meters[m] + (fx[m] || 0);
     const outs = ["home", "friends"].filter((b) => !s.out[b] && after(b) <= 0).length;
@@ -67,7 +63,6 @@
         if (s.out[id]) m.out = true;
         return m;
       }),
-      // `best` is the most senior value: No. 1 on a list, the top of a raw score.
       seniority: T.seniorityListSize ? { n: T.seniorityListSize - Math.round((s.seniority / T.seniorityMax) * (T.seniorityListSize - 1)), of: T.seniorityListSize, best: 1 } : { n: s.seniority, of: T.seniorityMax, best: T.seniorityMax },
       roster: s.roster ? { route: U.fillText(s, "{route}", content), priority: U.fillText(s, "{priority}", content) } : null,
       years: s.years, age: s.startAge + s.years, level: ix.levels[s.level].name, trip: s.trip,
@@ -97,7 +92,6 @@
       screen = { kind: "check", step: ph.step, title: fill(cur.card.title), text: fill(cur.card.text), options: visible(s, cur.list).map(optView) };
     } else if (ph.kind === "crossroads") {
       const cur = current(content, s);
-      // A variant hashed from seed, level and trip: fixed per run and crossroads, and it never draws from the game rng.
       const lv = ix.levels[s.level], vs = lv.crossroadsVariants;
       const text = (vs && vs.length ? vs[R.cyrb53(`${s.seed}:${s.level}:${s.trip}`) % vs.length] : lv.crossroads) || (content.ladder.crossroads && content.ladder.crossroads.text) || "A fork in the roster.";
       const odds = U.oddsLabel(U.passOdds(s, T, 0), T);

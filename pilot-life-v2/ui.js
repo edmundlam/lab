@@ -1,5 +1,4 @@
-/* Pilot Life v2 UI: the only DOM code. It renders getView, sends actions from view.actions, and saves {seed, absurdity, moves}.
-   There is no game logic here: every number and word on screen comes from the view. */
+/* Pilot Life v2 UI: the only DOM code. It renders getView, sends actions from view.actions, and saves {seed, absurdity, moves}. */
 (function () {
   "use strict";
   const P = globalThis.PL2, E = P.engine.createEngine(P.CONTENT), M = P.moves, V = P.view;
@@ -17,23 +16,20 @@
   const gloss = P.gloss.createGloss({ $, h });
   const rich = gloss.rich;
 
-  // ------------------------------------------------------------ storage (one key per thing, v1 style)
   const store = {
     get(k, d) { try { return JSON.parse(localStorage.getItem("pilotlife2." + k)) ?? d; } catch (e) { return d; } },
-    set(k, v) { try { localStorage.setItem("pilotlife2." + k, JSON.stringify(v)); } catch (e) { /* private mode */ } },
+    set(k, v) { try { localStorage.setItem("pilotlife2." + k, JSON.stringify(v)); } catch (e) { } },
   };
   const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const S = { print: "normal", ...(reduced ? { print: "off" } : {}), ...store.get("settings", {}) };
   const PRINTS = ["normal", "fast", "off"];
 
-  // ------------------------------------------------------------ analytics: run_start and run_end only, never from replays
   function track(name, data) {
     if (G.sandbox) return;
-    try { if (window.umami && typeof window.umami.track === "function") window.umami.track(name, data); } catch (e) { /* analytics must never break play */ }
+    try { if (window.umami && typeof window.umami.track === "function") window.umami.track(name, data); } catch (e) { }
   }
   const yearsBucket = (n) => (n < 10 ? "<10" : n < 20 ? "10-19" : n < 30 ? "20-29" : "30+");
 
-  // ------------------------------------------------------------ run session
   const G = { seed: "", abs: 2, moves: [], sandbox: false, state: null, view: null, prev: null, bid: {}, newBest: false, bestBefore: 0, timers: [] };
   const randomSeed = () => String(Math.floor(Math.random() * 1e6));
   const parseAbs = (x) => (["1", "2", "3"].includes(String(x)) ? Number(x) : null);
@@ -71,7 +67,6 @@
   const chooseAction = (i) => act((a) => a.t === "choose" && a.i === i);
   function flash(msg) { const e = $("#screen").appendChild(h("p", { class: "err", role: "alert", text: msg })); setTimeout(() => e.remove(), 4000); }
 
-  // ------------------------------------------------------------ pieces
   const NAMES = { rest: "REST", home: "HOME", friends: "FRIENDS", file: "FILE", morale: "MORALE", career: "CAREER" };
   const dots = (n) => "●".repeat(n) + "○".repeat(3 - n);
 
@@ -136,7 +131,6 @@
   }
   const pickChoice = (o) => doAct(chooseAction(o.i));
 
-  // ------------------------------------------------------------ screens
   function setup(sc) {
     const pick = (o) => doAct(act((a) => a.id === o.id));
     return [
@@ -217,7 +211,6 @@
     return `${base}?seed=${encodeURIComponent(G.seed)}&abs=${G.abs}&moves=${encodeURIComponent(G.moves.join("; "))}`;
   }
 
-  // ------------------------------------------------------------ render
   function render(keepLog) {
     const v = G.view, sc = v.screen;
     renderHeader(v.header);
@@ -230,7 +223,6 @@
     if (!keepLog) { const t = $("#ttl"); if (t) t.focus({ preventScroll: false }); }
   }
 
-  // ------------------------------------------------------------ wiring
   $("#btnGloss").onclick = gloss.glossaryDialog;
   $("#btnPrint").onclick = () => { S.print = PRINTS[(PRINTS.indexOf(S.print) + 1) % PRINTS.length]; store.set("settings", S); render(false); };
   $("#btnNew").onclick = () => {

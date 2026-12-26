@@ -13,19 +13,16 @@ const U = require("./rules.js");
 const R = require("./rng.js");
 const { makeFixture, card, o } = require("./test-fixture.js");
 
-// ---------------------------------------------------------------- helpers
 const SETUP = ["bg plain", "home single"];
 const engineOf = (over) => { const content = makeFixture(over); return { content, e: createEngine(content) }; };
 const start = (e, moves = SETUP, seed = "t") => e.replay(seed, {}, moves);
 const kind = (e, s) => e.getView(s).screen.kind;
 const first = (e, s) => e.legalActions(s)[0];
-/** Plays `pick(view)` (default: first legal action) until `stop(state)` or the run ends. */
 function drive(e, s, { pick = (v) => v.actions[0], stop = () => false, max = 400 } = {}) {
   for (let n = 0; n < max && s.phase.kind !== "end" && !stop(s); n++) s = e.act(s, pick(e.getView(s), s)).state;
   return s;
 }
 const toTrip = (e, moves = SETUP, bid = "bid short rest") => e.replay("t", {}, [...moves, bid]);
-/** Content whose cards move nothing that could end a run, for tests about the clock, the ladder and endings. */
 const calm = (n = 3) => Object.fromEntries(["assignment", "air", "ground", "return"].map((b) => [b, Array.from({ length: n }, (_, i) => card(`${b}_${i}`, b, { options: [o("A", { morale: +1 }, "a"), o("B", { morale: +1 }, "b")] }))]));
 const calmDecks = (over = {}) => ({ ...makeFixture().decks, ...calm(), ...over });
 const every5 = { cardsPerTrip: [5, 5] };
@@ -37,7 +34,6 @@ const beatsOfTrip = (e, s) => {
   return seen;
 };
 
-// ---------------------------------------------------------------- moves and rng
 test("parseMove(formatMove(a)) is the identity and bad moves throw illegal", () => {
   for (const a of [{ t: "background", id: "x" }, { t: "home", id: "y" }, { t: "choose", i: 2 }, { t: "bid", route: "long", priority: "home" }, { t: "next" }]) assert.deepEqual(parseMove(formatMove(a)), a);
   assert.equal(formatMove({ t: "choose", i: 1 }), "c 2");
@@ -52,7 +48,6 @@ test("rng is deterministic per seed and stays in [0,1)", () => {
   assert.equal(R.weighted({ rng: 1 }, [1, 2], () => 0), undefined);
 });
 
-// ---------------------------------------------------------------- rules
 test("applyFx clamps to 0..100 and MORALE to its cap, and drops deltas to a burner that is out", () => {
   const { e } = engineOf();
   const s = JSON.parse(JSON.stringify(start(e)));
@@ -74,7 +69,6 @@ test("previewOf buckets by size and ignores direction; lockedText names what is 
   assert.match(U.lockedText({ friends: [40, 100], perk: ["rest"] }), /FRIENDS 40\+.*REST perk/);
 });
 
-// ---------------------------------------------------------------- setup, bid
 test("setup: background and home setup overlay the start meters, drain and perks", () => {
   const { e } = engineOf();
   const s = start(e, ["bg cadet", "home kids"]);
@@ -120,7 +114,6 @@ test("bid screen: hidden routes are absent, odds are labelled, an out burner can
   assert.ok(!e.legalActions(s).some((a) => a.priority === "home"));
 });
 
-// ---------------------------------------------------------------- trips and cards
 test("a trip walks five beats in order, with two or three cards by default", () => {
   const { e } = engineOf({ decks: calmDecks({ home: [homeNeutral("h1", "home"), homeNeutral("h2", "home"), homeNeutral("h3", "friends")] }) });
   for (const seed of ["a", "b", "c", "d", "e"]) {
@@ -229,7 +222,6 @@ test("routes bias draws toward cards that name the granted route", () => {
   assert.ok(favs > 30, `favoured ${favs}/40`);
 });
 
-// ---------------------------------------------------------------- skeletons, outs, endings
 test("a let-go report plants a skeleton that replaces a card inside its window", () => {
   const ret = makeFixture().decks.return[0];
   const { e } = engineOf({ tuning: { ...every5, drain: { rest: 0, home: 0, friends: 0, file: 0, morale: 0, priorityMult: 1 } }, decks: calmDecks({ return: [ret] }) });
@@ -337,7 +329,6 @@ test("the HOME perk refills MORALE each trip, the REST perk doubles skill gains,
   assert.equal(odds(50), "EVEN");
 });
 
-// ---------------------------------------------------------------- ladder and upgrade check
 const ladderTuning = (extra = {}) => ({ careerPerTrip: 100, seniorityPerTrip: 0, retireAge: 99, drain: { rest: 0, home: 0, friends: 0, file: 0, morale: 0, priorityMult: 1 }, ...extra });
 const ladderContent = (extra) => ({ tuning: ladderTuning(extra), decks: calmDecks({ home: [homeNeutral("h1", "home"), homeNeutral("h2", "home"), homeNeutral("h3", "friends")] }) });
 const stopAt = (k) => ({ stop: (x) => x.phase.kind === k });
@@ -365,7 +356,6 @@ test("a full CAREER bar opens a crossroads whose move changes the level, resets 
   assert.equal(e.getView(s).screen.checkOdds, undefined);
 });
 
-/** Plays to the fork at the short-haul level, ready to pick the captain move. */
 function atFork(e) {
   let s = drive(e, toTrip(e), { ...stopAt("crossroads") });
   s = e.act(s, pickMove(e, "to_short")(e.getView(s))).state;
@@ -411,7 +401,6 @@ test("check options move the pass score: honest answers pass, wild ones fail, wi
   assert.equal(run("Improvise"), "short");
 });
 
-// ---------------------------------------------------------------- purity, replay, whole runs
 test("replay is deterministic and act leaves its input untouched", () => {
   const { e } = engineOf();
   const moves = [...SETUP, "bid short rest", "c 1", "c 1", "c 1"];
@@ -459,7 +448,6 @@ test("an illegal action throws `illegal:` and lists the legal moves", () => {
   assert.throws(() => e.act(e.newGame("x"), { t: "choose", i: 0 }), /^Error: illegal: .*bg pilot_kid/);
 });
 
-// ---------------------------------------------------------------- lint
 test("the fixture lints clean", () => assert.deepEqual(lintContent(makeFixture()), []));
 
 test("lintContent catches each class of content mistake", () => {
@@ -497,7 +485,6 @@ test("lintContent catches each class of content mistake", () => {
   bad((c) => (c.setup.backgrounds[0].start = { stamina: 5 }), /unknown meter stamina/);
 });
 
-// ---------------------------------------------------------------- cli
 test("cli replays moves, exits 2 on an illegal move and lists what is legal", () => {
   const cli = path.join(__dirname, "cli.js");
   const run = (...args) => spawnSync(process.execPath, [cli, "--fixture", "--seed", "7", ...args], { encoding: "utf8" });
@@ -510,7 +497,6 @@ test("cli replays moves, exits 2 on an illegal move and lists what is legal", ()
   assert.match(bad.stdout, /bg pilot_kid/);
 });
 
-// ---------------------------------------------------------------- real content (gated on content/index.js)
 const contentFile = path.join(__dirname, "content", "index.js");
 test("real content lints clean and a seeded smoke run reaches an ending", { skip: fs.existsSync(contentFile) ? false : "content/index.js not present yet" }, () => {
   const CONTENT = require(contentFile);
@@ -523,7 +509,6 @@ test("real content lints clean and a seeded smoke run reaches an ending", { skip
   }
 });
 
-// ---------------------------------------------------------------- vocabulary shared with the real content
 test("a background's age replaces the start age, so an older start retires sooner", () => {
   const bg = { id: "old", name: "Old", blurb: "", age: 28, seniority: 5 };
   const { e } = engineOf({ tuning: { retireAge: 31, drain: { rest: 0, home: 0, friends: 0, file: 0, morale: 0, priorityMult: 1 } }, decks: calmDecks({ home: [homeNeutral("h1", "home"), homeNeutral("h2", "home"), homeNeutral("h3", "friends")] }), setup: { ...makeFixture().setup, backgrounds: [bg] } });
@@ -553,7 +538,6 @@ test("balance gate: the real content meets the tuning.balance bands on a small f
   assert.deepEqual(res.failures, []);
 });
 
-// ---------------------------------------------------------------- settle runs after every effect, on every path
 const ladderPatched = (patch) => { const l = makeFixture().ladder; return { ...l, moves: l.moves.map((m) => (patch[m.id] ? { ...m, fx: { ...m.fx, ...patch[m.id] } } : m)) }; };
 const specialPatched = (id, fx) => makeFixture().decks.special.map((c) => (c.id === id ? { ...c, options: c.options.map((x) => ({ ...x, fx: { ...x.fx, ...fx } })) } : c));
 const causeOf = (e, s) => (s.phase.kind === "end" ? e.getView(s).screen.cause : s.phase.kind);
@@ -599,7 +583,6 @@ test("settle: an out card or a skeleton that empties a job meter ends the run", 
   assert.equal(causeOf(sk.e, sk.e.act(at, first(sk.e, at)).state), "released");
 });
 
-// ---------------------------------------------------------------- no-repeat window
 const linesOf3 = () => ({
   beats: Object.fromEntries(["assignment", "air", "ground", "return", "home"].map((b) => [b, [1, 2, 3].map((k) => `${b} line ${k}.`)])),
   bid: { granted: { short: ["Short A.", "Short B."], long: ["Long A."], reserve: ["Reserve A."] }, refused: ["Refused A."] },
@@ -647,7 +630,6 @@ test("cards respect tuning.defaultCooldown when the deck has enough cards", () =
   }
 });
 
-// ---------------------------------------------------------------- staying put
 test("staying put at a crossroads sets CAREER to tuning.career.afterStay (default 50) and skips the next trip's crossroads", () => {
   for (const [career, want] of [[undefined, 50], [{ afterStay: 30 }, 30]]) {
     const { e } = engineOf(ladderContent(career ? { career } : {}));

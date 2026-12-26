@@ -1,4 +1,4 @@
-/* Pilot Life v2 move grammar: `bg pilot_kid`, `home kids`, `bid long home`, `c 2` (1-based), `next`. */
+/* Pilot Life v2 move grammar: `bg cadet`, `home kids`, `bid long home`, `c 2` (1-based), `next`. */
 (function () {
   "use strict";
   function parseMove(str) {

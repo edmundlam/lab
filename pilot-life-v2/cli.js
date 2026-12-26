@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 "use strict";
 /* Stateless frontend: replays --moves from --seed, then prints the screen and the legal moves.
-   node pilot-life-v2/cli.js --seed 42 --moves "bg pilot_kid; home kids; bid short rest; c 1" [--abs 1-3] [--json] [--fixture] */
+   node pilot-life-v2/cli.js --seed 42 --moves "bg cadet; home kids; bid short rest; c 1" [--abs 1-3] [--json] [--fixture] */
 const { createEngine } = require("./engine.js");
 
 function parseArgs(argv) {
