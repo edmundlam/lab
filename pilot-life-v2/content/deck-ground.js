@@ -220,7 +220,7 @@
           out: "You are asleep by 21:15 in earplugs. The lates are still laughing in the corridor at midnight, faintly." }
       ] },
 
-    { id: "gnd_tour_day_three", beat: "ground", title: "FOURTH CITY, DAY THREE", when: { route: ["overtime", "reserve"], level: ["sister", "short", "captain"] }, cooldown: 8,
+    { id: "gnd_tour_day_three", beat: "ground", title: "THIRD CITY, NIGHT THREE", when: { route: ["overtime", "reserve"], level: ["sister", "short", "captain"] }, cooldown: 8,
       text: "Night three of a five-day tour: Porto, Hamburg, and tonight Naples. You have unpacked nothing since Monday, and rostering's request window closes tonight.",
       options: [
         { label: "Request there-and-backs next month", fx: { home: 5, morale: -3 },
@@ -229,7 +229,7 @@
           out: "More cities, more allowances. Home learns where you are from the roster on the fridge." }
       ] },
 
-    { id: "gnd_downtown_bus", beat: "ground", title: "THE DOWNTOWN HOTEL", when: { route: ["long"] },
+    { id: "gnd_downtown_bus", beat: "ground", title: "THE CITY-CENTRE HOTEL", when: { route: ["long"] },
       text: "The company moved the crew hotel to the city centre, for the longer layovers. The bus from the airport takes an hour and forty minutes each way, in traffic.",
       options: [
         { label: "Go out, you are in the centre now", fx: { morale: 6, rest: -6 },
