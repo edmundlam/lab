@@ -50,7 +50,35 @@ function find(want) {
 const problems = [];
 const bad = (m) => { problems.push(m); console.log("  PROBLEM: " + m); };
 
+// WCAG 2 contrast of two [r,g,b] colours in 0..255.
+function contrast(a, b) {
+  const lum = (c) => c.map((v) => (v /= 255) <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4).reduce((s, v, i) => s + v * [0.2126, 0.7152, 0.0722][i], 0);
+  const [hi, lo] = [lum(a), lum(b)].sort((x, y) => y - x);
+  return (hi + 0.05) / (lo + 0.05);
+}
+
+const slipClasses = new Set();
+async function slipContrast(page, label) {
+  const r = await page.evaluate(() => {
+    const rgba = (css) => { const el = document.createElement("i"); el.style.color = css; document.body.append(el); const m = getComputedStyle(el).color.match(/[\d.]+/g).map(Number); el.remove(); return m; };
+    const root = getComputedStyle(document.documentElement);
+    const papers = ["--paper", "--paper2"].map((v) => [v, rgba(root.getPropertyValue(v))]);
+    const lines = [...document.querySelectorAll("#log p")].filter((p) => p.offsetParent !== null && p.textContent.trim())
+      .map((p) => ({ cls: p.className || "(none)", text: p.textContent.trim().slice(0, 40), color: rgba(getComputedStyle(p).color) }));
+    return { papers, lines };
+  });
+  for (const ln of r.lines) {
+    slipClasses.add(ln.cls);
+    const [cr, cg, cb, ca = 1] = ln.color;
+    for (const [name, bg] of r.papers) {
+      const ratio = contrast([cr, cg, cb].map((c, i) => c * ca + bg[i] * (1 - ca)), bg);
+      if (ratio < 4.5) { bad(`${label}: #log p.${ln.cls} "${ln.text}" contrast ${ratio.toFixed(2)}:1 on ${name} (needs 4.5)`); break; }
+    }
+  }
+}
+
 async function pageChecks(page, label) {
+  await slipContrast(page, label);
   const r = await page.evaluate(() => {
     const out = { names: [], overflow: document.documentElement.scrollWidth > innerWidth + 1, posTab: [...document.querySelectorAll("[tabindex]")].filter((e) => Number(e.getAttribute("tabindex")) > 0).length };
     for (const b of document.querySelectorAll("button,[role=button],a[href]")) {
@@ -169,6 +197,7 @@ async function main() {
     await page.reload(); await page.waitForSelector(".pass");
   }
   await browser.close();
+  for (const c of ["out", "dim"]) if (!slipClasses.has(c)) bad(`no screen showed a #log p.${c} line, so its contrast went unchecked`);
   console.log(problems.length ? `\n${problems.length} problem(s)` : "\nui-check: all clear");
   process.exit(problems.length ? 1 : 0);
 }
