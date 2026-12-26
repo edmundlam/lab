@@ -12,12 +12,13 @@
 
     // Drain per trip on each balance meter, in endTrip. Small on purpose: cards decide the run, the drain only
     // stops a pilot from parking. REST is low because cards already cost REST on average (about -1.2 a card). The bid-priority burner drains at priorityMult. Home setups override per key.
-    drain: { rest: 1, home: 3, friends: 5, file: 1, morale: 2, priorityMult: 0.5 },
+    drain: { rest: 1, home: 3, friends: 6, file: 1, morale: 3, priorityMult: 0.5 },
 
     // Trip shape: of the five beats, this many [min, max] become cards; the rest are one-liners from lines.js.
     cardsPerTrip: [2, 3],
     // Cooldown in trips for a card that names none, and draw weight for a card that names none.
-    defaultCooldown: 4,
+    // 6 trips is 12 years: a card seen in a run does not come back within about five trips.
+    defaultCooldown: 6,
     defaultWeight: 1,
 
     // Bid season every bidEvery trips (and before the first trip).
@@ -37,7 +38,7 @@
 
     // A life burner going out: an immediate MORALE hit and a lasting cut to the MORALE ceiling.
     // Both out leaves a cap of 50, which is the ADR's "burning both is a real risk".
-    out: { moraleHit: 15, capDrop: 30 },
+    out: { moraleHit: 20, capDrop: 30 },
 
     // Seniority is a 0-100 score (higher is more senior). The view shows it as a list number out of listSize.
     // Crossroads moves to a new list knock it down (ladder.js).
@@ -46,9 +47,12 @@
     seniorityListSize: 900,
 
     // CAREER fills by careerPerTrip + seniority*careerFromSeniority each trip, plus card effects; 100 opens a crossroads.
-    // At seniority 20 that is about 18 a trip: a crossroads near trip 5, a second near trip 11, and room for one retry.
-    careerPerTrip: 19,
-    careerFromSeniority: 0.1,
+    // The automatic fill is about 14 a trip; cards add up to 14 more (corner cuts, overtime, ambition) or take some
+    // away (time for life), so a careerist reaches a crossroads near trip 5 and a pilot who protects life near trip 7-8.
+    careerPerTrip: 13,
+    careerFromSeniority: 0.05,
+    // After "Stay put" CAREER is set to afterStay, so the fleet office asks again a few trips later.
+    career: { afterStay: 50 },
 
     // Upgrade check. score = skill + the sum of the `check` values picked on the three check cards.
     // Pass odds = clamp(base + (score - pivot) * perPoint, min, max). Skill 45 plus a decent 15 from the cards: 0.65.
@@ -83,7 +87,7 @@
     balance: {
       medianMinutes: [5, 15],            // estimated median run for every player policy, from cards x secondsPerCard
       earlyEnd: { random: [0.4, 0.85], balanced: [0, 0.3] }, // share of runs ending grounded, released or burnout
-      balancedCheckReach: [0.4, 1],      // a careful player usually reaches the upgrade check
+      balancedCheckReach: [0.25, 1],     // balanced ignores CAREER by design; since CAREER comes from choices it reaches the check less (fix round)
       balancedRetired: [0.5, 1]  ,      // and often retires
       checkPassRate: [0.35, 0.85],       // balanced player, runs that reached the check
       burnoutGivenOut: 0.2,              // random play: share of runs with a burner out that end in burnout (at least)
@@ -92,6 +96,9 @@
       lifeFirstReleasedMax: 0.65,
       setupSpread: 0.3,                  // worst background/home combination vs the average early-end rate (balanced)
       kidsEarlyMax: 0.6,                 // kids setup is harder but not hopeless (balanced early-end rate below this)
+      // First crossroads trip over the player policies: pooled sd at least minSd, policy means at least minPolicyRange apart,
+      // so the crossroads comes from play, not a timer. Fix round, n=300: pooled sd 1.04, policy means 5.0 to 7.0.
+      crossroadsSpread: { minSd: 0.9, minPolicyRange: 1.5 },
       minDrawsPerCard: 1,                // every card drawn at least once across the sim runs
       simRuns: 1000                      // random runs used for card coverage
     }

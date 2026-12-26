@@ -14,6 +14,7 @@ const { formatMove } = require("./moves.js");
 const BAL = U.BALANCE;
 const median = (a) => { const s = a.slice().sort((x, y) => x - y); const h = s.length >> 1; return s.length ? (s.length % 2 ? s[h] : (s[h - 1] + s[h]) / 2) : 0; };
 const mean = (a) => (a.length ? a.reduce((x, y) => x + y, 0) / a.length : 0);
+const sd = (a) => { const m = mean(a); return Math.sqrt(mean(a.map((x) => (x - m) ** 2))); };
 const rate = (a, f) => (a.length ? a.filter(f).length / a.length : 0);
 const pct = (x) => (100 * x).toFixed(0).padStart(3) + "%";
 const clamp100 = (x) => Math.min(100, Math.max(0, x));
@@ -138,7 +139,9 @@ function chase(content, endingId) {
       const safe = early ? acts : acts.filter((a) => { const post = after(ctx, optOf(ctx, a)); return ["rest", "file", "morale"].every((m) => want[m] < 0 || post[m] >= 12); });
       return best(safe.length ? safe : acts, ctx, (a) => {
         const o = optOf(ctx, a);
-        return Object.entries(want).reduce((t, [m, wt]) => t + wt * fx(o, m), 0) + 6 * flags.filter((f) => (o.fx.flag || []).includes(f)).length;
+        // CAREER comes from choices, so an ending that needs a higher rung chases CAREER and check points until it gets there.
+        const climbing = level && level !== "sister" && ctx.state.level !== level ? fx(o, "career") + 3 * fx(o, "check") : 0;
+        return Object.entries(want).reduce((t, [m, wt]) => t + wt * fx(o, m), 0) + climbing + 6 * flags.filter((f) => (o.fx.flag || []).includes(f)).length;
       });
     },
   };
@@ -160,7 +163,7 @@ function runOne(content, engine, policy, seed, idx, trace) {
       a = (policy.setupPick && policy.setupPick(acts)) || acts.find((x) => x.id === want);
     } else a = policy.pick(view, acts, policy.oracle ? { ...ctx, state: s, content } : ctx);
     if (ph.kind === "trip" || ph.kind === "check") { r.cards++; r.drawn.push(V.current(content, s).card.id); }
-    if (ph.kind === "crossroads") r.crossroads++;
+    if (ph.kind === "crossroads") { if (!r.crossroads) r.firstCrossroads = s.trip; r.crossroads++; }
     if (trace) r.trace.push(`${String(r.cards).padStart(3)} ${ph.kind.padEnd(9)} ${view.screen.title || view.screen.text || ""} -> ${formatMove(a)}${view.screen.options && a.i !== undefined ? " [" + view.screen.options[a.i].label + "]" : ""} | ${U.METERS.map((m) => m[0] + ":" + s.meters[m]).join(" ")} L:${s.level}`);
     s = engine.act(s, a).state;
     if (s.phase.kind === "check") r.check = true;
@@ -188,17 +191,19 @@ function summarise(runs, T) {
     out: { home: rate(runs, (r) => r.out.home), friends: rate(runs, (r) => r.out.friends) },
     outRuns: outAny.length, burnoutGivenOut: rate(outAny, (r) => r.cause === "burnout"), burnoutNoOut: rate(noOut, (r) => r.cause === "burnout"),
     checkReach: rate(runs, (r) => r.check), checkPass: rate(checked, (r) => r.passed), crossroads: mean(runs.map((r) => r.crossroads)),
+    firstX: runs.filter((r) => r.firstCrossroads !== undefined).map((r) => r.firstCrossroads),
     bySetup: group("setup"), byHome: group("home"),
   };
 }
 
 function report(stats) {
-  const out = ["policy         oracle    n early retir grnd  rel burn  trips cards   min medYr  outH  outF b|out chkRch chkPas xroads"];
+  const out = ["policy         oracle    n early retir grnd  rel burn  trips cards   min medYr  outH  outF b|out chkRch chkPas xroads  x1st  x1sd"];
   for (const [name, st] of Object.entries(stats)) {
     out.push([
       name.padEnd(14), (st.oracle ? "yes" : "no").padEnd(6), String(st.n).padStart(4), pct(st.early), pct(st.retired), pct(st.causes.grounded), pct(st.causes.released), pct(st.causes.burnout),
       st.trips.toFixed(1).padStart(6), st.cards.toFixed(0).padStart(5), st.minutes.toFixed(1).padStart(5), String(st.medYears).padStart(5), pct(st.out.home), pct(st.out.friends),
       st.outRuns ? pct(st.burnoutGivenOut) : "   -", pct(st.checkReach), pct(st.checkPass), st.crossroads.toFixed(1).padStart(6),
+      mean(st.firstX).toFixed(1).padStart(5), sd(st.firstX).toFixed(1).padStart(5),
     ].join(" "));
   }
   out.push("", "early-end rate by home setup:");
@@ -239,6 +244,11 @@ function check(content, opts = {}) {
   for (const b of ["home", "friends"]) if (!inBand(rand.out[b], B.outRate)) fail(`random: ${b} goes out in ${pct(rand.out[b]).trim()} of runs, outside ${B.outRate}`);
   if (!inBand(stats.lifeFirst.early, B.lifeFirstEarly)) fail(`lifeFirst early-end rate ${pct(stats.lifeFirst.early).trim()} outside ${B.lifeFirstEarly}`);
   if (stats.lifeFirst.causes.released > B.lifeFirstReleasedMax) fail(`lifeFirst is released in ${pct(stats.lifeFirst.causes.released).trim()} of runs, above ${B.lifeFirstReleasedMax}`);
+
+  // Crossroads timing should come from play, not a timer: the first crossroads trip varies within a policy and between policies.
+  const firstX = players.flatMap((p) => stats[p].firstX), xMeans = players.filter((p) => stats[p].firstX.length >= 10).map((p) => mean(stats[p].firstX));
+  if (sd(firstX) < B.crossroadsSpread.minSd) fail(`first crossroads trip sd ${sd(firstX).toFixed(2)} below ${B.crossroadsSpread.minSd}`);
+  if (Math.max(...xMeans) - Math.min(...xMeans) < B.crossroadsSpread.minPolicyRange) fail(`first crossroads mean differs by ${(Math.max(...xMeans) - Math.min(...xMeans)).toFixed(2)} trips across policies, below ${B.crossroadsSpread.minPolicyRange}`);
 
   const combos = Object.values(bal.bySetup);
   if (Math.max(...combos) > mean(combos) + B.setupSpread) fail(`a setup combination ends early ${pct(Math.max(...combos)).trim()} vs average ${pct(mean(combos)).trim()} (balanced)`);

@@ -31,7 +31,7 @@
         id: "single", name: "Single",
         blurb: "HOME is your parents, your sister and the dating apps. They miss you less loudly, and they also refill you less.",
         start: { home: -10, friends: 15 },
-        drain: { home: 2, friends: 4 },
+        drain: { home: 3, friends: 5 },
         perks: { home: { moraleRefill: 3 } }
       },
       {

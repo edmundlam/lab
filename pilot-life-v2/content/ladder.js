@@ -1,16 +1,33 @@
 /* Pilot Life v2 ladder: levels, crossroads moves, bid routes and priorities. Data only.
    Every move is an Option (label, fx, out) plus from/to. `stay` keeps the level; `check` sends the pilot to the
-   upgrade check (the move's fx applies first). The engine resets CAREER after any move. The one `from:'*'` stay
-   move is offered at every crossroads. `crossroads` on a level is the card text. */
+   upgrade check (the move's fx applies first). The engine resets CAREER after a move, and sets it to
+   tuning.career.afterStay after the stay, so a pilot who waits gets another chance soon. The one `from:'*'` stay
+   move is offered at every crossroads. `crossroads` on a level is the card text; `crossroadsVariants` are
+   alternatives for the engine to pick from (first is the same as `crossroads`). */
 (function () {
   const LADDER = {
     levels: [
       { id: "sister", name: "FO, Transavachi", short: "FO TVX",
-        crossroads: "Air Frousse is hiring from its sister airline again. The letter says \"exciting\" twice and \"seniority\" once, in small print." },
+        crossroads: "Air Frousse is hiring from its sister airline again. The letter says \"exciting\" twice and \"seniority\" once, in small print.",
+        crossroadsVariants: [
+          "Air Frousse is hiring from its sister airline again. The letter says \"exciting\" twice and \"seniority\" once, in small print.",
+          "A first officer two years junior to you has just joined Air Frousse. They send a photo of the better hat.",
+          "The Air Frousse recruitment day is in a hotel by the airport. The coffee is free; the seniority list is not."
+        ] },
       { id: "short", name: "FO, Air Frousse short haul", short: "FO SH",
-        crossroads: "Your CAREER is full and the fleet office has two doors: the A350 course and Cape Town, or the command course and Düsseldorf." },
+        crossroads: "Your CAREER is full and the fleet office has two doors: the A350 course and Cape Town, or the command course and Düsseldorf.",
+        crossroadsVariants: [
+          "Your CAREER is full and the fleet office has two doors: the A350 course and Cape Town, or the command course and Düsseldorf.",
+          "The fleet office posts two notices on the same day: A350 conversions, and command upgrades. The crew room picks sides by lunch.",
+          "{chief.name} stops you in the corridor: \"Long haul or left seat? Don't answer now. Answer by Friday.\""
+        ] },
       { id: "long", name: "FO, Air Frousse long haul", short: "FO LH",
-        crossroads: "Long haul has been kind to your tan and cruel to your calendar. Command means going back to short haul. Everyone knows someone who did." },
+        crossroads: "Long haul has been kind to your tan and cruel to your calendar. Command means going back to short haul. Everyone knows someone who did.",
+        crossroadsVariants: [
+          "Long haul has been kind to your tan and cruel to your calendar. Command means going back to short haul. Everyone knows someone who did.",
+          "A command slot has opened on short haul. Taking it means Clermont-Ferrand instead of Cape Town, and a check ride first.",
+          "Your long-haul captain retires this year and says, over the Sahara, \"If you want the fourth stripe, go back now.\""
+        ] },
       { id: "captain", name: "Captain, Air Frousse short haul", short: "CPT SH" }
     ],
 
@@ -30,8 +47,8 @@
         out: "You trade Cape Town for Clermont-Ferrand and a shot at the fourth stripe. Your tan files a complaint." },
 
       { id: "stay", from: "*", stay: true, label: "Stay put for now",
-        fx: { morale: -6, rest: 5, home: 4 },
-        out: "Somebody two numbers below you takes the move. You are home for dinner, which is reheated." }
+        fx: { rest: 8, home: 8, friends: 4, morale: -6 },
+        out: "Somebody junior to you takes the move. You are home for dinner, rested, and the fleet office will ask again soon." }
     ],
 
     // Routes for bid season. `when` limits who may bid it; Reserve has none, so the bid screen always has a pick.
