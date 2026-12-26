@@ -105,7 +105,8 @@
       if (!m.to && !m.stay && !m.check) bad(w, "needs to, stay or check");
       checkOption(m, w);
     }
-    for (const l of ladder.levels) if (l.crossroadsVariants !== undefined && !(Array.isArray(l.crossroadsVariants) && l.crossroadsVariants.length && l.crossroadsVariants.every((t) => typeof t === "string" && t.trim()))) bad(`level ${l.id}`, "crossroadsVariants must be a non-empty list of non-empty strings");
+    const textList = (v) => Array.isArray(v) && v.length && v.every((t) => typeof t === "string" && t.trim());
+    for (const l of ladder.levels) if (l.crossroadsVariants !== undefined && !textList(l.crossroadsVariants)) bad(`level ${l.id}`, "crossroadsVariants must be a non-empty list of non-empty strings");
     for (const l of levelIds) if (ladder.moves.some((m) => m.from === l) && !ladder.moves.some((m) => (m.from === l || m.from === "*") && m.stay && !m.when)) bad("ladder", `level ${l} has moves but no unconditional stay move`);
     if (!ladder.routes.some((r) => r.id === "reserve" && !r.when)) bad("ladder", "needs a reserve route with no `when`");
     ladder.routes.forEach((r) => checkCond(r.when, `route ${r.id}.when`));
@@ -113,14 +114,14 @@
 
     // setup entries
     for (const e of [...content.setup.backgrounds, ...content.setup.homeSetups]) {
-      for (const m of Object.keys(e.meters || {})) header.includes(m) || bad(`setup ${e.id}`, `unknown meter ${m}`);
+      for (const m of Object.keys(e.start || {})) header.includes(m) || bad(`setup ${e.id}`, `unknown meter ${m}`);
       for (const b of Object.keys(e.perks || {})) U.BURNERS.includes(b) || bad(`setup ${e.id}`, `unknown perk ${b}`);
     }
 
     // cast: every role is bound at every level that uses it
+    const checkFrom = ladder.moves.filter((m) => m.check).map((m) => m.from);
     for (const { c } of cards) {
       if (!c.cast) continue;
-      const checkFrom = ladder.moves.filter((m) => m.check).map((m) => m.from);
       const levels = c.when && c.when.level ? c.when.level : c.beat === "check" ? checkFrom : levelIds;
       for (const l of levels) if (!content.cast.some((m) => m.role === c.cast && (!m.levels || m.levels.includes(l)))) bad(`card ${c.id}`, `no ${c.cast} in the cast at level ${l}`);
     }

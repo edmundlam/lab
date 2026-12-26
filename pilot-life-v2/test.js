@@ -494,6 +494,7 @@ test("lintContent catches each class of content mistake", () => {
   bad((c) => (c.decks.air[1].options[1].when = { any: [] }), /empty `any`/);
   bad((c) => (c.ladder.levels[0].crossroadsVariants = ["Fine.", ""]), /crossroadsVariants/);
   bad((c) => (c.ladder.levels[0].crossroadsVariants = []), /crossroadsVariants/);
+  bad((c) => (c.setup.backgrounds[0].start = { stamina: 5 }), /unknown meter stamina/);
 });
 
 // ---------------------------------------------------------------- cli
