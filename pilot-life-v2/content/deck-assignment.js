@@ -232,8 +232,8 @@
           out: "{crewing.name} says nothing, then says \"Eat early.\" At 18:00 it is a 06:10 report. You eat at 18:30 with {friend.name}, who is annoyed about the time." }
       ] },
 
-    { id: "asg_reroute", beat: "assignment", title: "VIA PORTO AND BILBAO", cast: "crewing", when: { route: ["short"] }, routes: ["short"],
-      text: "You sign on at 12:40 for a double Geneva there-and-back, finishing at 21:30. While you read the flight pack, {crewing.name} rings. Another aircraft has gone technical, so after the first there-and-back you go via Porto and Bilbao. The new finish is 22:50.",
+    { id: "asg_reroute", beat: "assignment", title: "VIA TURIN AND BILBAO", cast: "crewing", when: { route: ["short"] }, routes: ["short"],
+      text: "You sign on at 12:40 for a double Geneva there-and-back, finishing at 21:30. While you read the flight pack, {crewing.name} rings. Another aircraft has gone technical, so after the first there-and-back you go via Turin and Bilbao. The new finish is 22:50.",
       options: [
         { label: "Fine, send it over", fx: { rest: -6, file: 3, career: 4, regard: { crewing: 1 } },
           out: "{crewing.name} says you are a star. You are off duty at 22:50, and the star does not come with a taxi." },
@@ -264,10 +264,10 @@
       ] },
 
     { id: "asg_stranger_crew", beat: "assignment", title: "WHO FLIES WHICH SECTOR", when: { route: ["short", "overtime"], level: ["sister", "short", "captain"] }, abs: 1,
-      text: "You have never met the other pilot today. You have forty minutes, one flight pack and a Porto there-and-back to share out. Then one of you walks round the aircraft while the other sets up the flight deck.",
+      text: "You have never met the other pilot today. You have forty minutes, one flight pack and a Valencia there-and-back to share out. Then one of you walks round the aircraft while the other sets up the flight deck.",
       options: [
         { label: "Ten minutes of small talk first", fx: { friends: 4, morale: 3, file: -3 },
-          out: "You learn about their allotment and their views on autobrake. You push back four minutes late and are friends by Porto." },
+          out: "You learn about their allotment and their views on autobrake. You push back four minutes late and are friends by Valencia." },
         { label: "Straight to the flight pack", fx: { file: 3, friends: -3, morale: -2 },
           out: "You split the sectors in ninety seconds and say about forty words all day. Every one of them is on a checklist." },
         { label: "Let them choose their sector", fx: { friends: 5, morale: -3 },
