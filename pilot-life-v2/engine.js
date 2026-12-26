@@ -32,7 +32,7 @@
         v: 2, seed: String(seed), rng: R.seedOf(String(seed), absurdity), absurdity,
         phase: { kind: "setup", step: "background" }, background: null, homeSetup: null, base: content.setup.base,
         meters: { rest: 0, home: 0, friends: 0, file: 0, morale: 0, career: 0, ...T.start }, moraleCap: U.METER_MAX, out: { home: false, friends: false },
-        startAge: T.startAge, seniority: 0, skill: 0, years: 0, trip: 0, level: content.ladder.levels[0].id, checkFails: 0, roster: null, noCrossroadsThrough: 0,
+        startAge: T.startAge, seniority: 0, skill: 0, years: 0, trip: 0, level: content.ladder.levels[0].id, checkFails: 0, roster: null, lastBid: 0, noCrossroadsThrough: 0,
         cast: {}, regard: Object.fromEntries(content.cast.map((c) => [c.id, c.regard || 0])), flags: {}, planted: [], seen: {}, used: {},
         outcome: [], beats: [], logbook: [], ending: null, drain: clone(T.drain), perks: clone(T.perks),
       };
@@ -172,7 +172,7 @@
       }
       nextTrip(s, tr);
     }
-    const nextTrip = (s, tr) => (s.trip % T.bidEvery === 0 ? (s.phase = { kind: "bid" }) : startTrip(s, tr));
+    const nextTrip = (s, tr) => (s.trip - s.lastBid >= T.bidEvery ? (s.phase = { kind: "bid" }) : startTrip(s, tr));
 
     function chooseOption(s, tr, action) {
       const cur = V.current(content, s), it = V.visible(content, s, cur.list)[action.i];
@@ -196,6 +196,7 @@
         case "bid": {
           const r = ix.routes[action.route], granted = R.next(s) < U.bidOdds(s, T, r);
           s.roster = { route: granted ? r.id : "reserve", priority: action.priority, granted };
+          s.lastBid = s.trip;
           s.beats.push(bidLine(s));
           startTrip(s, tr);
           break;
@@ -212,15 +213,16 @@
           ph.score += it.o.fx.check || 0;
           if (settleOrEnd(s, tr)) break;
           if (ph.step < 3) { ph.step++; break; }
+          const L = content.lines.check;
           if (R.next(s) < U.passOdds(s, T, ph.score)) {
-            s.level = "captain"; bindCast(s);
-            s.outcome.push("You are cleared for command.");
-            s.logbook.push(`Year ${s.years}: passed the upgrade check.`);
+            s.level = ph.to; bindCast(s);
+            s.outcome.push(fill(s, L.pass));
+            s.logbook.push(`Year ${s.years}: ${fill(s, L.logPass)}`);
           } else {
             s.checkFails++;
             fx(s, tr, { career: T.check.careerAfterFail - s.meters.career });
-            s.outcome.push("The board asks you to try again later.");
-            s.logbook.push(`Year ${s.years}: failed the upgrade check.`);
+            s.outcome.push(fill(s, L.fail));
+            s.logbook.push(`Year ${s.years}: ${fill(s, L.logFail)}`);
           }
           endTrip(s, tr);
           break;
@@ -233,7 +235,7 @@
           if (settleOrEnd(s, tr)) break;
           if (move.check) {
             const pick = (step) => R.pick(s, special.check.filter((c) => c.step === step)).id;
-            s.phase = { kind: "check", step: 1, score: 0, cards: [pick(1), pick(2), pick(3)] };
+            s.phase = { kind: "check", to: move.to, step: 1, score: 0, cards: [pick(1), pick(2), pick(3)] };
             break;
           }
           if (move.to) { s.level = move.to; bindCast(s); s.logbook.push(`Year ${s.years}: ${ix.levels[move.to].name}.`); }

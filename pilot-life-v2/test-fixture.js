@@ -95,6 +95,7 @@
       ],
     },
     lines: {
+      check: { pass: "Cleared for command.", fail: "Try again later.", logPass: "passed the check.", logFail: "failed the check." },
       beats: {
         assignment: ["The roster loads."], air: ["Cruise is quiet."], ground: ["The hotel has a lobby."], return: ["The tug is late."], home: ["The key still fits."],
       },

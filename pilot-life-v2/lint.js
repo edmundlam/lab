@@ -128,6 +128,7 @@
       if (m.from !== "*" && !levelIds.includes(m.from)) bad(w, `unknown from ${m.from}`);
       if (m.to && !levelIds.includes(m.to)) bad(w, `unknown to ${m.to}`);
       if (!m.to && !m.stay && !m.check) bad(w, "needs to, stay or check");
+      if (m.check && !m.to) bad(w, "a check move needs `to`");
       checkOption(m, w);
     }
     const textList = (v) => Array.isArray(v) && v.length && v.every((t) => typeof t === "string" && t.trim());
@@ -171,6 +172,7 @@
       if (!ls.some((l) => !l.when)) bad(`lines.${b}`, "needs a line without `when`");
       ls.forEach((l) => checkCond(l.when, `lines.${b}.when`));
     }
+    for (const k of ["pass", "fail", "logPass", "logFail"]) if (!(content.lines.check && typeof content.lines.check[k] === "string")) bad("lines.check", `missing ${k}`);
     const bid = content.lines.bid || {};
     if (!bid.refused || !asList(bid.refused).length) bad("lines.bid", "missing refused");
     for (const r of ladder.routes) if (!bid.granted || !asList(bid.granted[r.id]).length) bad("lines.bid", `missing granted line for route ${r.id}`);

@@ -123,7 +123,7 @@ function chase(content, endingId) {
       if (k === "bid") return bidWith(["short", "long", "reserve"], fixedPriority(Object.keys(want).find((m) => want[m] > 0 && m !== "morale") || "rest"))(view, acts, ctx);
       if (k === "crossroads") {
         const here = ctx.state.level, off = level && level !== here;
-        const go = off && (moveAct(acts, ctx, (o) => (level === "captain" ? o.check : o.to === level)) || (here === "sister" && moveAct(acts, ctx, (o) => !o.stay)));
+        const go = off && (moveAct(acts, ctx, (o) => o.to === level) || (here === "sister" && moveAct(acts, ctx, (o) => !o.stay)));
         return go || moveAct(acts, ctx, (o) => o.stay) || pickRandom(acts, ctx);
       }
       const safe = early ? acts : acts.filter((a) => { const post = after(ctx, optOf(ctx, a)); return ["rest", "file", "morale"].every((m) => want[m] < 0 || post[m] >= 12); });
@@ -157,7 +157,7 @@ function runOne(content, engine, policy, seed, idx, trace) {
     if (s.phase.kind === "check") r.check = true;
   }
   Object.assign(r, { ending: s.ending, cause: s.phase.cause, years: s.years, trips: s.trip, level: s.level, out: { home: s.out.home, friends: s.out.friends } });
-  r.passed = r.check && s.level === "captain";
+  r.passed = r.check && content.ladder.moves.some((m) => m.check && m.to === s.level);
   r.setup = r.bg + "/" + r.home;
   return r;
 }

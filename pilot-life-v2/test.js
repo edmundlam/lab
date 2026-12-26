@@ -471,6 +471,8 @@ test("lintContent catches each class of content mistake", () => {
   bad((c) => (c.ladder.levels[0].crossroads = ["Fine.", ""]), /level sister: crossroads/);
   bad((c) => delete c.ladder.levels[1].crossroads, /level short: crossroads/);
   bad((c) => delete c.tuning.career, /tuning: missing career/);
+  bad((c) => delete c.ladder.moves.find((m) => m.check).to, /move to_captain: a check move needs `to`/);
+  bad((c) => delete c.lines.check.logFail, /lines\.check: missing logFail/);
   bad((c) => delete c.tuning.perks.file.bidBonus, /tuning: missing perks\.file\.bidBonus/);
   bad((c) => (c.tuning.seniorityListSize = "900"), /tuning: seniorityListSize must be a number/);
   bad((c) => delete c.tuning.absurdity.levels[0].weight[2], /absurdity level 1 needs a weight for abs 2/);
@@ -693,4 +695,27 @@ test("absurdity: the default comes from tuning and the setup screen lists the le
   const s = e.newGame("t");
   assert.equal(s.absurdity, 3);
   assert.deepEqual(e.getView(s).screen.absurdity, { levels: [{ id: 1, name: "Tame" }, { id: 2, name: "Normal" }, { id: 3, name: "Wild" }], current: 3 });
+});
+
+test("a passed check moves the pilot to the check move's `to` and prints the content's pass lines", () => {
+  const base = ladderContent({ check: { base: 1, pivot: 0, perPoint: 0, min: 1, max: 1, careerAfterFail: 50 } });
+  const ladder = makeFixture().ladder;
+  ladder.moves.find((m) => m.id === "to_captain").to = "long";
+  const { e } = engineOf({ ...base, ladder });
+  let s = atFork(e);
+  s = e.act(s, pickMove(e, "to_captain")(e.getView(s))).state;
+  s = drive(e, s, { stop: (x) => x.phase.kind !== "check" });
+  assert.equal(s.level, "long");
+  assert.ok(e.getView(s).outcome.includes("Cleared for command."));
+  assert.ok(s.logbook.some((l) => /passed the check\./.test(l)));
+});
+
+test("choosing the check at a crossroads on a bid trip still holds that bid season after the check", () => {
+  const { e } = engineOf(ladderContent({ bidEvery: 2, check: { base: 0, pivot: 0, perPoint: 0, min: 0, max: 0, careerAfterFail: 0 } }));
+  let s = atFork(e);
+  assert.equal(s.trip % 2, 0);
+  s = e.act(s, pickMove(e, "to_captain")(e.getView(s))).state;
+  s = drive(e, s, { stop: (x) => x.phase.kind !== "check" });
+  if (s.phase.kind === "crossroads") s = e.act(s, pickMove(e, "stay")(e.getView(s))).state;
+  assert.equal(s.phase.kind, "bid");
 });

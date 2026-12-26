@@ -4,6 +4,13 @@
    officer until the upgrade, so no line has "the FO" doing anything to the player. */
 (function () {
   const LINES = {
+    // Upgrade check results: the outcome line, and the logbook entry after "Year N:".
+    check: {
+      pass: "You are cleared for command.",
+      fail: "The board asks you to try again later.",
+      logPass: "passed the upgrade check.",
+      logFail: "failed the upgrade check."
+    },
     beats: {
       assignment: [
         "Crewing confirms the trip at 23:04. The confirmation has changed by 23:20.",
