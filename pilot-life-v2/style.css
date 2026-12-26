@@ -90,6 +90,7 @@ h2{font-size:14px;color:var(--hi);margin:14px 0 2px;letter-spacing:.06em}
 .ghost{background:transparent;border:1px solid var(--line);padding:8px 12px;cursor:pointer;min-height:40px}
 .field{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:8px 0}
 .seg{display:flex;flex-wrap:wrap}
+.field input{background:transparent;border:1px solid var(--line);padding:8px 10px;min-height:40px;width:10ch}
 .seg button{background:transparent;border:1px solid var(--line);padding:8px 10px;cursor:pointer;min-height:40px;margin-left:-1px;font-size:13px}
 .seg button[aria-pressed=true]{background:var(--ph);color:var(--bg);text-shadow:none}
 /* ending: boarding pass */

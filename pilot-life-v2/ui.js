@@ -139,6 +139,7 @@
       h("h1", { class: "scr", id: "ttl", tabindex: "-1", text: sc.step === "background" ? "WHO ARE YOU?" : "WHAT IS WAITING AT HOME?" }),
       h("p", { class: "sub", text: sc.step === "background" ? "Pick the pilot you were before the first trip. It changes your start and your age." : "Pick who you go home to. It changes how fast HOME drains and what it pays back." }),
       sc.step === "background" && !G.moves.length ? absPicker(sc.absurdity) : null,
+      sc.step === "background" && !G.moves.length ? seedPicker() : null,
       h("div", { class: "opts" }, sc.options.map((o, i) => h("button", { class: "opt", type: "button", "data-i": i, onclick: () => pick(o) },
         h("span", { class: "k", "aria-hidden": "true", text: String(i + 1) }), h("span", { class: "t", text: o.name }), h("span", { class: "x", text: o.blurb })))),
     ];
@@ -146,6 +147,12 @@
   function absPicker(abs) {
     return h("div", { class: "field" }, h("span", { class: "dim", id: "absl", text: "ABSURDITY" }), h("div", { class: "seg", role: "group", "aria-labelledby": "absl" },
       abs.levels.map(({ id, name }) => h("button", { type: "button", "aria-pressed": String(abs.current === id), text: `${id} ${name}`, onclick: () => { if (abs.current !== id && okToReplaceSave()) { load(G.seed, id, [], false); save(); render(); } } }))));
+  }
+
+  function seedPicker() {
+    const input = h("input", { id: "seedin", value: G.seed, autocomplete: "off", spellcheck: "false" });
+    const use = (ev) => { ev.preventDefault(); const v = input.value.trim(); if (v && v !== G.seed && okToReplaceSave()) { load(v, G.abs, [], false); save(); render(); } };
+    return h("form", { class: "field", onsubmit: use }, h("label", { class: "dim", for: "seedin", text: "SEED" }), input, h("button", { class: "go", type: "submit", text: "USE" }));
   }
 
   function card(sc) {
@@ -233,7 +240,7 @@
     startFresh(randomSeed(), G.abs); render();
   };
   document.addEventListener("keydown", (ev) => {
-    if (ev.ctrlKey || ev.metaKey || ev.altKey || !/^[1-9]$/.test(ev.key) || $("#dlg").open || !$("#gloss").hidden) return;
+    if (ev.ctrlKey || ev.metaKey || ev.altKey || !/^[1-9]$/.test(ev.key) || ev.target.matches("input") || $("#dlg").open || !$("#gloss").hidden) return;
     const b = document.querySelector(`#screen .opt[data-i="${Number(ev.key) - 1}"]`);
     if (b) b.click();
   });
