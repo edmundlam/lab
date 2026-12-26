@@ -14,7 +14,7 @@
     { id: "released_cabinet", cause: "released", priority: 20, when: { flags: ["skeleton_hit"] }, name: "The Filing Cabinet",
       verdict: "Safety opened the drawer. Everything you let go was in it, in date order." },
     { id: "released_bonded", cause: "released", priority: 10, when: { background: ["cadet"] }, name: "Bonded, Released",
-      verdict: "{airline} paid for your training. The release letter opens by reminding you, with a covering letter." },
+      verdict: "{airline} paid for your training. The release letter reminds you, in the first paragraph." },
     { id: "released", cause: "released", priority: 0, name: "Released",
       verdict: "Your badge no longer opens the crew room. It never opened the good biscuits." },
 

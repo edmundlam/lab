@@ -71,7 +71,7 @@
       options: [
         { label: "Have the dog offloaded to wait in the cool", fx: { file: -5, morale: 6 },
           out: "The dog waits in the cargo office with the air conditioning on. Loading it again costs the slot, and ops sends you the cost of the slot, itemised." },
-        { label: "Board it and go, hold ventilation on", fx: { morale: -8, career: 10 },
+        { label: "Board it and go, hold ventilation on", fx: { morale: -2, career: 10 },
           out: "The dog is fine. You check the hold temperature eleven times anyway." }
       ] },
 
@@ -138,7 +138,7 @@
       ] },
 
     { id: "air_crosswind", beat: "air", title: "GUSTING 33",
-      text: "The wind gusts to 33 knots against a company limit of 35, and the planespotters are streaming.",
+      text: "The wind gusts to 33 knots against a company limit of 35, the aircraft ahead reported windshear on short final, and the planespotters are streaming.",
       options: [
         { label: "Go around and divert", fx: { rest: -6, file: 8, morale: -2 },
           out: "The stream's chat calls you a coward. Training sends a two-word email: \"Nice decision.\"" },

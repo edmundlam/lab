@@ -102,11 +102,11 @@
       ] },
 
     { id: "asg_fuel_table", beat: "assignment", title: "THE FUEL LEAGUE TABLE", cast: "chief", abs: 1,
-      text: "{chief.name} emails the extra-fuel league table to every pilot. You are an outlier, highlighted in a colour.",
+      text: "{chief.name} emails the extra-fuel league table to every pilot, by sector flown. The captain signs for the fuel, and yours are the sectors highlighted in a colour.",
       options: [
-        { label: "Keep carrying extra", fx: { file: -6, rest: 3, morale: 2, flag: ["fuel_outlier", "fuel_table"] },
+        { label: "Keep asking for extra", fx: { career: -6, rest: 3, morale: 2, flag: ["fuel_outlier", "fuel_table"] },
           out: "The fuel office adds you to a newsletter. You are the newsletter." },
-        { label: "Take the minimum from now on", fx: { file: 3, career: 12, rest: -5, flag: ["fuel_table"] },
+        { label: "Ask for the minimum from now on", fx: { rest: -5, morale: -3, flag: ["fuel_table"] },
           out: "You land with exactly the planned fuel and a slightly faster pulse. The fuel office sends a smiley, inside a spreadsheet." }
       ] },
 
@@ -156,10 +156,10 @@
       ] },
 
     { id: "asg_ccq", beat: "assignment", title: "VOLUNTEERS WANTED", when: { level: ["short"] }, cooldown: 99,
-      text: "Training wants volunteers for an early A321neo differences course. Eight days, starting Monday.",
+      text: "Training wants volunteers for an early A321neo differences course. Two days, starting Monday.",
       options: [
         { label: "Volunteer", fx: { career: 14, rest: -8, home: -4 },
-          out: "Eight days of differences training. The main difference is where the cupholders are." },
+          out: "Two days of differences training. The main difference is where the cupholders are." },
         { label: "Not now", fx: { rest: 4, career: -4 },
           out: "Training finds a keener volunteer and thanks you for not wasting the slot." }
       ] },

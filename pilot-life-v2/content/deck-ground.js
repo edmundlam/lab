@@ -9,7 +9,7 @@
         { label: "Go up to bed", fx: { rest: 6, friends: -4, morale: -2 },
           out: "You are asleep by 21:30. The group chat reports a karaoke version of the safety briefing, and you miss it." },
         { label: "One drink, then bed", fx: { friends: 4, morale: 3, rest: -3 },
-          out: "One drink, one good story, bed by 21:45. That is more than ten hours bottle to throttle, and nobody can fault the plan." },
+          out: "One drink, one good story, last sip at 20:55 and bed by 21:45. That is ten hours bottle to throttle, and nobody can fault the plan." },
         { label: "See where the night goes", fx: { friends: 8, morale: 6, rest: -10, career: -3 },
           out: "You switch to lime and soda at 21:00, as the rule says, and the night goes on anyway: a second bar, a taxi and a kebab. You arrive at 07:00 in sunglasses and a good mood." }
       ] },
@@ -20,7 +20,7 @@
         { label: "Go up to bed", fx: { rest: 6, home: 2, friends: -4, morale: -2 },
           out: "You send a goodnight message and are asleep by 21:30. Nobody at the bar remembers you left." },
         { label: "One drink, then bed", fx: { friends: 4, morale: 3, rest: -3 },
-          out: "One drink, one good story, bed by 21:45, having mentioned home four times." },
+          out: "One drink, last sip at 20:55, bed by 21:45, having mentioned home four times." },
         { label: "See where the night goes", fx: { friends: 6, morale: 8, rest: -8, flag: ["bar_night"], plant: { card: "skel_bar_photo", in: [1, 2] } },
           out: "The night is lime and soda after 21:00, a lot of laughing and a little more. Nobody mentions it at breakfast, least of all you." }
       ] },
@@ -130,7 +130,7 @@
       ] },
 
     { id: "gnd_market", beat: "ground", title: "CHRISTMAS MARKET LAYOVER", when: AWAY, cooldown: 8,
-      text: "Mulled wine in paper cups for the cabin crew, hot apple juice for the pilots, and a crew dinner that runs to 22:00. Nobody mentions the report time.",
+      text: "Hot apple juice in paper cups for the whole crew, mulled wine for everyone else at the market, and a crew dinner that runs to 22:00. Nobody mentions the report time.",
       options: [
         { label: "Stay out with the crew", fx: { friends: 6, morale: 4, rest: -6 },
           out: "You learn the purser's life story and a song in German. Report is at 06:00, and you are there, mostly." },

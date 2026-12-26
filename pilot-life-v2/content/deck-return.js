@@ -29,7 +29,7 @@
       text: "Heraklion, 34 degrees, 180 boarded, and the delay will take you into commander's discretion. {captain.name} asks how you feel about two more hours.",
       options: [
         { label: "\"Fine\"", fx: { rest: -10, file: -3, career: 8, regard: { captain: 1 } },
-          out: "It is not fine by hour twelve. The discretion report goes in at hour fourteen with both your names on it, and a line saying the first officer said fine." },
+          out: "It is not fine by hour twelve. The discretion report goes in at hour fourteen with both your names on it. Yours is next to the word \"fine\"." },
         { label: "\"I'm fatigued\"", fx: { rest: 5, file: 2, home: -4, career: -2, regard: { captain: 1 } },
           out: "{captain.name} refuses for you both, with visible relief. They were waiting for someone to say it. You nightstop in Heraklion, get home a day late, and ops counts the cancelled rotation." }
       ] },
