@@ -8,7 +8,6 @@
   const V = node ? require("./view.js") : globalThis.PL2.view;
   const { BEATS } = V;
   const clone = (x) => JSON.parse(JSON.stringify(x));
-  const CAUSES = [["rest", "grounded"], ["file", "released"], ["morale", "burnout"]];
 
   function createEngine(content) {
     const T = content.tuning, ix = V.index(content), special = V.special(content);
@@ -57,8 +56,8 @@
     }
 
     function settleOrEnd(s, tr) {
-      for (const b of U.LIFE) {
-        if (s.out[b] || s.meters[b] > 0) continue;
+      const { outs, cause } = U.settle(s, T);
+      for (const b of outs) {
         s.out[b] = true;
         s.moraleCap = Math.max(0, s.moraleCap - T.out.capDrop);
         fx(s, tr, { morale: -T.out.moraleHit });
@@ -66,9 +65,8 @@
         s.outcome.push(`${U.NAME[b]} is gone for good.`);
         s.logbook.push(`Year ${s.years}: ${U.NAME[b]} went out.`);
       }
-      const hit = CAUSES.find(([m]) => s.meters[m] <= 0);
-      if (hit) end(s, hit[1]);
-      return !!hit;
+      if (cause) end(s, cause);
+      return !!cause;
     }
 
     const route = (s) => (s.roster ? ix.routes[s.roster.route] : null);

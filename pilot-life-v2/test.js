@@ -727,3 +727,22 @@ test("setup meter and seniority deltas are written through applyFx, so they show
   assert.ok(bg.trace.includes("seniority +4"), bg.trace.join());
   assert.equal(bg.state.skill, 2);
 });
+
+test("danger matches the real settle: a cap drop that empties MORALE is marked, and every danger option ends the run", () => {
+  const risky = card("risky", "assignment", { options: [o("Let it slide", { home: -5, rest: +1 }, "b"), o("Rest", { rest: +5, file: -1 }, "c")] });
+  const { e } = engineOf({ tuning: { ...every5, start: { home: 3, morale: 20 }, out: { moraleHit: 10, capDrop: 100 } }, decks: calmDecks({ assignment: [risky] }) });
+  const s = toTrip(e);
+  assert.deepEqual(e.getView(s).screen.options.map((x) => !!x.danger), [true, false]);
+  assert.equal(e.act(s, { t: "choose", i: 0 }).state.phase.kind, "end");
+  const { e: f } = engineOf();
+  for (let seed = 0; seed < 40; seed++) {
+    let t = f.newGame("d" + seed);
+    for (let k = 0; k < 200 && t.phase.kind !== "end"; k++) {
+      const v = f.getView(t), acts = v.actions, a = acts[(seed + k) % acts.length];
+      const opt = v.screen.options && v.screen.options.find((x) => x.i === a.i);
+      const next = f.act(t, a).state;
+      if (opt && opt.danger) assert.equal(next.phase.kind, "end", `${seed}:${k} ${opt.label}`);
+      t = next;
+    }
+  }
+});

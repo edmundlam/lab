@@ -3,7 +3,6 @@
   "use strict";
   const U = typeof module === "object" && module.exports ? require("./rules.js") : globalThis.PL2.rules;
   const BEATS = ["assignment", "air", "ground", "return", "home"];
-  const CAUSES = ["retired", "grounded", "released", "burnout"];
   const BANNED = ["dots", "preview", "badge"];
 
   // The closed tuning shape: "n" is a finite number, "range" a [lo, hi] pair, "list" a non-empty array, an object nests.
@@ -164,8 +163,8 @@
       if (n < min) bad(`deck ${deck}`, `only ${n} drawable cards at level ${l} with ${outs.join("+") || "nothing"} out (need ${min})`);
     }
 
-    for (const e of content.endings) { checkCond(e.when, `ending ${e.id}.when`); if (!CAUSES.includes(e.cause)) bad(`ending ${e.id}`, `unknown cause ${e.cause}`); if (!Number.isFinite(e.priority)) bad(`ending ${e.id}`, "needs a numeric priority"); }
-    for (const cause of CAUSES) if (!content.endings.some((e) => e.cause === cause && !e.when)) bad("endings", `cause ${cause} needs a fallback ending without \`when\``);
+    for (const e of content.endings) { checkCond(e.when, `ending ${e.id}.when`); if (!U.CAUSES.includes(e.cause)) bad(`ending ${e.id}`, `unknown cause ${e.cause}`); if (!Number.isFinite(e.priority)) bad(`ending ${e.id}`, "needs a numeric priority"); }
+    for (const cause of U.CAUSES) if (!content.endings.some((e) => e.cause === cause && !e.when)) bad("endings", `cause ${cause} needs a fallback ending without \`when\``);
 
     for (const b of BEATS) {
       const ls = (content.lines.beats[b] || []).map((l) => (typeof l === "string" ? { text: l } : l));

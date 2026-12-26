@@ -48,7 +48,7 @@ function scored({ name, bid, score, guard = 10, crossroads }) {
       const k = view.screen.kind;
       if (k === "bid") return bid(view, acts, ctx);
       if (k === "crossroads") { const c = crossroads(acts, ctx); if (c) return c; }
-      const safe = acts.filter((a) => { const post = after(ctx, optOf(ctx, a)); return ["rest", "file", "morale"].every((m) => post[m] >= guard || post[m] >= ctx.state.meters[m]); });
+      const safe = acts.filter((a) => { const post = after(ctx, optOf(ctx, a)); return Object.keys(U.ENDERS).every((m) => post[m] >= guard || post[m] >= ctx.state.meters[m]); });
       return best(safe.length ? safe : acts, ctx, (a) => score(optOf(ctx, a)));
     },
   };
@@ -105,7 +105,7 @@ const POLICIES = {
   },
 };
 
-const EARLY = { grounded: "rest", released: "file", burnout: "morale" };
+const EARLY = Object.fromEntries(Object.entries(U.ENDERS).map(([m, cause]) => [cause, m]));
 function chase(content, endingId) {
   const e = content.endings.find((x) => x.id === endingId), w = { ...(e.when || {}) };
   const want = {}, flags = w.flags || [], early = EARLY[e.cause];
@@ -126,7 +126,7 @@ function chase(content, endingId) {
         const go = off && (moveAct(acts, ctx, (o) => o.to === level) || (here === "sister" && moveAct(acts, ctx, (o) => !o.stay)));
         return go || moveAct(acts, ctx, (o) => o.stay) || pickRandom(acts, ctx);
       }
-      const safe = early ? acts : acts.filter((a) => { const post = after(ctx, optOf(ctx, a)); return ["rest", "file", "morale"].every((m) => want[m] < 0 || post[m] >= 12); });
+      const safe = early ? acts : acts.filter((a) => { const post = after(ctx, optOf(ctx, a)); return Object.keys(U.ENDERS).every((m) => want[m] < 0 || post[m] >= 12); });
       return best(safe.length ? safe : acts, ctx, (a) => {
         const o = optOf(ctx, a);
         const climbing = level && level !== "sister" && ctx.state.level !== level ? fx(o, "career") + 3 * fx(o, "check") : 0;
@@ -170,7 +170,7 @@ function summarise(runs, T) {
   const group = (key) => Object.fromEntries([...new Set(runs.map((r) => r[key]))].sort().map((k) => [k, rate(runs.filter((r) => r[key] === k), early)]));
   return {
     n: runs.length, early: rate(runs, early), retired: rate(runs, (r) => r.cause === "retired"),
-    causes: Object.fromEntries(["retired", "grounded", "released", "burnout"].map((c) => [c, rate(runs, (r) => r.cause === c)])),
+    causes: Object.fromEntries(U.CAUSES.map((c) => [c, rate(runs, (r) => r.cause === c)])),
     endings: runs.reduce((m, r) => ((m[r.ending] = (m[r.ending] || 0) + 1), m), {}),
     trips: mean(runs.map((r) => r.trips)), cards: mean(runs.map((r) => r.cards)),
     minutes: median(runs.map((r) => (r.cards * T.secondsPerCard) / 60)),

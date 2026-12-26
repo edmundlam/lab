@@ -31,9 +31,9 @@
   }
 
   function endsRun(s, fx, T) {
-    const after = (m) => s.meters[m] + (fx[m] || 0);
-    const outs = U.LIFE.filter((b) => !s.out[b] && after(b) <= 0).length;
-    return after("rest") <= 0 || after("file") <= 0 || Math.min(after("morale"), s.moraleCap) - outs * T.out.moraleHit <= 0;
+    const t = { ...s, meters: { ...s.meters }, flags: { ...s.flags }, regard: { ...s.regard }, planted: s.planted.slice() };
+    U.applyFx(t, fx);
+    return !!U.settle(t, T).cause;
   }
 
   function hashedCrossroadsText(content, s) {

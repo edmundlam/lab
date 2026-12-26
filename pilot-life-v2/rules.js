@@ -6,6 +6,9 @@
   const BURNERS = ["rest", "home", "friends", "file"];
   const LIFE = ["home", "friends"];
   const METER_MAX = 100;
+  /** The job meters that end the run at 0, in the order checked, and the cause each one gives. */
+  const ENDERS = { rest: "grounded", file: "released", morale: "burnout" };
+  const CAUSES = [...Object.values(ENDERS), "retired"];
   const BALANCE = [...BURNERS, "morale"];
   const METERS = [...BALANCE, "career"];
   const RANGE_KEYS = [...METERS, "seniority", "skill", "years"];
@@ -119,6 +122,16 @@
     }
   }
 
+  /** What settling `s` does, without writing it: the life burners that go out now and the run-ending cause, if any.
+   *  Each burner going out lowers the MORALE cap by out.capDrop, then takes out.moraleHit off MORALE. */
+  function settle(s, T) {
+    const outs = LIFE.filter((b) => !s.out[b] && s.meters[b] <= 0);
+    let cap = s.moraleCap, morale = s.meters.morale;
+    for (let k = 0; k < outs.length; k++) { cap = Math.max(0, cap - T.out.capDrop); morale = Math.round(clamp(morale - T.out.moraleHit, 0, cap)); }
+    const ender = Object.keys(ENDERS).find((m) => (m === "morale" ? morale : s.meters[m]) <= 0);
+    return { outs, cause: ender ? ENDERS[ender] : null };
+  }
+
   function bidOdds(s, tuning, route) {
     if (route.id === "reserve") return 1;
     const b = tuning.bid, bonus = perksActive(s).includes("file") ? s.perks.file.bidBonus : 0;
@@ -128,7 +141,7 @@
   /** First label in tuning.oddsLabels (highest `min` first) whose min the chance reaches. */
   const oddsLabel = (p, tuning) => tuning.oddsLabels.find((l) => p >= l.min).label;
 
-  const api = { bidOdds, passOdds, oddsLabel, BURNERS, LIFE, METER_MAX, BALANCE, METERS, RANGE_KEYS, COND_KEYS, FX_KEYS, NAME, clamp, perksActive, strongest, holds, readsOut, lockedText, applyFx, previewOf, fillText };
+  const api = { bidOdds, passOdds, oddsLabel, settle, ENDERS, CAUSES, BURNERS, LIFE, METER_MAX, BALANCE, METERS, RANGE_KEYS, COND_KEYS, FX_KEYS, NAME, clamp, perksActive, strongest, holds, readsOut, lockedText, applyFx, previewOf, fillText };
   if (typeof module === "object" && module.exports) module.exports = api;
   else (globalThis.PL2 = globalThis.PL2 || {}).rules = api;
 })();
