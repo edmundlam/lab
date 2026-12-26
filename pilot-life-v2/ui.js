@@ -71,7 +71,7 @@
     const sc = G.view.screen, best = store.get("best", 0);
     G.bestBefore = best;
     if (!G.sandbox && sc.years > best) { store.set("best", sc.years); G.newBest = true; }
-    track("run_end", { ending: sc.ending.id, cause: sc.cause, years: yearsBucket(sc.years) });
+    track("run_end", { ending: sc.ending.id, cause: sc.cause, years: yearsBucket(sc.years), mode: G.mode });
   }
   // What the result page prints for `action` taken on screen `sc`, or null when the action printed nothing (setup).
   // The kick line names the screen and the option picked. A bid's own line (granted or refused) is its outcome, not a beat.
@@ -167,19 +167,29 @@
       h("h1", { class: "scr", id: "ttl", tabindex: "-1", text: sc.step === "background" ? "WHO ARE YOU?" : "WHAT IS WAITING AT HOME?" }),
       h("p", { class: "sub", text: sc.step === "background" ? "Pick the pilot you were before the first trip. It changes your start and your age." : "Pick who you go home to. It changes how fast HOME drains and what it pays back." }),
       sc.step === "background" && !G.moves.length ? absPicker(sc.absurdity) : null,
-      sc.step === "background" && !G.moves.length ? modePicker(sc.mode) : null,
+      ...(sc.step === "background" && !G.moves.length ? modePicker(sc.mode) : []),
       sc.step === "background" && !G.moves.length ? seedPicker() : null,
       h("div", { class: "opts" }, sc.options.map((o, i) => h("button", { class: "opt", type: "button", "data-i": i, onclick: () => pick(o) },
         h("span", { class: "k", "aria-hidden": "true", text: String(i + 1) }), h("span", { class: "t", text: o.name }), h("span", { class: "x", text: o.blurb })))),
     ];
   }
+  // Restarts the run on the setup screen and keeps focus on the picker button the player pressed.
+  async function restart(seed, abs, mode, focusSel) {
+    if (!(await okToReplaceSave())) return;
+    load(seed, abs, mode, [], false); save(); render(true);
+    const b = document.querySelector(focusSel);
+    if (b) b.focus();
+  }
   function absPicker(abs) {
     return h("div", { class: "field" }, h("span", { class: "dim", id: "absl", text: "ABSURDITY" }), h("div", { class: "seg", role: "group", "aria-labelledby": "absl" },
-      abs.levels.map(({ id, name }) => h("button", { type: "button", "aria-pressed": String(abs.current === id), text: `${id} ${name}`, onclick: async () => { if (abs.current !== id && await okToReplaceSave()) { load(G.seed, id, G.mode, [], false); save(); render(); } } }))));
+      abs.levels.map(({ id, name }) => h("button", { type: "button", "data-abs": id, "aria-pressed": String(abs.current === id), text: `${id} ${name}`, onclick: () => abs.current !== id && restart(G.seed, id, G.mode, `[data-abs="${id}"]`) }))));
   }
   function modePicker(mode) {
-    return h("div", { class: "field" }, h("span", { class: "dim", id: "tripl", text: "TRIP" }), h("div", { class: "seg", role: "group", "aria-labelledby": "tripl" },
-      mode.modes.map(({ id, name }) => h("button", { type: "button", "aria-pressed": String(mode.current === id), text: name, onclick: async () => { if (mode.current !== id && await okToReplaceSave()) { load(G.seed, G.abs, id, [], false); save(); render(); } } }))));
+    return [
+      h("div", { class: "field" }, h("span", { class: "dim", id: "tripl", text: "TRIP" }), h("div", { class: "seg", role: "group", "aria-labelledby": "tripl", "aria-describedby": "triph" },
+        mode.modes.map(({ id, name }) => h("button", { type: "button", "data-mode": id, "aria-pressed": String(mode.current === id), text: name, onclick: () => mode.current !== id && restart(G.seed, G.abs, id, `[data-mode="${id}"]`) })))),
+      h("p", { class: "sub", id: "triph", text: "Highlights: 2-3 cards a trip. Full trip: a card for every part." }),
+    ];
   }
 
   function seedPicker() {
