@@ -259,4 +259,10 @@
   const api = { lintContent };
   if (node) module.exports = api;
   else (globalThis.PL2 = globalThis.PL2 || {}).lint = api;
+
+  if (node && require.main === module) {
+    const problems = lintContent(require("./content/index.js"));
+    console.log(problems.length ? problems.join("\n") : "lint: ok");
+    process.exitCode = problems.length ? 1 : 0;
+  }
 })();
