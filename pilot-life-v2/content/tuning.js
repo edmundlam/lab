@@ -115,8 +115,8 @@
       simRuns: 1000,                     // random runs used for card coverage
       // Per-mode overrides of the bands above. FULL TRIP keeps the 15 trips and plays five cards in each, so a run is
       // about twice as long (at most about 80 cards, 24 minutes). Five smaller cards a trip swing HOME less, so random
-      // play burns it out in 5-9% of runs whatever the scale; the floor drops to 4%.
-      byMode: { full: { medianMinutes: [10, 25], outRate: [0.04, 0.6] } }
+      // play burns it out in 3-9% of runs (true rate 6.4%); the floor drops to 3% so n=300 sampling noise does not fail it.
+      byMode: { full: { medianMinutes: [10, 25], outRate: [0.03, 0.6] } }
     }
   };
 
