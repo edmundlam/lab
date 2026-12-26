@@ -220,8 +220,8 @@
     { id: "air_atc_strike", beat: "air", title: "FRENCH ATC STRIKE", when: { level: SHORT_LEVELS }, abs: 1,
       text: "French air traffic control is on strike. You are overflying France, or rather you are not.",
       options: [
-        { label: "A comedy PA", fx: { morale: 6, file: -3 },
-          out: "Row 3 laughs. Row 30 claims compensation and quotes the PA." },
+        { label: "Let them wait in the terminal", fx: { morale: 5, file: -4 },
+          out: "The cabin cheers up in the terminal. Reboarding takes 40 minutes, and two of them are in duty-free when the slot comes." },
         { label: "Reroute via the Alps", fx: { rest: -6, file: 3 },
           out: "The Alps are beautiful and an hour out of the way. Everyone else in Europe has had the same idea." },
         { label: "Cancel and go home", fx: { home: 8, file: -5, career: -3 },
@@ -244,8 +244,8 @@
       options: [
         { label: "Eat properly on the turn", fx: { rest: 3, morale: 2, file: -5 },
           out: "You eat a warm croissant on the airstairs and push back three minutes late. The delay code asks for a reason and does not accept croissant." },
-        { label: "Graze and keep the turns", fx: { rest: -5, file: 4, career: 6 },
-          out: "Banana in Nantes, half a bar in Porto, third coffee by the long sector. Every turn is on time, and you are not." },
+        { label: "Graze and keep the turns", fx: { rest: -5, file: 4, career: 4 },
+          out: "Banana in Porto, half a bar in Seville, third coffee by the long sector. Every turn is on time, and you are not." },
         { label: "Ask {purser.name} for the crew meal early", fx: { morale: 4, friends: -3, file: -2, regard: { purser: -1 } },
           out: "{purser.name} heats it at 06:40, between the trolley and the duty-free, and mentions it at the debrief. Lunch is a sandwich {purser.name} calls boring." }
       ] },
@@ -254,7 +254,7 @@
       text: "Boarding is complete except two transfer passengers still in security. The slot is 11:40, 85 minutes away, and you have a full cabin to tell.",
       options: [
         { label: "PA the real number", fx: { morale: -4, file: 4 },
-          out: "The cabin groans once and settles. You push back at 11:32, and nobody writes in." },
+          out: "The cabin groans once and settles. The two transfers' bags come out of the hold, you push back at 11:32, and nobody writes in." },
         { label: "PA: \"moving shortly\"", fx: { morale: 4, file: -5 },
           out: "You say \"shortly\" four times in 85 minutes. Row 14 has timed each one." },
         { label: "Hold the door for the transfers", fx: { morale: 3, rest: -5, file: -5 },
@@ -262,12 +262,12 @@
       ] },
 
     { id: "air_tankering", beat: "air", title: "FUEL FOR THE WAY BACK", cast: "captain", when: { level: FO_LEVELS },
-      text: "{captain.name} wants 3.4 tonnes over the flight plan. To you it looks like a lot of fuel to carry to Faro.",
+      text: "{captain.name} wants 3.4 tonnes over the flight plan. To you it looks like a lot of fuel to carry to Agadir.",
       options: [
-        { label: "Ask why before engine start", fx: { rest: -2, morale: 3, career: 3, skill: 3, regard: { captain: 1 } },
-          out: "Fuel in Faro is dear and the bowser is slow. {captain.name} shows you the tankering sum on the back of the OFP." },
-        { label: "Challenge the figures at the dispatch desk", fx: { file: 3, friends: -4, morale: -3, regard: { captain: -2 } },
-          out: "You were right to ask and wrong to ask there. {captain.name} explains the return fuel slowly, for the dispatcher as well." },
+        { label: "Ask why before engine start", fx: { rest: -2, morale: 3, file: -2, skill: 3, regard: { captain: 1 } },
+          out: "Fuel in Agadir is dear and the bowser is slow. The push is four minutes late while {captain.name} shows you the tankering sum on the back of the OFP." },
+        { label: "Challenge the figures in front of ops", fx: { file: 3, friends: -4, morale: -3, regard: { captain: -2 } },
+          out: "You were right to ask and wrong to ask there. {captain.name} explains the return fuel slowly, for ops as well." },
         { label: "Accept it and look it up tonight", fx: { rest: -3, file: 2, skill: 2 },
           out: "The ops manual has a tankering table. The table agrees with {captain.name}." }
       ] },
@@ -277,7 +277,7 @@
       options: [
         { label: "\"It's my leg\"", fx: { morale: 5, file: -5, regard: { captain: -2 } },
           out: "{captain.name} agrees it is your leg and points out it is their aircraft. You divert to Bordeaux and discuss it on the ground, at length." },
-        { label: "Fly the diversion, raise it later", fx: { morale: -4, file: 4, career: 6, regard: { captain: 1 } },
+        { label: "Fly the diversion, raise it later", fx: { morale: -4, file: 4, career: 5, regard: { captain: 1 } },
           out: "A tidy diversion. In the debrief {captain.name} says they should have asked first, and you should have said so first." },
         { label: "\"What are you seeing?\"", fx: { rest: -3, morale: 2, career: 4, skill: 3, regard: { captain: 1 } },
           out: "{captain.name} points at the cell over the field and asks what you would do. You would go to Bordeaux too." }
@@ -288,10 +288,8 @@
       options: [
         { label: "Offload him and his bag", fx: { file: 4, career: 4, rest: -5, morale: -3 },
           out: "Finding his bag in the hold takes 25 minutes and the slot. His friends write to customer relations before you push back." },
-        { label: "Board him, duty-free in the galley", fx: { morale: 3, rest: -3, regard: { purser: -1 } },
-          out: "He sleeps all the way and leaves apologising to the wrong row. {purser.name} watched him instead of the cabin." },
-        { label: "Board him and avoid a scene", fx: { morale: 4, rest: -8, file: -4, home: -2 },
-          out: "There is no scene at the door. It happens over the Alps, with a second bottle from his coat: Lyon, police, fuel, his bag out of the hold and a new slot two hours later." }
+        { label: "Board him, his bottle stowed in the galley", fx: { morale: 3, rest: -3, file: -4, regard: { purser: -1 } },
+          out: "He sleeps all the way and leaves apologising to the wrong row. {purser.name}'s cabin report says he was drunk at boarding, and who boarded him." }
       ] },
 
     { id: "air_gate_report", beat: "air", title: "THE GATE KNEW", cast: "purser",
@@ -319,7 +317,7 @@
       options: [
         { label: "Hand over and take a proper break", fx: { rest: 4, file: -4 },
           out: "Twelve minutes, upright, with a fork. The other pilot misses one frequency change and Marseille mentions it." },
-        { label: "Eat between calls", fx: { rest: -5, file: 3, career: 5 },
+        { label: "Eat between calls", fx: { rest: -5, file: 3 },
           out: "You eat the chicken in eleven bites between Reims and Geneva. The tray goes back with the dessert still on it." }
       ] },
 
@@ -335,14 +333,14 @@
       ] },
 
     { id: "air_after_divert", beat: "air", title: "HALF A DIVERSION", cast: "crewing", when: { level: ["captain"] },
-      text: "The medical is off in Lyon and in an ambulance. Still to do: fuel, her bag out of the hold, a new slot in 70 minutes, and an FDP that runs out 40 minutes after it.",
+      text: "The medical is off in Marseille and in an ambulance. Still to do: fuel, her bag out of the hold, a new slot in 70 minutes, and an FDP that runs out 40 minutes after it.",
       options: [
-        { label: "Ask the crew, then use discretion", fx: { rest: -8, file: 4, career: 8 },
+        { label: "Ask the crew, then use discretion", fx: { rest: -8, file: 2, career: 4 },
           out: "Everyone says they are fine, and two of them mean it. You land with 25 minutes of discretion left and a report to write." },
         { label: "Ask {crewing.name} for a fresh crew", fx: { rest: 3, morale: -4, file: -2 },
-          out: "{crewing.name} sends a fresh crew from base by road. They arrive after the new slot, and the passengers stop being patient at hour three." },
-        { label: "Stop here and nightstop in Lyon", fx: { rest: 6, home: -4, file: -5 },
-          out: "180 passengers spend the night in Lyon. By the hotel lobby, 41 of them have looked up EU261." }
+          out: "{crewing.name} positions a fresh crew in on the next flight. They arrive after the new slot, and the passengers stop being patient at hour three." },
+        { label: "Stop here and nightstop in Marseille", fx: { rest: 6, home: -4, file: -5 },
+          out: "180 passengers spend the night in Marseille. By the hotel lobby, 41 of them have looked up EU261." }
       ] }
   ];
 
