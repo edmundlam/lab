@@ -37,7 +37,7 @@
 
     // A life burner going out: an immediate MORALE hit and a lasting cut to the MORALE ceiling.
     // Both out leaves a cap of 50, which is the ADR's "burning both is a real risk".
-    out: { moraleHit: 12, capDrop: 25 },
+    out: { moraleHit: 15, capDrop: 30 },
 
     // Seniority is a 0-100 score (higher is more senior). The view shows it as a list number out of listSize.
     // Crossroads moves to a new list knock it down (ladder.js).
@@ -47,7 +47,7 @@
 
     // CAREER fills by careerPerTrip + seniority*careerFromSeniority each trip, plus card effects; 100 opens a crossroads.
     // At seniority 20 that is about 18 a trip: a crossroads near trip 5, a second near trip 11, and room for one retry.
-    careerPerTrip: 16,
+    careerPerTrip: 19,
     careerFromSeniority: 0.1,
 
     // Upgrade check. score = skill + the sum of the `check` values picked on the three check cards.
@@ -81,12 +81,17 @@
 
     // sim.js --check bands.
     balance: {
-      medianMinutes: [5, 15],   // estimated median run, from cards per run x secondsPerCard
-      earlyEndRate: [0.15, 0.5], // share of runs ending grounded, released or burnout (balanced policy)
-      outRate: [0.1, 0.6],      // share of runs where at least one life burner goes out (balanced policy)
-      checkPassRate: [0.35, 0.8],
-      minDrawsPerCard: 1,       // every card drawn at least once in sim runs
-      simRuns: 1000
+      medianMinutes: [5, 15],            // estimated median run for every player policy, from cards x secondsPerCard
+      earlyEnd: { random: [0.4, 0.85], balanced: [0, 0.3] }, // share of runs ending grounded, released or burnout
+      balancedCheckReach: [0.4, 1],      // a careful player usually reaches the upgrade check
+      balancedRetired: [0.5, 1]  ,      // and often retires
+      checkPassRate: [0.35, 0.85],       // balanced player, runs that reached the check
+      burnoutGivenOut: 0.2,              // random play: share of runs with a burner out that end in burnout (at least)
+      outRate: [0.05, 0.6],              // random play: share of runs where HOME or FRIENDS goes out (either one in band)
+      setupSpread: 0.3,                  // worst background/home combination vs the average early-end rate (balanced)
+      kidsEarlyMax: 0.6,                 // kids setup is harder but not hopeless (balanced early-end rate below this)
+      minDrawsPerCard: 1,                // every card drawn at least once across the sim runs
+      simRuns: 1000                      // random runs used for card coverage
     }
   };
 
