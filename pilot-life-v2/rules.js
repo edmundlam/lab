@@ -7,7 +7,6 @@
   const BALANCE = [...BURNERS, "morale"];
   const METERS = [...BALANCE, "career"];
   const RANGE_KEYS = [...METERS, "seniority", "skill", "years"];
-  const COND_KEYS = [...RANGE_KEYS, ..."level route background homeSetup flags noFlags out notOut perk regard strongest absurdity any".split(" ")];
   const FX_KEYS = [...METERS, ..."seniority skill regard flag unflag plant check".split(" ")];
   const NAME = Object.fromEntries([["rest", "REST"], ["home", "HOME"], ["friends", "FRIENDS"], ["file", "FILE"], ["morale", "MORALE"], ["career", "CAREER"], ["seniority", "SENIORITY"], ["skill", "SKILL"], ["years", "YEARS"]]);
 
@@ -48,24 +47,29 @@
   }
 
   const rng = (r) => (r[0] === r[1] ? `${r[0]}` : r[1] >= 100 ? `${r[0]}+` : r[0] <= 0 ? `up to ${r[1]}` : `${r[0]}-${r[1]}`);
+  const words = (id) => String(id).replace(/_/g, " ");
+  const or = (ids) => ids.map(words).join(" or ");
+  /** One phrase per condition key: what the player would need. COND_KEYS is this table's keys, so lint rejects any key it cannot describe. */
+  const LOCK_TEXT = {
+    ...Object.fromEntries(RANGE_KEYS.map((k) => [k, (v) => `${NAME[k]} ${rng(v)}`])),
+    level: (v) => "rank " + or(v),
+    route: (v) => "a " + or(v) + " roster",
+    background: (v) => "a " + or(v) + " background",
+    homeSetup: (v) => "a " + or(v) + " home",
+    flags: (v) => v.map(words).join(", "),
+    noFlags: (v) => v.map((f) => "no " + words(f)).join(", "),
+    out: (v) => v.map((b) => `${NAME[b]} gone`).join(", "),
+    notOut: (v) => v.map((b) => `${NAME[b]} still in play`).join(", "),
+    perk: (v) => v.map((b) => `the ${NAME[b]} perk`).join(", "),
+    regard: (v) => Object.entries(v).map(([r, x]) => `${words(r)} regard ${rng(x)}`).join(", "),
+    strongest: (v) => `${NAME[v]} as your strongest meter`,
+    absurdity: (v) => `absurdity ${v} or higher`,
+    any: (v) => v.map(phrases).join(" or "),
+  };
+  const COND_KEYS = Object.keys(LOCK_TEXT);
+  const phrases = (c) => Object.keys(c).map((k) => LOCK_TEXT[k](c[k])).join(", ");
   /** Generated text for a locked option: what the player would have to change. */
-  function lockedText(c) {
-    const out = [];
-    for (const k of RANGE_KEYS) if (c[k]) out.push(`${NAME[k]} ${rng(c[k])}`);
-    if (c.perk) out.push(...c.perk.map((b) => `${NAME[b]} perk`));
-    if (c.level) out.push("level: " + c.level.join(" or "));
-    if (c.route) out.push("route: " + c.route.join(" or "));
-    if (c.flags) out.push(...c.flags.map((f) => `needs ${f}`));
-    if (c.noFlags) out.push(...c.noFlags.map((f) => `not ${f}`));
-    if (c.out) out.push(...c.out.map((b) => `${NAME[b]} gone`));
-    if (c.notOut) out.push(...c.notOut.map((b) => `${NAME[b]} still here`));
-    if (c.regard) out.push(...Object.entries(c.regard).map(([r, v]) => `${r} regard ${rng(v)}`));
-    if (c.strongest) out.push(`${NAME[c.strongest]} strongest`);
-    if (c.background) out.push("background: " + c.background.join(" or "));
-    if (c.homeSetup) out.push("home: " + c.homeSetup.join(" or "));
-    if (c.any) out.push(c.any.map(lockedText).join(" or "));
-    return "Needs " + (out.join(", ") || "something else");
-  }
+  const lockedText = (c) => "Needs " + phrases(c);
 
   /** Writes meters, seniority, skill, regard, flags and planted on `s`. ctx: { skillMult, seniorityMax }. Returns trace lines. */
   function applyFx(s, fx, ctx = {}) {

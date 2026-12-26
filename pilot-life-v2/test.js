@@ -491,6 +491,7 @@ test("lintContent catches each class of content mistake", () => {
   bad((c) => (c.ladder.routes = c.ladder.routes.filter((r) => r.id !== "reserve")), /reserve route/);
   bad((c) => (c.decks.special = c.decks.special.filter((x) => x.id !== "check_3")), /no card for step 3/);
   bad((c) => (c.ladder.moves = c.ladder.moves.filter((m) => !m.stay)), /no unconditional stay move/);
+  bad((c) => (c.decks.air[1].options[1].when = { any: [] }), /empty `any`/);
 });
 
 // ---------------------------------------------------------------- cli
@@ -662,4 +663,15 @@ test("fillText capitalises a slot that starts a sentence and leaves mid-sentence
   assert.equal(U.fillText(s, "{parent.name} calls. Then {parent.name} calls again! {parent.name}? Ask {parent.name}.", content),
     "Your mother calls. Then your mother calls again! Your mother? Ask your mother.");
   assert.equal(U.fillText(s, "\"{parent.name} again.\"", content), "\"Your mother again.\"");
+});
+
+test("lockedText describes every condition key in words and never falls back to a placeholder", () => {
+  const sample = { level: ["short"], route: ["long"], background: ["cadet"], homeSetup: ["kids"], flags: ["union_member"], noFlags: ["gulf_dream"], out: ["home"], notOut: ["friends"], perk: ["friends"], regard: { captain: [2, 99] }, strongest: "home", absurdity: 3, any: [{ rest: [60, 100] }, { flags: ["commuter"] }] };
+  for (const k of U.COND_KEYS) {
+    const text = U.lockedText({ [k]: k in sample ? sample[k] : [40, 100] });
+    assert.match(text, /^Needs \S/, k);
+    assert.doesNotMatch(text, /something else|undefined|_/, `${k}: ${text}`);
+  }
+  assert.match(U.lockedText({ absurdity: 3 }), /absurdity/i);
+  assert.match(U.lockedText({ flags: ["union_member"] }), /union member/);
 });

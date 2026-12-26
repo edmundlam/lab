@@ -51,7 +51,7 @@
         if (["out", "notOut", "perk"].includes(k)) v.forEach((b) => U.BURNERS.includes(b) || bad(where, `${k} needs a burner, got ${b}`));
         if (k === "strongest" && !U.BALANCE.includes(v)) bad(where, `unknown strongest ${v}`);
         if (k === "regard") for (const [r, rg] of Object.entries(v)) { roles.includes(r) || bad(where, `unknown role ${r}`); rangeOk(rg) || bad(where, `bad regard range for ${r}`); }
-        if (k === "any") v.forEach((a, i) => checkCond(a, `${where}.any[${i}]`));
+        if (k === "any") { if (!v.length) bad(where, "empty `any` (it can never hold and has no lock text)"); v.forEach((a, i) => checkCond(a, `${where}.any[${i}]`)); }
       }
     }
     function checkFx(f, where) {
