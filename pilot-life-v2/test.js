@@ -594,3 +594,51 @@ test("settle: an out card or a skeleton that empties a job meter ends the run", 
   assert.equal(sk.e.getView(at).screen.title, "FLIGHT DATA MONITORING");
   assert.equal(causeOf(sk.e, sk.e.act(at, first(sk.e, at)).state), "released");
 });
+
+// ---------------------------------------------------------------- no-repeat window
+const linesOf3 = () => ({
+  beats: Object.fromEntries(["assignment", "air", "ground", "return", "home"].map((b) => [b, [1, 2, 3].map((k) => `${b} line ${k}.`)])),
+  bid: { granted: { short: ["Short A.", "Short B."], long: ["Long A."], reserve: ["Reserve A."] }, refused: ["Refused A."] },
+});
+
+test("beat one-liners do not repeat until the beat's pool is used up", () => {
+  const { e } = engineOf({ tuning: { cardsPerTrip: [0, 0], bidEvery: 6, retireAge: 99, careerPerTrip: 0, drain: { rest: 0, home: 0, friends: 0, file: 0, morale: 0, priorityMult: 1 } }, lines: linesOf3() });
+  const s = e.act(start(e), { t: "bid", route: "short", priority: "rest" }).state;
+  assert.equal(s.trip, 6);
+  for (const b of ["assignment", "air", "ground", "return", "home"]) {
+    const seen = s.beats.filter((l) => l.startsWith(b + " line"));
+    assert.equal(seen.length, 6);
+    assert.equal(new Set(seen.slice(0, 3)).size, 3, b);
+    assert.equal(new Set(seen.slice(3)).size, 3, b);
+  }
+});
+
+test("bid result lines do not repeat until their pool is used up, and print only on the trip after a bid", () => {
+  const { e } = engineOf({ tuning: { bidEvery: 1, bid: { base: 1, min: 1, max: 1 }, retireAge: 99 }, lines: linesOf3() });
+  let s = start(e);
+  const got = [];
+  for (let k = 0; k < 2; k++) {
+    s = e.act(s, { t: "bid", route: "short", priority: "rest" }).state;
+    got.push(...s.beats.filter((l) => /^Short/.test(l)));
+    s = drive(e, s, stopAt("bid"));
+  }
+  assert.deepEqual(got.sort(), ["Short A.", "Short B."]);
+  const { e: e2 } = engineOf({ tuning: { cardsPerTrip: [1, 1], bidEvery: 4, bid: { base: 1, min: 1, max: 1 } }, lines: linesOf3() });
+  let t = e2.act(start(e2), { t: "bid", route: "short", priority: "rest" }).state;
+  t = drive(e2, t, { stop: (x) => x.trip === 1 && x.beats.length > 0 });
+  assert.ok(!t.beats.some((l) => /^Short/.test(l)), t.beats.join(" | "));
+});
+
+test("cards respect tuning.defaultCooldown when the deck has enough cards", () => {
+  const { e } = engineOf({ tuning: { ...every5, defaultCooldown: 3, retireAge: 99, drain: { rest: 0, home: 0, friends: 0, file: 0, morale: 0, priorityMult: 1 } }, decks: calmDecks({ ...calm(4), home: [1, 2, 3, 4].map((k) => homeNeutral("h" + k, "home")) }) });
+  let s = toTrip(e);
+  const last = {};
+  while (s.trip < 8) {
+    if (s.phase.kind === "trip") {
+      const id = s.phase.plan[s.phase.at].card;
+      if (last[id] !== undefined) assert.ok(s.trip - last[id] >= 3, `${id} at ${last[id]} and ${s.trip}`);
+      last[id] = s.trip;
+    }
+    s = e.act(s, first(e, s)).state;
+  }
+});

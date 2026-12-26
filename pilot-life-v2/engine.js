@@ -33,7 +33,7 @@
         phase: { kind: "setup", step: "background" }, background: null, homeSetup: null, base: content.setup.base,
         meters: { rest: 0, home: 0, friends: 0, file: 0, morale: 0, career: 0, ...T.start }, moraleCap: 100, out: { home: false, friends: false },
         startAge: T.startAge, seniority: T.startSeniority || 0, skill: 0, years: 0, trip: 0, level: content.ladder.levels[0].id, checkFails: 0, roster: null,
-        cast: {}, regard: Object.fromEntries(content.cast.map((c) => [c.id, c.regard || 0])), flags: {}, planted: [], seen: {},
+        cast: {}, regard: Object.fromEntries(content.cast.map((c) => [c.id, c.regard || 0])), flags: {}, planted: [], seen: {}, used: {},
         outcome: [], beats: [], logbook: [], ending: null, drain: clone(T.drain), perks: clone(T.perks),
       };
       bindCast(s);
@@ -92,9 +92,19 @@
       }
       return null;
     }
+    /** Picks a text from `pool` that this run has not shown under `key`; once all are shown, the memory for `key` starts over. */
+    function fresh(s, key, pool) {
+      if (!pool.length) return "";
+      const used = (s.used[key] = s.used[key] || []);
+      let open = pool.filter((t) => !used.includes(t));
+      if (!open.length) { used.length = 0; open = pool; }
+      const t = R.pick(s, open);
+      used.push(t);
+      return t;
+    }
     function lineFor(s, beat) {
-      const pool = content.lines.beats[beat].map((l) => (typeof l === "string" ? { text: l } : l)).filter((l) => U.holds(s, l.when));
-      return fill(s, pool.length ? R.pick(s, pool).text : "");
+      const pool = content.lines.beats[beat].map((l) => (typeof l === "string" ? { text: l } : l)).filter((l) => U.holds(s, l.when)).map((l) => l.text);
+      return fill(s, fresh(s, "beat:" + beat, pool));
     }
 
     /** Drops planted cards whose burner is out (out cards excepted: they exist because it is). */
@@ -127,10 +137,11 @@
 
     function bidLine(s) {
       const b = content.lines.bid, list = s.roster.granted ? b.granted[s.roster.route] : b.refused;
-      return fill(s, Array.isArray(list) ? R.pick(s, list) : list);
+      return fill(s, Array.isArray(list) ? fresh(s, "bid:" + (s.roster.granted ? s.roster.route : "refused"), list) : list);
     }
-    function startTrip(s, tr) {
-      s.beats.push(bidLine(s));
+    /** The bid result prints only on the first trip after a bid. */
+    function startTrip(s, tr, afterBid) {
+      if (afterBid) s.beats.push(bidLine(s));
       s.phase = { kind: "trip", plan: planTrip(s), at: 0 };
       advance(s, tr);
     }
@@ -197,7 +208,7 @@
         case "bid": {
           const r = ix.routes[action.route], granted = R.next(s) < U.bidOdds(s, T, r);
           s.roster = { route: granted ? r.id : "reserve", priority: action.priority, granted };
-          startTrip(s, tr);
+          startTrip(s, tr, true);
           break;
         }
         case "trip": {
