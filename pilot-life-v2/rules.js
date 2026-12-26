@@ -121,8 +121,19 @@
     return dots;
   }
 
-  /** Fills `{role.name}`, `{role.blurb}`, `{route}`, `{priority}`, `{airline}` (the run's base name) and `{sister}` (its low-cost sister), capitalised where a sentence starts. Unknown slots stay as written. */
+  const nameOf = (list, id) => (list.find((x) => x.id === id) || { name: id }).name;
+  const baseOf = (s, content) => content.setup.bases.find((x) => x.id === s.base);
+  /** The non-role text slots, `{name}` -> value or undefined (slot stays as written). Lint reads the keys. */
+  const SLOTS = {
+    route: (s, c) => s.roster && nameOf(c.ladder.routes, s.roster.route),
+    priority: (s, c) => s.roster && nameOf(c.ladder.priorities, s.roster.priority),
+    airline: (s, c) => (baseOf(s, c) || {}).name,
+    sister: (s, c) => (baseOf(s, c) || {}).sister,
+  };
+
+  /** Fills `{role.name}`, `{role.blurb}` and the SLOTS (`{route}`, `{priority}`, `{airline}` the run's base name, `{sister}` its low-cost sister), capitalised where a sentence starts. Unknown slots stay as written; a missing text gives "". */
   function fillText(s, text, content) {
+    if (text == null) return "";
     const atStart = (str, at) => /(^|[.!?]["')]?\s+)["'(]?$/.test(str.slice(0, at));
     return String(text).replace(/\{(\w+)(?:\.(name|blurb))?\}/g, (whole, a, b, at, str) => {
       const v = slot(whole, a, b);
@@ -133,13 +144,7 @@
         const id = s.cast[a], c = id && content.cast.find((x) => x.id === id);
         return c ? c[b] : whole;
       }
-      if (a === "route" && s.roster) return (content.ladder.routes.find((r) => r.id === s.roster.route) || { name: s.roster.route }).name;
-      if (a === "priority" && s.roster) return (content.ladder.priorities.find((p) => p.id === s.roster.priority) || { name: s.roster.priority }).name;
-      if (a === "airline" || a === "sister") {
-        const base = content.setup.bases.find((x) => x.id === s.base);
-        return base ? base[a === "airline" ? "name" : "sister"] : whole;
-      }
-      return whole;
+      return (Object.hasOwn(SLOTS, a) && SLOTS[a](s, content)) || whole;
     }
   }
 
@@ -162,7 +167,7 @@
   /** First label in tuning.oddsLabels (highest `min` first) whose min the chance reaches. */
   const oddsLabel = (p, tuning) => { const { id, label } = tuning.oddsLabels.find((l) => p >= l.min); return { id, label }; };
 
-  const api = { COND, rangeOk, castFor, bidOdds, passOdds, oddsLabel, settle, ENDERS, CAUSES, BURNERS, LIFE, METER_MAX, BALANCE, METERS, RANGE_KEYS, COND_KEYS, FX_KEYS, NAME, clamp, perksActive, strongest, holds, routeAt, readsOut, lockedText, applyFx, scaleFx, previewOf, fillText };
+  const api = { COND, rangeOk, castFor, bidOdds, passOdds, oddsLabel, settle, ENDERS, CAUSES, BURNERS, LIFE, METER_MAX, BALANCE, METERS, RANGE_KEYS, COND_KEYS, FX_KEYS, NAME, clamp, perksActive, strongest, holds, routeAt, readsOut, lockedText, applyFx, scaleFx, previewOf, fillText, nameOf, SLOTS };
   if (typeof module === "object" && module.exports) module.exports = api;
   else (globalThis.PL2 = globalThis.PL2 || {}).rules = api;
 })();

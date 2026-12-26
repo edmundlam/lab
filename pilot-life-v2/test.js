@@ -1,6 +1,6 @@
 "use strict";
 /* Behaviour tests for Pilot Life v2. Mechanics run on test-fixture.js through createEngine; the real content only gets lint and a smoke run.
-   Run: node --test pilot-life-v2/test.js */
+   Run: node --test pilot-life-v2/test.js pilot-life-v2/test-balance.js (the slow n=300 balance gates are in test-balance.js) */
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
@@ -470,6 +470,12 @@ test("lintContent catches each class of content mistake", () => {
   bad((c) => (c.endings = c.endings.filter((e) => e.id !== "plain")), /cause retired needs a fallback/);
   bad((c) => (c.decks.air[1].id = "air_c"), /duplicate id air_c/);
   bad((c) => (c.decks.air[1].text = "Hello {pilot.name}"), /unknown text slot/);
+  bad((c) => (c.ladder.levels[0].name = "FO, {airlne}"), /level sister\.name: unknown text slot \{airlne\}/);
+  bad((c) => (c.endings[0].name = "{sistr} Lifer"), /unknown text slot \{sistr\}/);
+  bad((c) => (c.setup.backgrounds[0].blurb = "{airlin} paid"), /setup background pilot_kid\.blurb: unknown text slot/);
+  bad((c) => (c.ladder.priorities[0].name = "{rout}"), /priority rest\.name: unknown text slot/);
+  bad((c) => (c.cast[0].blurb = "{pilot.name}"), /cast cpt_moreau\.blurb: unknown text slot/);
+  bad((c) => (c.decks.air[1].options[0].why = "{airlne}"), /\.why: unknown text slot/);
   bad((c) => (c.ladder.routes = c.ladder.routes.filter((r) => r.id !== "reserve")), /reserve route/);
   bad((c) => (c.decks.special = c.decks.special.filter((x) => x.id !== "check_3")), /no card for step 3/);
   bad((c) => (c.ladder.moves = c.ladder.moves.filter((m) => !m.stay)), /no unconditional stay move/);
@@ -608,16 +614,6 @@ test("seniorityListSize shows seniority as a place on the list", () => {
   const h = e.getView(start(e)).header.seniority;
   assert.equal(h.of, 900);
   assert.ok(h.n > 700 && h.n < 900);
-});
-
-test("balance gate: HIGHLIGHTS meets its bands at the sim CLI's n=300", { skip: fs.existsSync(contentFile) ? false : "content/index.js not built yet" }, () => {
-  const { check } = require("./sim.js");
-  assert.deepEqual(check(require("./content/index.js"), { n: 300 }).failures, []);
-});
-
-test("balance gate: FULL TRIP meets its bands at the sim CLI's n=300", { skip: fs.existsSync(contentFile) ? false : "content/index.js not built yet" }, () => {
-  const { check } = require("./sim.js");
-  assert.deepEqual(check(require("./content/index.js"), { n: 300, mode: "full" }).failures, []);
 });
 
 const ladderPatched = (patch) => { const l = makeFixture().ladder; return { ...l, moves: l.moves.map((m) => (patch[m.id] ? { ...m, fx: { ...m.fx, ...patch[m.id] } } : m)) }; };
@@ -760,6 +756,11 @@ test("fillText fills {airline} and {sister} from the run's base and leaves them 
   const content = { cast: [], ladder: { routes: [], priorities: [] }, setup: { bases: [{ id: "frousse", name: "Air Frousse", sister: "Transavachi" }] } };
   assert.equal(U.fillText({ cast: {}, roster: null, base: "frousse" }, "{airline} owns {sister}. {sister} flies.", content), "Air Frousse owns Transavachi. Transavachi flies.");
   assert.equal(U.fillText({ cast: {}, roster: null, base: "nope" }, "{airline}", content), "{airline}");
+});
+
+test("fillText of a missing text is the empty string, not \"undefined\"", () => {
+  const content = { cast: [], ladder: { routes: [], priorities: [] }, setup: { bases: [] } };
+  for (const missing of [undefined, null]) assert.equal(U.fillText({ cast: {}, roster: null }, missing, content), "");
 });
 
 test("lockedText describes every condition key in words and never falls back to a placeholder", () => {

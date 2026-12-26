@@ -68,7 +68,7 @@
     const optView = (v) => {
       const fx = optionFx(content, s, v.o), dots = U.previewOf(fx, T);
       for (const b of U.LIFE) if (s.out[b]) delete dots[b];
-      return { i: v.i, label: fill(v.o.label), dots, ...(v.locked ? { locked: v.locked } : {}), ...(endsRun(s, fx, T) ? { danger: true } : {}) };
+      return { i: v.i, label: fill(v.o.label), dots, ...(v.locked ? { locked: fill(v.locked) } : {}), ...(endsRun(s, fx, T) ? { danger: true } : {}) };
     };
     const header = {
       meters: U.METERS.map((id) => {
@@ -77,7 +77,7 @@
         return m;
       }),
       seniority: { n: T.seniorityListSize - Math.round((s.seniority / T.seniorityMax) * (T.seniorityListSize - 1)), of: T.seniorityListSize, mostSenior: 1 },
-      roster: s.roster ? { route: U.fillText(s, "{route}", content), priority: U.fillText(s, "{priority}", content) } : null,
+      roster: s.roster ? { route: U.nameOf(content.ladder.routes, s.roster.route), priority: U.nameOf(content.ladder.priorities, s.roster.priority) } : null,
       years: s.years, age: s.startAge + s.years, level: fill(ix.levels[s.level].name), trip: s.trip,
     };
     let screen;
@@ -98,7 +98,7 @@
         kind: "card", beat: cur.beat,
         beatsDone: ph.plan.slice(0, ph.at).map((x) => ({ beat: x.beat, line: x.line || x.out })),
         title: fill(cur.card.title), text: fill(cur.card.text),
-        ...(castEntry ? { cast: { name: castEntry.name, role, blurb: castEntry.blurb } } : {}),
+        ...(castEntry ? { cast: { name: fill(castEntry.name), role, blurb: fill(castEntry.blurb) } } : {}),
         options: visible(content, s, cur.list).map(optView),
       };
     } else if (ph.kind === "check") {

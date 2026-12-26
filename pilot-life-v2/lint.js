@@ -215,7 +215,7 @@
     const slotsIn = (text, where) => {
       for (const m of String(text || "").matchAll(/\{(\w+)(?:\.(\w+))?\}/g)) {
         const [, a, b] = m;
-        if (b ? !(roles.includes(a) && ["name", "blurb"].includes(b)) : !["route", "priority", "airline", "sister"].includes(a)) bad(where, `unknown text slot ${m[0]}`);
+        if (b ? !(roles.includes(a) && ["name", "blurb"].includes(b)) : !Object.hasOwn(U.SLOTS, a)) bad(where, `unknown text slot ${m[0]}`);
       }
     };
     for (const { c } of cards) {
@@ -228,7 +228,10 @@
     const bid = content.lines.bid || {};
     [...asList(bid.refused), ...Object.values(bid.granted || {}).flatMap(asList)].forEach((t) => slotsIn(t, "lines.bid"));
     Object.values(content.lines.check || {}).forEach((t) => slotsIn(t, "lines.check"));
-    content.endings.forEach((e) => slotsIn(e.verdict, `ending ${e.id}`));
+    content.endings.forEach((e) => { slotsIn(e.name, `ending ${e.id}.name`); slotsIn(e.verdict, `ending ${e.id}`); });
+    for (const l of content.ladder.levels) slotsIn(l.name, `level ${l.id}.name`);
+    const named = [["setup background", content.setup.backgrounds], ["setup home", content.setup.homeSetups], ["route", content.ladder.routes], ["priority", content.ladder.priorities], ["cast", content.cast]];
+    for (const [what, list] of named) for (const x of list) { slotsIn(x.name, `${what} ${x.id}.name`); slotsIn(x.blurb, `${what} ${x.id}.blurb`); }
   }
 
   function lintContent(content) {
