@@ -104,7 +104,7 @@
       ] },
 
     { id: "ret_no_handling", beat: "return", title: "NO HANDLING AGENT", cast: "purser", when: { level: ["captain"] },
-      text: "You have diverted to a field where Air Frousse has no handling agent, and 180 people need hotels.",
+      text: "You have diverted to a field where {airline} has no handling agent, and 180 people need hotels.",
       options: [
         { label: "Put the hotel deposit on your own card", fx: { file: 5, morale: -5, flag: ["money_trouble"] },
           out: "Yours is the only card at the desk. Ops repays it over three months, without interest or apology." },
@@ -170,7 +170,7 @@
       ] },
 
     { id: "ret_planned_extension", beat: "return", title: "THE PLANNED HOUR", burner: "home", when: { level: SHORT_LEVELS },
-      text: "Next week's roster plans the Thursday four-sector day with the one-hour extension. It is legal: at most two in seven days, with extra rest after it. Thursday is your second this week.",
+      text: "Next week's roster plans the Thursday four-sector day with the one-hour extension. It is legal: at most two in seven days, with extra rest after it. Thursday is your second that week.",
       options: [
         { label: "Raise it with rostering", fx: { file: 2, rest: -3 },
           out: "You write to rostering at 21:30 tonight with both dates and the rule. The reply comes at 22:40: it is legal, which was your first line." },

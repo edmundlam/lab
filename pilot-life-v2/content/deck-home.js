@@ -213,7 +213,7 @@
         { label: "Argue it at the door", fx: { file: -6, morale: 3 },
           out: "You make your case at the door, and make it well. The gate agent writes down your staff number, the door closes anyway, and you feel better for having said it." },
         { label: "Step off and call crewing", fx: { file: -3, home: 4, morale: -2 },
-          out: "You watch your commute push back without you. Crewing calls out a standby and adds a line to your file, and the evening you had written off goes to home." },
+          out: "You watch your commute push back without you. Crewing calls out a standby and adds a line to your file, and you spend the evening you had written off at home." },
         { label: "Buy a seat on the 22:15 with another airline", fx: { rest: -5, morale: -4 },
           out: "You land at 23:50, sleep five hours at the airport hotel and report at 06:00. You have paid twice to go to work." }
       ] },
