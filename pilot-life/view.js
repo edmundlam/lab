@@ -86,7 +86,7 @@
         const l = sheetLine(s, id);
         const ps = [0, 1, 2].map((k) => bidP(s, l, k, 0));
         const fleet = l.fleet === "SH" || l.fleet === "LH" ? l.fleet : posParts(s.position).fleet;
-        const o = { id: l.id, name: l.name, haul: fleet === "LH" ? "LONG HAUL" : "SHORT HAUL", payMult: l.payMult, fat: l.fat, slots: l.slots, morale: l.morale, tags: l.tags, xmas: isDecember(s) && l.pop < 50 && id !== "reserve" };
+        const o = { id: l.id, name: l.name, haul: fleet === "LH" ? "LONG HAUL" : "SHORT HAUL", payMult: l.payMult, fat: l.fat, slots: l.slots, morale: l.morale, tags: l.tags, cond: l.cond ? { label: fillTpl(s, l.cond.label, {}), text: fillTpl(s, l.cond.text, {}) } : null, xmas: isDecember(s) && l.pop < 50 && id !== "reserve" };
         if (id === "reserve") Object.assign(o, reserveSpread(s));
         if (isBlocked(s, l)) o.blocked = "FTL";
         o.badges = ps.map(badge);

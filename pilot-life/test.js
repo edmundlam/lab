@@ -1418,3 +1418,67 @@ test("a wearing item works for its rosters, then breaks, says so, and can be bou
 test("subscriptions and curtains are permanent", () => {
   for (const i of C.items) if (i.monthly || i.id === "curtains") assert.ok(!i.wears, i.id);
 });
+
+// ---------------------------------------------------------------- line conditions
+const withP = (p, fn) => { const old = C.pacing.conditionP; C.pacing.conditionP = p; try { return fn(); } finally { C.pacing.conditionP = old; } };
+const biddingGame = (seed) => { const s = E.newGame(seed, OPTS); s.coSen = 100; E._internals.enterBid(s); return s; };
+
+test("content lint: every condition is a closed trade-off that some line can carry", () => {
+  const FX = { fat: -1, payMult: 1, morale: 1, slots: 1, pop: -1 };
+  assert.ok(C.conditions.length >= 12);
+  const lineTags = new Set(C.lines.flatMap((l) => l.tags));
+  for (const c of C.conditions) {
+    assert.ok(c.id && c.label && c.text, c.id + " needs label and text");
+    closed(c.fx, Object.keys(FX), c.id + ".fx");
+    const good = Object.entries(c.fx).filter(([k, v]) => v * FX[k] > 0), bad = Object.entries(c.fx).filter(([k, v]) => v * FX[k] < 0);
+    assert.ok(good.length && bad.length, c.id + " must give something and cost something");
+    for (const t of c.tags || []) assert.ok(lineTags.has(t), c.id + " tag " + t);
+    for (const m of c.months || []) assert.ok(m >= 0 && m < 12);
+    assert.ok(!/\{(?!captain\})/.test(c.label + c.text), c.id + " uses an unknown placeholder");
+    assert.ok(C.lines.some((l) => !c.tags || c.tags.some((t) => l.tags.includes(t))), c.id + " fits no line");
+  }
+});
+
+test("a condition shows on the bid sheet, and the awarded line carries its adjusted numbers", () => {
+  let checked = 0;
+  for (let i = 0; i < 60 && checked < 8; i++) {
+    const s = biddingGame("cond" + i);
+    const line = E.getView(s).bid.lines.find((l) => l.cond);
+    if (!line) continue;
+    assert.ok(line.cond.label && line.cond.text && !/[{}]/.test(line.cond.label + line.cond.text));
+    const base = C.lines.find((l) => l.id === line.id);
+    const c = C.conditions.find((x) => line.cond.label === x.label.replace("{captain}", (s.cast.find((m) => m.slot === "captain") || {}).name));
+    assert.ok(c, "condition found by label");
+    assert.equal(line.payMult, Math.round((base.payMult + (c.fx.payMult || 0)) * 100) / 100);
+    const after = E.act(s, { t: "bid", prefs: [line.id], favour: 0 }).state;
+    if (after.award.id !== line.id) continue;
+    checked++;
+    assert.equal(after.award.fat, line.fat);
+    assert.equal(after.award.slots, line.slots);
+    assert.equal(after.award.payMult, line.payMult);
+    assert.equal(after.award.morale, line.morale);
+    assert.ok(after.log.some((l) => l.startsWith(line.cond.label + ": ")));
+  }
+  assert.ok(checked >= 3, "too few conditioned awards checked: " + checked);
+});
+
+test("conditions never touch the game rng: the same seed plays the same events with or without them", () => {
+  for (let i = 0; i < 8; i++) {
+    const [off, on] = [0, 0.6].map((p) => withP(p, () => {
+      const s = biddingGame("rng" + i);
+      const after = E.act(s, E.parseMove("bid reserve")).state;
+      return { rngAtBid: s.rng, rngAfter: after.rng, queue: after.queue.concat(after.event ? [after.event.id] : []), sheet: s.sheet.length };
+    }));
+    assert.deepEqual(on, off);
+  }
+});
+
+test("sheets vary in their conditions, and Reserve never carries one", () => {
+  const seen = new Set();
+  for (let i = 0; i < 40; i++) {
+    const s = biddingGame("cyc" + i);
+    for (const l of E.getView(s).bid.lines) if (l.cond) seen.add(l.cond.label);
+    assert.ok(!E.getView(s).bid.lines.find((l) => l.id === "reserve").cond);
+  }
+  assert.ok(seen.size >= 6, "variety of conditions seen: " + seen.size);
+});

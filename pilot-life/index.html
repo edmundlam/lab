@@ -422,6 +422,7 @@ function bid(v) {
       h("span", { class: "haul", text: l.haul }), h("span", {}, "pay ", h("b", { text: "x" + l.payMult })), h("span", {}, "fatigue ", h("b", { text: l.fatText || sg(l.fat) })),
       h("span", {}, "days off ", h("b", { text: l.slotsText || String(l.slots) })), h("span", {}, "morale ", h("b", { text: sg(l.morale) })),
       l.xmas ? h("span", { class: "good", text: "XMAS OFF" }) : null, ...odds.filter(Boolean));
+    const cond = l.cond ? h("span", { class: "cond" }, h("b", { text: l.cond.label + ": " }), l.cond.text) : null;
     const btn = opt({ key: String(n + 1), title: l.name, cls: "bidrow", disabled: !!l.blocked, extra: null,
       badge: l.blocked ? "FTL BLOCKED" : "1ST: " + l.badges[0] + " " + l.odds + "%", badgeCls: l.blocked ? "RISKHIGH" : badgeCls(l.badges[0]), onclick: (e) => {
         const i = sel.indexOf(l.id);
@@ -429,7 +430,7 @@ function bid(v) {
         refresh(); ptr(e);
       } });
     btn.querySelector(".k").dataset.n = String(n + 1);
-    btn.append(chips, h("span", { class: "x ordx", style: "color:inherit;font-weight:bold" }));
+    btn.append(chips, ...(cond ? [cond] : []), h("span", { class: "x ordx", style: "color:inherit;font-weight:bold" }));
     btn.querySelector(".chips").style.gridColumn = "2/4";
     btns.set(l.id, btn); list.append(btn);
   });

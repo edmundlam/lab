@@ -94,6 +94,22 @@
     };
   }
   const fleetTable = (fleet, month) => C.lines.filter((l) => l.fleet === fleet).map((l) => normLine(l, month));
+  // A line's condition for this roster, hashed from seed, roster and line so the game rng never moves.
+  function condOf(s, line) {
+    if (line.id === "reserve" || line.id === s.plain) return null;
+    const h = cyrb53(s.seed + ":cond:" + s.turn + ":" + line.id);
+    if ((h % 1000) / 1000 >= C.pacing.conditionP) return null;
+    const pool = C.conditions.filter((c) => (!c.tags || c.tags.some((t) => line.tags.includes(t))) && (!c.months || c.months.includes(s.month)));
+    return pool.length ? pool[Math.floor(h / 1000) % pool.length] : null;
+  }
+  // The one place a condition changes a line: bids, awards and the view all read lines through here.
+  function withCond(s, line) {
+    const c = condOf(s, line);
+    if (!c) return line;
+    const f = c.fx;
+    return { ...line, cond: c, fat: Math.max(0, line.fat + (f.fat || 0)), payMult: Math.round((line.payMult + (f.payMult || 0)) * 100) / 100, morale: line.morale + (f.morale || 0), pop: clamp(line.pop + (f.pop || 0), 0, 100), slots: clamp(line.slots + (f.slots || 0), 0, 4) };
+  }
+  const fleetLines = (s) => fleetTable(posParts(s.position).fleet, s.month).map((l) => withCond(s, l));
   const reserveLine = (s) => {
     const r = normLine({ fat: 0, slots: 0, hrs: 0, ...C.reserve }, s.month);
     r.tags = ["reserve", posParts(s.position).fleet.toLowerCase()];
@@ -112,7 +128,7 @@
       prof: 50, goodwill: 1, karma: 0, said: {}, story: [], coSen: 5, hours: 0, yearHours: 0, hist: [],
       partner: "single", kids: 0, skel: 0, published: 0, reportsFiled: 0, prep: 0,
       simDue: 6, medDue: 12, simFails: 0, cast: [], ambition: null, ambChanged: false,
-      items: [], wear: {}, stock: [], traits: [], flags: {}, mods: [], eventLog: {}, pending: [], queue: [], event: null,
+      items: [], wear: {}, plain: null, stock: [], traits: [], flags: {}, mods: [], eventLog: {}, pending: [], queue: [], event: null,
       sheet: [], offers: [], award: null, rk: 0, rkKind: "e", logbook: [], log: [], setting: null, ending: null, score: null,
       background: null, unlocked: [], offer: null, skipYears: 0, slip: null, lastEvent: null, jokesUsed: [],
     };
@@ -185,12 +201,18 @@
   }
   function drawSheet(s) {
     const fleet = posParts(s.position).fleet;
-    const pool = fleetTable(fleet, s.month).filter((l) => (!l.months || l.months.includes(s.month)) && !(l.tags.includes("position") && s.ferryStage === s.stage));
+    s.plain = null;
+    const pool = fleetLines(s).filter((l) => (!l.months || l.months.includes(s.month)) && !(l.tags.includes("position") && s.ferryStage === s.stage));
     const sheet = shuffle(s, pool).slice(0, 4);
     const easy = (l) => bidP(s, l, 0, 0) >= 0.5;
     if (!sheet.some(easy)) {
-      const best = pool.filter((l) => !sheet.includes(l)).sort((a, b) => a.pop - b.pop)[0];
-      if (best && easy(best)) sheet[3] = best;
+      // The guaranteed easy line is offered plain: a condition must not be able to take the guarantee away.
+      const ids = pool.map((l) => l.id);
+      const best = fleetTable(fleet, s.month).filter((l) => ids.includes(l.id)).sort((a, b) => a.pop - b.pop)[0];
+      if (best && easy(best)) {
+        if (!sheet.some((l) => l.id === best.id)) sheet[3] = best;
+        s.plain = best.id;
+      }
     }
     return sheet.map((l) => l.id).concat("reserve");
   }
@@ -201,7 +223,7 @@
     s.rk = 0;
     s.rkKind = "e";
   }
-  const sheetLine = (s, id) => (id === "reserve" ? reserveLine(s) : fleetTable(posParts(s.position).fleet, s.month).find((l) => l.id === id));
+  const sheetLine = (s, id) => (id === "reserve" ? reserveLine(s) : fleetLines(s).find((l) => l.id === id));
   // Reserve never needs a roll: nobody else bids for it. Favour goes on after the 5% floor, so each step really adds its +20%.
   function bidP(s, line, k, favour) {
     if (line.id === "reserve") return 1;
@@ -248,6 +270,7 @@
       if (line.tags.includes("position")) s.ferryStage = s.stage;
       if (won === 0) s.karma = 0;
       s.log.push("AWARDED: " + line.name.toUpperCase() + (won ? " (CHOICE " + (won + 1) + ")." : "."));
+      if (line.cond) s.log.push(fillTpl(s, line.cond.label, {}) + ": " + fillTpl(s, line.cond.text, {}));
       if (line.id === "reserve") s.log.push(s.award.reserveText);
     }
     logOnce(s, "award", "First award: " + s.award.name + ".");

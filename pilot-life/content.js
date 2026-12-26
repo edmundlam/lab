@@ -61,6 +61,27 @@ const PILOT_CONTENT = {
     { id: "indianights", fleet: "LH", name: "Delhi/Mumbai red-eyes", payMult: 1.10, fat: 26, slots: 2, morale: 0, pop: 25, hrs: 80, tags: ["lh", "night", "berth"] }
   ],
 
+  // A line's condition for a roster: a trade-off or a flavourful nudge attached to a sheet line. `fx` adds to the line (payMult is added to the multiplier;
+  // pop moves how many pilots want it, so + is harder to win). `tags` limits it to lines carrying one of them; `months` is as for lines. Text takes {captain}.
+  conditions: [
+    { id: "strike", label: "STRIKE WEEK", text: "Air traffic control has found a new reason to stand still. Half your sectors become a long talk with the coffee machine.", fx: { fat: -4, payMult: -0.05, pop: -10 }, tags: ["sh"] },
+    { id: "captain", label: "CAPT. {captain} ROSTERED", text: "Captain {captain} is on every sector. The flying is smooth, and the debriefs run longer than the flights.", fx: { fat: 3, payMult: 0.03, pop: 10 } },
+    { id: "refurb", label: "HOTEL REFURB", text: "The crew hotel is being refurbished. Your room is next to the lift shaft, and so is the drill. Crewing adds a small apology.", fx: { fat: 5, morale: -3, payMult: 0.05, pop: -10 }, tags: ["layover"] },
+    { id: "bonus", label: "TRIP BONUS", text: "Crewing needs this line covered and has attached money to the problem. Everyone else has read the notice too.", fx: { payMult: 0.08, pop: 8 } },
+    { id: "market", label: "CHRISTMAS MARKET LAYOVER", text: "Mulled wine at four euros a cup and a crew dinner that runs to 22:00. Nobody mentions the report time.", fx: { morale: 4, fat: 3, pop: 15 }, tags: ["layover"], months: [10, 11] },
+    { id: "turns", label: "TIGHT TURNAROUNDS", text: "The schedule allows 25 minutes between flights. A sandwich needs 26, so you skip the sandwich.", fx: { fat: 4, payMult: 0.06, morale: -2 }, tags: ["sh"] },
+    { id: "newhotel", label: "NEW CREW HOTEL", text: "The beds are firm, the shower is a mystery and the minibar is free. The bar has noticed that you noticed.", fx: { fat: -2, morale: 2, pop: 10 }, tags: ["layover"] },
+    { id: "tail", label: "DEADHEAD HOME", text: "The last day is a free seat home. You arrive sooner, in a different kind of tired.", fx: { slots: 1, fat: 3, payMult: -0.03 }, tags: ["layover", "sh"] },
+    { id: "swap", label: "REST DAY MOVED", text: "Crewing moved one rest day to a Tuesday and called it flexibility. The Tuesday pays.", fx: { slots: -1, payMult: 0.07 } },
+    { id: "headwind", label: "HEADWINDS ALL MONTH", text: "The jet stream has taken against you. Every flight plan adds 40 minutes, and the hours are paid.", fx: { fat: 4, payMult: 0.04 }, tags: ["lh"] },
+    { id: "bunks", label: "CREW REST UPGRADE", text: "The bunks have been moved away from the galley. The galley has noticed and filed a complaint.", fx: { fat: -4, pop: 10 }, tags: ["lh"] },
+    { id: "birthday", label: "CABIN CREW BIRTHDAY", text: "Someone has a birthday on every layover. Cake is passed to the cockpit, and so is the conversation.", fx: { morale: 4, fat: 2 }, tags: ["layover"] },
+    { id: "deice", label: "DE-ICING QUEUES", text: "Every departure starts with a long look at somebody else's wing. The delay pay is real.", fx: { fat: 3, morale: -2, payMult: 0.04 }, tags: ["sh"], months: [11, 0, 1, 2] },
+    { id: "heat", label: "HEATWAVE", text: "The apron is 41 degrees and the air conditioning has filed a request. The evenings are lovely.", fx: { fat: 4, morale: 3 }, tags: ["sh", "beach"], months: [5, 6, 7] },
+    { id: "nightpay", label: "NIGHT ALLOWANCE", text: "The airline pays extra for the hours it would rather not discuss. The extra is taxed.", fx: { payMult: 0.07, fat: 3 }, tags: ["early", "late", "night"] },
+    { id: "slack", label: "SLACK MONTH", text: "Fewer flights, fewer pilots wanting them, and no mention of either in the newsletter.", fx: { payMult: -0.06, fat: -3, pop: -12 } }
+  ],
+
   reserve: {
     id: "reserve", fleet: "both", name: "Reserve", payMult: 0.95, morale: -4, pop: 0, tags: ["sh", "lh", "reserve"],
     outcomes: [
@@ -278,7 +299,7 @@ const PILOT_CONTENT = {
     default: 2
   },
 
-  pacing: { fairnessMax: 3, goodMonth: 0, badMonth: -16, crashAt: 60, crashDouble: 25, easeRosters: 6, easeHomeDecay: 0.85, stageEntryRosters: 2, stageEntryHomeDecay: 1, reserveFreeSlots: 1, crashHomeShare: 0.5, shopStock: 5, lastChanceHome: 10, prepCap: 4, prepCheck: 6, offerExtras: 1, offerBoost: 4, oldAge: 45, longHaulNightHealth: 2, healthFatigueFrom: 45, idleCash: 40000, sinkBoost: 3 },
+  pacing: { fairnessMax: 3, goodMonth: 0, badMonth: -16, crashAt: 60, crashDouble: 25, easeRosters: 6, easeHomeDecay: 0.85, stageEntryRosters: 2, stageEntryHomeDecay: 1, reserveFreeSlots: 1, crashHomeShare: 0.5, shopStock: 5, lastChanceHome: 10, prepCap: 4, prepCheck: 6, offerExtras: 1, offerBoost: 4, conditionP: 0.6, oldAge: 45, longHaulNightHealth: 2, healthFatigueFrom: 45, idleCash: 40000, sinkBoost: 3 },
 
   picks: [
     { id: "sleep", label: "Sleep it off", perSlotText: "Fatigue -10, Health +1", perSlot: { fatigue: -10, health: 1 }, core: true },

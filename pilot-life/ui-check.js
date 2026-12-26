@@ -289,7 +289,7 @@ async function checkSplitDays({ page, sizeName, screens, problems }) {
 
 async function checkCurtainsSplit({ page, sizeName, problems }) {
   // a crashing payslip: curtains in the basket end the crash, the pips grow by a day, and a 1+1 split of the new days confirms
-  const moves = "bg selfsponsored;trait silver;bid islands f0;c 2;off study;bid islands f0;c 3";
+  const moves = "bg selfsponsored;trait silver;bid ferry f0;c 2;off study;bid islands f0;c 3";
   await page.goto(`${PAGE}?seed=c21&abs=2&moves=${encodeURIComponent(moves)}`);
   await page.waitForSelector("#screen .order");
   const free = () => page.evaluate(() => document.querySelector(".freeslots").textContent.length);
