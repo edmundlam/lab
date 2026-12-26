@@ -97,7 +97,7 @@
       options: [
         { label: "Own it fully", fx: { file: -5, morale: -4, rest: -2 },
           out: "A retraining day in the sim, landing on wet runways until the instructor runs out of rain." },
-        { label: "Blame the runway lighting", fx: { morale: 5, career: 8, file: -2, regard: { chief: -1 }, plant: { card: "skel_caught", in: [2, 7] } },
+        { label: "Blame the runway lighting", fx: { morale: 5, career: 8, file: -2, regard: { chief: -1 }, plant: { card: "skel_caught", in: [2, 5] } },
           out: "Safety accepts the lighting theory for now and closes the file. Files can be reopened." }
       ] },
     { id: "skel_checklist", beat: "skeleton", title: "AN EVENT FROM LAST SUMMER", cast: "chief",
@@ -105,7 +105,7 @@
       options: [
         { label: "Tell the whole story", fx: { file: -4, friends: -4, morale: -3 },
           out: "You tell it plainly. The captain is retrained, and the crew room hears who told." },
-        { label: "Say you do not remember", fx: { morale: 5, career: 8, file: -2, plant: { card: "skel_caught", in: [2, 7] } },
+        { label: "Say you do not remember", fx: { morale: 5, career: 8, file: -2, plant: { card: "skel_caught", in: [2, 5] } },
           out: "{chief.name} writes \"does not recall\" and lets you go. The voice recorder recalls everything." }
       ] },
     { id: "skel_microsleep", beat: "skeleton", title: "THE FOUR MINUTES", cast: "chief",
@@ -113,7 +113,7 @@
       options: [
         { label: "Confess", fx: { file: -4, rest: 4, morale: -4 },
           out: "You tell them everything. It takes an hour, and you are lighter at the end of it. You are also rostered fewer nights." },
-        { label: "Stonewall", fx: { morale: 5, rest: 3, file: -2, plant: { card: "skel_caught", in: [2, 7] } },
+        { label: "Stonewall", fx: { morale: 5, rest: 3, file: -2, plant: { card: "skel_caught", in: [2, 5] } },
           out: "They let it drop. They do not let it go." }
       ] },
     { id: "skel_laser", beat: "skeleton", title: "THE NEXT CREW", cast: "chief",
@@ -121,7 +121,7 @@
       options: [
         { label: "File it late, and apologise", fx: { file: -4, rest: -4 },
           out: "Your late report is accepted with a note about timeliness. The man with the cat is found anyway." },
-        { label: "Say you saw nothing", fx: { morale: 5, career: 6, file: -2, plant: { card: "skel_caught", in: [2, 7] } },
+        { label: "Say you saw nothing", fx: { morale: 5, career: 6, file: -2, plant: { card: "skel_caught", in: [2, 5] } },
           out: "Safety takes your word for it. The flight data shows a sudden head turn on short final, and nobody has looked yet." }
       ] },
     { id: "skel_nil_further", beat: "skeleton", title: "PLEASE ELABORATE",
@@ -168,13 +168,13 @@
         { label: "Move into the crash pad", fx: { home: -20, rest: 4, morale: -6 },
           out: "You take a bag and the crash pad's last bunk. The fridge contains a lime." }
       ] },
-    // A lie told to Safety, caught later. Planted by the lie options above with a long window, so a lie may outlast the career.
+    // A lie told to Safety, caught later. Planted by the lie options above 2-5 trips out, so a lie told late may outlast the career. One catch is pending at a time, so doubling down costs FILE enough to end a run on its own pressure.
     { id: "skel_caught", beat: "skeleton", title: "THE SECOND LOOK", cast: "chief",
       text: "Safety has reopened an old file of yours. The story you gave them has not survived contact with the flight data. {chief.name} has the printout and a fresh pen.",
       options: [
         { label: "Come clean now", fx: { file: -10, morale: -4 },
           out: "You tell the true version. {chief.name} writes it down without comment, which is worse than comment." },
-        { label: "Double down", fx: { file: -16, morale: 3, flag: ["skeleton_hit"] },
+        { label: "Double down", fx: { file: -20, morale: 3, flag: ["skeleton_hit"] },
           out: "You tell the same story, slower. The flight data tells a different one, and the data does not get tired." }
       ] }
   ];
