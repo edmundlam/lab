@@ -26,7 +26,8 @@
     }
 
     function newGame(seed, opts = {}) {
-      const absurdity = opts.absurdity || T.absurdity.default;
+      const absurdity = opts.absurdity || T.absurdity.default, levels = T.absurdity.levels.map((l) => l.id);
+      if (!levels.includes(absurdity)) throw new Error(`illegal: unknown absurdity ${absurdity}. Legal: ${levels.join(", ")}`);
       const s = {
         v: 2, seed: String(seed), rng: R.seedOf(String(seed), absurdity), absurdity,
         phase: { kind: "setup", step: "background" }, background: null, homeSetup: null, base: content.setup.base,

@@ -58,7 +58,12 @@ function main() {
   if (o.seed === undefined) { console.error('usage: cli.js --seed X [--abs 1-3] [--moves "m1; m2"] [--json] [--fixture]'); process.exit(1); }
   const E = createEngine(loadContent(o.fixture));
   const moves = o.moves.split(";").map((m) => m.trim()).filter(Boolean);
-  let s = E.newGame(o.seed, { absurdity: o.abs });
+  let s;
+  try { s = E.newGame(o.seed, { absurdity: o.abs }); } catch (err) {
+    if (!/^illegal:/.test(err.message)) throw err;
+    console.log(err.message);
+    process.exit(2);
+  }
   for (let i = 0; i < moves.length; i++) {
     try { s = E.act(s, E.parseMove(moves[i])).state; } catch (err) {
       if (!/^illegal:/.test(err.message)) { console.error(`ENGINE ERROR on move ${i + 1} "${moves[i]}":\n${err.stack}`); process.exit(3); }

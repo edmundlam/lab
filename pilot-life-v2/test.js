@@ -110,8 +110,11 @@ test("bid screen: hidden routes are absent, odds are labelled, an out burner can
   assert.equal(v.screen.routes.find((r) => r.id === "reserve").odds.label, "LIKELY");
   s = drive(e, toTrip(e), { stop: (x) => x.phase.kind === "bid" });
   assert.equal(s.trip, 2);
-  s.out.home = true;
-  assert.ok(!e.legalActions(s).some((a) => a.priority === "home"));
+  assert.ok(e.legalActions(s).some((a) => a.priority === "home"));
+  const { e: drained } = engineOf({ tuning: { bidEvery: 2, start: { home: 3 }, drain: { ...noDrain, home: 5 } }, decks: calmDecks({ home: [homeNeutral("h1", "friends"), homeNeutral("h2", "friends"), homeNeutral("h3", "friends")] }) });
+  const out = drive(drained, toTrip(drained), { stop: (x) => x.phase.kind === "bid" });
+  assert.equal(out.out.home, true);
+  assert.ok(!drained.legalActions(out).some((a) => a.priority === "home"));
 });
 
 test("a trip walks five beats in order, with two or three cards by default", () => {
@@ -493,6 +496,14 @@ test("cli replays moves, exits 2 on an illegal move and lists what is legal", ()
   const bad = run("--moves", "bg nobody");
   assert.equal(bad.status, 2);
   assert.match(bad.stdout, /bg pilot_kid/);
+  const abs = run("--abs", "7");
+  assert.equal(abs.status, 2);
+  assert.match(abs.stdout, /unknown absurdity 7.*1, 2, 3/);
+});
+
+test("newGame rejects an absurdity that is not a tuning level", () => {
+  const { e } = engineOf();
+  assert.throws(() => e.newGame("t", { absurdity: 7 }), /^Error: illegal: unknown absurdity 7/);
 });
 
 const contentFile = path.join(__dirname, "content", "index.js");
