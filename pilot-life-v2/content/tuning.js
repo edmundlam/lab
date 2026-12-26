@@ -23,7 +23,7 @@
     // careerPerTrip instead would turn the crossroads into a timer; retune the scales after a content round.
     defaultMode: "highlights",
     modes: {
-      highlights: { name: "HIGHLIGHTS", cardsPerTrip: [2, 3], fxScale: 1, careerScale: 1.5, cooldownScale: 1 },
+      highlights: { name: "HIGHLIGHTS", cardsPerTrip: [2, 3], fxScale: 1, careerScale: 1.9, cooldownScale: 1 },
       full: { name: "FULL TRIP", cardsPerTrip: [5, 5], fxScale: 0.55, careerScale: 0.85, cooldownScale: 2 }
     },
     // Cooldown in trips for a card that names none, and draw weight for a card that names none.
