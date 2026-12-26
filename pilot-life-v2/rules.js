@@ -98,9 +98,14 @@
     return dots;
   }
 
-  /** Fills `{role.name}`, `{role.blurb}`, `{route}` and `{priority}`. Unknown slots stay as written. */
+  /** Fills `{role.name}`, `{role.blurb}`, `{route}` and `{priority}`, capitalised where a sentence starts. Unknown slots stay as written. */
   function fillText(s, text, content) {
-    return String(text).replace(/\{(\w+)(?:\.(name|blurb))?\}/g, (whole, a, b) => {
+    const atStart = (str, at) => /(^|[.!?]["')]?\s+)["'(]?$/.test(str.slice(0, at));
+    return String(text).replace(/\{(\w+)(?:\.(name|blurb))?\}/g, (whole, a, b, at, str) => {
+      const v = slot(whole, a, b);
+      return v !== whole && atStart(str, at) ? v.charAt(0).toUpperCase() + v.slice(1) : v;
+    });
+    function slot(whole, a, b) {
       if (b) {
         const id = s.cast[a], c = id && content.cast.find((x) => x.id === id);
         return c ? c[b] : whole;
@@ -108,7 +113,7 @@
       if (a === "route" && s.roster) return (content.ladder.routes.find((r) => r.id === s.roster.route) || { name: s.roster.route }).name;
       if (a === "priority" && s.roster) return (content.ladder.priorities.find((p) => p.id === s.roster.priority) || { name: s.roster.priority }).name;
       return whole;
-    });
+    }
   }
 
   /** Chance the bid for `route` is granted; Reserve is always granted. */
