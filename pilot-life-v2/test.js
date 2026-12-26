@@ -1030,3 +1030,26 @@ test("lint: endTrip must be true and belongs on assignment, air or ground cards"
   assert.match(mk("air", { endTrip: false }).join("\n"), /endTrip must be true/);
   assert.match(mk("return", { endTrip: true }).join("\n"), /endTrip only skips/);
 });
+
+test("an endTrip cut does not replant a callback that is already pending", () => {
+  const leave = card("leave", "assignment", { options: [o("Go home", { morale: +1, home: +1, endTrip: true }, "left"), o("Carry on", { morale: +1 }, "on")] });
+  const { e } = engineOf({ tuning: every5, decks: calmDecks({ assignment: [leave], home: [homeNeutral("h1", "home"), homeNeutral("h2", "home"), homeNeutral("h3", "friends")] }) });
+  let s = start(e);
+  s.planted.push(...["leave", "air_0", "ground_0"].map((c) => ({ card: c, dueTrip: 0 })), { card: "air_0", dueTrip: 9 });
+  s = e.act(s, { t: "bid", route: "short", priority: "rest" }).state;
+  s = e.act(s, e.getView(s).actions.find((a) => e.getView(s).screen.options[a.i].label === "Go home")).state;
+  assert.deepEqual(s.planted.map((p) => p.card).sort(), ["air_0", "ground_0"]);
+});
+
+test("a planted callback that displaces a drawn card gives that card its earlier seen trip back", () => {
+  const plantMe = card("plant_me", "assignment", { options: [o("Plant", { morale: +1, plant: { card: "late", in: [0, 0] } }, "planted"), o("Skip", { morale: +1 }, "skip")] });
+  const { e } = engineOf({ tuning: every5, decks: calmDecks({ assignment: [plantMe], air: [card("air_0", "air")], return: [card("late", "return")], home: [homeNeutral("h1", "home"), homeNeutral("h2", "home"), homeNeutral("h3", "friends")] }) });
+  let s = start(e);
+  s.seen = { air_0: -2 };
+  s = e.act(s, { t: "bid", route: "short", priority: "rest" }).state;
+  assert.equal(s.seen.air_0, 0);
+  s = e.act(s, e.getView(s).actions.find((a) => e.getView(s).screen.options[a.i].label === "Plant")).state;
+  assert.equal(e.getView(s).screen.title, "LATE");
+  assert.equal(s.seen.air_0, -2);
+  assert.equal(s.seen.late, 0);
+});

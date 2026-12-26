@@ -155,12 +155,17 @@
       s.phase = { kind: "trip", plan: planTrip(s), at: 0 };
       advance(s, tr);
     }
+    // Gives a drawn plan card back the seen trip it had before it was drawn.
+    function unsee(s, x) {
+      if (x.prevSeen === undefined) delete s.seen[x.card]; else s.seen[x.card] = x.prevSeen;
+    }
     function injectDue(s) {
       const ph = s.phase;
       pruneDead(s);
       for (const p of s.planted.filter((x) => x.dueTrip <= s.trip && ix.cards[x.card])) {
         const j = ph.plan.findIndex((x, k) => k >= ph.at && x.card && !x.special);
         if (j < 0) return;
+        unsee(s, ph.plan[j]);
         ph.plan[j] = { beat: ph.plan[j].beat, card: p.card, special: true };
         s.seen[p.card] = s.trip;
         s.planted.splice(s.planted.indexOf(p), 1);
@@ -171,8 +176,8 @@
       const ph = s.phase;
       ph.plan.forEach((x, k) => {
         if (k < ph.at || x.beat === "home") return;
-        if (x.special) s.planted.push({ card: x.card, dueTrip: s.trip + 1 });
-        else if (x.card) { if (x.prevSeen === undefined) delete s.seen[x.card]; else s.seen[x.card] = x.prevSeen; }
+        if (x.special) U.plantOnce(s, x.card, s.trip + 1);
+        else if (x.card) unsee(s, x);
         ph.plan[k] = { beat: x.beat, skipped: true };
       });
     }
