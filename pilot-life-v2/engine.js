@@ -32,7 +32,7 @@
         v: 2, seed: String(seed), rng: R.seedOf(String(seed), absurdity), absurdity,
         phase: { kind: "setup", step: "background" }, background: null, homeSetup: null, base: content.setup.base,
         meters: { rest: 0, home: 0, friends: 0, file: 0, morale: 0, career: 0, ...T.start }, moraleCap: 100, out: { home: false, friends: false },
-        startAge: T.startAge, seniority: T.startSeniority || 0, skill: 0, years: 0, trip: 0, level: content.ladder.levels[0].id, checkFails: 0, roster: null,
+        startAge: T.startAge, seniority: T.startSeniority || 0, skill: 0, years: 0, trip: 0, level: content.ladder.levels[0].id, checkFails: 0, roster: null, noCrossroadsThrough: 0,
         cast: {}, regard: Object.fromEntries(content.cast.map((c) => [c.id, c.regard || 0])), flags: {}, planted: [], seen: {}, used: {},
         outcome: [], beats: [], logbook: [], ending: null, drain: clone(T.drain), perks: clone(T.perks),
       };
@@ -177,7 +177,7 @@
       fx(s, tr, { career: T.careerPerTrip + s.seniority * T.careerFromSeniority });
       if (settle(s, tr)) return;
       if (s.startAge + s.years >= T.retireAge) return end(s, "retired");
-      if (s.meters.career >= 100 && content.ladder.moves.some((m) => m.from === s.level)) {
+      if (s.meters.career >= 100 && s.trip > s.noCrossroadsThrough && content.ladder.moves.some((m) => m.from === s.level)) {
         s.phase = { kind: "crossroads", options: content.ladder.moves.filter((m) => m.from === s.level || m.from === "*").map((m) => m.id) };
         return;
       }
@@ -239,7 +239,10 @@
         case "crossroads": {
           const { it } = chooseOption(s, tr, action);
           const move = it.o;
-          fx(s, tr, { career: -s.meters.career });
+          // Staying keeps part of the bar and skips the next trip's crossroads; a move starts the new rung at 0.
+          const afterStay = T.career && T.career.afterStay !== undefined ? T.career.afterStay : 50;
+          fx(s, tr, { career: (move.stay ? afterStay : 0) - s.meters.career });
+          if (move.stay) s.noCrossroadsThrough = s.trip + 1;
           if (settle(s, tr)) break;
           if (move.check) {
             const pick = (step) => R.pick(s, special.check.filter((c) => c.step === step)).id;

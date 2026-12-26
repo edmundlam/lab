@@ -642,3 +642,16 @@ test("cards respect tuning.defaultCooldown when the deck has enough cards", () =
     s = e.act(s, first(e, s)).state;
   }
 });
+
+// ---------------------------------------------------------------- staying put
+test("staying put at a crossroads sets CAREER to tuning.career.afterStay (default 50) and skips the next trip's crossroads", () => {
+  for (const [career, want] of [[undefined, 50], [{ afterStay: 30 }, 30]]) {
+    const { e } = engineOf(ladderContent(career ? { career } : {}));
+    let s = drive(e, toTrip(e), stopAt("crossroads"));
+    const t0 = s.trip;
+    s = e.act(s, pickMove(e, "stay")(e.getView(s))).state;
+    assert.equal(s.meters.career, want);
+    s = drive(e, s, stopAt("crossroads"));
+    assert.equal(s.trip, t0 + 2);
+  }
+});
