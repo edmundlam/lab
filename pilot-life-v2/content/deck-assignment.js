@@ -175,38 +175,38 @@
           out: "You win the argument. {chief.name} writes \"robust\" in the margin, which is not a compliment here." }
       ] },
 
-    { id: "asg_alarm_0230", beat: "assignment", title: "ALARM SET FOR 02:30", when: { route: ["short", "overtime"] },
-      text: "Tomorrow is a 04:30 report for the first Porto, so the alarm is set for 02:30. It is 19:10 and the dinner you said yes to starts at 20:00. A friend at another airline has never reported before 05:30, and mentions it.",
+    { id: "asg_alarm_0230", beat: "assignment", title: "ALARM SET FOR 02:30", when: { route: ["short", "overtime"], level: ["sister", "short", "captain"] },
+      text: "Tomorrow is a 04:30 report for the first Porto, so the alarm is set for 02:30. It is 19:10, and the dinner you said yes to starts at 20:00.",
       options: [
-        { label: "Bed at 19:30", fx: { rest: 8, friends: -5, morale: -4 },
-          out: "You lie in the dark at 19:30 listening to the neighbours eat. You fall asleep at 22:15, which still counts." },
-        { label: "Dinner, home by 22:00", fx: { friends: 4, morale: 2, rest: -5 },
-          out: "You leave before dessert, which everyone notices, and sleep four hours, which nobody does." },
-        { label: "Stay for dessert", fx: { friends: 7, morale: 5, rest: -10, file: -2 },
-          out: "The dessert is excellent. At 04:30 you sign on with the face of someone who stayed for it." }
+        { label: "Bed at 20:00", fx: { rest: 6, friends: -5, morale: -3 },
+          out: "You lie in the dark listening to the neighbours eat. You are asleep by 21:00, and five and a half hours is a good night on earlies." },
+        { label: "Dinner, home by 22:00", fx: { friends: 4, morale: 2, rest: -4 },
+          out: "You leave before the main course is cleared, which everyone notices. You sleep four hours, which nobody notices." },
+        { label: "Stay to the end", fx: { friends: 7, morale: 4, rest: -10, file: -2 },
+          out: "Dinner ends at 00:40 with a cheese course nobody needed. You sign on at 04:30 on two hours' sleep, slowly." }
       ] },
 
-    { id: "asg_holding_fuel", beat: "assignment", title: "FIVE CREWS, ONE PRINTER", when: { route: ["short", "overtime"] }, abs: 1,
-      text: "05:40, and five crews are signing on at once, queueing for one printer. The flight plan for the hub has holding forecast and no extra fuel for it.",
+    { id: "asg_holding_fuel", beat: "assignment", title: "FIVE CREWS AT 05:40", when: { route: ["short", "overtime"] }, abs: 1,
+      text: "At 05:40 five crews are signing on in one crew room, all bound for the same busy airport. Holding is forecast there, and the flight plan carries no fuel for it. Your brief has eleven minutes and one chair.",
       options: [
-        { label: "Take fifteen minutes extra", fx: { file: -4, morale: 4 },
-          out: "You hold for eleven minutes and land with fuel to spare. The fuel office will find it in next month's spreadsheet." },
-        { label: "Trust the plan", fx: { file: 3, career: 6, morale: -4 },
-          out: "You hold for nineteen minutes and land on exactly the figure you were worried about. The plan was right, narrowly." },
-        { label: "Ask what the other four crews are taking", fx: { friends: 3, rest: -2, file: -2, morale: -2 },
-          out: "Three crews take extra and one does not. The printer queue grows while you count." }
+        { label: "Take fifteen minutes' holding fuel", fx: { file: -3, morale: 4 },
+          out: "You hold for eleven minutes and land with fuel to spare. Yours is the only flight deck of the five not doing sums on the descent." },
+        { label: "Trust the plan", fx: { file: 3, morale: -6 },
+          out: "You hold for nineteen minutes and land with the contingency gone and the alternate fuel started. Flight planning calls it a tidy day." },
+        { label: "Agree a figure with the other four crews", fx: { friends: 4, file: -2 },
+          out: "Five crews agree on twenty minutes in the time it takes one of them to find a pen. Your own brief gets four minutes." }
       ] },
 
-    { id: "asg_purser_quiz", beat: "assignment", title: "ONE QUESTION EACH", cast: "purser",
+    { id: "asg_purser_quiz", beat: "assignment", title: "ONE QUESTION EACH", cast: "purser", when: { route: ["short", "long", "overtime"] },
       text: "At sign-on {purser.name} allocates the doors and asks each cabin crew member a safety question. The new one at 2R is asked the drill for smoke in the cabin and goes white. {purser.name} has stood people down for less.",
       options: [
         { label: "Mouth the answer at them", fx: { friends: 5, file: -3, regard: { purser: -1 } },
           out: "They get it, word for word, half a second late. {purser.name} looks at you for longer than the answer took." },
-        { label: "Study your paperwork", fx: { file: 2, career: 2, friends: -4, morale: -3 },
-          out: "{purser.name} asks again, slower. The new one gets there on the second go and does not speak to anyone until Seville." },
+        { label: "Study your paperwork", fx: { file: 2, friends: -4, morale: -3 },
+          out: "{purser.name} asks again, slower. The new one gets there on the second go and says nothing to anyone until the top of descent." },
         { label: "Say you will cover smoke drills in your brief", when: { level: ["captain"] }, why: "Needs the fourth stripe: only the captain can take over the brief.",
-          fx: { friends: 5, file: 2, rest: -3 },
-          out: "You cover smoke drills in the brief, slowly, looking at nobody in particular. 2R takes notes." }
+          fx: { friends: 6, file: -4, regard: { purser: -2 } },
+          out: "You cover smoke drills in your own brief, slowly, looking at nobody in particular. The brief overruns by six minutes, and {purser.name} times it." }
       ] },
 
     { id: "asg_airport_standby", beat: "assignment", title: "AIRPORT STANDBY, 06:00 TO 12:00", when: { route: ["reserve"] }, routes: ["reserve"], cooldown: 3,
@@ -220,58 +220,58 @@
           out: "By 11:00 you know more about the divorce than the lawyers do. Nobody calls, and you are invited to the leaving drinks." }
       ] },
 
-    { id: "asg_available_day", beat: "assignment", title: "AVAILABLE, PENDING", cast: "crewing", when: { route: ["reserve"] }, routes: ["reserve"], cooldown: 3,
-      text: "Tomorrow is an available day. By 18:00 tonight crewing will turn it into a flight, home standby, airport standby or, now and then, a day off. It is 16:30 and {friend.name} wants an answer about dinner.",
+    { id: "asg_available_day", beat: "assignment", title: "AVAILABLE, PENDING", cast: "crewing", burner: "friends", when: { route: ["reserve"] }, routes: ["reserve"], cooldown: 3,
+      text: "Tomorrow is an available day. By 18:00 tonight crewing will turn it into a flight, home standby, airport standby or, now and then, a day off. It is 16:30, and {friend.name} wants an answer about dinner.",
       options: [
-        { label: "Keep the evening free", fx: { rest: 3, career: 3, friends: -4, morale: -4 },
-          out: "At 17:58 it becomes a day off. You spend the evening free and alone, having said no to dinner." },
+        { label: "Keep the evening free", fx: { rest: 4, friends: -5, morale: -2 },
+          out: "At 17:58 it becomes a 06:10 report. You are in bed by 21:30, and {friend.name} sends photos of the dinner." },
         { label: "Book dinner anyway", fx: { friends: 5, morale: 2, rest: -5 },
-          out: "At 17:58 it becomes a 06:10 report. You eat a starter and a main and leave {friend.name} with the dessert menu." },
+          out: "At 17:58 it becomes a 06:10 report. You leave at 22:30, before {friend.name} orders coffee, and sleep five hours." },
         { label: "Ask {crewing.name} for a hint", when: { regard: { crewing: [1, 99] } }, why: "Crewing does not like you enough yet.",
-          fx: { friends: 5, morale: 4, file: -2, regard: { crewing: -1 } },
-          out: "{crewing.name} says nothing, then says \"I'd book the restaurant.\" At 18:00 it is a day off." }
+          fx: { friends: 2, rest: 3, morale: -2, regard: { crewing: -1 } },
+          out: "{crewing.name} says nothing, then says \"Eat early.\" At 18:00 it is a 06:10 report. You eat at 18:30 with {friend.name}, who is annoyed about the time." }
       ] },
 
     { id: "asg_reroute", beat: "assignment", title: "VIA PORTO AND BILBAO", cast: "crewing", when: { route: ["short"] }, routes: ["short"],
-      text: "You sign on at 12:40 for a double Geneva there-and-back, finishing at 21:30. While the paperwork prints, {crewing.name} rings: another aircraft has gone technical, so after the first there-and-back you go via Porto and Bilbao. The new finish is 22:50.",
+      text: "You sign on at 12:40 for a double Geneva there-and-back, finishing at 21:30. While you read the flight pack, {crewing.name} rings. Another aircraft has gone technical, so after the first there-and-back you go via Porto and Bilbao. The new finish is 22:50.",
       options: [
         { label: "Fine, send it over", fx: { rest: -6, file: 3, career: 4, regard: { crewing: 1 } },
-          out: "{crewing.name} says you are a star. You land at 22:55, and the star does not come with a taxi." },
+          out: "{crewing.name} says you are a star. You are off duty at 22:50, and the star does not come with a taxi." },
         { label: "Ask why it has to be you", fx: { morale: 4, rest: -6, file: -5, regard: { crewing: -1 } },
-          out: "The answer is that you were nearest the printer. You fly it anyway, and crewing remembers you asked." },
+          out: "The answer is that your aircraft is in the right place. You fly it anyway, and crewing remembers you asked." },
         { label: "Ask for a day off in return", fx: { rest: -6, home: 4, file: -2 },
-          out: "{crewing.name} says they will see what they can do, which in crewing is a complete sentence." }
+          out: "{crewing.name} says they will see what they can do, which in crewing is a complete sentence. Three weeks later a Sunday off appears on your roster, unexplained." }
       ] },
 
-    { id: "asg_fdp_clock", beat: "assignment", title: "WHEN DID YOUR DAY START?", cast: "crewing", when: { route: ["reserve"] }, routes: ["reserve"], abs: 3, cooldown: 4,
-      text: "Stood down from a 09:00 duty and put on evening standby from 18:00, you are called at 16:40 for the last sector to Naples and a night sector after it, finishing downroute at 04:45. {crewing.name} says your duty starts at report. Three colleagues in the group chat say it started this morning, each citing a different paragraph.",
+    { id: "asg_fdp_clock", beat: "assignment", title: "WHEN DID YOUR DAY START?", cast: "crewing", when: { route: ["reserve"], level: ["sister", "short", "captain"] }, routes: ["reserve"], abs: 3, cooldown: 4,
+      text: "Stood down from a 09:00 duty and put on evening standby from 18:00, you are called at 16:40 for the last Naples of the day and a night sector after it, finishing downroute at 04:45. {crewing.name} says your duty starts at report. Three colleagues you ring say it started this morning, and each cites a different paragraph.",
       options: [
         { label: "Ask {crewing.name} to show the sums", fx: { rest: 5, file: -5, regard: { crewing: -1 } },
           out: "{crewing.name} shows the sums. It takes forty minutes, and the night sector goes to someone else." },
         { label: "Operate, and file a report after", fx: { rest: -9, file: 3, career: 4, morale: -4 },
           out: "You land at 04:45 and write the report at 05:10, before you find the hotel. Nobody replies, but it is in the system." },
-        { label: "Ring your union rep", when: { flags: ["union"] }, why: "You are not in the union.", fx: { rest: 4, friends: 3, file: -4 },
-          out: "The rep answers on the first ring, from a barbecue, and quotes a paragraph nobody in the chat had found." }
+        { label: "Ring your union rep", when: { flags: ["union"] }, why: "You are not in the union.", fx: { rest: 5, morale: 2, file: -4 },
+          out: "The rep picks up from a barbecue and asks crewing for the duty times in writing. The night sector goes to someone else, and so does the argument." }
       ] },
 
-    { id: "asg_presleep", beat: "assignment", title: "BED AT 21:00, JUST IN CASE",
-      text: "Tomorrow is a 14:00 report. Your roster has changed three times this week, twice after 21:00. A friend at another airline gets a change about once a month, and says so.",
+    { id: "asg_presleep", beat: "assignment", title: "BED AT 21:00, JUST IN CASE", cooldown: 8,
+      text: "Tomorrow is a 14:00 report. Your roster has changed three times this week, twice after 21:00, so you are thinking about an early night before a late report.",
       options: [
-        { label: "Bed at 21:00, just in case", fx: { rest: 5, career: 3, home: -5, morale: -4 },
-          out: "At 21:40 the report moves to 05:30. You are already asleep, and at 04:00 you are smug about it." },
-        { label: "Have a normal evening", fx: { home: 5, morale: 3, rest: -7 },
-          out: "At 22:15 the report moves to 05:30. You get five hours' sleep and an apology from the app." }
+        { label: "Bed at 21:00, phone on loud", fx: { rest: 4, home: -6, morale: -2 },
+          out: "Crewing rings at 21:40 and wakes you. The report is now 06:00. You are asleep again by 22:00 and get six hours." },
+        { label: "Have a normal evening", fx: { home: 5, morale: 2, rest: -5 },
+          out: "Crewing rings at 22:15. The report is now 06:00. You are in bed by 23:30 and get four and a half hours." }
       ] },
 
-    { id: "asg_stranger_crew", beat: "assignment", title: "WHO FLIES WHICH SECTOR", when: { route: ["short", "overtime"] }, abs: 1,
-      text: "You have never met the other pilot today. You have forty minutes, one flight pack and four sectors to share out. Then one of you walks round the aircraft while the other sets up the flight deck.",
+    { id: "asg_stranger_crew", beat: "assignment", title: "WHO FLIES WHICH SECTOR", when: { route: ["short", "overtime"], level: ["sister", "short", "captain"] }, abs: 1,
+      text: "You have never met the other pilot today. You have forty minutes, one flight pack and a Porto there-and-back to share out. Then one of you walks round the aircraft while the other sets up the flight deck.",
       options: [
-        { label: "Ten minutes of small talk first", fx: { friends: 4, morale: 3, career: 2, file: -3 },
-          out: "You learn about their allotment and their views on autobrake. You push back four minutes late, and you are friends by Copenhagen." },
-        { label: "Straight to the flight pack", fx: { file: 3, career: 3, friends: -3, morale: -2 },
-          out: "You share out the sectors in ninety seconds and say about forty words all day. Every one of them is on a checklist." },
-        { label: "Offer them the sector into Funchal", fx: { friends: 5, rest: -2, morale: -2 },
-          out: "They take Funchal and fly it beautifully. You fly the sector home and hear about it all the way." }
+        { label: "Ten minutes of small talk first", fx: { friends: 4, morale: 3, file: -3 },
+          out: "You learn about their allotment and their views on autobrake. You push back four minutes late and are friends by Porto." },
+        { label: "Straight to the flight pack", fx: { file: 3, friends: -3, morale: -2 },
+          out: "You split the sectors in ninety seconds and say about forty words all day. Every one of them is on a checklist." },
+        { label: "Let them choose their sector", fx: { friends: 5, morale: -3 },
+          out: "They take the sector out, with the crosswind, and fly it beautifully. You fly the sector home and hear about the crosswind all the way." }
       ] }
   ];
 
