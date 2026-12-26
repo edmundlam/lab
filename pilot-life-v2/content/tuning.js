@@ -1,0 +1,95 @@
+/* Pilot Life v2 tuning: every number the engine reads. Data only; starting values for the sim to correct. */
+(function () {
+  const TUNING = {
+    // Clock. Run length is (retireAge - startAge) / yearsPerTrip trips: (60 - 30) / 2 = 15 trips.
+    // A background may set its own `age` in setup.js (ex-military starts later and gets fewer trips).
+    startAge: 30,
+    retireAge: 60,
+    yearsPerTrip: 2,
+
+    // Header meters at the start, before the background and home setup add their `start` deltas.
+    start: { rest: 60, home: 60, friends: 60, file: 60, morale: 60, career: 0 },
+
+    // Drain per trip on each balance meter, in endTrip. Small on purpose: cards decide the run, the drain only
+    // stops a pilot from parking. REST is low because cards already cost REST on average (about -1.2 a card). The bid-priority burner drains at priorityMult. Home setups override per key.
+    drain: { rest: 1, home: 3, friends: 3, file: 2, morale: 2, priorityMult: 0.5 },
+
+    // Trip shape: of the five beats, this many [min, max] become cards; the rest are one-liners from lines.js.
+    cardsPerTrip: [2, 3],
+    // Cooldown in trips for a card that names none, and draw weight for a card that names none.
+    defaultCooldown: 4,
+    defaultWeight: 1,
+
+    // Bid season every bidEvery trips (and before the first trip).
+    // Grant odds = base + seniority*perSeniority + file*perFile + route.oddsAdj (ladder.js) + FILE perk bonus,
+    // clamped to [min, max]. At seniority 10 and FILE 60: 0.35 + 0.04 + 0.18 = 0.57, an EVEN bid for short haul.
+    bidEvery: 4,
+    // routeBias multiplies the draw weight of cards whose `routes` include the granted route.
+    bid: { base: 0.35, perSeniority: 0.004, perFile: 0.003, min: 0.05, max: 0.95, routeBias: 3 },
+
+    // One perk per burner, on while the burner is in play and at or above its threshold.
+    perks: {
+      rest: { threshold: 70, skillMult: 1.5 },     // rested pilots learn faster: positive skill gains x1.5
+      home: { threshold: 70, moraleRefill: 5 },    // MORALE +5 on the home beat
+      friends: { threshold: 70 },                  // unlocks options gated by perk:['friends']
+      file: { threshold: 70, bidBonus: 0.1 }       // +0.10 on bid grant odds
+    },
+
+    // A life burner going out: an immediate MORALE hit and a lasting cut to the MORALE ceiling.
+    // Both out leaves a cap of 50, which is the ADR's "burning both is a real risk".
+    out: { moraleHit: 12, capDrop: 25 },
+
+    // Seniority is a 0-100 score (higher is more senior). The view shows it as a list number out of listSize.
+    // Crossroads moves to a new list knock it down (ladder.js).
+    seniorityPerTrip: 3,
+    seniorityMax: 100,
+    seniorityListSize: 900,
+
+    // CAREER fills by careerPerTrip + seniority*careerFromSeniority each trip, plus card effects; 100 opens a crossroads.
+    // At seniority 20 that is about 18 a trip: a crossroads near trip 5, a second near trip 11, and room for one retry.
+    careerPerTrip: 16,
+    careerFromSeniority: 0.1,
+
+    // Upgrade check. score = skill + the sum of the `check` values picked on the three check cards.
+    // Pass odds = clamp(base + (score - pivot) * perPoint, min, max). Skill 45 plus a decent 15 from the cards: 0.65.
+    // After a fail, CAREER is set to careerAfterFail so a retry crossroads can still come in a 15-trip run.
+    check: { base: 0.5, pivot: 50, perPoint: 0.015, min: 0.1, max: 0.9, careerAfterFail: 50 },
+
+    // Odds badges for bids and the check, highest `min` first.
+    oddsLabels: [{ min: 0.65, label: "LIKELY" }, { min: 0.35, label: "EVEN" }, { min: 0, label: "LONG SHOT" }],
+
+    // A header meter at or below lowAt shows as low (the warning state).
+    lowAt: 25,
+    // lint: each beat deck must offer at least this many drawable cards at every level, setup and out state.
+    lintMinDrawable: 3,
+
+    // Preview dots by delta magnitude: up to 5 is one dot, up to 12 is two, more is three.
+    dots: [5, 12],
+
+    // Absurdity: a card's `abs` (1 mundane, 2 default, 3 absurd; omitted means 2) is weighted per setting.
+    absurdity: {
+      default: 2,
+      levels: [
+        { id: 1, name: "By the Book", weight: { 1: 1.5, 2: 1.0, 3: 0.1 } },
+        { id: 2, name: "Line Ops", weight: { 1: 1.0, 2: 1.0, 3: 0.6 } },
+        { id: 3, name: "Unhinged Ops", weight: { 1: 0.6, 2: 1.0, 3: 2.0 } }
+      ]
+    },
+
+    // Sim estimate of real time per card, setup and bid screens included in the average.
+    secondsPerCard: 18,
+
+    // sim.js --check bands.
+    balance: {
+      medianMinutes: [5, 15],   // estimated median run, from cards per run x secondsPerCard
+      earlyEndRate: [0.15, 0.5], // share of runs ending grounded, released or burnout (balanced policy)
+      outRate: [0.1, 0.6],      // share of runs where at least one life burner goes out (balanced policy)
+      checkPassRate: [0.35, 0.8],
+      minDrawsPerCard: 1,       // every card drawn at least once in sim runs
+      simRuns: 1000
+    }
+  };
+
+  if (typeof module === "object" && module.exports) module.exports = TUNING;
+  else (globalThis.PL2 = globalThis.PL2 || {}).tuning = TUNING;
+})();
