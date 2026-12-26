@@ -684,3 +684,12 @@ test("the header names the current roster once a bid is in, and seniority says w
   assert.equal(e2.getView(start(e2)).header.seniority.best, 1);
   assert.equal(e.getView(start(e)).header.meters.find((m) => m.id === "career").low, false);
 });
+
+test("an option whose fx would take REST, FILE or MORALE to 0 is marked danger; others carry no mark", () => {
+  const risky = card("risky", "assignment", { options: [o("Push on", { rest: -30, morale: +1 }, "a"), o("Let it slide", { home: -5, rest: +1 }, "b"), o("Rest", { rest: +5, file: -1 }, "c")] });
+  const view = (startM) => { const { e } = engineOf({ tuning: { ...every5, start: startM }, decks: calmDecks({ assignment: [risky] }) }); return e.getView(toTrip(e)).screen.options; };
+  const safe = view({ rest: 70, home: 60, morale: 70 });
+  assert.ok(safe.every((x) => x.danger === undefined), JSON.stringify(safe));
+  const low = view({ rest: 30, home: 4, morale: 10 });
+  assert.deepEqual(low.map((x) => !!x.danger), [true, true, false]);
+});

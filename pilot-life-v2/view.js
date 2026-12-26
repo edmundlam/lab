@@ -31,6 +31,13 @@
     return list.filter((o) => !U.readsOut(s, o.when)).map((o, i) => ({ i, o, locked: U.holds(s, o.when) ? null : o.why || U.lockedText(o.when) }));
   }
 
+  /** True when `fx` alone, plus the MORALE hit of a life burner it puts out, would take REST, FILE or MORALE to 0. */
+  function endsRun(s, fx, T) {
+    const after = (m) => s.meters[m] + (fx[m] || 0);
+    const outs = ["home", "friends"].filter((b) => !s.out[b] && after(b) <= 0).length;
+    return after("rest") <= 0 || after("file") <= 0 || Math.min(after("morale"), s.moraleCap) - outs * T.out.moraleHit <= 0;
+  }
+
   const visibleRoutes = (content, s) => content.ladder.routes.filter((r) => U.holds(s, r.when));
   const openPriorities = (content, s) => content.ladder.priorities.filter((p) => !s.out[p.id]);
 
@@ -50,7 +57,7 @@
     const optView = (v) => {
       const dots = U.previewOf(v.o.fx, T);
       for (const b of ["home", "friends"]) if (s.out[b]) delete dots[b];
-      return { i: v.i, label: fill(v.o.label), dots, ...(v.locked ? { locked: v.locked } : {}) };
+      return { i: v.i, label: fill(v.o.label), dots, ...(v.locked ? { locked: v.locked } : {}), ...(endsRun(s, v.o.fx || {}, T) ? { danger: true } : {}) };
     };
     const header = {
       meters: U.METERS.map((id) => {

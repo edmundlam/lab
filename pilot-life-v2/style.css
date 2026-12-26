@@ -37,6 +37,7 @@ a{color:var(--hi)}
 .careerrow{display:flex;flex-wrap:wrap;gap:2px 18px;align-items:baseline;border-top:1px dashed var(--line);margin-top:4px;padding-top:4px}
 .careerrow .sen{white-space:nowrap;color:var(--dim)} .careerrow output{color:var(--hi)}
 .roster{color:var(--hi);letter-spacing:.04em;margin-bottom:4px}
+.opt .x.danger{color:var(--bad)}
 .legend{color:var(--faint);font-size:.85em;margin:4px 0 0}
 /* tap-to-explain */
 .gl{cursor:help;border-bottom:1px dotted currentColor;display:inline-block;line-height:1.25}

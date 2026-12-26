@@ -98,7 +98,7 @@
       h("div", { class: "bars" }, hd.meters.filter((m) => m.id !== "career").map((m) => bar(m, pm[m.id]))),
       h("div", { class: "careerrow" }, bar(career, pm.career),
         h("label", { class: "sen" }, gloss.term("seniority", "SENIORITY"), " ", h("output", { id: "sen", "aria-label": `Seniority number ${hd.seniority.n} of ${hd.seniority.of}, ${hd.seniority.best} is most senior`, text: `No. ${hd.seniority.n} of ${hd.seniority.of}` }))),
-      h("p", { class: "legend" }, h("span", { class: "perk", "aria-hidden": "true", text: "★" }), " perk on · ", h("span", { class: "bad", text: "red" }), " low · No. ", String(hd.seniority.best), " = most senior"));
+      h("p", { class: "legend" }, h("span", { class: "perk", "aria-hidden": "true", text: "★" }), " perk on · ", h("span", { class: "bad", text: "red" }), " low · ", h("span", { class: "bad", text: "⚠" }), " can end the run · No. ", String(hd.seniority.best), " = most senior"));
     el.hidden = false;
   }
 
@@ -130,6 +130,7 @@
       return h("button", { class: "opt" + (ok ? "" : " locked"), type: "button", "aria-disabled": ok ? null : "true", "data-i": o.i, onclick: () => ok && onPick(o) },
         h("span", { class: "k", "aria-hidden": "true", text: String(o.i + 1) }), h("span", { class: "t", text: o.label }),
         h("span", { class: "dots" }, dim.map(([m, n]) => h("span", { class: "dm" }, NAMES[m], " ", h("span", { "aria-hidden": "true", text: dots(n) }), h("span", { class: "sr", text: ` ${n} of 3` })))),
+        o.danger ? h("span", { class: "x danger", text: "⚠ This could end your career." }) : null,
         o.locked ? h("span", { class: "x", text: "LOCKED: " + o.locked }) : null);
     }));
   }
