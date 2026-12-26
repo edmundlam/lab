@@ -13,6 +13,7 @@ const R = require("./rng.js");
 const { formatMove } = require("./moves.js");
 
 const BAL = U.BALANCE;
+const LEVELS = require("./content/ladder.js").levels.map((l) => l.id);
 const median = (a) => { const s = a.slice().sort((x, y) => x - y); const h = s.length >> 1; return s.length ? (s.length % 2 ? s[h] : (s[h - 1] + s[h]) / 2) : 0; };
 const mean = (a) => (a.length ? a.reduce((x, y) => x + y, 0) / a.length : 0);
 const sd = (a) => { const m = mean(a); return Math.sqrt(mean(a.map((x) => (x - m) ** 2))); };
@@ -127,7 +128,7 @@ function chase(content, endingId) {
       if (k === "bid") return bidWith(["short", "long", "reserve"], fixedPriority(Object.keys(want).find((m) => want[m] > 0 && m !== "morale") || "rest"))(view, acts, ctx);
       if (k === "crossroads") {
         const here = ctx.state.level, off = level && level !== here;
-        const go = off && (moveAct(acts, ctx, (o) => o.to === level) || (here === "sister" && moveAct(acts, ctx, (o) => !o.stay)));
+        const go = off && (moveAct(acts, ctx, (o) => o.to === level || (level === "lhcaptain" && o.to === "captain")) || (here === "sister" && moveAct(acts, ctx, (o) => !o.stay)));
         return go || moveAct(acts, ctx, (o) => o.stay) || pickRandom(acts, ctx);
       }
       const safe = early ? acts : acts.filter((a) => { const post = after(ctx, optOf(ctx, a)); return Object.keys(U.ENDERS).every((m) => want[m] < 0 || post[m] >= 12); });
@@ -146,7 +147,7 @@ function runOne(content, engine, policy, seed, idx, trace, mode) {
   let s = engine.newGame(seed, { mode });
   const ctxRng = { rng: R.seedOf("policy:" + seed, 0) };
   const ctx = { rnd: () => R.next(ctxRng) };
-  const r = { policy: policy.name, bg: bgs[idx % bgs.length].id, home: homes[Math.floor(idx / bgs.length) % homes.length].id, cards: 0, crossroads: 0, check: false, drawn: [], tripCards: 0, filler: 0, near: 0, b2b: false, trace: [] };
+  const r = { policy: policy.name, bg: bgs[idx % bgs.length].id, home: homes[Math.floor(idx / bgs.length) % homes.length].id, cards: 0, crossroads: 0, check: false, entered: {}, drawn: [], tripCards: 0, filler: 0, near: 0, b2b: false, trace: [] };
   const lastSeen = {}, nearTrips = content.tuning.defaultCooldown;
   for (let guard = 0; s.phase.kind !== "end" && guard < 2000; guard++) {
     const view = engine.getView(s), acts = view.actions, ph = s.phase;
@@ -165,12 +166,14 @@ function runOne(content, engine, policy, seed, idx, trace, mode) {
     if (ph.kind === "trip") r.tripCards++;
     if (ph.kind === "crossroads") { if (!r.crossroads) r.firstCrossroads = s.trip; r.crossroads++; }
     if (trace) r.trace.push(`${String(r.cards).padStart(3)} ${ph.kind.padEnd(9)} ${view.screen.title || view.screen.text || ""} -> ${formatMove(a)}${view.screen.options && a.i !== undefined ? " [" + view.screen.options[a.i].label + "]" : ""} | ${U.METERS.map((m) => m[0] + ":" + s.meters[m]).join(" ")} L:${s.level}`);
+    const level = s.level;
     s = engine.act(s, a).state;
+    if (s.level !== level) r.entered[s.level] = s.trip;
     r.filler += s.beatOf.filter(Boolean).length;
     if (s.phase.kind === "check") r.check = true;
   }
   Object.assign(r, { ending: s.ending, cause: s.phase.cause, years: s.years, trips: s.trip, level: s.level, out: { home: s.out.home, friends: s.out.friends } });
-  r.passed = r.check && content.ladder.moves.some((m) => m.check && m.to === s.level);
+  r.passed = r.check && content.ladder.moves.some((m) => m.check && r.entered[m.to] !== undefined);
   r.setup = r.bg + "/" + r.home;
   r.distinct = new Set(r.drawn).size;
   const drawsOf = {};
@@ -195,6 +198,7 @@ function summarise(runs, T) {
     out: { home: rate(runs, (r) => r.out.home), friends: rate(runs, (r) => r.out.friends) },
     outRuns: outAny.length, burnoutGivenOut: rate(outAny, (r) => r.cause === "burnout"), burnoutNoOut: rate(noOut, (r) => r.cause === "burnout"),
     checkReach: rate(runs, (r) => r.check), checkPass: rate(checked, (r) => r.passed), crossroads: mean(runs.map((r) => r.crossroads)),
+    entered: Object.fromEntries(LEVELS.map((l) => [l, runs.filter((r) => r.entered[l] !== undefined).map((r) => r.entered[l])])),
     firstX: runs.filter((r) => r.firstCrossroads !== undefined).map((r) => r.firstCrossroads),
     bySetup: group("setup"), byHome: group("home"),
     distinct: median(runs.map((r) => r.distinct)), repeat: mean(runs.map((r) => (r.cards ? 1 - r.distinct / r.cards : 0))),
@@ -214,6 +218,9 @@ function report(stats) {
       String(st.distinct).padStart(5), pct(st.repeat).padStart(5), st.maxSame.toFixed(1).padStart(5), st.near.toFixed(1).padStart(5), pct(st.b2b).padStart(5), pct(st.filler).padStart(5),
     ].join(" "));
   }
+  const levels = Object.keys(Object.values(stats)[0].entered);
+  out.push("", "level reached: share of runs @ mean trip of the move into it".padEnd(32) + levels.slice(1).map((l) => l.padStart(14)).join(""));
+  for (const [name, st] of Object.entries(stats)) out.push(`  ${name.padEnd(13)}` + "".padEnd(17) + levels.slice(1).map((l) => `${pct(st.entered[l].length / st.n)} @${mean(st.entered[l]).toFixed(1)}`.padStart(14)).join(""));
   out.push("", "early-end rate by home setup:");
   for (const [p, st] of Object.entries(stats)) out.push(`  ${p.padEnd(13)} ` + Object.entries(st.byHome).map(([k, v]) => `${k} ${pct(v)}`).join("  "));
   if (stats.balanced) out.push("", "early-end rate by background/home (balanced):", "  " + Object.entries(stats.balanced.bySetup).map(([k, v]) => `${k} ${pct(v)}`).join("  "));
