@@ -102,55 +102,55 @@
     bid: {
       granted: {
         short: [
-          "Bid granted: short haul with a {priority} priority. Four sectors a day, home most nights.",
-          "Bid granted: short haul. Rostering has honoured your {priority} priority, in pencil.",
-          "Short haul, as bid. The Tuesday Bilbao is on it, as it is on everything.",
-          "Bid granted: short haul. Your {priority} priority is noted on line 14 of a form nobody reads.",
+          "Request granted: short haul with a {priority} priority. Four sectors a day, home most nights.",
+          "Request granted: short haul. Rostering has honoured your {priority} priority, in pencil.",
+          "Short haul, as requested. The Tuesday Bilbao is on it, as it is on everything.",
+          "Request granted: short haul. Your {priority} priority is noted on line 14 of a form nobody reads.",
           "Short haul, granted. Rostering adds a note: \"Mostly earlies. Sorry. Not very sorry.\"",
-          "Bid granted: short haul, {priority} first. Three Nice turns and a Clermont-Ferrand to keep you humble.",
+          "Request granted: short haul, {priority} first. Three Nice turns and a Clermont-Ferrand to keep you humble.",
           "Short haul, as requested. The roster has the shape of a good month, from a distance.",
-          "Bid granted: short haul. Your {priority} priority survived, mostly by being in the right colour."
+          "Request granted: short haul. Your {priority} priority survived, mostly by being in the right colour."
         ],
         long: [
-          "Bid granted: long haul with a {priority} priority. Cape Town, twice, and a Delhi to keep you humble.",
-          "Bid granted: long haul. Your {priority} priority survived the seniority list, narrowly.",
-          "Long haul, as bid. Three continents, one suitcase, no idea what day it is.",
-          "Bid granted: long haul, {priority} first. The Boston layover is 24 hours and the jet lag is 36.",
+          "Request granted: long haul with a {priority} priority. Cape Town, twice, and a Delhi to keep you humble.",
+          "Request granted: long haul. Your {priority} priority survived the seniority list, narrowly.",
+          "Long haul, as requested. Three continents, one suitcase, no idea what day it is.",
+          "Request granted: long haul, {priority} first. The Boston layover is 24 hours and the jet lag is 36.",
           "Long haul, granted. Rostering has given you Tokyo in cherry blossom season, by accident.",
-          "Bid granted: long haul. Your {priority} priority is honoured on the outbound sectors.",
+          "Request granted: long haul. Your {priority} priority is honoured on the outbound sectors.",
           "Long haul, as requested. Two Cape Towns and a Lagos, with a hotel lockdown included.",
-          "Bid granted: long haul. You will see four sunrises this month, none of them at home."
+          "Request granted: long haul. You will see four sunrises this month, none of them at home."
         ],
         overtime: [
-          "Bid granted: overtime. Nobody else wanted it, which is how you got it.",
-          "Bid granted: overtime. Crewing thanks you for your flexibility, in advance and in capitals.",
+          "Request granted: overtime. Nobody else wanted it, which is how you got it.",
+          "Request granted: overtime. Crewing thanks you for your flexibility, in advance and in capitals.",
           "Overtime, granted instantly. The speed of the reply is itself a warning.",
-          "Bid granted: overtime. Your {priority} priority has been filed under \"aspirational\".",
-          "Overtime, as bid. The trips are stapled together and so, by Thursday, are you.",
-          "Bid granted: overtime. The pay will be lovely, and you will be asleep when it arrives.",
+          "Request granted: overtime. Your {priority} priority has been filed under \"aspirational\".",
+          "Overtime, as requested. The trips are stapled together and so, by Thursday, are you.",
+          "Request granted: overtime. The pay will be lovely, and you will be asleep when it arrives.",
           "Overtime, granted. Crewing sends a thumbs-up emoji, which it has never done before.",
-          "Bid granted: overtime. The roster has no gaps, only shorter trips between longer ones."
+          "Request granted: overtime. The roster has no gaps, only shorter trips between longer ones."
         ],
         reserve: [
-          "You bid for standby and got it. Nobody has ever been refused standby.",
+          "You asked for standby and got it. Nobody has ever been refused standby.",
           "Standby, as requested. Crewing has your number and is already looking at it.",
-          "Standby, as bid. Your flight bag stands by the door like a dog that wants a walk.",
+          "Standby, as requested. Your flight bag stands by the door like a dog that wants a walk.",
           "Standby, granted. Your {priority} priority will be honoured whenever the phone allows.",
           "Standby, as requested. Crewing notes that you volunteered, and underlines it.",
           "Standby, granted. You may be called for anything, which is what standby means.",
-          "Standby, as bid. The month is a blank page, and crewing has the pen.",
+          "Standby, as requested. The month is a blank page, and crewing has the pen.",
           "Standby, as requested. Your uniform is ironed and your plans are in pencil."
         ]
       },
       refused: [
-        "Bid refused. You are on standby, and Crewing has your number.",
+        "Request refused. You are on standby, and Crewing has your number.",
         "Seniority says no. You are on standby, and your flight bag stands by the door.",
-        "Your bid went to someone further up the list. Standby from 04:00.",
-        "Bid refused, with regret, in a template. Standby it is.",
+        "Your request went to someone further up the list. Standby from 04:00.",
+        "Request refused, with regret, in a template. Standby it is.",
         "Seniority wins again. You are on standby, and the phone is on charge.",
-        "Bid refused. Rostering says you were very close, which is what rostering always says.",
-        "Your bid lost to someone who joined in 1998. Standby, with a {priority} priority nobody can promise.",
-        "Bid refused. You are on standby, which is a roster in the way that weather is a forecast."
+        "Request refused. Rostering says you were very close, which is what rostering always says.",
+        "Your request lost to someone who joined in 1998. Standby, with a {priority} priority nobody can promise.",
+        "Request refused. You are on standby, which is a roster in the way that weather is a forecast."
       ]
     }
   };

@@ -85,9 +85,12 @@
     const absWeight = (s, c) => T.absurdity.levels.find((x) => x.id === s.absurdity).weight[c.abs || 2];
     const drawable = (s, c, taken, strict) =>
       !taken.includes(c.id) && U.holds(s, c.when) && !(c.burner && s.out[c.burner]) && !(c.cast && !s.cast[c.cast]) && (!strict || cooldownOk(s, c));
+    // The strict pass honours cooldown. The fallback pass takes only the longest-unseen drawable cards, so a card never repeats while another is older.
+    const seenAt = (s, c) => (s.seen[c.id] === undefined ? -1 : s.seen[c.id]);
     function draw(s, beat, taken) {
       for (const strict of [true, false]) {
-        const pool = content.decks[beat].filter((c) => drawable(s, c, taken, strict));
+        let pool = content.decks[beat].filter((c) => drawable(s, c, taken, strict));
+        if (!strict) { const oldest = Math.min(...pool.map((c) => seenAt(s, c))); pool = pool.filter((c) => seenAt(s, c) === oldest); }
         const r = route(s);
         const c = R.weighted(s, pool, (x) => (x.weight === undefined ? T.defaultWeight : x.weight) * absWeight(s, x) * (r && x.routes && x.routes.includes(r.id) ? T.bid.routeBias : 1));
         if (c) return c;
@@ -110,6 +113,9 @@
 
     const pruneDead = (s) => { s.planted = s.planted.filter((p) => { const c = ix.cards[p.card]; return !(c && c.beat !== "out" && c.burner && s.out[c.burner]); }); };
 
+    // The seen trip a drawn card had before this draw, if any, so an endTrip cut can put it back.
+    const prev = (s, id) => (s.seen[id] === undefined ? {} : { prevSeen: s.seen[id] });
+
     function planTrip(s) {
       pruneDead(s);
       const due = s.planted.filter((p) => p.dueTrip <= s.trip && ix.cards[p.card]).sort((a, b) => a.dueTrip - b.dueTrip).slice(0, BEATS.length);
@@ -129,13 +135,14 @@
         if (k < due.length) { plan.push({ beat, card: due[k].card, special: true }); taken.push(due[k].card); s.seen[due[k].card] = s.trip; continue; }
         const c = draw(s, beat, taken);
         if (!c) { plan.push({ beat, line: lineFor(s, beat) }); continue; }
-        taken.push(c.id); s.seen[c.id] = s.trip;
-        plan.push({ beat, card: c.id });
+        taken.push(c.id);
+        plan.push({ beat, card: c.id, ...prev(s, c.id) });
+        s.seen[c.id] = s.trip;
       }
       // The chosen beats had nothing drawable: take the first card any other beat can give, so a trip keeps a decision.
       for (let k = 0; k < plan.length && !plan.some((x) => x.card); k++) {
         const c = draw(s, plan[k].beat, taken);
-        if (c) { s.seen[c.id] = s.trip; plan[k] = { beat: plan[k].beat, card: c.id }; }
+        if (c) { plan[k] = { beat: plan[k].beat, card: c.id, ...prev(s, c.id) }; s.seen[c.id] = s.trip; }
       }
       return plan;
     }
@@ -159,10 +166,24 @@
         s.planted.splice(s.planted.indexOf(p), 1);
       }
     }
+    // An `endTrip` option cuts the flying beats still to come; the home beat (DAYS OFF) stays. A cut planted callback is planted again for next trip, and a cut drawn card gets its earlier seen trip back.
+    function cutFlying(s) {
+      const ph = s.phase;
+      ph.plan.forEach((x, k) => {
+        if (k < ph.at || x.beat === "home") return;
+        if (x.special) s.planted.push({ card: x.card, dueTrip: s.trip + 1 });
+        else if (x.card) { if (x.prevSeen === undefined) delete s.seen[x.card]; else s.seen[x.card] = x.prevSeen; }
+        ph.plan[k] = { beat: x.beat, skipped: true };
+      });
+    }
     function advance(s, tr) {
       const ph = s.phase;
       injectDue(s);
-      while (ph.at < ph.plan.length && !ph.plan[ph.at].card) { s.beats.push(ph.plan[ph.at].line); s.beatOf.push(ph.plan[ph.at].beat); ph.at++; }
+      while (ph.at < ph.plan.length && !ph.plan[ph.at].card) {
+        const x = ph.plan[ph.at++];
+        if (x.skipped) continue;
+        s.beats.push(x.line); s.beatOf.push(x.beat);
+      }
       if (ph.at >= ph.plan.length) endTrip(s, tr);
     }
 
@@ -215,9 +236,10 @@
           break;
         }
         case "trip": {
-          chooseOption(s, tr, action);
+          const { it } = chooseOption(s, tr, action);
           s.phase.plan[s.phase.at].out = s.outcome[s.outcome.length - 1];
           s.phase.at++;
+          if (it.o.fx.endTrip) cutFlying(s);
           if (!settleOrEnd(s, tr)) advance(s, tr);
           break;
         }
@@ -229,6 +251,7 @@
           const L = content.lines.check;
           if (R.next(s) < U.passOdds(s, T, ph.score)) {
             setLevel(s, ph.to);
+            fx(s, tr, { morale: T.check.moraleOnPass });
             s.outcome.push(fill(s, L.pass));
             s.logbook.push(`Year ${s.years}: ${fill(s, L.logPass)}`);
           } else {

@@ -59,6 +59,14 @@ test("applyFx clamps to 0..100 and MORALE to its cap, and drops deltas to a burn
   assert.deepEqual([s.meters.morale, s.meters.rest, s.meters.home, s.meters.friends], [80, 0, 0, 100]);
 });
 
+test("applyFx plants a card once: a second plant of a card still pending changes nothing", () => {
+  const s = { meters: { rest: 0, home: 0, friends: 0, file: 0, morale: 0, career: 0 }, out: {}, cast: {}, regard: {}, flags: {}, planted: [], seniority: 0, skill: 0, moraleCap: 100, trip: 1, seed: "p", rng: 1 };
+  U.applyFx(s, { plant: { card: "cb", in: [2, 2] } });
+  U.applyFx(s, { plant: { card: "cb", in: [5, 5] } });
+  U.applyFx(s, { plant: { card: "other", in: [2, 2] } });
+  assert.deepEqual(s.planted, [{ card: "cb", dueTrip: 3 }, { card: "other", dueTrip: 3 }]);
+});
+
 test("applyFx scales positive skill by ctx.skillMult only", () => {
   const s = { meters: { rest: 0, home: 0, friends: 0, file: 0, morale: 0, career: 0 }, out: {}, cast: {}, regard: {}, flags: {}, planted: [], seniority: 0, skill: 1, moraleCap: 100 };
   U.applyFx(s, { skill: 2 }, { skillMult: 2 });
@@ -954,4 +962,71 @@ test("every trip-strip label has a glossary entry, so each label explains itself
   const G = require("./gloss.js");
   for (const [route, labels] of Object.entries(require(contentFile).lines.beatLabels))
     for (const label of Object.values(labels)) assert.ok(G.labelKey(label), `${route} label ${label} has no glossary entry`);
+});
+
+test("passing the upgrade check adds moraleOnPass MORALE; failing does not", () => {
+  const afterCheck = (base) => {
+    const { e } = engineOf(ladderContent({ start: { rest: 70, home: 60, friends: 60, file: 60, morale: 40, career: 0 }, check: { base, pivot: 0, perPoint: 0, min: base, max: base, careerAfterFail: 50, moraleOnPass: 15 } }));
+    let s = atFork(e);
+    s = e.act(s, pickMove(e, "to_captain")(e.getView(s))).state;
+    while (s.phase.kind === "check") s = e.act(s, first(e, s)).state;
+    return s;
+  };
+  const pass = afterCheck(1), fail = afterCheck(0);
+  assert.equal(pass.level, "captain");
+  assert.equal(fail.level, "short");
+  assert.equal(pass.meters.morale - fail.meters.morale, 15);
+});
+
+test("an endTrip option skips the flying beats still to come and keeps DAYS OFF; the strip counts the skipped beats as done", () => {
+  const leave = card("leave", "assignment", { options: [o("Go home", { morale: +1, home: +1, endTrip: true }, "left"), o("Carry on", { morale: +1 }, "on")] });
+  const { e } = engineOf({ tuning: every5, decks: calmDecks({ assignment: [leave], home: [homeNeutral("h1", "home"), homeNeutral("h2", "home"), homeNeutral("h3", "friends")] }) });
+  const seen = (label) => {
+    let s = toTrip(e), beats = [], t = s.trip;
+    while (s.phase.kind === "trip" && s.trip === t) {
+      const v = e.getView(s);
+      beats.push(v.screen.beat);
+      s = e.act(s, v.actions.find((a) => v.screen.options[a.i].label === label) || v.actions[0]).state;
+    }
+    return { beats, s };
+  };
+  assert.deepEqual(seen("Go home").beats, ["assignment", "home"]);
+  assert.deepEqual(seen("Carry on").beats, ["assignment", "air", "ground", "return", "home"]);
+  let s = toTrip(e);
+  s = e.act(s, e.getView(s).actions.find((a) => e.getView(s).screen.options[a.i].label === "Go home")).state;
+  assert.equal(e.getView(s).screen.beatsDone.length, 4);
+});
+
+test("an endTrip cut replants the planted callbacks it skips for the next trip", () => {
+  const leave = card("leave", "assignment", { options: [o("Go home", { morale: +1, home: +1, endTrip: true }, "left"), o("Carry on", { morale: +1 }, "on")] });
+  const { e } = engineOf({ tuning: every5, decks: calmDecks({ assignment: [leave], home: [homeNeutral("h1", "home"), homeNeutral("h2", "home"), homeNeutral("h3", "friends")] }) });
+  let s = start(e);
+  s.planted.push(...["leave", "air_0", "ground_0"].map((c) => ({ card: c, dueTrip: 0 })));
+  s = e.act(s, { t: "bid", route: "short", priority: "rest" }).state;
+  assert.equal(e.getView(s).screen.title, "LEAVE");
+  s = e.act(s, e.getView(s).actions.find((a) => e.getView(s).screen.options[a.i].label === "Go home")).state;
+  assert.deepEqual(s.planted.map((p) => [p.card, p.dueTrip]).sort(), [["air_0", s.trip + 1], ["ground_0", s.trip + 1]]);
+});
+
+test("an endTrip cut gives a skipped drawn card its earlier seen trip back", () => {
+  const leave = card("leave", "assignment", { options: [o("Go home", { morale: +1, home: +1, endTrip: true }, "left"), o("Carry on", { morale: +1 }, "on")] });
+  const { e } = engineOf({ tuning: every5, decks: calmDecks({ assignment: [leave], air: [card("air_0", "air")], ground: [card("ground_0", "ground")], home: [homeNeutral("h1", "home"), homeNeutral("h2", "home"), homeNeutral("h3", "friends")] }) });
+  let s = start(e);
+  s.seen = { air_0: -2 };
+  s = e.act(s, { t: "bid", route: "short", priority: "rest" }).state;
+  assert.equal(s.seen.air_0, 0);
+  s = e.act(s, e.getView(s).actions.find((a) => e.getView(s).screen.options[a.i].label === "Go home")).state;
+  assert.equal(s.seen.air_0, -2);
+  assert.equal(s.seen.ground_0, undefined);
+});
+
+test("lint: endTrip must be true and belongs on assignment, air or ground cards", () => {
+  const mk = (deckName, fx) => {
+    const base = makeFixture();
+    const c = { ...base.decks[deckName][0], options: [o("A", { rest: -1, morale: 1, ...fx }, "a"), o("B", { rest: 1, morale: -1 }, "b")] };
+    return lintContent({ ...base, decks: { ...base.decks, [deckName]: [c, ...base.decks[deckName].slice(1)] } });
+  };
+  assert.deepEqual(mk("air", { endTrip: true }), []);
+  assert.match(mk("air", { endTrip: false }).join("\n"), /endTrip must be true/);
+  assert.match(mk("return", { endTrip: true }).join("\n"), /endTrip only skips/);
 });

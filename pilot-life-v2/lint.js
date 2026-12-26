@@ -19,7 +19,7 @@
     perks: { rest: { threshold: n, skillMult: n }, home: { threshold: n, moraleRefill: n }, friends: { threshold: n }, file: { threshold: n, bidBonus: n } },
     out: { moraleHit: n, capDrop: n },
     seniorityPerTrip: n, seniorityMax: n, seniorityListSize: n, careerPerTrip: n, careerFromSeniority: n, career: { afterStay: n },
-    check: { base: n, pivot: n, perPoint: n, min: n, max: n, careerAfterFail: n },
+    check: { base: n, pivot: n, perPoint: n, min: n, max: n, careerAfterFail: n, moraleOnPass: n },
     oddsLabels: "list", lowAt: n, lintMinDrawable: n, dots: "range", secondsPerCard: n,
     absurdity: { default: n, levels: "list" },
   };
@@ -97,6 +97,7 @@
       for (const [k, v] of Object.entries(f)) {
         if (!U.FX_KEYS.includes(k)) bad(where, `unknown effect key "${k}"`);
         if (k === "regard") for (const r of Object.keys(v)) roles.includes(r) || bad(where, `unknown role ${r}`);
+        if (k === "endTrip" && v !== true) bad(where, "endTrip must be true");
         if (k === "plant") {
           cardIds.has(v.card) || bad(where, `plant.card ${v.card} does not exist`);
           U.rangeOk(v.in) || bad(where, "plant.in must be [min,max] with min <= max");
@@ -119,6 +120,9 @@
     return { checkCond, checkOption };
   }
 
+  /** Decks whose cards may carry `endTrip`: it skips the flying beats still to come, never the home beat (DAYS OFF), so a return or home card has nothing to skip. */
+  const CAN_END_TRIP = ["assignment", "air", "ground"];
+
   function checkCards({ cards, special, roles, bad, checkCond, checkOption }) {
     for (const { c, deck } of cards) {
       const w = `card ${c.id}`;
@@ -132,7 +136,10 @@
       if (deck === "check" && ![1, 2, 3].includes(c.step)) bad(w, "check cards need step 1, 2 or 3");
       if (c.options.length < 2 || c.options.length > 3) bad(w, "needs 2 or 3 options");
       if (!c.options.some((o) => !o.when)) bad(w, "needs an option without `when`");
-      c.options.forEach((o, i) => checkOption(o, `${w}.options[${i}]`, deck === "out" ? null : c.burner));
+      c.options.forEach((o, i) => {
+        checkOption(o, `${w}.options[${i}]`, deck === "out" ? null : c.burner);
+        if (o.fx.endTrip && !CAN_END_TRIP.includes(deck)) bad(`${w}.options[${i}]`, `endTrip only skips the beats between this card and DAYS OFF, so it belongs on a ${CAN_END_TRIP.join(", ")} card`);
+      });
     }
     for (const step of [1, 2, 3]) special.check.some((c) => c.step === step) || bad("special.check", `no card for step ${step}`);
     for (const b of U.LIFE) special.out.some((c) => c.burner === b) || bad("special.out", `no out card for ${b}`);
@@ -252,4 +259,10 @@
   const api = { lintContent };
   if (node) module.exports = api;
   else (globalThis.PL2 = globalThis.PL2 || {}).lint = api;
+
+  if (node && require.main === module) {
+    const problems = lintContent(require("./content/index.js"));
+    console.log(problems.length ? problems.join("\n") : "lint: ok");
+    process.exitCode = problems.length ? 1 : 0;
+  }
 })();

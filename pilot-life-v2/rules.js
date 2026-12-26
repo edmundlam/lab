@@ -12,7 +12,7 @@
   const BALANCE = [...BURNERS, "morale"];
   const METERS = [...BALANCE, "career"];
   const RANGE_KEYS = [...METERS, "seniority", "skill", "years"];
-  const FX_KEYS = [...METERS, ..."seniority skill regard flag unflag plant check".split(" ")];
+  const FX_KEYS = [...METERS, ..."seniority skill regard flag unflag plant check endTrip".split(" ")];
   const NAME = Object.fromEntries([["rest", "REST"], ["home", "HOME"], ["friends", "FRIENDS"], ["file", "FILE"], ["morale", "MORALE"], ["career", "CAREER"], ["seniority", "SENIORITY"], ["skill", "SKILL"], ["years", "YEARS"]]);
 
   const inRange = (v, [lo, hi]) => v >= lo && v <= hi;
@@ -97,7 +97,7 @@
     }
     for (const f of fx.flag || []) s.flags[f] = true;
     for (const f of fx.unflag || []) delete s.flags[f];
-    if (fx.plant) { const [lo, hi] = fx.plant.in; s.planted.push({ card: fx.plant.card, dueTrip: s.trip + (lo === hi ? lo : R.int(s, lo, hi)) }); }
+    if (fx.plant && !s.planted.some((p) => p.card === fx.plant.card)) { const [lo, hi] = fx.plant.in; s.planted.push({ card: fx.plant.card, dueTrip: s.trip + (lo === hi ? lo : R.int(s, lo, hi)) }); }
     for (const m of METERS) s.meters[m] = Math.round(clamp(s.meters[m], 0, m === "morale" ? s.moraleCap : METER_MAX));
     s.seniority = Math.round(clamp(s.seniority, 0, ctx.seniorityMax === undefined ? Infinity : ctx.seniorityMax));
     s.skill = Math.max(0, s.skill);

@@ -18,13 +18,13 @@
     // the rest are one-liners from lines.js. On trip cards (out cards excepted) fxScale multiplies balance-meter
     // effects and careerScale CAREER effects, so a 5-card trip moves the meters about as much as a 2-3 card one.
     // Skill, seniority and regard stay unscaled, so they build about twice as fast in FULL TRIP.
-    // cooldownScale multiplies card cooldowns (rounded, never below 2), so a run's draws do not repeat cards early.
+    // cooldownScale multiplies card cooldowns, counted in trips (rounded, never below 2). FULL TRIP draws five cards a trip from the same decks, so it scales up: at 0.67 a run replayed whole trips (near repeats 7.8 a run vs 0.7 in HIGHLIGHTS); at 2 they are 1.3. A scaled cooldown can exceed a small deck, then the engine falls back to any drawable card.
     // careerScale also keeps the crossroads clock when the decks' cards carry less CAREER than they did. Raising
     // careerPerTrip instead would turn the crossroads into a timer; retune the scales after a content round.
     defaultMode: "highlights",
     modes: {
       highlights: { name: "HIGHLIGHTS", cardsPerTrip: [2, 3], fxScale: 1, careerScale: 1.5, cooldownScale: 1 },
-      full: { name: "FULL TRIP", cardsPerTrip: [5, 5], fxScale: 0.55, careerScale: 0.85, cooldownScale: 0.67 }
+      full: { name: "FULL TRIP", cardsPerTrip: [5, 5], fxScale: 0.55, careerScale: 0.85, cooldownScale: 2 }
     },
     // Cooldown in trips for a card that names none, and draw weight for a card that names none.
     // 6 trips is 12 years: a card seen in a run does not come back within about five trips.
@@ -66,8 +66,8 @@
 
     // Upgrade check. score = skill + the sum of the `check` values picked on the three check cards.
     // Pass odds = clamp(base + (score - pivot) * perPoint, min, max). Skill 45 plus a decent 15 from the cards: 0.65.
-    // After a fail, CAREER is set to careerAfterFail so a retry crossroads can still come in a 15-trip run.
-    check: { base: 0.5, pivot: 50, perPoint: 0.015, min: 0.1, max: 0.9, careerAfterFail: 50 },
+    // After a fail, CAREER is set to careerAfterFail so a retry crossroads can still come in a 15-trip run. A pass adds moraleOnPass MORALE: the upgrade is the run's big win.
+    check: { base: 0.5, pivot: 50, perPoint: 0.015, min: 0.1, max: 0.9, careerAfterFail: 50, moraleOnPass: 15 },
 
     // Odds badges for bids and the check, highest `min` first.
     oddsLabels: [{ id: "likely", min: 0.65, label: "LIKELY" }, { id: "even", min: 0.35, label: "EVEN" }, { id: "long_shot", min: 0, label: "LONG SHOT" }],
