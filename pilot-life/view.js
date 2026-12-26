@@ -7,7 +7,7 @@
 
   // The engine hands over the rules and tables a view reads, the way it takes format.js; view.js imports nothing from the engine.
   function createView(engine) {
-    const { CROSS, FAVOUR_BOOST, MONTHS, QUIT_YEAR, ROSTERS, WARN_AT, WARN_CASH, actionsOf, affordable, badge, bidP, careerYear, choiceLock, crashSlots, crashText, crashedHome, crossOptions, crossReqs, effectiveChoices, evCtx, eventById, flashSetting, freeSlots, isBlocked, isDecember, money, quit, rattle, result, rollP, seniorityN, sheetLine, weekdayShown } = engine;
+    const { CROSS, FAVOUR_BOOST, MONTHS, QUIT_YEAR, ROSTERS, WARN_AT, WARN_CASH, actionsOf, affordable, badge, bidP, careerYear, choiceLock, crashSlots, payCrash, crashText, crashedHome, crossOptions, crossReqs, effectiveChoices, evCtx, eventById, flashSetting, freeSlots, isBlocked, isDecember, money, quit, rattle, result, rollP, seniorityN, sheetLine, weekdayShown } = engine;
 
     // The concrete steps left for an ambition: the next position with its unmet requirements, or the target value to hold.
     function ambitionNeeds(s, amb) {
@@ -102,7 +102,7 @@
     }
     const priceText = (i) => (i.price ? money(i.price) : i.monthly ? "" : i.onBuy && (i.onBuy.cash || i.onBuy.debt) ? ["cash", "debt"].filter((k) => i.onBuy[k]).map((k) => "+" + money(i.onBuy[k]) + " " + k).join(", ") : "FREE") + (i.monthly ? (i.price ? " + " : "") + money(i.monthly) + "/MONTH" : "");
     function slipView(s) {
-      const crash = crashSlots(s);
+      const crash = payCrash(s);
       const free = freeSlots(s, crash);
       return {
         lines: s.slip.lines, net: s.slip.net,

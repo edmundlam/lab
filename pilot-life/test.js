@@ -177,7 +177,7 @@ test("FTL: reserve hours are capped by the hours left, and a skip rebuilds the y
 test("crash slots follow fatigue, curtains and traits", () => {
   const s = toPhase("PAYSLIP");
   const crashAt = (st) => E.getView(st).payslip.crash.slots;
-  const at = (f, extra) => Object.assign(clone(s), { fatigue: f, items: [], traits: [] }, extra);
+  const at = (f, extra) => Object.assign(clone(s), { fatigue: f, items: [], traits: [], payCrash: undefined }, extra);
   assert.equal(crashAt(at(59)), 0);
   assert.equal(crashAt(at(60)), 1);
   assert.equal(crashAt(at(85)), 2);
@@ -295,6 +295,7 @@ test("a day off lost to a crash still gives half the HOME of a home pick", () =>
   s.offers = ["home", "sleep", "gym"];
   s.fatigue = 0;
   while (E._internals.crashSlots(s) < 1) s.fatigue += 1;
+  delete s.payCrash;
   const home = E.act(s, { t: "off", pick: "home" }).state.home;
   const sleep = E.act(s, { t: "off", pick: "sleep" }).state.home;
   assert.equal(home - sleep, 6 + 3, "one free day at +6, the crashed day at +3");
@@ -310,6 +311,7 @@ test("a crashed day rests you as much as a day of Sleep it off, and the payslip 
   const sleepDay = C.picks.find((p) => p.id === "sleep").perSlot.fatigue;
   for (const crashed of [1, 2]) {
     s.fatigue = C.pacing.crashAt + (crashed - 1) * C.pacing.crashDouble;
+    delete s.payCrash;
     assert.equal(E.act(s, { t: "off", pick: "home" }).state.fatigue, s.fatigue + crashed * sleepDay);
     assert.equal(E.getView(s).payslip.crash.fatigue, crashed * sleepDay);
   }
@@ -995,7 +997,7 @@ test("the stage-end board offers a human name and keeps the position code for th
 
 test("the briefing's crash number comes from the engine's config", () => {
   const s = toPhase("PAYSLIP");
-  const slots = (f) => E.getView(Object.assign(clone(s), { fatigue: f, traits: [], items: [] })).payslip.crash.slots;
+  const slots = (f) => E.getView(Object.assign(clone(s), { fatigue: f, traits: [], items: [], payCrash: undefined })).payslip.crash.slots;
   assert.equal(slots(C.pacing.crashAt - 1) + 1, slots(C.pacing.crashAt));
 });
 
@@ -1016,15 +1018,15 @@ test("a roster with every free day lost to a crash, or none, never gets a day-of
   for (let k = 0; k < 20; k++) {
     const base = toPhase("PAYSLIP", "noff" + k);
     const id = E.getView(base).payslip.picks[0].id;
-    const crashed = Object.assign(clone(base), { fatigue: 100 });
+    const crashed = Object.assign(clone(base), { fatigue: 100, payCrash: undefined });
     crashed.award.slots = 2; crashed.award.id = "x";
     const c = E.act(crashed, { t: "off", pick: id }).state.story[0];
     assert.ok(inPool("off.crashed", c), "crash: " + c);
-    const partial = Object.assign(clone(base), { fatigue: 100 });
+    const partial = Object.assign(clone(base), { fatigue: 100, payCrash: undefined });
     partial.award.slots = 3; partial.award.id = "x";
     const p = E.act(partial, { t: "off", pick: id }).state.story[0];
     assert.ok(inPool("off." + id, p), "a crash that leaves a free day still gets the pick's line: " + p);
-    const none = clone(base); none.fatigue = 0; none.award.slots = 0; none.award.id = "x";
+    const none = clone(base); none.fatigue = 0; none.payCrash = undefined; none.award.slots = 0; none.award.id = "x";
     const n = E.act(none, { t: "off", pick: id }).state.story[0];
     assert.ok(inPool("off.none", n), "0 free days: " + n);
   }
@@ -1302,6 +1304,7 @@ const dayOffSetup = (slots, crashed) => {
   s.items = [];
   s.home = 40; s.health = 50; s.morale = 40;
   s.fatigue = crashed ? C.pacing.crashAt + (crashed - 1) * C.pacing.crashDouble : 20;
+  s.payCrash = E._internals.crashSlots(s);
   return s;
 };
 const perSlot = (id) => C.picks.find((p) => p.id === id).perSlot;
@@ -1354,4 +1357,23 @@ test("the payslip view says the free days are shared out", () => {
   const t = E.getView(dayOffSetup(3, 0)).payslip.picks[0].slotsText;
   assert.match(t, /^x3 free days/);
   assert.doesNotMatch(t, /All of them go on this/);
+});
+
+test("buying curtains on the payslip changes nothing about today's crash, and a split of the days shown stays legal", () => {
+  const s = dayOffSetup(3, 1), shown = E.getView(s).payslip;
+  assert.equal(shown.free, 2);
+  s.stock = ["curtains"]; s.cash = 5000;
+  const bought = E.act(s, { t: "buy", id: "curtains" }).state;
+  assert.equal(E.getView(bought).payslip.free, shown.free);
+  const after = E.act(bought, { t: "off", days: { home: 1, gym: 1 } }).state;
+  assert.equal(after.fatigue - s.fatigue, perSlot("sleep").fatigue + perSlot("gym").fatigue, "the crash still applies");
+  const next = E.act(dayOffSetup(3, 1), { t: "off", pick: "gym" }).state;
+  assert.equal(next.payCrash ?? null, null);
+});
+
+test("a saved payslip without the stored crash falls back to computing it", () => {
+  const s = dayOffSetup(3, 1);
+  delete s.payCrash;
+  assert.equal(E.getView(s).payslip.free, 2);
+  assert.equal(E.act(s, { t: "off", days: { home: 1, gym: 1 } }).state.home > s.home, true);
 });
