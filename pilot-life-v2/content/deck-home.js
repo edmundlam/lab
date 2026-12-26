@@ -116,7 +116,7 @@
           out: "You promise. Everybody has heard it before, including you." }
       ] },
 
-    { id: "home_party", beat: "home", title: "A PARTY ON SATURDAY", cast: "friend", burner: "friends",
+    { id: "home_party", beat: "home", title: "A PARTY ON SATURDAY", cast: "friend", burner: "friends", cooldown: 12,
       text: "{friend.name} is having a party on Saturday. You are rostered on a Saturday. You are always rostered on a Saturday.",
       options: [
         { label: "Swap and go", fx: { friends: 8, career: -4, rest: -3 },
@@ -147,7 +147,7 @@
           out: "They find a keeper from the engineers. The engineers win." }
       ] },
 
-    { id: "home_old_friend", beat: "home", title: "WHAT DO YOU ACTUALLY DO", burner: "friends",
+    { id: "home_old_friend", beat: "home", title: "WHAT DO YOU ACTUALLY DO", burner: "friends", cooldown: 12,
       text: "An old friend who does not fly asks what you actually do all day. They mean it kindly.",
       options: [
         { label: "Tell the whole truth, 04:00 reports included", fx: { friends: 6, morale: -5 },
@@ -178,7 +178,7 @@
           out: "Crewing rings on the 14th and you say yes. You had booked nothing, so nothing at home happens either." }
       ] },
 
-    { id: "home_staff_travel", beat: "home", title: "TWELVE SEATS FREE, ON THURSDAY", burner: "home",
+    { id: "home_staff_travel", beat: "home", title: "TWELVE SEATS FREE, ON THURSDAY", burner: "home", cooldown: 12,
       text: "Four days off and a long weekend in Porto. On Thursday, staff travel shows twelve free seats. Staff travel is standby: last to board, in priority order, and only if there is room.",
       options: [
         { label: "List on staff travel", fx: { morale: 4, rest: -5, home: -3 },

@@ -4,21 +4,21 @@
   const FO_LEVELS = ["sister", "short", "long"];
   const SHORT_LEVELS = ["sister", "short", "captain"];
   const DECK = [
-    { id: "ret_long_landing", beat: "return", title: "A LONG LANDING",
+    { id: "ret_long_landing", beat: "return", title: "A LONG LANDING", when: { noFlags: ["hid_long_landing"] },
       text: "Tired, late, wet runway. You touch down past the markers. Nobody in the back noticed.",
       options: [
         { label: "File it", fx: { file: 2, rest: -3, morale: -2, skill: 1 },
           out: "Twenty minutes of forms at 01:00. Safety thanks you in a template, and the report sits on your file as a good mark." },
-        { label: "Let it go", fx: { rest: 4, file: -3, morale: -1, plant: { card: "skel_long_landing", in: [2, 5] } },
+        { label: "Let it go", fx: { rest: 4, file: -3, morale: -1, flag: ["hid_long_landing"], plant: { card: "skel_long_landing", in: [2, 5] } },
           out: "You are home by 00:40. The data recorder is not." }
       ] },
 
-    { id: "ret_microsleep", beat: "return", title: "YOU JOLT AWAKE", when: { rest: [0, 45] },
+    { id: "ret_microsleep", beat: "return", title: "YOU JOLT AWAKE", when: { rest: [0, 45], noFlags: ["hid_microsleep"] },
       text: "You jolt awake, and the other pilot is reading the paper. Neither of you mentions the last four minutes.",
       options: [
         { label: "Tell them, and file a fatigue report", fx: { file: 2, rest: -3, morale: -3 },
           out: "The other pilot admits to two minutes of their own. The report has two authors and takes an hour." },
-        { label: "Coffee, say nothing", fx: { rest: 4, morale: -1, plant: { card: "skel_microsleep", in: [2, 5] } },
+        { label: "Coffee, say nothing", fx: { rest: 4, morale: -1, flag: ["hid_microsleep"], plant: { card: "skel_microsleep", in: [2, 5] } },
           out: "The coffee lasts twenty minutes. The four minutes last longer." },
         { label: "Brief controlled rest, by the book", when: { skill: [55, 999] }, why: "Needs the training to know the procedure cold.",
           fx: { rest: 8, morale: -2 },
@@ -121,7 +121,7 @@
           out: "2B wants your view on their tax return. You give it, badly, for an hour." }
       ] },
 
-    { id: "ret_bird_strike", beat: "return", title: "PIGEON, SMUG", when: { level: ["sister", "short", "captain"] },
+    { id: "ret_bird_strike", beat: "return", title: "PIGEON, SMUG", when: { level: ["sister", "short", "captain"] }, cooldown: 99,
       text: "On the last sector home, a pigeon, looking smug, meets the radome. The bird strike form is four pages.",
       options: [
         { label: "Fill in all four pages", fx: { file: 2, rest: -4, morale: -2 },

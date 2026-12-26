@@ -15,7 +15,7 @@
           out: "14C eats the chocolates in 14C. The cabin crew have noted who rewards what." }
       ] },
 
-    { id: "air_door", beat: "air", title: "DO YOU KNOW WHO I AM",
+    { id: "air_door", beat: "air", title: "DO YOU KNOW WHO I AM", cooldown: 99,
       text: "A man in the jet bridge asks if you know who he is. You do not, and the door is still open.",
       options: [
         { label: "Wait for him", fx: { file: -5, morale: 3 },
@@ -119,7 +119,7 @@
           out: "You say \"checks\" for the rest of the day. In the crew room, someone asks why you keep saying it." }
       ] },
 
-    { id: "air_checklist", beat: "air", title: "SKIP A CHECKLIST ITEM", cast: "captain", when: { level: FO_LEVELS },
+    { id: "air_checklist", beat: "air", title: "SKIP A CHECKLIST ITEM", cast: "captain", when: { level: FO_LEVELS }, cooldown: 99,
       text: "{captain.name} wants to skip a checklist item \"to save the slot\".",
       options: [
         { label: "Read it anyway", fx: { file: 5, morale: -4, regard: { captain: -2 } },

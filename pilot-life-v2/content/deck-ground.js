@@ -14,14 +14,14 @@
           out: "You switch to lime and soda at 21:00, as the rule says, and the night goes on anyway: a second bar, a taxi and a kebab. You arrive at 07:00 in sunglasses and a good mood." }
       ] },
 
-    { id: "gnd_hotel_bar_partnered", beat: "ground", title: "THE CREW HOTEL BAR, 20:40", when: { ...AWAY, homeSetup: ["partnered", "kids"] }, cooldown: 7,
+    { id: "gnd_hotel_bar_partnered", beat: "ground", title: "THE CREW HOTEL BAR, 20:40", when: { ...AWAY, homeSetup: ["partnered", "kids"], noFlags: ["bar_night"] }, cooldown: 7,
       text: "The crew hotel bar, 20:40. Someone from the crew keeps finding reasons to sit next to you, and your phone is face up with a photo of home on it.",
       options: [
         { label: "Go up to bed", fx: { rest: 6, home: 2, friends: -4, morale: -2 },
           out: "You send a goodnight message and are asleep by 21:30. Nobody at the bar remembers you left." },
         { label: "One drink, then bed", fx: { friends: 4, morale: 3, rest: -3 },
           out: "One drink, one good story, bed by 21:45, having mentioned home four times." },
-        { label: "See where the night goes", fx: { friends: 6, morale: 8, rest: -8, plant: { card: "skel_bar_photo", in: [1, 2] } },
+        { label: "See where the night goes", fx: { friends: 6, morale: 8, rest: -8, flag: ["bar_night"], plant: { card: "skel_bar_photo", in: [1, 2] } },
           out: "The night is lime and soda after 21:00, a lot of laughing and a little more. Nobody mentions it at breakfast, least of all you." }
       ] },
 

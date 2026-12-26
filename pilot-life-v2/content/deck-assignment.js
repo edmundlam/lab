@@ -1,7 +1,7 @@
 /* Pilot Life v2 assignment deck: crewing, the company, and bid dilemmas. Data only. */
 (function () {
   const DECK = [
-    { id: "asg_roster_change", beat: "assignment", title: "YOUR ROSTER HAS CHANGED", cast: "crewing", abs: 1,
+    { id: "asg_roster_change", beat: "assignment", title: "YOUR ROSTER HAS CHANGED", cast: "crewing", abs: 1, cooldown: 12,
       text: "YOUR ROSTER HAS CHANGED arrives at 23:04. Tomorrow is a home standby day. The subject line is in capitals. So is the body.",
       options: [
         { label: "Read it now", fx: { rest: -4, file: 2, career: 4, regard: { crewing: 1 } },
@@ -10,7 +10,7 @@
           out: "At 09:00 you learn you report at 10:10. You make it, unshaved, and crewing notes the unshaved." }
       ] },
 
-    { id: "asg_swap_price", beat: "assignment", title: "A SWAP, FOR A PRICE",
+    { id: "asg_swap_price", beat: "assignment", title: "A SWAP, FOR A PRICE", when: { noFlags: ["owes_christmas"] },
       text: "A colleague offers to take your Sunday four-sector early via Bilbao. They have done this before, and they have a price list.",
       options: [
         { label: "Owe them a Christmas", fx: { rest: 8, home: 3, morale: -4, flag: ["owes_christmas"] },
@@ -144,7 +144,7 @@
           out: "{crewing.name} writes something on a sticky note and puts it on your folder." }
       ] },
 
-    { id: "asg_christmas_due", beat: "assignment", title: "25 DECEMBER, AS AGREED", when: { flags: ["owes_christmas"] }, cooldown: 99,
+    { id: "asg_christmas_due", beat: "assignment", title: "25 DECEMBER, AS AGREED", when: { flags: ["owes_christmas"] },
       text: "The calendar invite from the Bilbao swap has come due. Your colleague would like their Christmas, and has attached a photo of their turkey.",
       options: [
         { label: "Fly their Christmas", fx: { home: -10, morale: -3, file: 3, career: 4, unflag: ["owes_christmas"] },
@@ -232,7 +232,7 @@
           out: "{crewing.name} says nothing, then says \"Eat early.\" At 18:00 it is a 06:10 report. You eat at 18:30 with {friend.name}, who is annoyed about the time." }
       ] },
 
-    { id: "asg_reroute", beat: "assignment", title: "VIA TURIN AND BILBAO", cast: "crewing", when: { route: ["short"] }, routes: ["short"],
+    { id: "asg_reroute", beat: "assignment", title: "VIA TURIN AND BILBAO", cast: "crewing", when: { route: ["short"] }, routes: ["short"], cooldown: 12,
       text: "You sign on at 12:40 for a double Geneva there-and-back, finishing at 21:30. While you read the flight pack, {crewing.name} rings. Another aircraft has gone technical, so after the first there-and-back you go via Turin and Bilbao. The new finish is 22:50.",
       options: [
         { label: "Fine, send it over", fx: { rest: -6, file: 3, career: 4, regard: { crewing: 1 } },
