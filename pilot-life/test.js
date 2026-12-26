@@ -454,8 +454,10 @@ test("each report style says what it does, with the numbers the engine applies",
   assert.match(fx.s, new RegExp(`FATIGUE ${skipped.fatigue - nil.fatigue}, \\+${skipped.skel - nil.skel} skeletons`));
   assert.match(fx.b, new RegExp(`${Math.round(100 * C.reports.fx.b.elaborateP)}%`));
   const creative = (prof) => E.getView(Object.assign(clone(before), { prof })).month.event.report.styles.find((r) => r.id === "c").fx;
-  assert.match(creative(55), /50%/);
-  assert.match(creative(100), /90%/);
+  assert.match(creative(100), /LIKELY/);
+  assert.doesNotMatch(creative(100), /%/, "Flying Skill stays hidden without Spreadsheet Brain");
+  assert.match(E.getView(Object.assign(clone(before), { prof: 55, traits: ["spreadsheet"] })).month.event.report.styles.find((r) => r.id === "c").fx, /50%/);
+  assert.match(E.getView(reportOn(1, "e", false, "s").before).month.event.report.styles.find((r) => r.id === "s").fx, /\+1 skeleton in/);
 });
 
 test("the view carries the contract fields for every phase reached", () => {

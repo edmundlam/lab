@@ -106,8 +106,9 @@
       const f = C.reports.fx[style];
       if (style === "t") { const t = reportFx.thoroughFx(s, ev); return `FATIGUE ${signed(t.fatigue)}, FILE ${signed(t.file)}.`; }
       if (style === "b") return `Nothing now. ${Math.round(100 * f.elaborateP)}% chance Safety asks you to elaborate next month.`;
-      if (style === "c") return `MORALE ${signed(f.morale)}. ${Math.round(100 * creativeP(s))}% chance of FILE ${signed(f.okFx.file)} and a published report (+${C.score.publishedEach} score), otherwise FILE ${signed(f.failFx.file)}.`;
-      return `FATIGUE ${signed(f.fatigue)}, ${signed(reportFx.skelGain(ev))} skeletons in the filing cabinet. Safety may dig them up later.`;
+      if (style === "c") { const p = creativeP(s); return `MORALE ${signed(f.morale)}. Flying Skill roll, ${badge(p)}${hasTrait(s, "spreadsheet") ? ` (${Math.round(100 * p)}%)` : ""}: FILE ${signed(f.okFx.file)} and a published report (+${C.score.publishedEach} score), otherwise FILE ${signed(f.failFx.file)}.`; }
+      const n = reportFx.skelGain(ev);
+      return `FATIGUE ${signed(f.fatigue)}, +${n} skeleton${n === 1 ? "" : "s"} in the filing cabinet. Safety may dig ${n === 1 ? "it" : "them"} up later.`;
     }
     function slipView(s) {
       const crash = crashSlots(s);
