@@ -46,10 +46,25 @@ a{color:var(--hi)}
 #gloss[hidden]{display:none}
 #gloss .gt{color:var(--hi);font-weight:bold;margin-bottom:4px}
 #gloss p{margin:0 0 8px}
-/* printed outcome slip */
-.slip{margin:8px 0;padding:6px 10px;color:var(--ink);border-left:6px solid var(--hi);background:repeating-linear-gradient(180deg,var(--paper) 0 1.5em,var(--paper2) 1.5em 3em);text-shadow:none;font-size:13.5px}
-.slip p{margin:0;line-height:1.5em;transition:opacity .08s}
-.slip p.pending{opacity:0}
+/* result page: the slip feeds out of the line printer's slot, top line first */
+.prt{max-width:588px;margin:12px 0;cursor:default}
+.prt .printer{position:relative;height:46px;background:linear-gradient(180deg,#2a2218,#15100a);border:1px solid var(--line);border-bottom:0;border-radius:4px 4px 0 0}
+.prt .lbl{position:absolute;left:12px;top:7px;font-size:11px;color:var(--faint);letter-spacing:.12em;text-shadow:none}
+.prt .led{position:absolute;right:14px;top:10px;width:7px;height:7px;border-radius:4px;background:#3a2a10}
+.prt .printer.on .led{background:var(--good);animation:led .25s steps(2) infinite}
+@keyframes led{to{opacity:.3}}
+.prt .slot{position:absolute;left:10px;right:10px;bottom:0;height:7px;background:#000;border-radius:3px 3px 0 0}
+.feed{position:relative;margin:0 14px;overflow:hidden}
+.feed::after{content:"";position:absolute;left:0;right:0;top:0;height:10px;background:linear-gradient(180deg,rgba(0,0,0,.35),transparent);pointer-events:none}
+.paper{background:repeating-linear-gradient(180deg,var(--paper) 0 1.5em,var(--paper2) 1.5em 3em);color:var(--ink);text-shadow:none;padding:12px 30px 4px;position:relative;min-height:3em}
+.paper::before,.paper::after{content:"";position:absolute;top:0;bottom:0;width:14px;background:radial-gradient(circle at 7px 10px,var(--bg) 2.5px,transparent 3.5px) 0 0/14px 20px repeat-y}
+.paper::before{left:0} .paper::after{right:0}
+.tear{height:12px;background:linear-gradient(135deg,var(--paper) 50%,transparent 50%) 0 0/12px 12px repeat-x,linear-gradient(225deg,var(--paper) 50%,transparent 50%) 0 0/12px 12px repeat-x}
+.receipt{font-size:14px}
+.receipt p{margin:0 0 10px}
+.receipt .kick{font-size:12px;letter-spacing:.04em;color:var(--inkdim)}
+.receipt .out{color:var(--ink);font-weight:bold;font-size:19px;line-height:1.4;margin:14px 0}
+.receipt .dim{color:var(--inkdim)}
 /* trip strip */
 .beats{display:flex;gap:4px;list-style:none;margin:10px 0 0;padding:0;font-size:12px;flex-wrap:wrap}
 .beat{border:1px solid var(--line);padding:1px 7px;color:var(--faint)}
@@ -124,4 +139,3 @@ dialog h2{margin-bottom:10px}
   .ev{font-size:15px}
 }
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
-#log p.out{color:var(--ink)} #log p.dim{color:var(--inkdim)}

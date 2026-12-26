@@ -31,14 +31,20 @@ const SCENARIOS = {
   "check": (v) => v.screen.kind === "check" && v.screen.step === 2,
   "end-retired": (v) => v.screen.kind === "end" && v.screen.cause === "retired",
   "end-early": (v) => v.screen.kind === "end" && v.screen.cause !== "retired",
+  "result": (v, s) => v.screen.kind === "card" && (({ outcome, beats }) => outcome.length && beats.length)(E.getView(E.act(s, firstChoice(v)).state)),
+  "result-bid": (v) => v.screen.kind === "bid",
 };
+// Result scenarios open on the screen before the choice; these clicks make it, the same way the player would.
+const firstChoice = (v) => v.actions.find((a) => a.t === "choose" && !v.screen.options.find((o) => o.i === a.i).locked);
+async function submitBid(page) { await page.click("#screen [aria-labelledby=g-route] [data-id]"); await page.click("#screen [aria-labelledby=g-priority] [data-id]"); await page.click("#confirm"); }
+const CLICKS = { "result": (page) => page.click("#screen .opt:not(.locked)"), "result-bid": submitBid };
 function find(want) {
   for (let k = 1; k < 400; k++) {
     let s = E.newGame("ui" + k, { absurdity: 2 }), x = k * 7919, mv = [];
     const rr = () => (x = (x * 1103515245 + 12345) % 2147483648) / 2147483648;
     for (let n = 0; n < 300; n++) {
       const v = E.getView(s);
-      if (want(v)) return { seed: "ui" + k, moves: mv };
+      if (want(v, s)) return { seed: "ui" + k, moves: mv };
       if (v.screen.kind === "end") break;
       const a = v.actions[Math.floor(rr() * v.actions.length)];
       mv.push(E.formatMove(a)); s = E.act(s, a).state;
@@ -63,7 +69,7 @@ async function slipContrast(page, label) {
     const rgba = (css) => { const el = document.createElement("i"); el.style.color = css; document.body.append(el); const m = getComputedStyle(el).color.match(/[\d.]+/g).map(Number); el.remove(); return m; };
     const root = getComputedStyle(document.documentElement);
     const papers = ["--paper", "--paper2"].map((v) => [v, rgba(root.getPropertyValue(v))]);
-    const lines = [...document.querySelectorAll("#log p")].filter((p) => p.offsetParent !== null && p.textContent.trim())
+    const lines = [...document.querySelectorAll(".receipt p")].filter((p) => p.offsetParent !== null && p.textContent.trim())
       .map((p) => ({ cls: p.className || "(none)", text: p.textContent.trim().slice(0, 40), color: rgba(getComputedStyle(p).color) }));
     return { papers, lines };
   });
@@ -72,7 +78,7 @@ async function slipContrast(page, label) {
     const [cr, cg, cb, ca = 1] = ln.color;
     for (const [name, bg] of r.papers) {
       const ratio = contrast([cr, cg, cb].map((c, i) => c * ca + bg[i] * (1 - ca)), bg);
-      if (ratio < 4.5) { bad(`${label}: #log p.${ln.cls} "${ln.text}" contrast ${ratio.toFixed(2)}:1 on ${name} (needs 4.5)`); break; }
+      if (ratio < 4.5) { bad(`${label}: .receipt p.${ln.cls} "${ln.text}" contrast ${ratio.toFixed(2)}:1 on ${name} (needs 4.5)`); break; }
     }
   }
 }
@@ -87,7 +93,7 @@ async function pageChecks(page, label) {
     }
     out.leak = (document.body.innerText.match(/\b(null|undefined|NaN)\b|\{\w+(\.\w+)?\}/) || [""])[0];
     out.nested = document.querySelectorAll("button .gl, button [role=button]").length;
-    out.liveLog = document.querySelector("#log").getAttribute("aria-live") === "polite";
+    out.liveLog = document.querySelector("#live").getAttribute("aria-live") === "polite";
     out.searchExcluded = !!document.querySelector("script[data-website-id][data-exclude-search=true]");
     out.noH1 = !document.querySelector("h1");
     out.noMain = !document.querySelector("main");
@@ -97,7 +103,7 @@ async function pageChecks(page, label) {
   if (r.overflow) bad(`${label}: horizontal overflow`);
   if (r.leak) bad(`${label}: placeholder text on screen: ${r.leak}`);
   if (r.nested) bad(`${label}: ${r.nested} interactive term(s) nested inside a button`);
-  if (!r.liveLog) bad(`${label}: #log is not aria-live=polite`);
+  if (!r.liveLog) bad(`${label}: #live is not aria-live=polite`);
   if (!r.searchExcluded) bad(`${label}: the analytics tag sends the query string`);
   if (r.posTab) bad(`${label}: positive tabindex`);
   if (r.noH1 || r.noMain) bad(`${label}: missing h1 or main landmark`);
@@ -129,6 +135,7 @@ async function main() {
       }, [sc.seed, sc.moves]);
       await page.goto(URL0);
       await page.waitForSelector("#ttl");
+      if (CLICKS[name]) { await CLICKS[name](page); await page.waitForSelector("#cont"); }
       const label = `${name}@${size.name}`;
       console.log(label, sc.seed, sc.moves.length + " moves");
       await page.screenshot({ path: path.join(OUT, `${name}-${size.name}.png`), fullPage: true });
@@ -143,8 +150,8 @@ async function main() {
   await page.addInitScript(() => localStorage.getItem("pilotlife2.settings") || localStorage.setItem("pilotlife2.settings", JSON.stringify({ print: "off" })));
   await page.goto(URL0 + "?seed=playthrough&abs=2");
   for (let n = 0; n < 400 && !(await page.$(".pass")); n++) {
-    const target = await page.$("#confirm");
-    if (target) { await page.click("#screen [data-id]"); const ids = await page.$$("#screen [data-id]"); const last = await page.$$eval("#screen [aria-labelledby=g-priority] [data-id]", (b) => b.map((x) => x.dataset.id)); await page.click(`#screen [data-id="${last[0]}"]`); await page.click("#confirm"); continue; }
+    if (await page.$("#cont")) { await page.click("#cont"); continue; }
+    if (await page.$("#confirm")) { await submitBid(page); continue; }
     await page.click("#screen .opt:not(.locked)");
   }
   if (!(await page.$(".pass"))) bad("playthrough did not reach the end screen");
@@ -197,7 +204,7 @@ async function main() {
     await page.reload(); await page.waitForSelector(".pass");
   }
   await browser.close();
-  for (const c of ["out", "dim"]) if (!slipClasses.has(c)) bad(`no screen showed a #log p.${c} line, so its contrast went unchecked`);
+  for (const c of ["kick", "out", "dim"]) if (!slipClasses.has(c)) bad(`no screen showed a .receipt p.${c} line, so its contrast went unchecked`);
   console.log(problems.length ? `\n${problems.length} problem(s)` : "\nui-check: all clear");
   process.exit(problems.length ? 1 : 0);
 }

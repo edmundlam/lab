@@ -32,7 +32,7 @@
   const yearsBucket = (n) => (n < 10 ? "<10" : n < 20 ? "10-19" : n < 30 ? "20-29" : "30+");
 
   const ABS = P.CONTENT.tuning.absurdity;
-  const G = { seed: "", abs: ABS.default, moves: [], sandbox: false, state: null, view: null, prev: null, bid: {}, newBest: false, bestBefore: 0, timers: [] };
+  const G = { seed: "", abs: ABS.default, moves: [], sandbox: false, state: null, view: null, prev: null, bid: {}, result: null, newBest: false, bestBefore: 0, timers: [] };
   const randomSeed = () => String(Math.floor(Math.random() * 1e6));
   const parseAbs = (x) => (ABS.levels.some((l) => String(l.id) === String(x)) ? Number(x) : null);
   const save = () => { if (!G.sandbox) store.set("save", { seed: G.seed, absurdity: G.abs, moves: G.moves }); };
@@ -41,7 +41,7 @@
     if (moves.some((m) => M.parseMove(m).t === "next")) throw new Error("illegal: a replay cannot contain next");
     let state = E.newGame(String(seed), { absurdity: abs });
     for (const m of moves) state = E.act(state, M.parseMove(m)).state;
-    Object.assign(G, { seed: String(seed), abs, moves: moves.slice(), sandbox, state, view: E.getView(state), prev: null, bid: {}, newBest: false, bestBefore: store.get("best", 0) });
+    Object.assign(G, { seed: String(seed), abs, moves: moves.slice(), sandbox, state, view: E.getView(state), prev: null, bid: {}, result: null, newBest: false, bestBefore: store.get("best", 0) });
   }
   const parseMoves = (s) => String(s || "").split(";").map((x) => x.trim()).filter(Boolean);
   function startFresh(seed, abs) { load(seed || randomSeed(), abs || G.abs, [], false); save(); }
@@ -55,6 +55,8 @@
       history.replaceState(null, "", location.pathname);
     } else { G.moves.push(M.formatMove(action)); G.prev = pv.header; }
     G.state = r.state; G.view = E.getView(G.state); G.bid = {};
+    const { outcome, beats } = G.view;
+    G.result = action.t !== "next" && (outcome.length || beats.length) ? { kick: kickFor(pv.screen, action), outcome, beats } : null;
     save();
     if (action.t === "home") track("run_start", { background: G.state.background, home: G.state.homeSetup, absurdity: G.abs });
     if (G.view.screen.kind === "end" && pv.screen.kind !== "end") onEnd();
@@ -65,6 +67,12 @@
     G.bestBefore = best;
     if (!G.sandbox && sc.years > best) { store.set("best", sc.years); G.newBest = true; }
     track("run_end", { ending: sc.ending.id, cause: sc.cause, years: yearsBucket(sc.years) });
+  }
+  // The kick line names what the result answers: the screen the choice was made on, and the option picked there.
+  function kickFor(sc, action) {
+    const title = { card: sc.title, check: `UPGRADE CHECK ${sc.step}/3`, crossroads: "CROSSROADS", bid: "BID SEASON" }[sc.kind];
+    const picked = action.t === "choose" && sc.options.find((o) => o.i === action.i);
+    return picked ? `${title}: ${picked.label}` : title;
   }
   const act = (pred) => G.view.actions.find(pred);
   const chooseAction = (i) => act((a) => a.t === "choose" && a.i === i);
@@ -99,15 +107,25 @@
     el.hidden = false;
   }
 
-  function renderLog(outcome, beats) {
-    const lines = [...beats.map((l) => ({ l, q: true })), ...outcome.map((l) => ({ l }))];
-    const el = $("#log");
-    G.timers.forEach(clearTimeout); G.timers = [];
-    el.replaceChildren(...lines.map((x) => h("p", { class: x.q ? "dim" : "out", text: x.l })));
-    el.hidden = !lines.length;
-    const pace = P.printer.paceFor(S.print), { at } = P.printer.plan(lines.length, pace);
-    if (!pace) return;
-    [...el.children].forEach((p, i) => { p.classList.add("pending"); G.timers.push(setTimeout(() => p.classList.remove("pending"), at[i])); });
+  // The result page: the choice's slip feeds out of the line printer one line at a time, then CONTINUE goes on to the next screen.
+  // SKIP (the button, Enter or a tap on the paper) prints the rest at once. The live region announces the whole result once.
+  function result(r) {
+    const lines = [h("p", { class: "kick", text: r.kick }), ...r.outcome.map((l) => h("p", { class: "out", text: l })), ...r.beats.map((l) => h("p", { class: "dim", text: l }))];
+    const head = h("div", { class: "printer", "aria-hidden": "true" }, h("span", { class: "lbl", text: "CREWTRAK/87 LINE PRINTER" }), h("span", { class: "led" }), h("span", { class: "slot" }));
+    const paper = h("div", { class: "paper receipt" }, lines), prt = h("div", { class: "prt" }, head, h("div", { class: "feed" }, paper, h("div", { class: "tear" })));
+    let done = false;
+    const finish = () => { G.timers.forEach(clearTimeout); G.timers = []; lines.forEach((p) => (p.hidden = false)); head.classList.remove("on"); btn.textContent = "CONTINUE [ENTER]"; done = true; };
+    const btn = h("button", { class: "go", id: "cont", type: "button", text: "SKIP [ENTER]", onclick: () => { if (!done) return finish(); G.result = null; render(); } });
+    prt.addEventListener("click", () => done || finish());
+    $("#live").textContent = "Result: " + [...r.outcome, ...r.beats].join(" ");
+    const pace = P.printer.paceFor(S.print), { at, total } = P.printer.plan(lines.length, pace);
+    if (!pace) finish();
+    else {
+      head.classList.add("on");
+      lines.forEach((p, i) => { p.hidden = true; G.timers.push(setTimeout(() => (p.hidden = false), at[i])); });
+      G.timers.push(setTimeout(finish, total));
+    }
+    return [h("h1", { class: "scr", id: "ttl", tabindex: "-1", text: "RESULT" }), prt, h("div", { class: "row" }, btn)];
   }
 
   const BEAT_LABEL = { assignment: "ASSIGN", air: "AIR", ground: "GROUND", return: "RETURN", home: "HOME" };
@@ -219,16 +237,16 @@
     return `${base}?seed=${encodeURIComponent(G.seed)}&abs=${G.abs}&moves=${encodeURIComponent(G.moves.join("; "))}`;
   }
 
-  function render(keepLog) {
+  function render(keepFocus) {
     const v = G.view, sc = v.screen;
+    G.timers.forEach(clearTimeout); G.timers = [];
     renderHeader(v.header);
-    if (!keepLog) renderLog(v.outcome, v.beats);
-    $("#screen").replaceChildren(...SCREENS[sc.kind](sc).filter(Boolean));
+    $("#screen").replaceChildren(...(G.result ? result(G.result) : SCREENS[sc.kind](sc)).filter(Boolean));
     $("#seedline").textContent = `SEED ${G.seed} · ABS ${G.abs}`;
     $("#btnPrint").textContent = "PRINT: " + S.print.toUpperCase();
     $("#banner").hidden = !G.sandbox;
     if (G.sandbox) $("#banner").replaceChildren("REPLAY of seed " + G.seed + ". Your saved run is untouched. ", h("a", { href: location.href.split(/[?#]/)[0], text: "PLAY YOUR OWN" }));
-    if (!keepLog) { const t = $("#ttl"); if (t) t.focus({ preventScroll: false }); }
+    if (!keepFocus) { const t = $(G.result ? "#cont" : "#ttl"); if (t) t.focus({ preventScroll: false }); }
   }
 
   $("#btnGloss").onclick = gloss.glossaryDialog;
@@ -240,6 +258,7 @@
     startFresh(randomSeed(), G.abs); render();
   };
   document.addEventListener("keydown", (ev) => {
+    if (G.result && ev.key === "Enter" && !ev.target.matches("button,a,input") && !$("#dlg").open) { ev.preventDefault(); $("#cont").click(); return; }
     if (ev.ctrlKey || ev.metaKey || ev.altKey || !/^[1-9]$/.test(ev.key) || ev.target.matches("input") || $("#dlg").open || !$("#gloss").hidden) return;
     const b = document.querySelector(`#screen .opt[data-i="${Number(ev.key) - 1}"]`);
     if (b) b.click();
