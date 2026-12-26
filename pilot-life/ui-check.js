@@ -7,6 +7,59 @@
 const fs = require("fs"), path = require("path"), os = require("os");
 const E = require("./engine.js");
 
+// A run's first stage-1 payslip that `want(state)` accepts, found by a seeded random walk, so the scenario survives content changes.
+function findPayslip(want) {
+  for (let k = 0; k < 400; k++) {
+    let s = E.newGame("c" + k, { absurdity: 2 }), x = k, n = 0;
+    const mv = [], rr = () => (x = (x * 1103515245 + 12345) % 2147483648) / 2147483648;
+    const play = (a) => { s = E.act(s, a).state; mv.push(E.formatMove(a)); };
+    play(E.parseMove("bg selfsponsored")); play(E.getView(s).actions[0]);
+    while (!E.isOver(s) && n++ < 40 && s.stage === 1) {
+      const v = E.getView(s);
+      if (s.phase === "PAYSLIP") {
+        if (want(s)) return { seed: "c" + k, moves: mv.join(";") };
+        const picks = v.actions.filter((a) => a.t === "off"); play(picks[Math.floor(rr() * picks.length)]);
+      } else if (s.phase === "BID") {
+        const ls = v.bid.lines.filter((l) => l.id !== "reserve"); play({ t: "bid", prefs: [ls[Math.floor(rr() * ls.length)].id], favour: 0 });
+      } else play(v.actions[Math.floor(rr() * v.actions.length)]);
+    }
+  }
+  throw new Error("no matching payslip found");
+}
+
+// One crashed day that curtains end (2 free days once bought), with curtains in stock and affordable.
+const crashingPayslip = () => findPayslip((s) => E._internals.crashSlots(s) === 1 && s.fatigue < 69 && s.award.slots === 2 && s.stock.includes("curtains") && s.cash >= 150);
+// Two free days and no crash, for splitting a day each.
+const twoDayPayslip = () => findPayslip((s) => E._internals.crashSlots(s) === 0 && s.award.slots === 2);
+
+// A bid sheet whose result slip names at least one glossary term, so the printer check can test that the finished paper links its terms.
+function termSlip() {
+  const C = require("./content.js"), forms = Object.values(C.glossary).flatMap((g) => g.match || []);
+  const re = new RegExp("\\b(?:" + forms.map((x) => x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|") + ")\\b");
+  for (let k = 42; k < 142; k++) {
+    let s = E.newGame(String(k), { absurdity: 2 });
+    const mv = [];
+    while (s.phase !== "BID") { const v = E.getView(s), a = v.phase === "SETUP" && v.setup.step === "family" ? v.actions.find((x) => x.t === "fam") : v.actions[0]; mv.push(E.formatMove(a)); s = E.act(s, a).state; }
+    const r = E.act(s, { t: "bid", prefs: E.getView(s).bid.lines.slice(0, 3).map((l) => l.id), favour: 0 });
+    if (re.test(r.log.join(" ") + r.state.story.slice(-2).join(" "))) return { seed: String(k), moves: mv };
+  }
+  throw new Error("no bid slip with a glossary term found");
+}
+
+// The first payslip of a bonded start that opens with negative cash, found the same way.
+function redPayslip() {
+  for (let k = 0; k < 200; k++) {
+    let s = E.newGame("neg" + k, { absurdity: 2 });
+    const mv = [], play = (a) => { s = E.act(s, a).state; mv.push(E.formatMove(a)); };
+    play(E.parseMove("bg bonded")); play(E.getView(s).actions[0]);
+    const ls = E.getView(s).bid.lines.filter((l) => l.id !== "reserve");
+    play({ t: "bid", prefs: [ls.sort((a, b) => a.payMult - b.payMult)[0].id], favour: 0 });
+    while (s.phase === "MONTH") play(E.getView(s).actions[0]);
+    if (s.phase === "PAYSLIP" && s.cash < 0) return { seed: "neg" + k, moves: mv.join(";") };
+  }
+  throw new Error("no payslip in the red found");
+}
+
 const OUT = (process.argv.includes("--out") ? process.argv[process.argv.indexOf("--out") + 1] : null)
   || path.resolve(__dirname, "../context/notes/2026-12-25-pilot-life/ui");
 const PAGE = "file://" + path.resolve(__dirname, "index.html");
@@ -272,9 +325,9 @@ async function checkPayslip({ page, sizeName, screens, seeds, kinds, rows, probl
 
 async function checkSplitDays({ page, sizeName, screens, problems }) {
   // two taps on two different picks split the two free days; CONFIRM waits for both, and the result page names the split
-  await page.goto(`${PAGE}?seed=42&abs=2&moves=${encodeURIComponent(screens.payslip.join(";"))}`);
+  const two = twoDayPayslip(), n0 = two.moves.split(";").length;
+  await page.goto(`${PAGE}?seed=${two.seed}&abs=2&moves=${encodeURIComponent(two.moves)}`);
   await page.waitForSelector("#screen .order");
-  const n0 = screens.payslip.length;
   await page.keyboard.press("2");
   if (!(await page.evaluate(() => document.querySelector("#screen .orderbar .go").disabled))) problems.push(`split: confirm enabled with a free day unplaced on ${sizeName}`);
   await page.keyboard.press("3");
@@ -289,8 +342,8 @@ async function checkSplitDays({ page, sizeName, screens, problems }) {
 
 async function checkCurtainsSplit({ page, sizeName, problems }) {
   // a crashing payslip: curtains in the basket end the crash, the pips grow by a day, and a 1+1 split of the new days confirms
-  const moves = "bg selfsponsored;trait silver;bid ferry f0;c 2;off study;bid islands f0;c 3";
-  await page.goto(`${PAGE}?seed=c21&abs=2&moves=${encodeURIComponent(moves)}`);
+  const { seed, moves } = crashingPayslip();
+  await page.goto(`${PAGE}?seed=${seed}&abs=2&moves=${encodeURIComponent(moves)}`);
   await page.waitForSelector("#screen .order");
   const free = () => page.evaluate(() => document.querySelector(".freeslots").textContent.length);
   const crash = () => page.evaluate(() => !document.querySelector("#screen .crash").hidden);
@@ -308,14 +361,14 @@ async function checkCurtainsSplit({ page, sizeName, problems }) {
 async function checkPayslipInRed({ page, sizeName, screens, seeds, kinds, rows, problems, dialog }) {
   // a payslip that opens in the red can still be confirmed with an empty basket (r13 H1)
   {
-    const neg = ["bg bonded", "trait spreadsheet", "bid ferry f1", "c 1"];
-    await page.goto(`${PAGE}?seed=neg1&abs=2&moves=${encodeURIComponent(neg.join(";"))}`);
+    const red = redPayslip();
+    await page.goto(`${PAGE}?seed=${red.seed}&abs=2&moves=${encodeURIComponent(red.moves)}`);
     await page.waitForSelector("#screen .order");
     await fillDays(page);
     if (await page.evaluate(() => document.querySelector("#screen .orderbar .go").disabled)) problems.push(`payslip: confirm locked with negative cash and an empty basket on ${sizeName}`);
     await page.keyboard.press("Enter");
     await page.waitForTimeout(150);
-    if ((await savedN(page)) !== neg.length + 1) problems.push(`payslip: Enter did not confirm a negative-cash payslip on ${sizeName}`);
+    if ((await savedN(page)) !== red.moves.split(";").length + 1) problems.push(`payslip: Enter did not confirm a negative-cash payslip on ${sizeName}`);
   }
 }
 
@@ -550,7 +603,8 @@ async function checkPrinter(browser, { screens, problems, consoleErrors }) {
   const finished = (page) => page.waitForFunction(() => /CONTINUE/.test(document.querySelector('#screen [data-key="enter"]').textContent), null, { timeout: 8000 });
   const open = (print, reducedMotion = "no-preference") => newPage(browser, vp, { storage: { meta: META, settings: { ...SETTINGS, print } }, reducedMotion, errors: consoleErrors, tag: `printer-${print}-${reducedMotion}` });
   const bid = async (page) => {
-    await page.goto(`${PAGE}?seed=42&abs=2&moves=${encodeURIComponent(screens.bid.join(";"))}`);
+    const slip = termSlip();
+    await page.goto(`${PAGE}?seed=${slip.seed}&abs=2&moves=${encodeURIComponent(slip.moves.join(";"))}`);
     await page.waitForSelector("#screen .bidrow");
     for (const k of ["1", "2", "3", "b"]) await page.keyboard.press(k);
     await page.waitForSelector("#screen .prt");

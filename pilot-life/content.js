@@ -51,6 +51,10 @@ const PILOT_CONTENT = {
     { id: "ferry", fleet: "SH", name: "Positioning Trip (deadhead out in 2A, bag on your knees)", payMult: 0.75, fat: 18, slots: 2, morale: 0, pop: 10, hrs: 40, tags: ["sh", "position", "layover"] },
     { id: "hoover", fleet: "SH", name: "Overtime Hoover", payMult: 1.35, fat: 32, slots: 1, morale: -3, pop: 15, hrs: 95, tags: ["sh", "ot"] },
     { id: "parttime", fleet: "SH", name: "Part-time Line 50%", payMult: 0.55, fat: 8, slots: 4, morale: 3, pop: 85, hrs: 35, tags: ["sh", "pt"] },
+    { id: "nordic", fleet: "SH", name: "Nordic Rotation OSL/ARN/HEL", payMult: 1.04, fat: 15, slots: 2, morale: 3, pop: 40, hrs: 65, tags: ["sh", "layover"] },
+    { id: "capitals", fleet: "SH", name: "Capitals Tour LHR/MAD/ROM/ATH", payMult: 1.08, fat: 21, slots: 2, morale: 7, pop: 60, hrs: 72, tags: ["sh", "layover"] },
+    { id: "nightmail", fleet: "SH", name: "Night Mail Run (23:00 report)", payMult: 1.12, fat: 27, slots: 2, morale: -4, pop: 14, hrs: 78, tags: ["sh", "late"] },
+    { id: "charter", fleet: "SH", name: "Summer Charter TFS/LPA/FAO", payMult: 1.00, fat: 13, slots: 3, morale: 6, pop: 72, hrs: 55, tags: ["sh", "party"], months: [3, 4, 5, 6, 7, 8, 9] },
 
     { id: "carib", fleet: "LH", name: "Caribbean BGI/ANU", payMult: 1.00, fat: 18, slots: 2, morale: 10, pop: 80, hrs: 70, tags: ["lh", "beach", "layover"] },
     { id: "useast", fleet: "LH", name: "JFK/BOS 24 h layovers", payMult: 1.05, fat: 22, slots: 3, morale: 2, pop: 50, hrs: 75, tags: ["lh", "us", "layover"] },
@@ -58,6 +62,10 @@ const PILOT_CONTENT = {
     { id: "capetown", fleet: "LH", name: "Cape Town (no jet lag, overnight both ways)", payMult: 1.05, fat: 16, slots: 2, morale: 10, pop: 95, hrs: 75, tags: ["lh", "beach", "layover"] },
     { id: "westafrica", fleet: "LH", name: "West Africa (hotel lockdown)", payMult: 1.15, fat: 20, slots: 2, morale: -5, pop: 20, hrs: 75, tags: ["lh", "lockdown"] },
     { id: "santiago", fleet: "LH", name: "Santiago nonstop (16 h, 4 pilots)", payMult: 1.25, fat: 32, slots: 1, morale: 6, pop: 30, hrs: 90, tags: ["lh", "ulr", "berth"] },
+    { id: "gulfhub", fleet: "LH", name: "Gulf DXB/DOH (short layovers, 41 degrees)", payMult: 1.12, fat: 24, slots: 2, morale: 1, pop: 45, hrs: 78, tags: ["lh", "layover"] },
+    { id: "canada", fleet: "LH", name: "Canada YUL/YYZ", payMult: 1.00, fat: 17, slots: 3, morale: 4, pop: 70, hrs: 70, tags: ["lh", "us", "layover"] },
+    { id: "singapore", fleet: "LH", name: "Singapore SIN (13 h, one night)", payMult: 1.15, fat: 30, slots: 1, morale: 8, pop: 55, hrs: 88, tags: ["lh", "asia", "berth", "layover"] },
+    { id: "rio", fleet: "LH", name: "Rio GIG (overnight, carnival rumours)", payMult: 1.05, fat: 24, slots: 2, morale: 9, pop: 62, hrs: 78, tags: ["lh", "beach", "berth", "layover"] },
     { id: "indianights", fleet: "LH", name: "Delhi/Mumbai red-eyes", payMult: 1.10, fat: 26, slots: 2, morale: 0, pop: 25, hrs: 80, tags: ["lh", "night", "berth"] }
   ],
 

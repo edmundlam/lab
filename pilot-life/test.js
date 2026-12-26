@@ -1482,3 +1482,21 @@ test("sheets vary in their conditions, and Reserve never carries one", () => {
   }
   assert.ok(seen.size >= 6, "variety of conditions seen: " + seen.size);
 });
+
+// ---------------------------------------------------------------- line table
+test("content lint: lines have unique ids, finite numbers and their fleet tag", () => {
+  const ids = C.lines.map((l) => l.id);
+  assert.equal(new Set(ids).size, ids.length);
+  for (const l of C.lines) {
+    for (const k of ["payMult", "fat", "slots", "morale", "pop", "hrs"]) assert.ok(Number.isFinite(l[k]), l.id + "." + k);
+    assert.ok(l.name && l.tags.includes(l.fleet.toLowerCase()), l.id + " carries its fleet tag");
+    assert.ok(l.slots >= 0 && l.slots <= 4 && l.pop >= 0 && l.pop <= 100, l.id);
+  }
+});
+
+test("every month has at least seven lines per fleet to draw a sheet from", () => {
+  for (const fleet of ["SH", "LH"]) for (let month = 0; month < 12; month++) {
+    const n = C.lines.filter((l) => l.fleet === fleet && (!l.months || l.months.includes(month))).length;
+    assert.ok(n >= 7, fleet + " month " + month + ": " + n);
+  }
+});
