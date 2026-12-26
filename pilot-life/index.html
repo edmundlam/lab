@@ -152,9 +152,7 @@ const BEATS = {
 // The quip is the story lines when the action has them, else the first log line; the rest of the log is small print.
 // Which action a story line came from, for a page whose lines come from several actions (a payslip's buys, payment and days off).
 function sourceOf(a, pv, made) {
-  const item = (xs) => (xs.find((it) => it.id === a.id) || {}).name;
-  if (a.t === "buy") return "BOUGHT: " + item(pv.payslip.shop);
-  if (a.t === "cancel") return "CANCELLED: " + item(pv.payslip.owned);
+  if (a.t === "buy") return "BOUGHT: " + pv.payslip.shop.find((it) => it.id === a.id).name;
   if (a.t === "pay") return "DEBT PAYMENT: " + eur(a.amount);
   return made.title + ": " + made.label;
 }
@@ -725,7 +723,7 @@ function beatScreen() {
   const btn = h("button", { class: "go", type: "button", "data-key": "enter", text: "SKIP [ENTER]", onclick: () => { if (!pr.done) return pr.finish(); G.beat = null; G.story = null; G.skipLog = true; render(); } });
   const pr = printSlip(paper, lines, Printer.paceFor(S.print, b.run), () => { btn.textContent = "CONTINUE [ENTER]"; });
   pr.el.addEventListener("click", () => { if (!pr.done) pr.finish(); });
-  live("Result: " + b.text.join(" ") + " " + b.notes.join(" ") + (stamped ? " " + txt : ""), true);
+  live("Result: " + b.text.map((l, i) => (b.tags[i] ? b.tags[i] + ". " : "") + l).join(" ") + " " + b.notes.join(" ") + (stamped ? " " + txt : ""), true);
   return [h("h1", { class: "scr", text: b.kind === "report" ? "FILED" : "RESULT" }), pr.el, h("div", { class: "row" }, btn)];
 }
 // ------------------------------------------------------------ render
