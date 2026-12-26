@@ -111,8 +111,8 @@
           const kept = crashedHome(s, p.id, crash);
           return { id: p.id, label: p.id === "home" && s.partner !== "partnered" ? p.singleLabel : p.label, perSlotText: p.perSlotText, slotsText: (free ? `x${free} free day${free === 1 ? "." : "s to share out."}` : "No free days.") + (kept ? ` ${free ? "If any day goes here" : "If you pick this"}, the crashed day${crash > 1 ? "s still give" : " still gives"} HOME +${kept}${free ? " (not added up across picks)" : ""}: you slept at home.` : "") };
         }),
-        owned: s.items.map((id) => byId(C.items, id)).map((i) => ({ id: i.id, name: i.name, monthly: i.monthly || 0 })),
-        shop: s.stock.map((id) => byId(C.items, id)).map((i) => ({ id: i.id, name: i.name, blurb: i.blurb, price: i.price, monthly: i.monthly || 0, priceText: priceText(i), owned: hasItem(s, i.id), affordable: affordable(s, i), cashFx: (i.onBuy && i.onBuy.cash) || 0, debtFx: (i.onBuy && i.onBuy.debt) || 0 })),
+        owned: s.items.map((id) => byId(C.items, id)).map((i) => ({ id: i.id, name: i.name, monthly: i.monthly || 0, left: s.wear[i.id] || 0 })),
+        shop: s.stock.map((id) => byId(C.items, id)).map((i) => ({ id: i.id, name: i.name, blurb: i.blurb + (i.wears ? ` Wears out after ${i.wears} rosters.` : ""), price: i.price, monthly: i.monthly || 0, priceText: priceText(i), owned: hasItem(s, i.id), affordable: affordable(s, i), cashFx: (i.onBuy && i.onBuy.cash) || 0, debtFx: (i.onBuy && i.onBuy.debt) || 0 })),
         debtMin: 900,
       };
     }

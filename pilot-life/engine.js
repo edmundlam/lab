@@ -112,7 +112,7 @@
       prof: 50, goodwill: 1, karma: 0, said: {}, story: [], coSen: 5, hours: 0, yearHours: 0, hist: [],
       partner: "single", kids: 0, skel: 0, published: 0, reportsFiled: 0, prep: 0,
       simDue: 6, medDue: 12, simFails: 0, cast: [], ambition: null, ambChanged: false,
-      items: [], stock: [], traits: [], flags: {}, mods: [], eventLog: {}, pending: [], queue: [], event: null,
+      items: [], wear: {}, stock: [], traits: [], flags: {}, mods: [], eventLog: {}, pending: [], queue: [], event: null,
       sheet: [], offers: [], award: null, rk: 0, rkKind: "e", logbook: [], log: [], setting: null, ending: null, score: null,
       background: null, unlocked: [], offer: null, skipYears: 0, slip: null, lastEvent: null, jokesUsed: [],
     };
@@ -495,6 +495,15 @@
     autoFile(s);
     s.mods = s.mods.filter((m) => s.turn + 1 < m.until);
   }
+  // A wearing item loses a roster at each payday and leaves the kit, with its mods, when none are left.
+  function wearItems(s) {
+    for (const id of Object.keys(s.wear)) {
+      if (--s.wear[id] > 0) continue;
+      delete s.wear[id];
+      s.items = s.items.filter((i) => i !== id);
+      s.log.push(byId(C.items, id).wornOut);
+    }
+  }
   function payQueueNext(s) {
     if (rnd(s) < Math.min(0.5, 0.04 * s.skel)) s.pending.push({ id: "skeleton_surfaces", due: s.turn + 1 });
     if (s.morale <= 25) s.pending.push({ id: "low_month", due: s.turn + 1 });
@@ -552,6 +561,7 @@
     payBars(s);
     payChristmas(s, lines);
     payCounters(s);
+    wearItems(s);
     payQueueNext(s);
     lastChance(s);
     checkDivorce(s);
@@ -614,6 +624,7 @@
     const item = byId(C.items, id);
     s.cash -= item.price;
     s.items.push(id);
+    if (item.wears) s.wear[id] = item.wears;
     applyFx(s, item.onBuy);
     say(s, "shop." + id);
   }

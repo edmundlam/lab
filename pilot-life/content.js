@@ -1012,15 +1012,15 @@ const PILOT_CONTENT = {
   ],
 
   items: [
-    { id: "headset", name: "Noise-Cancelling Headset", price: 900, mods: { lhFatPerRoster: -5 }, blurb: "Long-haul fleet only: FAT -5 per roster. On short haul it does nothing but look expensive." },
+    { id: "headset", name: "Noise-Cancelling Headset", price: 900, wears: 10, wornOut: "THE HEADSET HAS WORN OUT. THE CANCELLING NOW ONLY WORKS ON THE MUSIC.", mods: { lhFatPerRoster: -5 }, blurb: "Long-haul fleet only: FAT -5 per roster. On short haul it does nothing but look expensive." },
     { id: "curtains", name: "Blackout Curtains", price: 150, mods: { crashAdj: 10 }, blurb: "Crash threshold +10. Night is whatever you say." },
     { id: "insurance", name: "Loss-of-Licence Insurance", price: 0, monthly: 120, payout: 80000, mods: { healthLoss: -0.25 }, blurb: "HP lost to heavy fatigue x0.75, because the insurer's annual medical makes you see a doctor. If you are grounded anyway, it pays EUR 80,000 and the run ends as Grounded, Insured." },
-    { id: "espresso", name: "Espresso Machine", price: 600, mods: { fatPerRoster: -2 }, blurb: "FAT -2 per roster; HP -1 every third roster. A fair trade." },
+    { id: "espresso", name: "Espresso Machine", price: 600, wears: 10, wornOut: "THE ESPRESSO MACHINE HAS DIED. IT TOOK THE LAST DESCALING TABLET WITH IT.", mods: { fatPerRoster: -2 }, blurb: "FAT -2 per roster; HP -1 every third roster. A fair trade." },
     { id: "counselling", name: "Couples Counselling", price: 0, monthly: 200, mods: { homeDecay: -0.2 }, blurb: "HOME decay x0.8. Includes a plant." },
     { id: "earplugs", name: "Earplugs and Eye Mask", price: 12, blurb: "Unlocks berth choices." },
     { id: "porsche", name: "Second-Hand Porsche", price: 12000, mods: { moralePerRoster: 1 }, onBuy: { morale: 15, home: -3 }, blurb: "MOR +15 once, then +1 per roster; HOME -3 once. EUR 12,000 is several months of net pay early on. It is also very low." },
-    { id: "wheelie", name: "Wheelie Flight Bag", price: 300, mods: { moralePerRoster: 1, fatPerRoster: -1 }, blurb: "MOR +1 and FAT -1 per roster. The wheels work, and so does your back." },
-    { id: "pillow", name: "Travel Pillow", price: 40, mods: { crashAdj: 5 }, blurb: "Crash threshold +5. Half as good as curtains, and it fits on the crew bus." },
+    { id: "wheelie", name: "Wheelie Flight Bag", price: 300, wears: 12, wornOut: "THE FLIGHT BAG HAS LOST A WHEEL. IT NOW GOES ONE WAY, IN CIRCLES.", mods: { moralePerRoster: 1, fatPerRoster: -1 }, blurb: "MOR +1 and FAT -1 per roster. The wheels work, and so does your back." },
+    { id: "pillow", name: "Travel Pillow", price: 40, wears: 6, wornOut: "THE TRAVEL PILLOW HAS GONE FLAT. IT WAS LAST SEEN ON THE CREW BUS.", mods: { crashAdj: 5 }, blurb: "Crash threshold +5. Half as good as curtains, and it fits on the crew bus." },
     { id: "cake", name: "Cake for the Crewing Office", price: 150, perStage: true, onBuy: { goodwill: 2 }, blurb: "GW +2. You can buy one each stage, because Crewing forgets by then." },
     { id: "flashcards", name: "Laminated Flashcards", price: 80, onBuy: { prep: 1 }, blurb: "PREP +1, once. The laminator was the expensive part." },
     { id: "pen", name: "Fountain Pen", price: 250, mods: { creativeProf: 20 }, blurb: "Creative reports +20. It leaks in the cruise, which adds character." },
@@ -1028,7 +1028,7 @@ const PILOT_CONTENT = {
     { id: "union", name: "Union Membership", price: 0, monthly: 45, mods: { popAdj: -4 }, blurb: "Bids get a little easier to win, because the union makes Crewing follow the seniority rules. Comes with a diary and a list of things not to sign." },
     { id: "meal_prep", name: "Meal-Prep Subscription", price: 0, monthly: 160, mods: { healthLoss: -0.5, fatPerRoster: -1 }, blurb: "FAT -1 per roster, and HP lost to heavy fatigue x0.5. Seven identical lunches, labelled by day, which also helps." },
     { id: "coach", name: "Life Coach", price: 0, monthly: 350, mods: { moralePerRoster: 2, homePerRoster: 1 }, blurb: "MOR +2 and HOME +1 per roster. She will ask how that makes you feel, at 350 euros a month, for good." },
-    { id: "ebike", name: "Second-Hand E-Bike", price: 1500, mods: { fatPerRoster: -1 }, onBuy: { health: 5 }, blurb: "FAT -1 per roster, HP +5 once. The battery lasts exactly one commute." },
+    { id: "ebike", name: "Second-Hand E-Bike", price: 1500, wears: 12, wornOut: "THE E-BIKE BATTERY HAS GIVEN UP. THE COMMUTE IS YOURS AGAIN.", mods: { fatPerRoster: -1 }, onBuy: { health: 5 }, blurb: "FAT -1 per roster, HP +5 once. The battery lasts exactly one commute." },
     { id: "metal_card", name: "Metal Credit Card", price: 0, onBuy: { cash: 5000, debt: 6500 }, blurb: "Cash +5,000 now, debt +6,500. A lifeline near the bank's limit. The card is heavy, and so is the interest." }
   ],
 

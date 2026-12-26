@@ -513,6 +513,8 @@ test("content lint: background rules, trait and item mods, endings and report fx
   for (const x of C.traits.concat(C.items)) {
     closed(x.mods || {}, MOD_KEYS, x.id + ".mods");
     if (x.onBuy) closed(x.onBuy, FX_KEYS, x.id + ".onBuy");
+    if (x.wears) assert.ok(Number.isInteger(x.wears) && x.wears > 0 && x.wornOut, x.id + " needs whole wears and a wornOut line");
+    assert.ok(!x.wears || !x.monthly, x.id + " cannot be both a subscription and wearing");
   }
   for (const [flagName, m] of Object.entries(C.flagMods)) closed(m, MOD_KEYS, flagName);
   for (const e of C.endings) for (const c of conds(e.when || {})) closed(c, COND_KEYS, e.id + ".when");
@@ -1384,4 +1386,35 @@ test("the payslip text reads sensibly for no free days, one, and a crashed home 
 
 test("the glossary no longer says every free day goes on one thing", () => {
   assert.doesNotMatch(C.glossary.daysoff.text, /on one thing/);
+});
+
+// ---------------------------------------------------------------- item wear
+test("a wearing item works for its rosters, then breaks, says so, and can be bought again", () => {
+  const F = require("./format.js");
+  const s = clone(toPhase("PAYSLIP", "wear"));
+  s.items = []; s.wear = {}; s.traits = []; s.mods = []; delete s.flags.commuter; s.stock = ["wheelie"]; s.cash = 5000;
+  const bought = E.act(s, { t: "buy", id: "wheelie" }).state;
+  const days = C.items.find((i) => i.id === "wheelie").wears;
+  assert.equal(bought.wear.wheelie, days);
+  assert.equal(F.modSum(bought, "fatPerRoster"), -1);
+  assert.match(E.getView(bought).payslip.shop[0].blurb, new RegExp("Wears out after " + days + " rosters"));
+  assert.equal(E.getView(bought).payslip.owned[0].left, days);
+  const m = clone(bought); m.queue = [];
+  const rested = () => Object.assign(m, { fatigue: 20, health: 80, home: 60, morale: 65, file: 50, cash: 5000, debt: 0 });
+  for (let i = 1; i < days; i++) {
+    rested(); E._internals.payday(m);
+    assert.equal(F.modSum(m, "fatPerRoster"), -1, "still working at payday " + i);
+    assert.equal(E.getView(m).payslip.owned.find((o) => o.id === "wheelie").left, days - i);
+  }
+  m.log = [];
+  rested(); E._internals.payday(m);
+  assert.ok(!m.items.includes("wheelie") && !("wheelie" in m.wear));
+  assert.equal(F.modSum(m, "fatPerRoster"), 0);
+  assert.ok(m.log.includes(C.items.find((i) => i.id === "wheelie").wornOut));
+  m.stock = ["wheelie"]; m.cash = 5000;
+  assert.equal(E.act(m, { t: "buy", id: "wheelie" }).state.wear.wheelie, days);
+});
+
+test("subscriptions and curtains are permanent", () => {
+  for (const i of C.items) if (i.monthly || i.id === "curtains") assert.ok(!i.wears, i.id);
 });
