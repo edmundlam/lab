@@ -1558,3 +1558,15 @@ test("a roster with a due follow-up still draws a story event", () => {
     assert.ok(s.queue.includes(follow.id) && s.queue.length > 1, "seed " + seed + ": " + s.queue);
   }
 });
+
+test("a roster never serves the same event twice, even when the draw could pick one already queued", () => {
+  for (let i = 0; i < 1500; i++) {
+    const s = E.newGame("dup" + i, OPTS);
+    s.coSen = 100;
+    E._internals.enterBid(s);
+    s.pending.push({ id: "line_check", due: s.turn });
+    const after = E.act(s, { t: "bid", prefs: [s.sheet[0]], favour: 0 }).state;
+    const served = (after.event ? [after.event.id] : []).concat(after.queue);
+    assert.equal(new Set(served).size, served.length, "dup" + i + ": " + served.join(","));
+  }
+});

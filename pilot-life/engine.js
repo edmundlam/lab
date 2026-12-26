@@ -304,7 +304,7 @@
     s.pending = s.pending.filter((p) => p.due > s.turn);
     for (const p of due) if (!q.includes(p.id) && holds(s, eventById(p.id).when, {})) q.push(p.id);
     const reserve = s.award.id === "reserve";
-    const drawn = (reserve && rnd(s) < 0.7 && drawEvent(s, s.award.tags, "reserve")) || drawEvent(s, s.award.tags);
+    const drawn = (reserve && rnd(s) < 0.7 && drawEvent(s, s.award.tags, "reserve", q)) || drawEvent(s, s.award.tags, null, q);
     if (drawn) q.push(drawn);
     s.queue = q;
   }
@@ -323,8 +323,8 @@
     if (e.cast && !castBy(s, e.cast.slot, e.cast.type).length) return false;
     return true;
   }
-  function drawEvent(s, tags, onlyTag) {
-    const pool = C.events.filter((e) => eligible(s, e, tags) && (!onlyTag || e.tags.includes(onlyTag)));
+  function drawEvent(s, tags, onlyTag, queued = []) {
+    const pool = C.events.filter((e) => eligible(s, e, tags) && (!onlyTag || e.tags.includes(onlyTag)) && !queued.includes(e.id));
     return pool.length ? pickWeighted(s, pool, (e) => eventWeight(s, e)).id : null;
   }
   function serveEvent(s, id) {
