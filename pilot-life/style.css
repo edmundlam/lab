@@ -214,6 +214,7 @@ input[type=text]{background:var(--bg);border:1px solid var(--line);padding:8px 1
 .receipt .kick{font-size:12px;letter-spacing:.04em;margin:0}
 .receipt .fine{font-size:12.5px;margin-top:14px}
 .receipt .fine .sec{font-size:11px;letter-spacing:.08em;color:var(--inkdim);margin:10px 0 4px}
+.receipt .src{font-size:11px;letter-spacing:.08em;color:var(--inkdim);margin:12px 0 2px}
 .receipt .fine .pick{font-size:14.5px}
 .receipt .fine .rest{font-size:12px;color:var(--inkdim)}
 .receipt .more p{margin:2px 0}
