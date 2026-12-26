@@ -81,7 +81,7 @@
           out: "It holds no pills. It is the only thing in your house that knows it is Thursday." }
       ] },
 
-    { id: "ret_rest_seat", beat: "return", title: "7K HAS A PHONE", when: { level: ["long"] }, abs: 3, cooldown: 99,
+    { id: "ret_rest_seat", beat: "return", title: "7K HAS A PHONE", when: { level: ["long", "lhcaptain"] }, abs: 3, cooldown: 99,
       text: "The bunk is unserviceable today, so your crew rest is a curtained business-class seat, and 7K is photographing you asleep.",
       options: [
         { label: "Wave", fx: { morale: 5, file: -5, flag: ["famous"] },
@@ -103,7 +103,7 @@
           out: "The purser tells first class it is the pressurisation. One of them, an engineer, writes this down." }
       ] },
 
-    { id: "ret_no_handling", beat: "return", title: "NO HANDLING AGENT", cast: "purser", when: { level: ["captain"] },
+    { id: "ret_no_handling", beat: "return", title: "NO HANDLING AGENT", cast: "purser", when: { level: ["captain", "lhcaptain"] },
       text: "You have diverted to a field where {airline} has no handling agent, and 180 people need hotels.",
       options: [
         { label: "Put the hotel deposit on your own card", fx: { file: 5, morale: -5, flag: ["money_trouble"] },

@@ -208,7 +208,7 @@
           out: "{fo.name} takes notes in two colours. You remember someone doing this for you." }
       ] },
 
-    { id: "air_berth", beat: "air", title: "ABOVE 2A", when: { level: ["long"] }, routes: ["long"], abs: 3, cooldown: 99, weight: 4,
+    { id: "air_berth", beat: "air", title: "ABOVE 2A", when: { level: ["long", "lhcaptain"] }, routes: ["long"], abs: 3, cooldown: 99, weight: 4,
       text: "Above 2A, in the crew bunk, your digestion files its own report. The first-class cabin is directly below.",
       options: [
         { label: "Hold it until landfall", fx: { rest: -8, morale: 3 },
@@ -303,7 +303,7 @@
           out: "The agent was alone with 180 boarding. Your report says both things, and next month's briefing mentions staffing." }
       ] },
 
-    { id: "air_bunk_break", beat: "air", title: "BREAK TWO, 01:10", when: { level: ["long"] }, routes: ["long"],
+    { id: "air_bunk_break", beat: "air", title: "BREAK TWO, 01:10", when: { level: ["long", "lhcaptain"] }, routes: ["long"],
       text: "Your bunk break is 01:10 to 04:10. Greenland is coming up on the left under a full moon, and the relief pilot says it has never looked better.",
       options: [
         { label: "Take the full break", fx: { rest: 6, morale: -4 },

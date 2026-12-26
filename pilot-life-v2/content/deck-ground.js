@@ -47,7 +47,7 @@
           out: "The bus is warm and the driver is asleep too. {purser.name} knocks on the window at 04:20." }
       ] },
 
-    { id: "gnd_ramen", beat: "ground", title: "WIDE AWAKE AT 03:00", when: { level: ["long"] }, routes: ["long"],
+    { id: "gnd_ramen", beat: "ground", title: "WIDE AWAKE AT 03:00", when: { level: ["long", "lhcaptain"] }, routes: ["long"],
       text: "You are wide awake at 03:00 local time. The ramen shop across the road is open.",
       options: [
         { label: "24-hour ramen", fx: { morale: 6, rest: -5 },
@@ -58,7 +58,7 @@
           out: "You watch home eat dinner through a phone propped against the ketchup." }
       ] },
 
-    { id: "gnd_lockdown", beat: "ground", title: "THE SECURITY BRIEF", when: { level: ["long"] },
+    { id: "gnd_lockdown", beat: "ground", title: "THE SECURITY BRIEF", when: { level: ["long", "lhcaptain"] },
       text: "The security brief for this layover: the hotel, the gym, and the hotel.",
       options: [
         { label: "Gym every day", fx: { rest: 6, morale: -4 },
@@ -69,7 +69,7 @@
           out: "You finish a book about human factors in aviation. You recognise every captain in it." }
       ] },
 
-    { id: "gnd_nearly_flew", beat: "ground", title: "HE NEARLY FLEW", when: { level: ["long"] }, abs: 3,
+    { id: "gnd_nearly_flew", beat: "ground", title: "HE NEARLY FLEW", when: { level: ["long", "lhcaptain"] }, abs: 3,
       text: "A man at the hotel bar sees your lanyard. He nearly became a pilot, and he would like to show you the real city.",
       options: [
         { label: "Go", fx: { morale: 8, rest: -8 },
@@ -229,7 +229,7 @@
           out: "More cities, more allowances. Home learns where you are from the roster on the fridge." }
       ] },
 
-    { id: "gnd_downtown_bus", beat: "ground", title: "THE CITY-CENTRE HOTEL", when: { level: ["long"] },
+    { id: "gnd_downtown_bus", beat: "ground", title: "THE CITY-CENTRE HOTEL", when: { level: ["long", "lhcaptain"] },
       text: "The company moved the crew hotel to the city centre, for the longer layovers. The bus from the airport takes an hour and forty minutes each way, in traffic.",
       options: [
         { label: "Go out, you are in the centre now", fx: { morale: 6, rest: -6 },
@@ -240,7 +240,7 @@
           out: "Crewing forwards it to the hotac team, who file it with the other three hundred. The bus still takes an hour and forty, but you said it." }
       ] },
 
-    { id: "gnd_ski_train", beat: "ground", title: "36 HOURS AND A SKI TRAIN", when: { level: ["long"] }, cast: "fo",
+    { id: "gnd_ski_train", beat: "ground", title: "36 HOURS AND A SKI TRAIN", when: { level: ["long", "lhcaptain"] }, cast: "fo",
       text: "36 hours off. Half the crew will not leave their rooms. {fo.name} has found a train to the mountains that gets back an hour before pickup.",
       options: [
         { label: "Take the train", fx: { morale: 8, friends: 4, rest: -9, regard: { fo: 1 } },
@@ -262,7 +262,7 @@
           out: "You reply \"next time\" and are asleep by 21:00. Next time is also fries." }
       ] },
 
-    { id: "gnd_crew_room_door", beat: "ground", title: "THE DOOR WITH NO SIGN", when: { level: ["long"] },
+    { id: "gnd_crew_room_door", beat: "ground", title: "THE DOOR WITH NO SIGN", when: { level: ["long", "lhcaptain"] },
       text: "The hotel keeps a crew room behind an unmarked door on the second floor. Your key card opens it. Inside, crews from four airlines are trading restaurant tips.",
       options: [
         { label: "Stay for one more round of stories", fx: { friends: 6, morale: 3, rest: -6 },

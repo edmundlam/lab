@@ -1,7 +1,8 @@
 /* Pilot Life v2 ladder: levels, crossroads moves, bid routes and priorities. Data only.
    Every move is an Option (label, fx, out) plus from/to. `stay` keeps the level; `check` sends the pilot to the
-   upgrade check (the move's fx applies first). The engine resets CAREER after a move, and sets it to
-   tuning.career.afterStay after the stay, so a pilot who waits gets another chance soon. The one `from:'*'` stay
+   upgrade check (the move's fx applies first). A move without `check` takes effect at once; a pass or a move
+   gives REST and MORALE (the `out` text says why), a failed check does not. The engine sets CAREER to
+   tuning.career.afterMove after a move (and after a passed check), and to tuning.career.afterStay after the stay, so a pilot who waits gets another chance soon. The one `from:'*'` stay
    move is offered at every crossroads. `crossroads` on a level with moves lists the card texts; the view picks one
    per run and crossroads. */
 (function () {
@@ -25,16 +26,22 @@
           "A command slot has opened on short haul. Taking it means Clermont-Ferrand instead of Cape Town, and a check ride first.",
           "Your long-haul captain retires this year and says, over the Sahara, \"If you want the fourth stripe, go back now.\""
         ] },
-      { id: "captain", name: "Captain, {airline} short haul" }
+      { id: "captain", name: "Captain, {airline} short haul",
+        crossroads: [
+          "The fleet office has a long-haul command course starting in March. It is a new type rating, no check ride, and a roster with nights away in it.",
+          "A long-haul command slot has opened on the A350. {chief.name} says the word \"natural\" twice and does not say what happens to your weekends.",
+          "{chief.name} slides a bid sheet across the table: left seat, A350, seven nights away a month. \"Sign by Friday, or I ask the next name on the list.\""
+        ] },
+      { id: "lhcaptain", name: "Captain, {airline} long haul" }
     ],
 
     moves: [
       { id: "sister_short", from: "sister", to: "short", label: "Join {airline} short haul",
-        fx: { seniority: -30, rest: -4, home: -5, morale: 8 },
-        out: "You start at the bottom of a longer list. The uniform is the same blue with a better hat." },
+        fx: { seniority: -30, rest: 3, home: -10, file: -1, morale: 6 },
+        out: "Two weeks of induction at the training centre mean classroom days, no early reports and home every night, and then you start at the bottom of a longer list." },
       { id: "short_long", from: "short", to: "long", label: "Take the A350 course",
-        fx: { seniority: -20, rest: -4, home: -8, morale: 10 },
-        out: "Eight weeks of CCQ course and line training. The biggest change is where the cupholders are." },
+        fx: { seniority: -20, rest: 3, home: -12, file: -1, morale: 8 },
+        out: "Eight weeks of CCQ course and line training keep you at the training centre, home every night, and the biggest change is where the cupholders are." },
       { id: "short_captain", from: "short", to: "captain", check: true, label: "Apply for command",
         fx: { rest: -6, home: -4, file: 4 },
         out: "The application is in. Training sends a date, a reading list and a sense of doom in a PDF." },
@@ -43,8 +50,12 @@
         fx: { seniority: -10, morale: -8, rest: -4, home: 6 },
         out: "You trade Cape Town for Clermont-Ferrand and a shot at the fourth stripe. Your tan files a complaint." },
 
+      { id: "captain_lhcaptain", from: "captain", to: "lhcaptain", label: "Take the long-haul conversion",
+        fx: { seniority: -15, home: -14, file: -1, rest: 3, morale: 6 },
+        out: "Eight weeks of type rating at the training centre means no early reports and home every night, and then the roster arrives with the nights away in it." },
+
       { id: "stay", from: "*", stay: true, label: "Stay put for now",
-        fx: { rest: 8, home: 8, friends: 4, morale: -6 },
+        fx: { rest: 8, home: 8, friends: 4, morale: -10 },
         out: "Somebody junior to you takes the move. You are home for dinner, rested, and the fleet office will ask again soon." }
     ],
 
@@ -54,7 +65,7 @@
     routes: [
       { id: "short", name: "Short haul", when: { level: ["sister", "short", "captain"] }, oddsAdj: 0,
         blurb: "Four sectors a day, home most nights, and the same Bilbao every Tuesday.", weight: { home: 1.3, ground: 0.7 } },
-      { id: "long", name: "Long haul", when: { level: ["long"] }, oddsAdj: -0.15,
+      { id: "long", name: "Long haul", when: { level: ["long", "lhcaptain"] }, oddsAdj: -0.15,
         blurb: "Three days in Cape Town, then three days working out what day it is.", weight: { ground: 1.5, home: 0.8 } },
       { id: "overtime", name: "Overtime", oddsAdj: 0.25,
         blurb: "Every trip nobody wanted, stapled together. The pay is real, and so is the tired.", weight: { air: 1.3, return: 1.3, home: 0.6 } },

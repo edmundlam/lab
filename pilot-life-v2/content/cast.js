@@ -1,7 +1,7 @@
 /* Pilot Life v2 cast: one entry per person. Cards name a role, never a person; newGame binds one member per role
    from those whose `levels` include the pilot's level. Adding a person is one entry. Every airline and person is fictional. */
 (function () {
-  const ALL = ["sister", "short", "long", "captain"];
+  const ALL = ["sister", "short", "long", "captain", "lhcaptain"];
   const CAST = [
     { id: "cpt_moreau", role: "captain", name: "Capt. Moreau", levels: ["short", "long"], regard: 0,
       blurb: "Twenty-four years, mostly long haul, which leaves time for the boat to be explained properly." },
@@ -14,7 +14,7 @@
 
     { id: "fo_kev", role: "fo", name: "Kev", levels: ALL, regard: 0,
       blurb: "Nobody has seen Kev's full name. Sunglasses at the 07:00 report, in any weather." },
-    { id: "fo_tobias", role: "fo", name: "Tobias", levels: ["short", "long", "captain"], regard: 0,
+    { id: "fo_tobias", role: "fo", name: "Tobias", levels: ["short", "long", "captain", "lhcaptain"], regard: 0,
       blurb: "Eighteen months in. Asks whether the checklist is complete after the checklist says COMPLETE." },
 
     { id: "pur_bernadette", role: "purser", name: "Bernadette", levels: ALL, regard: 0,

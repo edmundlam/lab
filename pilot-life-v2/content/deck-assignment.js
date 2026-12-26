@@ -34,7 +34,7 @@
           out: "{fo.name} covers your Boxing Day and you cover their Christmas Eve. You both think you won." }
       ] },
 
-    { id: "asg_trade_board", beat: "assignment", title: "THE TRADE BOARD", when: { level: ["long"] }, routes: ["long"],
+    { id: "asg_trade_board", beat: "assignment", title: "THE TRADE BOARD", when: { level: ["long", "lhcaptain"] }, routes: ["long"],
       text: "On the trip trade board, someone offers your dream trip, Cape Town in February, for your Christmas off.",
       options: [
         { label: "Accept", fx: { morale: 10, home: -12, rest: -3 },
@@ -57,7 +57,7 @@
           out: "The union finds a clause. The clause finds you a week in August and a meeting with the fleet office." }
       ] },
 
-    { id: "asg_strike_ballot", beat: "assignment", title: "STRIKE BALLOT", when: { level: ["short", "long", "captain"] }, cooldown: 10,
+    { id: "asg_strike_ballot", beat: "assignment", title: "STRIKE BALLOT", when: { level: ["short", "long", "captain", "lhcaptain"] }, cooldown: 10,
       text: "The union ballots for strike action over pensions. The company sends a video of the CEO in a cardigan.",
       options: [
         { label: "Vote yes", fx: { friends: 6, file: -5, flag: ["union"] },
@@ -68,7 +68,7 @@
           out: "Both sides take it personally." }
       ] },
 
-    { id: "asg_merger", beat: "assignment", title: "THE LISTS ARE MERGING", when: { level: ["short", "long", "captain"] }, cooldown: 99,
+    { id: "asg_merger", beat: "assignment", title: "THE LISTS ARE MERGING", when: { level: ["short", "long", "captain", "lhcaptain"] }, cooldown: 99,
       text: "{airline} is absorbing a regional airline. The two seniority lists will be integrated, a word that has never meant good news.",
       options: [
         { label: "Accept the integration", fx: { seniority: -8, morale: -6, file: 3 },
@@ -204,7 +204,7 @@
           out: "They get it, word for word, half a second late. {purser.name} looks at you for longer than the answer took." },
         { label: "Study your paperwork", fx: { file: 2, friends: -4, morale: -3 },
           out: "{purser.name} asks again, slower. The new one gets there on the second go and says nothing to anyone until the top of descent." },
-        { label: "Say you will cover smoke drills in your brief", when: { level: ["captain"] }, why: "Needs the fourth stripe: only the captain can take over the brief.",
+        { label: "Say you will cover smoke drills in your brief", when: { level: ["captain", "lhcaptain"] }, why: "Needs the fourth stripe: only the captain can take over the brief.",
           fx: { friends: 6, file: -4, regard: { purser: -2 } },
           out: "You cover smoke drills in your own brief, slowly, looking at nobody in particular. The brief overruns by six minutes, and {purser.name} times it." }
       ] },

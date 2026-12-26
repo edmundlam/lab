@@ -149,3 +149,19 @@ test("the action that ends a trip reports the trip-end meter changes apart from 
     else assert.equal(v.tripEnd.friends, -4);
   }
 });
+
+test("a short-haul captain at full CAREER can take the long-haul conversion with no check, and may then bid the long route", () => {
+  const e = require("./engine.js").createEngine(require("./content/index.js"));
+  const s0 = e.replay("lh", {}, ["bg cadet", "home single"]);
+  const opened = { ...s0, level: "captain", meters: { ...s0.meters, career: 100 }, phase: { kind: "crossroads", options: ["captain_lhcaptain", "stay"] } };
+  const v = e.getView(opened);
+  const convert = v.actions.find((a) => v.screen.options[a.i].label === "Take the long-haul conversion");
+  assert.ok(convert && !v.screen.options[convert.i].check, "the conversion is offered and needs no check");
+  const after = e.act(opened, convert).state;
+  assert.equal(after.level, "lhcaptain");
+  assert.ok(after.meters.rest > opened.meters.rest, "a type rating course rests the pilot");
+  const routes = (s) => e.getView({ ...s, phase: { kind: "bid" } }).screen.routes.map((r) => r.id);
+  assert.ok(routes(after).includes("long"));
+  assert.ok(!routes({ ...after, level: "captain" }).includes("long"));
+  assert.ok(!routes(after).includes("short"));
+});
