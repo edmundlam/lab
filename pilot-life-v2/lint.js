@@ -105,6 +105,7 @@
       if (!m.to && !m.stay && !m.check) bad(w, "needs to, stay or check");
       checkOption(m, w);
     }
+    for (const l of ladder.levels) if (l.crossroadsVariants !== undefined && !(Array.isArray(l.crossroadsVariants) && l.crossroadsVariants.length && l.crossroadsVariants.every((t) => typeof t === "string" && t.trim()))) bad(`level ${l.id}`, "crossroadsVariants must be a non-empty list of non-empty strings");
     for (const l of levelIds) if (ladder.moves.some((m) => m.from === l) && !ladder.moves.some((m) => (m.from === l || m.from === "*") && m.stay && !m.when)) bad("ladder", `level ${l} has moves but no unconditional stay move`);
     if (!ladder.routes.some((r) => r.id === "reserve" && !r.when)) bad("ladder", "needs a reserve route with no `when`");
     ladder.routes.forEach((r) => checkCond(r.when, `route ${r.id}.when`));

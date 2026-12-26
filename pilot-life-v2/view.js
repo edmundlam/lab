@@ -1,7 +1,9 @@
 /* Pilot Life v2 view: pure reads of (content, state): the current options, legal actions and the View a frontend renders. */
 (function () {
   "use strict";
-  const U = typeof module === "object" && module.exports ? require("./rules.js") : globalThis.PL2.rules;
+  const node = typeof module === "object" && module.exports;
+  const U = node ? require("./rules.js") : globalThis.PL2.rules;
+  const R = node ? require("./rng.js") : globalThis.PL2.rng;
 
   const BEATS = ["assignment", "air", "ground", "return", "home"];
   /** Check, out and skeleton cards, split out of the flat `decks.special` list by their `beat`. */
@@ -95,7 +97,9 @@
       screen = { kind: "check", step: ph.step, title: fill(cur.card.title), text: fill(cur.card.text), options: visible(s, cur.list).map(optView) };
     } else if (ph.kind === "crossroads") {
       const cur = current(content, s);
-      const text = ix.levels[s.level].crossroads || (content.ladder.crossroads && content.ladder.crossroads.text) || "A fork in the roster.";
+      // A variant hashed from seed, level and trip: fixed per run and crossroads, and it never draws from the game rng.
+      const lv = ix.levels[s.level], vs = lv.crossroadsVariants;
+      const text = (vs && vs.length ? vs[R.cyrb53(`${s.seed}:${s.level}:${s.trip}`) % vs.length] : lv.crossroads) || (content.ladder.crossroads && content.ladder.crossroads.text) || "A fork in the roster.";
       const odds = U.oddsLabel(U.passOdds(s, T, 0), T);
       screen = { kind: "crossroads", text: fill(text), options: visible(s, cur.list).map((x) => ({ ...optView(x), ...(x.o.check ? { check: true, odds } : {}) })) };
     } else {

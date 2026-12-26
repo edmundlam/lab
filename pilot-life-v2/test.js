@@ -492,6 +492,8 @@ test("lintContent catches each class of content mistake", () => {
   bad((c) => (c.decks.special = c.decks.special.filter((x) => x.id !== "check_3")), /no card for step 3/);
   bad((c) => (c.ladder.moves = c.ladder.moves.filter((m) => !m.stay)), /no unconditional stay move/);
   bad((c) => (c.decks.air[1].options[1].when = { any: [] }), /empty `any`/);
+  bad((c) => (c.ladder.levels[0].crossroadsVariants = ["Fine.", ""]), /crossroadsVariants/);
+  bad((c) => (c.ladder.levels[0].crossroadsVariants = []), /crossroadsVariants/);
 });
 
 // ---------------------------------------------------------------- cli
@@ -692,4 +694,21 @@ test("an option whose fx would take REST, FILE or MORALE to 0 is marked danger; 
   assert.ok(safe.every((x) => x.danger === undefined), JSON.stringify(safe));
   const low = view({ rest: 30, home: 4, morale: 10 });
   assert.deepEqual(low.map((x) => !!x.danger), [true, true, false]);
+});
+
+test("the crossroads text is one of the level's crossroadsVariants, fixed per run and crossroads, with no shift in the game rng", () => {
+  const variants = ["Variant A.", "Variant B.", "Variant C."];
+  const withVariants = () => { const f = makeFixture(ladderContent()); f.ladder.levels[0].crossroadsVariants = variants; return f; };
+  const at = (content, seed) => { const e = createEngine(content); return { e, s: drive(e, e.replay(seed, {}, [...SETUP, "bid short rest"]), stopAt("crossroads")) }; };
+  const seen = new Set();
+  for (let k = 0; k < 12; k++) {
+    const a = at(withVariants(), "x" + k), b = at(withVariants(), "x" + k), plain = at(makeFixture(ladderContent()), "x" + k);
+    const text = a.e.getView(a.s).screen.text;
+    assert.ok(variants.includes(text), text);
+    assert.equal(b.e.getView(b.s).screen.text, text);
+    assert.deepEqual(a.s, plain.s);
+    assert.equal(plain.e.getView(plain.s).screen.text, "The main airline is hiring from the sister airline.");
+    seen.add(text);
+  }
+  assert.ok(seen.size > 1);
 });
