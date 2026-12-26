@@ -610,10 +610,9 @@ test("seniorityListSize shows seniority as a place on the list", () => {
   assert.ok(h.n > 700 && h.n < 900);
 });
 
-test("balance gate: the real content meets the tuning.balance bands on a small fixed-seed sim", { skip: fs.existsSync(contentFile) ? false : "content/index.js not built yet" }, () => {
+test("balance gate: HIGHLIGHTS meets its bands at the sim CLI's n=300", { skip: fs.existsSync(contentFile) ? false : "content/index.js not built yet" }, () => {
   const { check } = require("./sim.js");
-  const res = check(require("./content/index.js"), { n: 80, chaseN: 20, simRuns: 1000 });
-  assert.deepEqual(res.failures, []);
+  assert.deepEqual(check(require("./content/index.js"), { n: 300 }).failures, []);
 });
 
 test("balance gate: FULL TRIP meets its bands at the sim CLI's n=300", { skip: fs.existsSync(contentFile) ? false : "content/index.js not built yet" }, () => {

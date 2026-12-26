@@ -18,12 +18,15 @@
     // the rest are one-liners from lines.js. On trip cards (out cards excepted) fxScale multiplies balance-meter
     // effects and careerScale CAREER effects, so a 5-card trip moves the meters about as much as a 2-3 card one.
     // Skill, seniority and regard stay unscaled, so they build about twice as fast in FULL TRIP.
-    // cooldownScale multiplies card cooldowns (rounded, never below 2): 75 draws a run against about 84 trip cards repeat.
-    // FULL TRIP, sim (n=300): CAREER at 0.7 rather than 0.55 keeps the first crossroads trip varied (pooled sd 1.0).
+    // cooldownScale multiplies card cooldowns (rounded, never below 2): 75 draws a run against about 131 trip cards repeat.
+    // careerScale also keeps the crossroads clock when new cards carry less CAREER than the decks' average. The content
+    // round cut balanced play's card CAREER a trip by about 28%, so both scales went up to put the first crossroads back
+    // near trips 5.3 (careerist), 6.2 (balanced) and 7.0 (lifeFirst). Raising careerPerTrip instead makes the
+    // crossroads a timer (pooled sd 0.84 at 14). Sim, n=1000: balanced check reach 31% highlights, 47% full; sd 1.16 and 1.02.
     defaultMode: "highlights",
     modes: {
-      highlights: { name: "HIGHLIGHTS", cardsPerTrip: [2, 3], fxScale: 1, careerScale: 1, cooldownScale: 1 },
-      full: { name: "FULL TRIP", cardsPerTrip: [5, 5], fxScale: 0.55, careerScale: 0.7, cooldownScale: 0.67 }
+      highlights: { name: "HIGHLIGHTS", cardsPerTrip: [2, 3], fxScale: 1, careerScale: 1.5, cooldownScale: 1 },
+      full: { name: "FULL TRIP", cardsPerTrip: [5, 5], fxScale: 0.55, careerScale: 0.85, cooldownScale: 0.67 }
     },
     // Cooldown in trips for a card that names none, and draw weight for a card that names none.
     // 6 trips is 12 years: a card seen in a run does not come back within about five trips.

@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 "use strict";
 /* Pilot Life v2 balance sim. Plays bot policies through createEngine and reports what the runs looked like.
-   node pilot-life-v2/sim.js --policy all --n 300 [--mode highlights|full] [--check] [--trace SEED]
+   node pilot-life-v2/sim.js --policy all --n 300 [--mode highlights|full] [--check] [--seed S] [--trace SEED]
    Policies get the View and its actions, as a player does. A policy with `oracle: true` also gets ctx.state and
    ctx.content, so it can read the real option effects the preview dots only hint at; the report labels those.
    --check gates on the bands in content/tuning.js `balance`, with `balance.byMode[mode]` overriding them; exit 1 when a gate fails. */
@@ -213,12 +213,12 @@ const inBand = (x, [lo, hi]) => x >= lo && x <= hi;
 /** Runs every policy and every chase, then checks the bands in tuning.balance. Returns { ok, failures, stats, drawCounts }. */
 function check(content, opts = {}) {
   const mode = opts.mode || content.tuning.defaultMode, T = content.tuning, B = { ...T.balance, ...((T.balance.byMode || {})[mode] || {}) }, engine = createEngine(content);
-  const n = opts.n || 300, chaseN = opts.chaseN || Math.max(20, Math.floor(n / 6)), simRuns = opts.simRuns || B.simRuns;
+  const n = opts.n || 300, sb = opts.seed ? opts.seed + ":" : "", chaseN = opts.chaseN || Math.max(20, Math.floor(n / 6)), simRuns = opts.simRuns || B.simRuns;
   const runsBy = {}, stats = {}, failures = [];
   const fail = (m) => failures.push(m);
-  for (const [name, p] of Object.entries(POLICIES)) runsBy[name] = simulate(content, engine, p, n, "sim", mode);
-  const extra = content.endings.flatMap((e) => simulate(content, engine, chase(content, e.id), chaseN, "chase-" + e.id, mode));
-  extra.push(...simulate(content, engine, POLICIES.random, simRuns, "cover", mode));
+  for (const [name, p] of Object.entries(POLICIES)) runsBy[name] = simulate(content, engine, p, n, sb + "sim", mode);
+  const extra = content.endings.flatMap((e) => simulate(content, engine, chase(content, e.id), chaseN, sb + "chase-" + e.id, mode));
+  extra.push(...simulate(content, engine, POLICIES.random, simRuns, sb + "cover", mode));
   for (const [name, runs] of Object.entries(runsBy)) stats[name] = { ...summarise(runs, T), oracle: POLICIES[name].oracle };
   const allRuns = [...Object.values(runsBy).flat(), ...extra];
 
@@ -267,6 +267,7 @@ function main(argv) {
     else if (argv[i] === "--n") o.n = Number(argv[++i]);
     else if (argv[i] === "--check") o.check = true;
     else if (argv[i] === "--mode") o.mode = argv[++i];
+    else if (argv[i] === "--seed") o.seed = argv[++i];
     else if (argv[i] === "--trace") o.trace = argv[++i];
   }
   const content = require("./content/index.js"), engine = createEngine(content), T = content.tuning;
@@ -279,7 +280,7 @@ function main(argv) {
     return 0;
   }
   if (o.check) {
-    const res = check(content, { n: o.n, mode: o.mode });
+    const res = check(content, { n: o.n, mode: o.mode, seed: o.seed });
     console.log(report(res.stats));
     const counts = Object.values(res.drawCounts).sort((a, b) => a - b);
     console.log(`\ndraws per card (all runs): min ${counts[0]}, median ${median(counts)}, max ${counts[counts.length - 1]}`);

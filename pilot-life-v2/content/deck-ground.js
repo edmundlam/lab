@@ -229,7 +229,7 @@
           out: "More cities, more allowances. Home learns where you are from the roster on the fridge." }
       ] },
 
-    { id: "gnd_downtown_bus", beat: "ground", title: "THE CITY-CENTRE HOTEL", when: { route: ["long"] },
+    { id: "gnd_downtown_bus", beat: "ground", title: "THE CITY-CENTRE HOTEL", when: { level: ["long"] },
       text: "The company moved the crew hotel to the city centre, for the longer layovers. The bus from the airport takes an hour and forty minutes each way, in traffic.",
       options: [
         { label: "Go out, you are in the centre now", fx: { morale: 6, rest: -6 },
@@ -240,7 +240,7 @@
           out: "Crewing forwards it to the hotac team, who file it with the other three hundred. The bus still takes an hour and forty, but you said it." }
       ] },
 
-    { id: "gnd_ski_train", beat: "ground", title: "36 HOURS AND A SKI TRAIN", when: { route: ["long"] }, cast: "fo",
+    { id: "gnd_ski_train", beat: "ground", title: "36 HOURS AND A SKI TRAIN", when: { level: ["long"] }, cast: "fo",
       text: "36 hours off. Half the crew will not leave their rooms. {fo.name} has found a train to the mountains that gets back an hour before pickup.",
       options: [
         { label: "Take the train", fx: { morale: 8, friends: 4, rest: -9, regard: { fo: 1 } },
@@ -262,7 +262,7 @@
           out: "You reply \"next time\" and are asleep by 21:00. Next time is also fries." }
       ] },
 
-    { id: "gnd_crew_room_door", beat: "ground", title: "THE DOOR WITH NO SIGN", when: { route: ["long"] },
+    { id: "gnd_crew_room_door", beat: "ground", title: "THE DOOR WITH NO SIGN", when: { level: ["long"] },
       text: "The hotel keeps a crew room behind an unmarked door on the second floor. Your key card opens it. Inside, crews from four airlines are trading restaurant tips.",
       options: [
         { label: "Stay for one more round of stories", fx: { friends: 6, morale: 3, rest: -6 },
