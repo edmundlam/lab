@@ -3,6 +3,8 @@
    Home lines never name a person, so they still read true when HOME or FRIENDS is out. The player is a first
    officer until the upgrade, so no line has "the FO" doing anything to the player. */
 (function () {
+  // Hotel and night-away lines only fit trips that stay away; a short-haul day comes home.
+  const AWAY = { route: ["long", "overtime", "reserve"] }, SHORT = { route: ["short"] };
   const LINES = {
     // Upgrade check results: the outcome line, and the logbook entry after "Year N:".
     check: {
@@ -10,6 +12,14 @@
       fail: "The board asks you to try again later.",
       logPass: "passed the upgrade check.",
       logFail: "failed the upgrade check."
+    },
+    // Trip-strip labels for the five beats, by the route flown this trip (a refused bid flies reserve). European crew usage:
+    // a short-haul day goes out and back, so its middle beat is the turnaround, not a night away.
+    beatLabels: {
+      short: { assignment: "REPORT", air: "OUTBOUND", ground: "TURNAROUND", return: "INBOUND", home: "DAYS OFF" },
+      long: { assignment: "REPORT", air: "OUTBOUND", ground: "LAYOVER", return: "INBOUND", home: "DAYS OFF" },
+      overtime: { assignment: "REPORT", air: "OUTBOUND", ground: "NIGHTSTOP", return: "INBOUND", home: "DAYS OFF" },
+      reserve: { assignment: "STANDBY", air: "OUTBOUND", ground: "DOWNROUTE", return: "INBOUND", home: "DAYS OFF" }
     },
     beats: {
       assignment: [
@@ -47,21 +57,28 @@
         { text: "CABIN REPORT: 17D applauded the safety demonstration and asked for an encore.", when: { absurdity: 3 } }
       ],
       ground: [
-        "The crew bus arrives at the wrong hotel, with confidence.",
-        "The hotel room faces the car park. The car park faces the ring road.",
-        "You sleep four hours, eat a club sandwich and sleep four more.",
-        "The crew dinner is at 19:00 and over by 19:40. Everyone is asleep by 20:15.",
-        "The hotel gym is one treadmill and a framed photo of a treadmill.",
-        "The minibar has been emptied by the previous crew, and restocked with an invoice.",
-        "You walk to the old town, look at a church and walk back. That is the layover.",
-        "Breakfast closes at 10:00. Your body clock says it is 03:00. You eat a croissant at both.",
-        { text: "VOYAGE REPORT: Hotel fire alarm at 03:10, the second this month. Same toaster.", when: { absurdity: 2 } }
+        { text: "The crew bus arrives at the wrong hotel, with confidence.", when: AWAY },
+        { text: "The hotel room faces the car park. The car park faces the ring road.", when: AWAY },
+        { text: "You sleep four hours, eat a club sandwich and sleep four more.", when: AWAY },
+        { text: "The crew dinner is at 19:00 and over by 19:40. Everyone is asleep by 20:15.", when: AWAY },
+        { text: "The hotel gym is one treadmill and a framed photo of a treadmill.", when: AWAY },
+        { text: "The minibar has been emptied by the previous crew, and restocked with an invoice.", when: AWAY },
+        { text: "You walk to the old town, look at a church and walk back. That is the layover.", when: AWAY },
+        { text: "Breakfast closes at 10:00. Your body clock says it is 03:00. You eat a croissant at both.", when: AWAY },
+        { text: "VOYAGE REPORT: Hotel fire alarm at 03:10, the second this month. Same toaster.", when: { ...AWAY, absurdity: 2 } },
+        { text: "Forty-five minutes on stand. Thirty of them are spent waiting for the cleaners' van.", when: SHORT },
+        { text: "The outstation crew room has a sofa, a kettle and a sign asking you not to sleep on the sofa.", when: SHORT },
+        { text: "The turnaround is twenty-five minutes. The fuel bowser arrives at minute twenty-two.", when: SHORT },
+        { text: "You walk round the aircraft in the rain. The tyres are fine. The rain is very thorough.", when: SHORT },
+        { text: "Catering swaps the trolleys and forgets the coffee. The cabin crew do not forget.", when: SHORT },
+        { text: "The cleaners finish in eight minutes and cross the seatbelts on every seat.", when: SHORT },
+        { text: "The loadsheet comes up the airstairs on paper, damp, and correct.", when: SHORT }
       ],
       return: [
         "The flight home is quiet. The other pilot tells you about their kitchen extension, twice.",
         "VOYAGE REPORT: Delay code 93. The inbound aircraft was also late, in solidarity.",
         "FDM: Landing flagged as firm. You describe it as \"deliberately positive\".",
-        "You land at 23:50 and are in the car park at 00:20, looking for a car you parked on Tuesday.",
+        { text: "You land at 23:50 and are in the car park at 00:20, looking for a car you parked on Tuesday.", when: AWAY },
         "The last sector is on time to the minute. Nobody notices, which is the point.",
         "The crew bus to the car park leaves as you reach it. The next one is in forty minutes.",
         "You hand-fly the approach because the weather is perfect and the autopilot deserves a rest.",
@@ -72,12 +89,12 @@
         "You crash for fourteen hours. When you wake you cannot say which day it is.",
         "You do the laundry. Every shirt in it is white and has epaulettes.",
         "You spend a day off checking the roster for the next day off.",
-        { text: "The fridge contains a lime and a hotel mini-jam.", when: { homeSetup: ["single"] } },
+        { text: "The fridge contains a lime and a hotel mini-jam.", when: { ...AWAY, homeSetup: ["single"] } },
         "You buy groceries for a week and leave again in two days.",
         "You say \"cabin crew, seats for landing\" to a lift. Nobody else in the lift laughs.",
         "The post is mostly from the pension fund. It is very optimistic about 2061.",
         "You water the plants. They look at you like a stranger.",
-        "You sleep in the afternoon and lie awake at 02:00, on Tokyo time, in your own bed."
+        { text: "You sleep in the afternoon and lie awake at 02:00, on Tokyo time, in your own bed.", when: { route: ["long"] } }
       ]
     },
 

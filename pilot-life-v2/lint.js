@@ -160,17 +160,17 @@
     content.cast.forEach((m) => (m.levels || []).forEach((l) => levelIds.includes(l) || bad(`cast ${m.id}`, `unknown level ${l}`)));
   }
 
-  /** Each beat deck keeps lintMinDrawable cards at every level and with each set of life burners out. */
+  /** Each beat deck keeps lintMinDrawable cards on every route at every level it can be flown, and with each set of life burners out. */
   function checkCoverage({ content, T, levelIds, bad }) {
-    const structural = (w) => Object.fromEntries(["level", "out", "notOut"].filter((k) => k in w).map((k) => [k, w[k]]));
-    for (const deck of BEATS) for (const l of levelIds) for (const outs of [[], ...OUT_SETS]) {
+    const structural = (w) => Object.fromEntries(["level", "route", "out", "notOut"].filter((k) => k in w).map((k) => [k, w[k]]));
+    for (const deck of BEATS) for (const l of levelIds) for (const r of content.ladder.routes.filter((x) => U.holds({ level: l }, x.when))) for (const outs of [[], ...OUT_SETS]) {
       if (deck === "home" && outs.length === 2) continue;
-      const fake = { level: l, ...lifeOut(outs) };
+      const fake = { level: l, roster: { route: r.id }, ...lifeOut(outs) };
       const count = content.decks[deck].filter((c) => {
         const w = c.when || {};
         return !(c.burner && fake.out[c.burner]) && !U.readsOut(fake, w) && U.holds(fake, structural(w)) && !(c.cast && !U.castFor(content, c.cast, l).length);
       }).length;
-      if (count < T.lintMinDrawable) bad(`deck ${deck}`, `only ${count} drawable cards at level ${l} with ${outs.join("+") || "nothing"} out (need ${T.lintMinDrawable})`);
+      if (count < T.lintMinDrawable) bad(`deck ${deck}`, `only ${count} drawable cards on ${r.id} at level ${l} with ${outs.join("+") || "nothing"} out (need ${T.lintMinDrawable})`);
     }
   }
 
@@ -186,13 +186,17 @@
   function checkLines({ content, bad, checkCond }) {
     for (const b of BEATS) {
       const ls = (content.lines.beats[b] || []).map((l) => (typeof l === "string" ? { text: l } : l));
-      if (!ls.some((l) => !l.when)) bad(`lines.${b}`, "needs a line without `when`");
+      // A line with no `when`, or one that names only the route, can always fill the beat on that route.
+      const open = (l, r) => !l.when || (Object.keys(l.when).join() === "route" && l.when.route.includes(r));
+      for (const r of content.ladder.routes) if (!ls.some((l) => open(l, r.id))) bad(`lines.${b}`, `needs a line for route ${r.id} with no other \`when\``);
       ls.forEach((l) => checkCond(l.when, `lines.${b}.when`));
     }
     for (const k of ["pass", "fail", "logPass", "logFail"]) if (!(content.lines.check && typeof content.lines.check[k] === "string")) bad("lines.check", `missing ${k}`);
     const bid = content.lines.bid || {};
     if (!bid.refused || !asList(bid.refused).length) bad("lines.bid", "missing refused");
     for (const r of content.ladder.routes) if (!bid.granted || !asList(bid.granted[r.id]).length) bad("lines.bid", `missing granted line for route ${r.id}`);
+    const labels = content.lines.beatLabels || {};
+    for (const r of content.ladder.routes) for (const b of BEATS) if (!(labels[r.id] && typeof labels[r.id][b] === "string" && labels[r.id][b].trim())) bad("lines.beatLabels", `missing ${b} label for route ${r.id}`);
   }
 
   function checkSlots({ content, cards, roles, bad }) {

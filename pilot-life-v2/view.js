@@ -104,7 +104,9 @@
       const e = ix.endings[s.ending];
       screen = { kind: "end", ending: { id: e.id, name: e.name, verdict: e.verdict }, years: s.years, cause: ph.cause, logbook: s.logbook.slice(), seed: s.seed };
     }
-    return { header, outcome: s.outcome.slice(), beats: s.beats.slice(), beatOf: s.beatOf.slice(), screen, actions: legalActions(content, s) };
+    // Labels for the five beats on the route flown this trip; null before the first bid.
+    const beatLabels = s.roster ? { ...content.lines.beatLabels[s.roster.route] } : null;
+    return { header, outcome: s.outcome.slice(), beats: s.beats.slice(), beatOf: s.beatOf.slice(), beatLabels, screen, actions: legalActions(content, s) };
   }
 
   const api = { BEATS, special, index, current, visible, visibleRoutes, openPriorities, legalActions, getView };

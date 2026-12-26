@@ -11,6 +11,7 @@ const { lintContent } = require("./lint.js");
 const { parseMove, formatMove } = require("./moves.js");
 const U = require("./rules.js");
 const R = require("./rng.js");
+const V = require("./view.js");
 const { makeFixture, card, o, noDrain } = require("./test-fixture.js");
 
 const SETUP = ["bg plain", "home single"];
@@ -484,6 +485,9 @@ test("lintContent catches each class of content mistake", () => {
   bad((c) => delete c.tuning.absurdity.levels[0].weight[2], /absurdity level 1 needs a weight for abs 2/);
   bad((c) => (c.tuning.absurdity.default = 9), /absurdity default 9 is not a level/);
   bad((c) => (c.setup.backgrounds[0].start = { stamina: 5 }), /unknown meter stamina/);
+  bad((c) => delete c.lines.beatLabels.long.ground, /lines\.beatLabels: missing ground label for route long/);
+  bad((c) => (c.lines.beats.ground = [{ text: "The hotel has a lobby.", when: { route: ["long", "reserve"] } }]), /lines\.ground: needs a line for route short/);
+  bad((c) => c.decks.air.forEach((x) => (x.when = { ...x.when, route: ["long"] })), /only 0 drawable cards on short/);
 });
 
 test("cli replays moves, exits 2 on an illegal move and lists what is legal", () => {
@@ -593,6 +597,7 @@ test("settle: an out card or a skeleton that empties a job meter ends the run", 
 });
 
 const linesOf3 = () => ({
+  beatLabels: makeFixture().lines.beatLabels,
   beats: Object.fromEntries(["assignment", "air", "ground", "return", "home"].map((b) => [b, [1, 2, 3].map((k) => `${b} line ${k}.`)])),
   bid: { granted: { short: ["Short A.", "Short B."], long: ["Long A."], reserve: ["Reserve A."] }, refused: ["Refused A."] },
 });
@@ -782,4 +787,42 @@ test("a planted deck card injected mid-trip starts its own cooldown", () => {
   delete t.seen.ground_0;
   const at = e.act(t, first(e, t)).state;
   assert.equal(at.seen.ground_0, at.trip);
+});
+
+test("the trip strip names its beats by the route flown: a turnaround on short haul, a layover on long haul, standby on reserve", { skip: fs.existsSync(contentFile) ? false : "content/index.js not present yet" }, () => {
+  const C = JSON.parse(JSON.stringify(require(contentFile)));
+  C.tuning.bid = { ...C.tuning.bid, base: 1, min: 1, max: 1 };
+  const e = createEngine(C);
+  const setup = e.replay("labels", {}, ["bg cadet", "home single"]);
+  assert.equal(e.getView(setup).beatLabels, null);
+  const strip = (s) => { const v = e.getView(s); return V.BEATS.map((b) => v.beatLabels[b]).join(" · "); };
+  assert.equal(strip(e.act(setup, { t: "bid", route: "short", priority: "rest" }).state), "REPORT · OUTBOUND · TURNAROUND · INBOUND · DAYS OFF");
+  assert.equal(strip(e.act(setup, { t: "bid", route: "overtime", priority: "rest" }).state), "REPORT · OUTBOUND · NIGHTSTOP · INBOUND · DAYS OFF");
+  assert.equal(strip(e.act(setup, { t: "bid", route: "reserve", priority: "rest" }).state), "STANDBY · OUTBOUND · DOWNROUTE · INBOUND · DAYS OFF");
+  const onLong = { ...setup, level: "long" };
+  assert.equal(strip(e.act(onLong, { t: "bid", route: "long", priority: "rest" }).state), "REPORT · OUTBOUND · LAYOVER · INBOUND · DAYS OFF");
+  const refused = createEngine({ ...C, tuning: { ...C.tuning, bid: { ...C.tuning.bid, base: 0, min: 0, max: 0 } } });
+  assert.equal(strip(refused.act(setup, { t: "bid", route: "short", priority: "rest" }).state), "STANDBY · OUTBOUND · DOWNROUTE · INBOUND · DAYS OFF");
+});
+
+test("a short-haul trip comes home the same day: over many seeds it never deals a hotel or night-away card or line", { skip: fs.existsSync(contentFile) ? false : "content/index.js not present yet" }, () => {
+  const C = require(contentFile), e = createEngine(C), cards = V.index(C).cards;
+  const AWAY_RE = /hotel|layover|crew dinner|karaoke|minibar|old town|club sandwich|body clock|this city|marina|parked on Tuesday|Tokyo time|ring road/i;
+  let shortTrips = 0, turnarounds = 0;
+  for (let seed = 0; seed < 150; seed++) {
+    let s = e.newGame("away" + seed, { absurdity: 1 + (seed % 3) }), lastTrip = -1;
+    for (let n = 0; n < 600 && s.phase.kind !== "end"; n++) {
+      if (s.phase.kind === "trip" && s.trip !== lastTrip && s.roster.route === "short") {
+        lastTrip = s.trip; shortTrips++;
+        for (const x of s.phase.plan) {
+          const text = x.card ? (x.special ? "" : `${cards[x.card].title} ${cards[x.card].text}`) : x.line;
+          assert.ok(!AWAY_RE.test(text), `short-haul trip ${s.trip} of seed ${seed} dealt: ${text}`);
+          if (x.beat === "ground" && x.card && /^gnd_turn_/.test(x.card)) turnarounds++;
+        }
+      }
+      const l = e.legalActions(s);
+      s = e.act(s, l[(seed * 7 + n) % l.length]).state;
+    }
+  }
+  assert.ok(shortTrips > 300 && turnarounds > 20, `probe too thin: ${shortTrips} short trips, ${turnarounds} turnaround cards`);
 });

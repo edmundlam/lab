@@ -37,7 +37,7 @@
       text: "{crewing.name} asks for commander's discretion: two more hours, \"if you're comfortable\". Crewing is comfortable. Crewing is at home.",
       options: [
         { label: "Extend, after asking the crew", fx: { rest: -10, file: 2, career: 6, regard: { crewing: 1 } },
-          out: "The crew agree, some of them out loud. You file the discretion report from a hotel bed at 02:40." },
+          out: "The crew agree, some of them out loud. You file the discretion report from the crew room at 02:40." },
         { label: "Refuse", fx: { rest: 5, file: -3, regard: { crewing: -1 } },
           out: "{crewing.name} finds a standby crew, and a tone of voice." }
       ] },

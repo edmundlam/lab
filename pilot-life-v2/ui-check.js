@@ -33,12 +33,24 @@ const SCENARIOS = {
   "end-early": (v) => v.screen.kind === "end" && v.screen.cause !== "retired",
   "result": (v, s) => v.screen.kind === "card" && (({ outcome, beats }) => outcome.length && beats.length)(E.getView(E.act(s, firstChoice(v)).state)),
   "result-bid": (v) => v.screen.kind === "bid",
+  "strip-short": (v, s) => v.screen.kind === "card" && s.roster.route === "short" && v.screen.beat === "return",
+  "result-long": (v, s) => v.screen.kind === "card" && s.roster.route === "long" && E.getView(E.act(s, firstChoice(v)).state).beatOf.includes("ground"),
 };
 // Result scenarios open on the screen before the choice; these clicks make it, the same way the player would.
 const firstChoice = (v) => v.actions.find((a) => a.t === "choose" && !v.screen.options.find((o) => o.i === a.i).locked);
 async function submitBid(page) { await page.click("#screen [aria-labelledby=g-route] [data-id]"); await page.click("#screen [aria-labelledby=g-priority] [data-id]"); await page.click("#confirm"); }
-const CLICKS = { "result": (page) => page.click("#screen .opt:not(.locked)"), "result-bid": submitBid };
-function find(want) {
+const clickOption = (page) => page.click("#screen .opt:not(.locked)");
+const CLICKS = { "result": clickOption, "result-long": clickOption, "result-bid": submitBid };
+// Long haul needs the A350 move at a crossroads, which random play rarely survives to: steer toward it and away from danger.
+const towardLong = (v) => {
+  const opt = (a) => v.screen.options.find((o) => o.i === a.i);
+  const prefer = v.screen.kind === "bid" ? v.actions.filter((a) => a.route === "long")
+    : v.screen.kind === "crossroads" ? v.actions.filter((a) => /A350/.test(opt(a).label))
+    : v.actions.filter((a) => a.t === "choose" && !opt(a).danger);
+  return prefer.length ? prefer : v.actions;
+};
+const STEER = { "result-long": towardLong };
+function find(want, steer = (v) => v.actions) {
   for (let k = 1; k < 400; k++) {
     let s = E.newGame("ui" + k, { absurdity: 2 }), x = k * 7919, mv = [];
     const rr = () => (x = (x * 1103515245 + 12345) % 2147483648) / 2147483648;
@@ -46,7 +58,7 @@ function find(want) {
       const v = E.getView(s);
       if (want(v, s)) return { seed: "ui" + k, moves: mv };
       if (v.screen.kind === "end") break;
-      const a = v.actions[Math.floor(rr() * v.actions.length)];
+      const acts = steer(v), a = acts[Math.floor(rr() * acts.length)];
       mv.push(E.formatMove(a)); s = E.act(s, a).state;
     }
   }
@@ -126,7 +138,7 @@ async function main() {
     const ctx = await browser.newContext({ viewport: { width: size.width, height: size.height } });
     const errors = [];
     for (const [name, want] of Object.entries(SCENARIOS)) {
-      const sc = find(want), page = await ctx.newPage();
+      const sc = find(want, STEER[name]), page = await ctx.newPage();
       page.on("pageerror", (e) => errors.push(name + ": " + e.message));
       page.on("console", (m) => m.type() === "error" && !/umami|net::ERR/.test(m.text()) && errors.push(name + ": " + m.text()));
       await page.addInitScript(([seed, moves]) => {

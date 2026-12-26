@@ -76,7 +76,7 @@
   // Each beat line is { tag, text }: the trip beat that drew no card and printed it instead.
   function resultOf(sc, action, v) {
     if (!v.outcome.length && !v.beats.length) return null;
-    let outcome = v.outcome, beats = v.beats.map((text, i) => ({ tag: BEAT_LABEL[v.beatOf[i]], text }));
+    let outcome = v.outcome, beats = v.beats.map((text, i) => ({ tag: v.beatOf[i] && v.beatLabels[v.beatOf[i]], text }));
     const name = (list, id) => list.find((x) => x.id === id).name;
     const picked = action.t === "choose" ? sc.options.find((o) => o.i === action.i).label
       : action.t === "bid" ? `${name(sc.routes, action.route)}, ${name(sc.priorities, action.priority)}` : null;
@@ -137,13 +137,12 @@
     return [h("h1", { class: "scr", id: "ttl", tabindex: "-1", text: "RESULT" }), prt, h("div", { class: "row" }, btn)];
   }
 
-  const BEAT_LABEL = { assignment: "ASSIGN", air: "AIR", ground: "GROUND", return: "RETURN", home: "HOME" };
-  function beatsStrip(sc) {
+  function beatsStrip(sc, labels) {
     const now = sc.beatsDone.length;
     return h("ol", { class: "beats", "aria-label": "Trip progress" }, V.BEATS.map((b, i) => {
       const state = i < now ? "done" : i === now ? "now" : "todo";
       return h("li", { class: "beat " + state, "aria-current": state === "now" ? "step" : null },
-        h("span", { "aria-hidden": "true", text: state === "done" ? "✓ " : state === "now" ? "▶ " : "· " }), BEAT_LABEL[b], h("span", { class: "sr", text: ", " + state }));
+        h("span", { "aria-hidden": "true", text: state === "done" ? "✓ " : state === "now" ? "▶ " : "· " }), gloss.labelTerm(labels[b]), h("span", { class: "sr", text: ", " + state }));
     }));
   }
 
@@ -184,8 +183,8 @@
 
   function card(sc) {
     return [
-      beatsStrip(sc),
-      h("h1", { class: "scr", id: "ttl", tabindex: "-1" }, h("span", { class: "dim", text: BEAT_LABEL[sc.beat] || sc.beat.toUpperCase() }), " ", sc.title),
+      beatsStrip(sc, G.view.beatLabels),
+      h("h1", { class: "scr", id: "ttl", tabindex: "-1" }, h("span", { class: "dim", text: G.view.beatLabels[sc.beat] }), " ", sc.title),
       sc.cast ? castChip(sc.cast) : null,
       h("p", { class: "ev" }, rich(sc.text)),
       optionButtons(sc.options, pickChoice),

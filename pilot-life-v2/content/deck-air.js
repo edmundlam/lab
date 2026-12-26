@@ -112,11 +112,11 @@
       text: "{captain.name} corrects your read-back of a read-back.",
       options: [
         { label: "SOP by the book", fx: { rest: -6, file: 5, regard: { captain: 1 } },
-          out: "Six sectors of perfect read-backs. At the hotel {captain.name} says \"better\", unprompted." },
+          out: "Six sectors of perfect read-backs. On the last one {captain.name} says \"better\", unprompted." },
         { label: "Push back on the nitpick", fx: { morale: 6, file: -5, regard: { captain: -1 } },
           out: "You cite the manual and get the paragraph slightly wrong. {captain.name} reads you the right one, aloud." },
         { label: "Grey-rock them", fx: { morale: -6, rest: 3 },
-          out: "You say \"checks\" for four days. At dinner, someone asks why you keep saying it." }
+          out: "You say \"checks\" for the rest of the day. In the crew room, someone asks why you keep saying it." }
       ] },
 
     { id: "air_checklist", beat: "air", title: "SKIP A CHECKLIST ITEM", cast: "captain", when: { level: FO_LEVELS },
