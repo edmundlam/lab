@@ -59,6 +59,14 @@ test("applyFx clamps to 0..100 and MORALE to its cap, and drops deltas to a burn
   assert.deepEqual([s.meters.morale, s.meters.rest, s.meters.home, s.meters.friends], [80, 0, 0, 100]);
 });
 
+test("applyFx plants a card once: a second plant of a card still pending changes nothing", () => {
+  const s = { meters: { rest: 0, home: 0, friends: 0, file: 0, morale: 0, career: 0 }, out: {}, cast: {}, regard: {}, flags: {}, planted: [], seniority: 0, skill: 0, moraleCap: 100, trip: 1, seed: "p", rng: 1 };
+  U.applyFx(s, { plant: { card: "cb", in: [2, 2] } });
+  U.applyFx(s, { plant: { card: "cb", in: [5, 5] } });
+  U.applyFx(s, { plant: { card: "other", in: [2, 2] } });
+  assert.deepEqual(s.planted, [{ card: "cb", dueTrip: 3 }, { card: "other", dueTrip: 3 }]);
+});
+
 test("applyFx scales positive skill by ctx.skillMult only", () => {
   const s = { meters: { rest: 0, home: 0, friends: 0, file: 0, morale: 0, career: 0 }, out: {}, cast: {}, regard: {}, flags: {}, planted: [], seniority: 0, skill: 1, moraleCap: 100 };
   U.applyFx(s, { skill: 2 }, { skillMult: 2 });
