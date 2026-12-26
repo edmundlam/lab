@@ -97,7 +97,11 @@
       return fill(s, pool.length ? R.pick(s, pool).text : "");
     }
 
+    /** Drops planted cards whose burner is out (out cards excepted: they exist because it is). */
+    const pruneDead = (s) => { s.planted = s.planted.filter((p) => { const c = ix.cards[p.card]; return !(c && c.beat !== "out" && c.burner && s.out[c.burner]); }); };
+
     function planTrip(s) {
+      pruneDead(s);
       const due = s.planted.filter((p) => p.dueTrip <= s.trip && ix.cards[p.card]).sort((a, b) => a.dueTrip - b.dueTrip).slice(0, BEATS.length);
       s.planted = s.planted.filter((p) => !due.includes(p));
       const n = Math.min(BEATS.length, Math.max(R.int(s, T.cardsPerTrip[0], T.cardsPerTrip[1]), due.length));
@@ -133,6 +137,7 @@
     /** A burner that went out mid-trip puts its card into the next card slot of this trip, if any remain. */
     function injectDue(s) {
       const ph = s.phase;
+      pruneDead(s);
       for (const p of s.planted.filter((x) => x.dueTrip <= s.trip && ix.cards[x.card])) {
         const j = ph.plan.findIndex((x, k) => k >= ph.at && x.card && !x.special);
         if (j < 0) return;

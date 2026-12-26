@@ -249,6 +249,18 @@ test("HOME at zero goes out: lasting MORALE hit and cap, an out card is played, 
   assert.equal(s.meters.home, 0);
 });
 
+test("a planted skeleton tagged with a burner that is out when it falls due is discarded, never played", () => {
+  const skel = card("skel_h", "skeleton", { burner: "home", title: "HOME SKELETON" });
+  const ret = card("ret_plant", "return", { options: [o("Let go", { home: -100, rest: -1, plant: { card: "skel_h", in: [1, 1] } }, "Gone."), o("Hold", { home: -100, rest: -2, plant: { card: "skel_h", in: [1, 1] } }, "Held.")] });
+  const base = makeFixture();
+  const { e } = engineOf({ tuning: { ...every5, drain: { rest: 0, home: 0, friends: 0, file: 0, morale: 0, priorityMult: 1 } }, decks: calmDecks({ return: [ret], special: [...base.decks.special, skel] }) });
+  let s = toTrip(e);
+  const titles = [];
+  while (s.phase.kind !== "end" && s.trip < 4) { const sc = e.getView(s).screen; if (sc.kind === "card") titles.push(sc.title); s = e.act(s, first(e, s)).state; }
+  assert.ok(titles.includes("THE QUIET FLAT"), titles.join());
+  assert.ok(!titles.includes("HOME SKELETON"), titles.join());
+});
+
 test("a burner going out mid-trip puts its card into the next card slot of that trip", () => {
   const killer = card("killer", "assignment", { options: [o("A", { home: -9, morale: +1 }, "a"), o("B", { home: -9, morale: +1 }, "b")] });
   const { e } = engineOf({ tuning: { ...every5, start: { home: 5 } }, decks: calmDecks({ assignment: [killer] }) });
