@@ -108,14 +108,15 @@ function doAct(action, pre = []) {
   stopTyping(); closeGloss();
   let r, st = G.state;
   const pv = G.view, pev = pv.month ? pv.month.event : pv.skip ? pv.skip.event : null;
-  const said = [], logged = [];
-  try { for (const a of pre) { st = E.act(st, a).state; said.push(...st.story); logged.push(...st.log); } r = E.act(st, action); } catch (e) { return flashErr(e.message); }
+  const groups = [], logged = [];
+  try { for (const a of pre) { st = E.act(st, a).state; groups.push({ a, lines: st.story }); logged.push(...st.log); } r = E.act(st, action); } catch (e) { return flashErr(e.message); }
+  groups.push({ a: action, lines: r.state.story });
   r.state.log = logged.concat(r.state.log);
-  G.story = said.concat(r.state.story);
+  G.story = groups.flatMap((g) => g.lines);
   G.skipLog = false;
   G.prev = G.view.header;
   G.state = r.state; G.moves.push(...pre.map(E.formatMove), E.formatMove(action)); G.view = E.getView(G.state);
-  G.beat = beatFor(action, pv, pev, G.view, G.story, r.state.log.filter(Boolean));
+  G.beat = beatFor(action, pv, pev, G.view, groups, r.state.log.filter(Boolean));
   G.deltas = diffHeader(G.prev, G.view.header);
   save();
   const bad = Object.entries(G.deltas).some(([k, d]) => d && (k === "fatigue" ? d > 0 : ["health", "home", "morale", "file"].includes(k) ? d < 0 : false));
@@ -149,12 +150,23 @@ const BEATS = {
   cross: (a, pv) => ({ title: "CROSSROADS", label: (pv.crossroads.options.find((o) => o.to === a.to) || {}).name }),
 };
 // The quip is the story lines when the action has them, else the first log line; the rest of the log is small print.
-function beatFor(action, pv, pev, view, story, log) {
+// Which action a story line came from, for a page whose lines come from several actions (a payslip's buys, payment and days off).
+function sourceOf(a, pv, made) {
+  const item = (xs) => (xs.find((it) => it.id === a.id) || {}).name;
+  if (a.t === "buy") return "BOUGHT: " + item(pv.payslip.shop);
+  if (a.t === "cancel") return "CANCELLED: " + item(pv.payslip.owned);
+  if (a.t === "pay") return "DEBT PAYMENT: " + eur(a.amount);
+  return made.title + ": " + made.label;
+}
+function beatFor(action, pv, pev, view, groups, log) {
   const made = BEATS[action.t] && BEATS[action.t](action, pv, pev, view);
   if (!made) return null;
   log = shown(log);
+  const said = groups.filter((g) => g.lines.length), story = said.flatMap((g) => g.lines);
+  const tags = said.length > 1 ? said.flatMap((g) => g.lines.map((l, i) => (i ? null : sourceOf(g.a, pv, made)))) : [];
   const text = story.length ? story : log.slice(0, 1), notes = story.length ? log : log.slice(1);
-  return text.length || notes.length ? { kind: action.t, ...made, text: text.length ? text : ["NOTED."], notes } : null;
+  const head = tags.length ? { title: "PAYSLIP", label: "CONFIRMED" } : {};
+  return text.length || notes.length ? { kind: action.t, ...made, ...head, text: text.length ? text : ["NOTED."], tags, notes } : null;
 }
 function diffHeader(a, b) {
   const d = {};
@@ -705,7 +717,7 @@ function beatScreen() {
       paper.append(line(h("div", { class: "rrow" }, h("span", { text: r.label.replace(/\//g, "/\u200B") }), st), r.stamp ? "check" : "line", r.stamp && stampInto(st, "sm" + (r.ok ? " ok" : ""), r.stamp)));
     }
   } else paper.append(line(h("p", { class: "dim kick" }, rich(b.title + ": " + (b.label || "...")))));
-  paper.append(...b.text.map((l) => line(h("p", { class: "nar" }, rich(l)), "nar")));
+  b.text.forEach((l, i) => { if (b.tags[i]) paper.append(line(h("div", { class: "src", text: b.tags[i] }))); paper.append(line(h("p", { class: "nar" }, rich(l)), "nar")); });
   if (b.notes.length) paper.append(h("div", { class: "more" }, b.notes.map((l) => line(logLine(l)))));
   const sec = (text) => line(h("div", { class: "sec", text }));
   paper.append(h("div", { class: "fine" }, choiceRows.length ? [sec("YOUR CHOICE"), h("div", { class: "pick" }, choiceRows.map((r) => line(r)))] : null, choiceRows.length && rows.length ? sec("THIS ROSTER") : null, h("div", { class: choiceRows.length ? "rest" : "" }, rows.map((r) => line(r)))));

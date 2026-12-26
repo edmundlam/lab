@@ -257,6 +257,11 @@ async function checkPayslip({ page, sizeName, screens, seeds, kinds, rows, probl
   await page.keyboard.press("Enter");
   await page.waitForTimeout(150);
   if ((await savedN(page)) < n0 + 1) problems.push(`payslip: Enter did not confirm on ${sizeName}`);
+  // A result page with lines from several actions labels each line with the action that caused it.
+  if (shopBtn) {
+    const src = await page.waitForSelector("#screen .receipt .src", { timeout: 3000 }).then((e) => e.innerText(), () => "");
+    if (!/^BOUGHT: /.test(src)) problems.push(`payslip result: the bought item's line has no source label on ${sizeName}`);
+  }
 }
 
 async function checkPayslipInRed({ page, sizeName, screens, seeds, kinds, rows, problems, dialog }) {
