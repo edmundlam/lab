@@ -40,7 +40,7 @@
       text: "Your command OPC is on Thursday, four months after your last OPC. That one was from the right seat. This one is four hours from the left, with {examiner.name} behind you. You have Tuesday and Wednesday off.",
       options: [
         { label: "Spend both days at the kitchen table", fx: { home: -6, rest: -3, check: 6 },
-          out: "The quick reference handbook takes over the kitchen table until midnight, twice. By Wednesday you can fly the emergency descent from memory, and nobody at home asks what's for dinner any more." },
+          out: "The quick reference handbook takes over the kitchen table until midnight, twice. By Wednesday you can fly the emergency descent from memory, and nobody asks about dinner." },
         { label: "Trust your line flying", fx: { home: 4, morale: -3, check: 3 },
           out: "You spend two real days off at home. At 03:00 on Thursday you wake up sure you have forgotten the emergency descent. You have not, quite." }
       ] },
@@ -50,7 +50,7 @@
         { label: "Ask them to wait for your calls", fx: { friends: -3, morale: -2, check: 6 },
           out: "You ask to make the calls yourself. The engine failure takes you longer, and every slow second is on the recording. The support pilot is quiet for the rest of the session and in the crew room afterwards." },
         { label: "Let them talk", fx: { friends: 4, morale: -5, check: 5 },
-          out: "The support pilot calls every turn before you think of it. {examiner.name} writes \"outstanding CRM\" twice. You buy them a beer and wonder which of you passed." }
+          out: "The support pilot calls every turn before you think of it. {examiner.name} writes \"outstanding CRM\" twice. You buy them a beer and wonder who passed." }
       ] },
     { id: "chk_line_training", beat: "check", step: 3, title: "COMMAND UPGRADE: LINE TRAINING",
       text: "Line training from the left seat, with passengers and a training captain in the right seat. Each sector ends with a report form, and the form has a box marked \"command presence\". Today is four sectors with a crosswind at the last stop.",
@@ -66,7 +66,7 @@
         { label: "Take 800 kg extra for the storms", fx: { file: -3, rest: 2, check: 5 },
           out: "You hold for twelve minutes, land with fuel to spare and sleep well. The checker writes \"sound reasoning\". The monthly fuel report puts your name in red." },
         { label: "Take the flight plan figure", fx: { file: 3, morale: -4, check: 2 },
-          out: "You watch the fuel gauge for twelve minutes in the hold and land on the planned figure. The checker writes \"accepted the plan\". The fuel report has no complaints." }
+          out: "You watch the fuel gauge for twelve minutes in the hold and land with final reserve and little else. The checker writes \"accepted the plan\". The fuel report has no complaints." }
       ] },
 
     // Out cards: planted due now when HOME or FRIENDS first reaches 0.

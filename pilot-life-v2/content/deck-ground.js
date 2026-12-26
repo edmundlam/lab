@@ -224,7 +224,7 @@
       text: "Night three of a five-day tour: Porto, Hamburg, and tonight Naples. You have unpacked nothing since Monday, and rostering's request window closes tonight.",
       options: [
         { label: "Request there-and-backs next month", fx: { home: 5, morale: -3 },
-          out: "You ask for there-and-backs and home every night. Rostering will consider it, in the way rostering considers things." },
+          out: "You ask for there-and-backs and home every night. Rostering will consider it." },
         { label: "Request more tours", fx: { morale: 5, rest: -2, home: -4 },
           out: "More cities, more allowances. Home learns where you are from the roster on the fridge." }
       ] },
