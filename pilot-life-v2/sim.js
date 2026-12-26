@@ -2,7 +2,7 @@
 "use strict";
 /* Pilot Life v2 balance sim. Plays bot policies through createEngine and reports what the runs looked like.
    node pilot-life-v2/sim.js --policy all --n 300 [--mode highlights|full] [--check] [--seed PREFIX] [--trace N]
-   --seed PREFIX prefixes every run's rng key (default: none), in plain, --check and --trace runs. --trace N replays run N of --policy NAME (default balanced) exactly as the sweep ran it, so a failing `--seed S` run can be traced with `--policy NAME --seed S --trace N`.
+   --seed PREFIX prefixes every run's rng key (default: none), in plain, --check and --trace runs. --trace N replays run N of one --policy NAME (default balanced) exactly as the sweep ran it, so a failing player-policy run can be traced with `--policy NAME --seed S --trace N`. It does not replay the chase or cover runs --check adds.
    Policies get the View and its actions, as a player does. A policy with `oracle: true` also gets ctx.state and
    ctx.content, so it can read the real option effects the preview dots only hint at; the report labels those.
    --check gates on the bands in content/tuning.js `balance`, with `balance.byMode[mode]` overriding them; exit 1 when a gate fails. */
@@ -270,10 +270,10 @@ function main(argv) {
   const value = (flag, i) => { if (i >= argv.length || argv[i].startsWith("--")) throw new Error(`${flag} needs a value`); return argv[i]; };
   try {
     for (let i = 0; i < argv.length; i++) {
-      if (argv[i] === "--policy") o.policy = argv[++i];
-      else if (argv[i] === "--n") o.n = Number(argv[++i]);
+      if (argv[i] === "--policy") o.policy = value("--policy", ++i);
+      else if (argv[i] === "--n") o.n = Number(value("--n", ++i));
       else if (argv[i] === "--check") o.check = true;
-      else if (argv[i] === "--mode") o.mode = argv[++i];
+      else if (argv[i] === "--mode") o.mode = value("--mode", ++i);
       else if (argv[i] === "--seed") o.seed = value("--seed", ++i);
       else if (argv[i] === "--trace") o.trace = value("--trace", ++i);
     }
