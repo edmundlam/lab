@@ -41,7 +41,7 @@
       text: "You come back from a four-day and the house has rearranged itself around your absence. Nobody is angry. That is the problem.",
       options: [
         { label: "Throw yourself into the roster", fx: { career: 14, rest: -8, morale: -4 },
-          out: "You bid every trip nobody wants and get all of them. Crewing sends a card that says \"thank you\" and means \"more\"." },
+          out: "You volunteer for every trip nobody wants and get all of them. Crewing sends a card that says \"thank you\" and means \"more\"." },
         { label: "Move into the crash pad by the airport", fx: { rest: 6, morale: -6, friends: 3 },
           out: "The crash pad has four bunks, three pilots and one working fridge. The fridge contains a lime." },
         { label: "Call the peer support line", fx: { morale: 6, career: -6 },

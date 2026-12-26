@@ -103,7 +103,7 @@
       granted: {
         short: [
           "Bid granted: short haul with a {priority} priority. Four sectors a day, home most nights.",
-          "Bid granted: short haul. Crewing has honoured your {priority} priority, in pencil.",
+          "Bid granted: short haul. Rostering has honoured your {priority} priority, in pencil.",
           "Short haul, as bid. The Tuesday Bilbao is on it, as it is on everything.",
           "Bid granted: short haul. Your {priority} priority is noted on line 14 of a form nobody reads.",
           "Short haul, granted. Crewing adds a note: \"Mostly earlies. Sorry. Not very sorry.\"",
@@ -116,8 +116,8 @@
           "Bid granted: long haul. Your {priority} priority survived the seniority list, narrowly.",
           "Long haul, as bid. Three continents, one suitcase, no idea what day it is.",
           "Bid granted: long haul, {priority} first. The Boston layover is 24 hours and the jet lag is 36.",
-          "Long haul, granted. Crewing has given you Tokyo in cherry blossom season, by accident.",
-          "Bid granted: long haul. Your {priority} priority is honoured on the outbound legs.",
+          "Long haul, granted. Rostering has given you Tokyo in cherry blossom season, by accident.",
+          "Bid granted: long haul. Your {priority} priority is honoured on the outbound sectors.",
           "Long haul, as requested. Two Cape Towns and a Lagos, with a hotel lockdown included.",
           "Bid granted: long haul. You will see four sunrises this month, none of them at home."
         ],
@@ -132,25 +132,25 @@
           "Bid granted: overtime. The roster has no gaps, only shorter trips between longer ones."
         ],
         reserve: [
-          "You bid for Reserve and got it. Nobody has ever been refused Reserve.",
-          "Reserve, as requested. Crewing has your number and is already looking at it.",
-          "Reserve, as bid. Your flight bag stands by the door like a dog that wants a walk.",
-          "Reserve, granted. Your {priority} priority will be honoured whenever the phone allows.",
-          "Reserve, as requested. Crewing notes that you volunteered, and underlines it.",
-          "Reserve, granted. You may be called for anything, which is what Reserve means.",
-          "Reserve, as bid. The month is a blank page, and crewing has the pen.",
-          "Reserve, as requested. Your uniform is ironed and your plans are in pencil."
+          "You bid for standby and got it. Nobody has ever been refused standby.",
+          "Standby, as requested. Crewing has your number and is already looking at it.",
+          "Standby, as bid. Your flight bag stands by the door like a dog that wants a walk.",
+          "Standby, granted. Your {priority} priority will be honoured whenever the phone allows.",
+          "Standby, as requested. Crewing notes that you volunteered, and underlines it.",
+          "Standby, granted. You may be called for anything, which is what standby means.",
+          "Standby, as bid. The month is a blank page, and crewing has the pen.",
+          "Standby, as requested. Your uniform is ironed and your plans are in pencil."
         ]
       },
       refused: [
-        "Bid refused. You are on Reserve, and Crewing has your number.",
-        "Seniority says no. You are on Reserve, and your flight bag stands by the door.",
-        "Your bid went to someone further up the list. Reserve from 04:00.",
-        "Bid refused, with regret, in a template. Reserve it is.",
-        "Seniority wins again. You are on Reserve, and the phone is on charge.",
+        "Bid refused. You are on standby, and Crewing has your number.",
+        "Seniority says no. You are on standby, and your flight bag stands by the door.",
+        "Your bid went to someone further up the list. Standby from 04:00.",
+        "Bid refused, with regret, in a template. Standby it is.",
+        "Seniority wins again. You are on standby, and the phone is on charge.",
         "Bid refused. Crewing says you were very close, which is what crewing always says.",
-        "Your bid lost to someone who joined in 1998. Reserve, with a {priority} priority nobody can promise.",
-        "Bid refused. You are on Reserve, which is a roster in the way that weather is a forecast."
+        "Your bid lost to someone who joined in 1998. Standby, with a {priority} priority nobody can promise.",
+        "Bid refused. You are on standby, which is a roster in the way that weather is a forecast."
       ]
     }
   };

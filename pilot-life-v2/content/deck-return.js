@@ -111,7 +111,7 @@
           out: "By 01:00 {purser.name} has found 180 beds, two coaches and a vegetarian option. You carry bags." }
       ] },
 
-    { id: "ret_deadhead", beat: "return", title: "DEADHEADING IN 2A", abs: 1,
+    { id: "ret_deadhead", beat: "return", title: "POSITIONING IN 2A", abs: 1,
       text: "You are positioning home as a passenger, in uniform, bag on your knees. 2B asks if you are the pilot.",
       options: [
         { label: "Answer every question", fx: { rest: -5, morale: 3, file: 2 },

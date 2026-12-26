@@ -58,8 +58,8 @@
         blurb: "Three days in Cape Town, then three days working out what day it is.", weight: { ground: 1.5, home: 0.8 } },
       { id: "overtime", name: "Overtime", oddsAdj: 0.25,
         blurb: "Every trip nobody wanted, stapled together. The pay is real, and so is the tired.", weight: { air: 1.3, return: 1.3, home: 0.6 } },
-      { id: "reserve", name: "Reserve", oddsAdj: 1,
-        blurb: "A month on call. Crewing may ring for anything or nothing, usually at 04:00.", weight: { assignment: 1.5 } }
+      { id: "reserve", name: "Standby", oddsAdj: 1,
+        blurb: "A month of standby days. Crewing may ring for anything or nothing, usually at 04:00.", weight: { assignment: 1.5 } }
     ],
 
     priorities: [

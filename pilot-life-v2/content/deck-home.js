@@ -109,8 +109,8 @@
       options: [
         { label: "Take a month off at half pay", fx: { home: 15, career: -12, morale: 3 },
           out: "You take the month. Nobody at the airline notices, which is the point and also slightly hurtful." },
-        { label: "Ask crewing for lighter lines", fx: { home: 10, file: -6, career: -4 },
-          out: "Crewing puts you on the quiet list and HR writes \"change in commitment\" on your folder." },
+        { label: "Ask rostering for a lighter roster", fx: { home: 10, file: -6, career: -4 },
+          out: "Rostering puts you on the quiet list and HR writes \"change in commitment\" on your folder." },
         { label: "Promise next month will be better", fx: { home: 5, morale: -5 },
           out: "You promise. Everybody has heard it before, including you." }
       ] },
@@ -129,8 +129,8 @@
     { id: "home_group_chat", beat: "home", title: "THE GROUP CHAT", burner: "friends", abs: 1,
       text: "The school friends' group chat is planning a weekend away. The dates are on a roster you have not seen yet.",
       options: [
-        { label: "Say yes and bid for the weekend", fx: { friends: 6, file: -3 },
-          out: "You bid the weekend off and get it. Crewing gives you the Monday 05:10 as a souvenir." },
+        { label: "Say yes and request the weekend", fx: { friends: 6, file: -3 },
+          out: "You request the weekend off and get it. Rostering gives you the Monday 05:10 as a souvenir." },
         { label: "Say \"probably\"", fx: { friends: -4, morale: -2 },
           out: "The chat has learned what \"probably\" means from a pilot. It books the house without you." },
         { label: "Organise it around your roster", fx: { friends: 8, rest: -6, morale: 2 },

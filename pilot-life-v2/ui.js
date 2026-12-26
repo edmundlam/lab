@@ -232,7 +232,7 @@
     const group = (key, items, body) => h("div", { class: "opts", role: "group", "aria-labelledby": "g-" + key }, items.map((it) => body(it, sel[key] === it.id)));
     return [
       h("h1", { class: "scr", id: "ttl", tabindex: "-1", text: "BID SEASON" }),
-      h("p", { class: "sub" }, "Pick a route and one priority. The routes below show your odds of ", gloss.term("bid", "winning the bid"), ". A refused bid puts you on ", gloss.term("reserve", "Reserve"), "."),
+      h("p", { class: "sub" }, "Pick a route and one priority. The routes below show your odds of ", gloss.term("bid", "winning the bid"), ". A refused bid puts you on ", gloss.term("standby", "standby"), "."),
       h("h2", { id: "g-route", text: "ROUTE" }),
       group("route", sc.routes, (r, on) => h("button", { class: "opt" + (on ? " sel" : ""), type: "button", "aria-pressed": String(on), "data-id": r.id, onclick: () => toggle("route", r.id) },
         h("span", { class: "t", text: r.name }), h("span", { class: "b " + r.odds.id, text: r.odds.label }), h("span", { class: "x", text: r.blurb }))),

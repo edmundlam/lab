@@ -121,8 +121,8 @@
           out: "You delete it and feel principled. You check the deleted folder twice." }
       ] },
 
-    { id: "asg_reserve", beat: "assignment", title: "RESERVE FROM 04:00", when: { route: ["reserve"] }, routes: ["reserve"], cooldown: 2,
-      text: "Reserve from 04:00. You are dressed, shaved and two minutes from the car, in case the phone rings. Crewing has your number, your address and, since last month, your dentist's.",
+    { id: "asg_reserve", beat: "assignment", title: "PHONE ON FROM 04:00", when: { route: ["reserve"] }, routes: ["reserve"], cooldown: 2,
+      text: "Home standby from 04:00. You are dressed, shaved and two minutes from the car, in case the phone rings. Crewing has your number, your address and, since last month, your dentist's.",
       options: [
         { label: "Sit by the phone in uniform", fx: { rest: -6, home: -6, file: 4 },
           out: "The phone rings once. It is a survey about your last flight." },
