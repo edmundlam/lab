@@ -48,7 +48,7 @@
       text: "Your right seat for the command sim is a support pilot, a line first officer borrowed for the day. They talk you through every selection a second before you make it, in a language {examiner.name} does not speak.",
       options: [
         { label: "Ask them to wait for your calls", fx: { friends: -3, rest: -4, check: 6 },
-          out: "You ask, politely, to make the calls yourself. The engine failure takes you longer, and it is all yours. The support pilot is quiet for the rest of the session and in the crew room afterwards." },
+          out: "You ask to make the calls yourself. The engine failure takes you longer, and it is all yours. The support pilot is quiet for the rest of the session and in the crew room afterwards." },
         { label: "Let them talk", fx: { friends: 4, morale: -5, check: 5 },
           out: "The support pilot calls every turn before you think of it. {examiner.name} writes \"outstanding CRM\" twice. You buy them a beer and wonder which of you passed." }
       ] },
@@ -56,7 +56,7 @@
       text: "Line training from the left seat, with passengers and a training captain in the right seat. Each sector ends with a report form, and the form has a box marked \"command presence\". Today is four sectors with a crosswind at the last stop.",
       options: [
         { label: "Fly it the way you would alone", fx: { morale: 4, file: -2, check: 3 },
-          out: "You fly it quietly and decide early, with one go-around at the last stop. The report says \"sound decisions\" and \"could verbalise more\", and goes on your training file." },
+          out: "You say little, decide early and go around once at the last stop. The report says \"sound decisions\" and \"could verbalise more\", and goes on your training file." },
         { label: "Fly it for the report", fx: { morale: -4, file: 3, check: 5 },
           out: "You brief every threat out loud, including a seagull. The training captain writes \"thorough\" and recommends you for the line check. You feel as if you have been acting for four sectors." }
       ] },
