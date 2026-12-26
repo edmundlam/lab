@@ -240,7 +240,7 @@
       ] },
 
     { id: "air_four_sectors", beat: "air", title: "BREAKFAST, SECTOR ONE", cast: "purser", when: { route: ["short"] },
-      text: "Four sectors today, with 25-minute turns. The first is 40 minutes in the dark, and breakfast is a protein bar and a banana.",
+      text: "Four sectors today, with 25-minute turns. The first is 40 minutes in the dark. Breakfast was porridge at 04:30, and the protein bar and banana are for the turns.",
       options: [
         { label: "Eat properly on the turn", fx: { rest: 3, morale: 2, file: -5 },
           out: "You eat a warm croissant on the airstairs and push back three minutes late. The delay code asks for a reason and does not accept croissant." },
@@ -269,7 +269,7 @@
         { label: "Challenge the figures in front of ops", fx: { file: 3, friends: -4, morale: -3, regard: { captain: -2 } },
           out: "You were right to ask and wrong to ask there. {captain.name} explains the return fuel slowly, for ops as well." },
         { label: "Accept it and look it up tonight", fx: { rest: -3, file: 2, skill: 2 },
-          out: "The ops manual has a tankering table. The table agrees with {captain.name}." }
+          out: "The ops manual has a tankering table. Since 2025 it also has a page on the EU rule against tankering fuel into Europe. Agadir is outside the EU, and the table agrees with {captain.name}." }
       ] },
 
     { id: "air_my_leg", beat: "air", title: "IT'S MY LEG", cast: "captain", when: { level: FO_LEVELS },
@@ -340,7 +340,7 @@
         { label: "Ask {crewing.name} for a fresh crew", fx: { rest: 3, morale: -4, file: -2 },
           out: "{crewing.name} positions a fresh crew in on the next flight. They arrive after the new slot, and the passengers stop being patient at hour three." },
         { label: "Stop here and nightstop in Marseille", fx: { rest: 6, home: -4, file: -5 },
-          out: "180 passengers spend the night in Marseille. By the hotel lobby, 41 of them have looked up EU261." }
+          out: "180 passengers spend the night in Marseille. By the hotel lobby, 41 of them have looked up EU261, and none of them has reached the part about medical diversions." }
       ] }
   ];
 

@@ -17,7 +17,7 @@
     bid: { title: "Roster requests", text: "Pilots rank the routes they want. Seniority and FILE decide who gets what. A refused request lands you on standby.", match: ["roster request", "roster requests", "Roster request", "Roster requests"] },
     crewing: { title: "Crewing", text: "The desk that runs the day: it calls standbys and changes trips. Rostering builds next month.", match: ["Crewing", "crewing"] },
     roster: { title: "Roster", text: "Your month of trips and days off, built by the rostering office.", match: ["roster", "rosters", "Roster", "rostering", "Rostering"] },
-    sector: { title: "Sector", text: "One takeoff and landing. A short-haul day is often four of them.", match: ["sector", "sectors"] },
+    sector: { title: "Sector", text: "One flight, from leaving the stand to parking at the next one. A short-haul day is often four of them.", match: ["sector", "sectors"] },
     report: { title: "Report", text: "Signing on for duty at the airport, about an hour before the first departure.", match: [] },
     outbound: { title: "Outbound", text: "The sector or sectors flying out from your home base.", match: ["OUTBOUND"] },
     turnaround: { title: "Turnaround", text: "The time on the ground at the far end before you fly straight back. It is short at a low-cost airline and about 50 minutes at a flag carrier. It is work, not rest.", match: ["TURNAROUND"] },
@@ -31,9 +31,9 @@
     purser: { title: "Purser", text: "The senior member of the cabin crew, in charge of the cabin.", match: ["purser", "Purser"] },
     sim: { title: "Sim", text: "The flight simulator, where failures are practised so they are not met for the first time at altitude.", match: ["sim", "simulator"] },
     v1: { title: "V1", text: "The speed past which a takeoff is no longer aborted. An engine fire here means you go.", match: ["V1"] },
-    deadhead: { title: "Positioning", text: "Travelling as a passenger to get to your next flight, also called deadheading. It counts as duty, not rest.", match: ["positioning", "Positioning", "deadhead", "Deadhead"] },
+    deadhead: { title: "Positioning", text: "Travelling as a passenger to get to your next flight, also called deadheading. It counts as duty, not rest, and as flight duty when you fly after it.", match: ["positioning", "Positioning", "deadhead", "Deadhead"] },
     fdm: { title: "Flight data monitoring", text: "The airline reads the flight recorder for anything the crew did not report.", match: ["Flight Data Monitoring", "FLIGHT DATA MONITORING"] },
-    upgrade: { title: "Upgrade check", text: "The simulator test for promotion to captain. Your odds depend on your skill and the choices you make during it.", match: ["upgrade", "command upgrade", "COMMAND UPGRADE"] },
+    upgrade: { title: "Upgrade check", text: "The command course for promotion to captain: a simulator check from the left seat, then line training and a final line check. Your odds depend on your skill and the choices you make during it.", match: ["upgrade", "command upgrade", "COMMAND UPGRADE"] },
   };
   const labelKey = (label) => Object.keys(GLOSSARY).find((k) => GLOSSARY[k].title.toUpperCase() === label);
   const esc = (x) => x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");

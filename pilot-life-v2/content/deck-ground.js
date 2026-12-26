@@ -198,8 +198,8 @@
           out: "Doors close on the minute. You eat the crew sandwich two hours later, with the checklist on your knee." }
       ] },
 
-    { id: "gnd_nightstop_minimum", beat: "ground", title: "TWELVE HOURS, DOOR TO DOOR", when: { route: ["overtime", "reserve"], level: ["sister", "short", "captain"] },
-      text: "A minimum nightstop: twelve hours from on blocks to report, and the hotel bus takes 35 minutes each way. The crew are going into town.",
+    { id: "gnd_nightstop_minimum", beat: "ground", title: "TEN HOURS, DOOR TO DOOR", when: { route: ["overtime", "reserve"], level: ["sister", "short", "captain"] },
+      text: "A minimum nightstop: ten hours from release to report, and the hotel bus takes 30 minutes each way. The crew are going into town.",
       options: [
         { label: "Dinner in town", fx: { friends: 6, morale: 4, rest: -7 },
           out: "Dinner is good and the bill arrives at 22:50. You get six hours' sleep and use all of them." },
