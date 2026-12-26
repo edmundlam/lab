@@ -144,7 +144,10 @@ const BEATS = {
   choose: (a, pv, ev) => ev && { title: ev.title, label: (ev.choices.find((c) => c.i === a.i) || {}).label, stamp: true },
   report: (a, pv, ev) => ev && { title: ev.title, label: (ev.report.styles.find((x) => x.id === a.style) || {}).label, stamp: true, style: a.style },
   bid: (a, pv, ev, view) => ({ title: "ROSTER BID", label: a.prefs.map((id) => (pv.bid.lines.find((l) => l.id === id) || {}).name).join(", then "), run: bidRun(a, pv, view) }),
-  off: (a, pv) => ({ title: "DAYS OFF", label: (pv.payslip.picks.find((k) => k.id === a.pick) || {}).label }),
+  off: (a, pv) => {
+    const name = (id) => (pv.payslip.picks.find((k) => k.id === id) || {}).label;
+    return { title: "DAYS OFF", label: a.days ? Object.entries(a.days).filter(([, n]) => n).map(([id, n]) => `${n}x ${name(id)}`).join(" + ") : name(a.pick) };
+  },
   skip: (a, pv) => ({ title: pv.skip.flash ? "FLASH TO RETIREMENT" : "YEARS PASS", label: (pv.skip.settings.find((x) => x.id === a.setting) || {}).label }),
   cross: (a, pv) => ({ title: "CROSSROADS", label: (pv.crossroads.options.find((o) => o.to === a.to) || {}).name }),
 };
@@ -513,8 +516,8 @@ function payslip(v) {
   const offReady = () => (p.free ? placed() === p.free : Object.keys(st.days).length === 1);
   const offText = () => p.picks.filter((k) => k.id in st.days && (st.days[k.id] || !p.free)).map((k) => (p.free ? st.days[k.id] + "x " : "") + k.label).join(" + ");
   const tapPick = (k) => { if (!p.free) st.days = { [k.id]: 0 }; else { if (placed() >= p.free) st.days = {}; st.days[k.id] = (st.days[k.id] || 0) + 1; } refresh(); };
-  const pickPips = p.picks.map(() => h("span", { class: "pips" }));
-  const pickBtns = p.picks.map((k, i) => opt({ key: String(i + 1), title: "DAYS OFF: " + k.label, sub: k.perSlotText + " per day, " + k.slotsText, onclick: () => tapPick(k), extra: pickPips[i] }));
+  const pickPips = p.picks.map(() => h("span", { class: "pips", "aria-hidden": "true" })), pickSr = p.picks.map(() => h("span", { class: "sr" }));
+  const pickBtns = p.picks.map((k, i) => opt({ key: String(i + 1), title: "DAYS OFF: " + k.label, sub: k.perSlotText + " per day, " + k.slotsText, onclick: () => tapPick(k), extra: h("span", {}, pickPips[i], pickSr[i]) }));
   const line = (l, r, cls) => h("div", { class: "oln " + (cls || "") }, h("span", { text: l }), h("span", { text: r }));
   function refresh() {
     const total = spent();
@@ -528,8 +531,8 @@ function payslip(v) {
     p.picks.forEach((k, i) => {
       const n = st.days[k.id] || 0, on = p.free ? n > 0 : k.id in st.days;
       pickBtns[i].classList.toggle("sel", on); pickBtns[i].setAttribute("aria-pressed", on);
-      pickBtns[i].setAttribute("aria-label", p.free ? `Days off: ${k.label}, ${n} of ${p.free} days` : `Days off: ${k.label}`);
-      pickPips[i].textContent = "■".repeat(n); pickPips[i].setAttribute("aria-hidden", "true");
+      pickSr[i].textContent = p.free ? `${n} of ${p.free} days on this.` : on ? "Chosen." : "";
+      pickPips[i].textContent = "■".repeat(n);
     });
     const cashAfter = cash - total + fx("cashFx"), monthly = fx("monthly") - st.cancel.reduce((a, it) => a + it.monthly, 0);
     order.replaceChildren(order.firstChild,
@@ -547,7 +550,7 @@ function payslip(v) {
     go.textContent = offReady() ? `CONFIRM${total ? " " + eur(total) : ""}${perMonth} AND END MONTH [ENTER]` : "CHOOSE YOUR DAYS OFF FIRST";
   }
   const fx = (k) => st.basket.reduce((a, it) => a + it[k], 0);
-  const offAction = () => { const e = Object.entries(st.days).filter(([, n]) => n); return e.length === 1 ? { t: "off", pick: e[0][0] } : { t: "off", days: st.days }; };
+  const offAction = () => { const e = Object.entries(st.days).filter(([, n]) => n); return e.length > 1 ? { t: "off", days: st.days } : { t: "off", pick: (e[0] || Object.keys(st.days))[0] }; };
   const buys = () => st.basket.slice().sort((a, b) => b.cashFx - a.cashFx).map((it) => ({ t: "buy", id: it.id }));
   go.addEventListener("click", () => { if (offReady()) doAct(offAction(), [...st.cancel.map((it) => ({ t: "cancel", id: it.id })), ...buys(), ...(st.pay ? [{ t: "pay", amount: st.pay }] : [])]); });
   const payRow = h("div", { class: "row" }, h("span", { class: "dim", text: `Debt payment (minimum ${eur(p.debtMin)} already taken):` }), payBtns.length ? payBtns : h("span", { class: "faint", text: "no spare cash" }));

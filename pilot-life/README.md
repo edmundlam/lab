@@ -57,4 +57,5 @@ node pilot-life/cli.js --seed 42 --moves "bg bonded; trait silver"
 ```
 
 The last line lists the legal moves. `--json` prints machine output, and `--debug` shows the effects applied.
+The legal-move line lists `off <pick>` (all free days on one pick). The engine also accepts a split such as `off home2+sleep1`, with counts that sum to the free days, and `off home0` when there are no free days.
 `node pilot-life/sim.js --trace 9` prints one bot run with all its text, which makes a text review cheap.

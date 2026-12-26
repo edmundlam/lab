@@ -1377,3 +1377,21 @@ test("a saved payslip without the stored crash falls back to computing it", () =
   assert.equal(E.getView(s).payslip.free, 2);
   assert.equal(E.act(s, { t: "off", days: { home: 1, gym: 1 } }).state.home > s.home, true);
 });
+
+test("a malformed split move is an illegal move, not a crash", () => {
+  for (const m of ["off +home2", "off home+2", "off home2+", "off home2++gym1"]) assert.throws(() => E.parseMove(m), /^Error: illegal:/, m);
+});
+
+test("the payslip text reads sensibly for no free days, one, and a crashed home day", () => {
+  const picks = (slots, crashed) => E.getView(dayOffSetup(slots, crashed)).payslip.picks;
+  const none = picks(1, 1).find((p) => p.id === "home").slotsText;
+  assert.match(none, /^No free days\./);
+  assert.match(none, /If you pick this, the crashed day still gives HOME \+3/);
+  assert.doesNotMatch(none, /x0|share out/);
+  assert.match(picks(3, 1).find((p) => p.id === "home").slotsText, /If any day goes here, the crashed day still gives HOME \+3 \(not added up across picks\)/);
+  assert.match(picks(4, 2).find((p) => p.id === "home").slotsText, /crashed days still give HOME/);
+});
+
+test("the glossary no longer says every free day goes on one thing", () => {
+  assert.doesNotMatch(C.glossary.daysoff.text, /on one thing/);
+});

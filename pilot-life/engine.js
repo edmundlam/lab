@@ -892,8 +892,8 @@
       case "cancel": return { t: "cancel", id: w[1] };
       case "pay": return { t: "pay", amount: n(w[1]) };
       case "off": {
-        if (!/\d$/.test(w[1])) return { t: "off", pick: w[1] };
-        return { t: "off", days: Object.fromEntries(w[1].split("+").map((x) => { const m = /^(.*?)(\d+)$/.exec(x); return [m[1], n(m[2])]; })) };
+        if (!/[\d+]/.test(w[1])) return { t: "off", pick: w[1] };
+        return { t: "off", days: Object.fromEntries(w[1].split("+").map((x) => { const m = /^(.+?)(\d+)$/.exec(x); if (!m) throw new Error("illegal: unknown move " + JSON.stringify(str)); return [m[1], n(m[2])]; })) };
       }
       case "amb": return { t: "amb", id: w[1] };
       case "x": return { t: "cross", to: w[1] };

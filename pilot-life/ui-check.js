@@ -265,6 +265,23 @@ async function checkPayslip({ page, sizeName, screens, seeds, kinds, rows, probl
   if ((await savedN(page)) < n0 + 1) problems.push(`payslip: Enter did not confirm on ${sizeName}`);
 }
 
+async function checkSplitDays({ page, sizeName, screens, problems }) {
+  // two taps on two different picks split the two free days; CONFIRM waits for both, and the result page names the split
+  await page.goto(`${PAGE}?seed=42&abs=2&moves=${encodeURIComponent(screens.payslip.join(";"))}`);
+  await page.waitForSelector("#screen .order");
+  const n0 = screens.payslip.length;
+  await page.keyboard.press("2");
+  if (!(await page.evaluate(() => document.querySelector("#screen .orderbar .go").disabled))) problems.push(`split: confirm enabled with a free day unplaced on ${sizeName}`);
+  await page.keyboard.press("3");
+  if (await page.evaluate(() => document.querySelector("#screen .orderbar .go").disabled)) problems.push(`split: confirm locked with every day placed on ${sizeName}`);
+  await page.keyboard.press("Enter");
+  await page.waitForSelector("#screen .receipt .fine", { state: "attached" });
+  const last = await page.evaluate(() => JSON.parse(localStorage.getItem("pilotlife.save")).moves.slice(-1)[0]);
+  if (!/^off \w+1\+\w+1$/.test(last)) problems.push(`split: saved move is "${last}" on ${sizeName}`);
+  if (!/1x .+ \+ 1x /.test(await page.innerText("#screen"))) problems.push(`split: the result page does not name both picks on ${sizeName}`);
+  if ((await savedN(page)) !== n0 + 1) problems.push(`split: move count after confirm on ${sizeName}`);
+}
+
 async function checkPayslipInRed({ page, sizeName, screens, seeds, kinds, rows, problems, dialog }) {
   // a payslip that opens in the red can still be confirmed with an empty basket (r13 H1)
   {
@@ -679,6 +696,7 @@ async function checkPrinter(browser, { screens, problems, consoleErrors }) {
     await checkReportForm(env);
     await checkPayslip(env);
     await checkPayslipInRed(env);
+    await checkSplitDays(env);
     await checkEnterOnFocus(env);
     await checkExplainers(env);
     await checkMenu(env);

@@ -1466,7 +1466,7 @@ const PILOT_CONTENT = {
     line: { title: "Line", text: "A month's pattern of flying you can bid for, such as earlies or a Caribbean rotation. Each shows its pay, tiredness and days off." },
     odds: { title: "Odds", text: "How likely you are to win a line. Seniority, fairness points and goodwill help; popular lines are harder. Fallback choices are a bit less likely than your first." },
     payx: { title: "Pay x", text: "Pay compared with a standard line. x1.10 is ten per cent more, x0.75 a quarter less." },
-    daysoff: { title: "Days off", text: "Free days this month. Busy lines leave fewer. You spend them all on one thing at payday." },
+    daysoff: { title: "Days off", text: "Free days this month. Busy lines leave fewer. At payday you can put them all on one pick, or split them between the picks offered." },
     xmas: { title: "Christmas", text: "In December the unpopular lines fly over Christmas, which hurts at home. Popular ones are harder to win." },
     ftl: { title: "FTL", match: ["FTL"], text: "Flight time limitations: the legal caps on how much a pilot may fly in a month and a year. A line marked FTL would take you over them, so you cannot bid for it." },
     haul: { title: "SH / LH", match: ["SHORT HAUL", "LONG HAUL", "short haul", "long haul"], text: "Short haul: several short flights a day around Europe, home most nights. Long haul: long intercontinental flights, with nights abroad and jet lag." },
