@@ -47,15 +47,18 @@
   function startFresh(seed, abs) { load(seed || randomSeed(), abs || G.abs, [], false); save(); }
 
   function doAct(action) {
+    // All or nothing: everything that can throw runs before G changes, so a failure leaves the screen bound to its state.
     const pv = G.view;
-    let r;
-    try { r = E.act(G.state, action); } catch (e) { return flash(e.message); }
+    let state, view, result;
+    try {
+      state = E.act(G.state, action).state; view = E.getView(state);
+      result = action.t !== "next" ? resultOf(pv.screen, action, view) : null;
+    } catch (e) { return flash(e.message); }
     if (action.t === "next") {
-      Object.assign(G, { sandbox: false, seed: r.state.seed, moves: [], prev: null, newBest: false, bestBefore: store.get("best", 0) });
+      Object.assign(G, { sandbox: false, seed: state.seed, moves: [], prev: null, newBest: false, bestBefore: store.get("best", 0) });
       history.replaceState(null, "", location.pathname);
     } else { G.moves.push(M.formatMove(action)); G.prev = pv.header; }
-    G.state = r.state; G.view = E.getView(G.state); G.bid = {};
-    G.result = action.t !== "next" ? resultOf(pv.screen, action, G.view) : null;
+    Object.assign(G, { state, view, result, bid: {} });
     if (G.result) $("#live").textContent = "Result: " + [...G.result.outcome, ...G.result.beats.map((b) => b.text)].join(" ");
     save();
     if (action.t === "home") track("run_start", { background: G.state.background, home: G.state.homeSetup, absurdity: G.abs });
