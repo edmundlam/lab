@@ -18,11 +18,9 @@
     // the rest are one-liners from lines.js. On trip cards (out cards excepted) fxScale multiplies balance-meter
     // effects and careerScale CAREER effects, so a 5-card trip moves the meters about as much as a 2-3 card one.
     // Skill, seniority and regard stay unscaled, so they build about twice as fast in FULL TRIP.
-    // cooldownScale multiplies card cooldowns (rounded, never below 2): 75 draws a run against about 131 trip cards repeat.
-    // careerScale also keeps the crossroads clock when new cards carry less CAREER than the decks' average. The content
-    // round cut balanced play's card CAREER a trip by about 28%, so both scales went up to put the first crossroads back
-    // near trips 5.3 (careerist), 6.2 (balanced) and 7.0 (lifeFirst). Raising careerPerTrip instead makes the
-    // crossroads a timer (pooled sd 0.84 at 14). Sim, n=1000: balanced check reach 31% highlights, 47% full; sd 1.16 and 1.02.
+    // cooldownScale multiplies card cooldowns (rounded, never below 2), so a run's draws do not repeat cards early.
+    // careerScale also keeps the crossroads clock when the decks' cards carry less CAREER than they did. Raising
+    // careerPerTrip instead would turn the crossroads into a timer; retune the scales after a content round.
     defaultMode: "highlights",
     modes: {
       highlights: { name: "HIGHLIGHTS", cardsPerTrip: [2, 3], fxScale: 1, careerScale: 1.5, cooldownScale: 1 },
@@ -115,7 +113,7 @@
       simRuns: 1000,                     // random runs used for card coverage
       // Per-mode overrides of the bands above. FULL TRIP keeps the 15 trips and plays five cards in each, so a run is
       // about twice as long (at most about 80 cards, 24 minutes). Five smaller cards a trip swing HOME less, so random
-      // play burns it out in 3-9% of runs (true rate 6.4%); the floor drops to 3% so n=300 sampling noise does not fail it.
+      // play burns it out in a few percent of runs; the floor is low so n=300 sampling noise does not fail it.
       byMode: { full: { medianMinutes: [10, 25], outRate: [0.03, 0.6] } }
     }
   };
