@@ -34,7 +34,7 @@
         out: "You start at the bottom of a longer list. The uniform is the same blue with a better hat." },
       { id: "short_long", from: "short", to: "long", label: "Take the A350 course",
         fx: { seniority: -20, rest: -4, home: -8, morale: 10 },
-        out: "Eight weeks of differences training. The main difference is where the cupholders are." },
+        out: "Eight weeks of CCQ course and line training. The biggest change is where the cupholders are." },
       { id: "short_captain", from: "short", to: "captain", check: true, label: "Apply for command",
         fx: { rest: -6, home: -4, file: 4 },
         out: "The application is in. Training sends a date, a reading list and a sense of doom in a PDF." },

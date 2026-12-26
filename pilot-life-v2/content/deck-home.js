@@ -18,10 +18,10 @@
       ] },
 
     { id: "home_long_sleep", beat: "home", title: "THE FOURTEEN-HOUR SLEEP", burner: "home", abs: 1,
-      text: "You get home at 09:00 and wake at 23:00. The house had a whole day without you and seems to have managed.",
+      text: "You get home at 09:00 and wake at 23:00. Home had a whole day without you and seems to have managed.",
       options: [
         { label: "Get up and join the evening", fx: { home: 6, rest: -5 },
-          out: "You eat dinner at midnight in a dressing gown and hear about the day. It sounds like a good day." },
+          out: "You eat dinner at midnight in a dressing gown and catch up on the day you slept through. It sounds like a good day." },
         { label: "Go back to sleep", fx: { rest: 8, home: -5, morale: -2 },
           out: "You sleep until Tuesday, which you think is Thursday." }
       ] },
@@ -116,7 +116,7 @@
           out: "You promise. Everybody has heard it before, including you." }
       ] },
 
-    { id: "home_party", beat: "home", title: "A PARTY ON SATURDAY", cast: "friend", burner: "friends",
+    { id: "home_party", beat: "home", title: "A PARTY ON SATURDAY", cast: "friend", burner: "friends", cooldown: 12,
       text: "{friend.name} is having a party on Saturday. You are rostered on a Saturday. You are always rostered on a Saturday.",
       options: [
         { label: "Swap and go", fx: { friends: 8, career: -4, rest: -3 },
@@ -139,7 +139,7 @@
       ] },
 
     { id: "home_five_a_side", beat: "home", title: "FIVE-A-SIDE, WEDNESDAY", burner: "friends", abs: 1,
-      text: "The crew-room five-a-side needs a keeper on Wednesday. You are free on a Wednesday, which has never happened before.",
+      text: "The crew-room five-a-side needs a keeper on Wednesday. You are free on a Wednesday, for once.",
       options: [
         { label: "Play", fx: { friends: 6, rest: -5, morale: 2 },
           out: "You concede nine goals and are named player of the match by a cabin crew vote." },
@@ -147,7 +147,7 @@
           out: "They find a keeper from the engineers. The engineers win." }
       ] },
 
-    { id: "home_old_friend", beat: "home", title: "WHAT DO YOU ACTUALLY DO", burner: "friends",
+    { id: "home_old_friend", beat: "home", title: "WHAT DO YOU ACTUALLY DO", burner: "friends", cooldown: 12,
       text: "An old friend who does not fly asks what you actually do all day. They mean it kindly.",
       options: [
         { label: "Tell the whole truth, 04:00 reports included", fx: { friends: 6, morale: -5 },
@@ -168,7 +168,7 @@
       ] },
 
     { id: "home_in_ink", beat: "home", title: "SATURDAY THE 14TH", burner: "home",
-      text: "The new roster is out. Saturday the 14th, six weeks away, is a day off, and you want to book something. Rosters change in disruption.",
+      text: "The new roster is out. Saturday the 14th, three weeks away, is a day off, and you want to book something. Rosters change in disruption.",
       options: [
         { label: "Book it, phone off on the day", fx: { home: 7, file: -3 },
           out: "On the 14th a storm cancels half the morning and crewing rings round the day-off list. A day off is yours, so your phone stays in a drawer. Next month, crewing remembers who picked up." },
@@ -178,7 +178,7 @@
           out: "Crewing rings on the 14th and you say yes. You had booked nothing, so nothing at home happens either." }
       ] },
 
-    { id: "home_staff_travel", beat: "home", title: "TWELVE SEATS FREE, ON THURSDAY", burner: "home",
+    { id: "home_staff_travel", beat: "home", title: "TWELVE SEATS FREE, ON THURSDAY", burner: "home", cooldown: 12,
       text: "Four days off and a long weekend in Porto. On Thursday, staff travel shows twelve free seats. Staff travel is standby: last to board, in priority order, and only if there is room.",
       options: [
         { label: "List on staff travel", fx: { morale: 4, rest: -5, home: -3 },
@@ -198,7 +198,7 @@
           out: "You watch fifteen others make new plans. Seville becomes a weekend in your kitchen, with {friend.name} and a bag of oranges from the airport shop." }
       ] },
 
-    { id: "home_move_away", beat: "home", title: "ONE FLIGHT FROM BASE", burner: "home", when: { noFlags: ["commuter"] }, cooldown: 99,
+    { id: "home_move_away", beat: "home", title: "ONE FLIGHT FROM BASE", burner: "home", when: { noFlags: ["commuter"], years: [0, 20] }, cooldown: 99,
       text: "Rent near base takes half your pay. A house with a garden costs less, one flight away and near family.",
       options: [
         { label: "Move, and commute in", fx: { home: 7, rest: -6, flag: ["commuter"] },

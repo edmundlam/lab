@@ -83,7 +83,7 @@
         "The crew bus to the car park leaves as you reach it. The next one is in forty minutes.",
         "You hand-fly the approach because the weather is perfect and the autopilot deserves a rest.",
         "The tug driver waves with the wrong hand. You wave back with both.",
-        "The cabin crew share the leftover first-class cheese on the way home. It is the best meal of the trip."
+        { text: "The cabin crew share the leftover business-class cheese on the way home. It is the best meal of the trip.", when: { level: ["long"] } }
       ],
       home: [
         "You crash for fourteen hours. When you wake you cannot say which day it is.",

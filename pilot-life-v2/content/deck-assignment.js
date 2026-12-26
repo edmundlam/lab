@@ -1,16 +1,16 @@
 /* Pilot Life v2 assignment deck: crewing, the company, and bid dilemmas. Data only. */
 (function () {
   const DECK = [
-    { id: "asg_roster_change", beat: "assignment", title: "YOUR ROSTER HAS CHANGED", cast: "crewing", abs: 1,
-      text: "YOUR ROSTER HAS CHANGED arrives at 23:04 on a day off. The subject line is in capitals. So is the body.",
+    { id: "asg_roster_change", beat: "assignment", title: "YOUR ROSTER HAS CHANGED", cast: "crewing", abs: 1, cooldown: 12,
+      text: "YOUR ROSTER HAS CHANGED arrives at 23:04. Tomorrow is a home standby day. The subject line is in capitals. So is the body.",
       options: [
         { label: "Read it now", fx: { rest: -4, file: 2, career: 4, regard: { crewing: 1 } },
-          out: "Your Thursday off is now a Zurich return. {crewing.name} logs your acknowledgement at 23:05, with thanks." },
+          out: "Your standby is now a Zurich return. {crewing.name} logs your acknowledgement at 23:05, with thanks." },
         { label: "Leave it until 09:00", fx: { morale: 5, rest: 3, file: -5 },
           out: "At 09:00 you learn you report at 10:10. You make it, unshaved, and crewing notes the unshaved." }
       ] },
 
-    { id: "asg_swap_price", beat: "assignment", title: "A SWAP, FOR A PRICE",
+    { id: "asg_swap_price", beat: "assignment", title: "A SWAP, FOR A PRICE", when: { noFlags: ["owes_christmas"] },
       text: "A colleague offers to take your Sunday four-sector early via Bilbao. They have done this before, and they have a price list.",
       options: [
         { label: "Owe them a Christmas", fx: { rest: 8, home: 3, morale: -4, flag: ["owes_christmas"] },
@@ -22,16 +22,16 @@
           out: "{friend.name} finds a first officer in the crew room who owes them a favour. You owe {friend.name} a dinner." }
       ] },
 
-    { id: "asg_xmas_cover", beat: "assignment", title: "COVER MY CHRISTMAS", cast: "captain", cooldown: 8,
-      text: "{captain.name} begs you to take their Christmas trip. They have brought a photo of their grandchildren as evidence.",
+    { id: "asg_xmas_cover", beat: "assignment", title: "COVER MY CHRISTMAS", cast: "fo", when: { level: ["sister", "short", "long"] }, cooldown: 8,
+      text: "{fo.name}, a first officer on your fleet, begs you to take their Christmas trip. They have brought a photo of their children as evidence.",
       options: [
-        { label: "Take it", fx: { home: -12, morale: -3, file: 2, career: 8, regard: { captain: 2 } },
-          out: "Christmas dinner comes in a foil tray over the Alps. {captain.name} sends a photo of theirs." },
-        { label: "Refuse", fx: { home: 6, file: -3, regard: { captain: -1 } },
-          out: "{captain.name} asks four other people, loudly, in the crew room." },
-        { label: "Ask them to cover your Boxing Day", when: { regard: { captain: [2, 99] } }, why: "Needs a captain who owes you one.",
-          fx: { home: 8, morale: 4, rest: -3, regard: { captain: -2 } },
-          out: "{captain.name} covers your Boxing Day and you cover their Christmas Eve. You both think you won." }
+        { label: "Take it", fx: { home: -12, morale: -3, file: 2, career: 8, regard: { fo: 2 } },
+          out: "Christmas dinner comes in a foil tray over the Alps. {fo.name} sends a photo of theirs." },
+        { label: "Refuse", fx: { home: 6, file: -3, regard: { fo: -1 } },
+          out: "{fo.name} asks four other first officers, loudly, in the crew room." },
+        { label: "Ask them to cover your Boxing Day", when: { regard: { fo: [2, 99] } }, why: "Needs a first officer who owes you one.",
+          fx: { home: 8, morale: 4, rest: -3, regard: { fo: -2 } },
+          out: "{fo.name} covers your Boxing Day and you cover their Christmas Eve. You both think you won." }
       ] },
 
     { id: "asg_trade_board", beat: "assignment", title: "THE TRADE BOARD", when: { level: ["long"] }, routes: ["long"],
@@ -79,7 +79,7 @@
           out: "Your letter is eight pages. The reply is two lines and grants you a few places, apparently to make the letters stop." }
       ] },
 
-    { id: "asg_licence_shirt", beat: "assignment", title: "LICENCE IN YESTERDAY'S SHIRT", cast: "crewing", cooldown: 99, abs: 1,
+    { id: "asg_licence_shirt", beat: "assignment", title: "LICENCE IN YESTERDAY'S SHIRT", cast: "crewing", when: { noFlags: ["commuter"] }, cooldown: 99, abs: 1,
       text: "It is 05:20. Your licence is in yesterday's shirt, and yesterday's shirt is in the wash.",
       options: [
         { label: "Taxi home", fx: { rest: -6, morale: -3, file: 2 },
@@ -102,11 +102,11 @@
       ] },
 
     { id: "asg_fuel_table", beat: "assignment", title: "THE FUEL LEAGUE TABLE", cast: "chief", abs: 1,
-      text: "{chief.name} emails the extra-fuel league table to every pilot. You are an outlier, highlighted in a colour.",
+      text: "{chief.name} emails the extra-fuel league table to every pilot, by sector flown. The captain signs for the fuel, and yours are the sectors highlighted in a colour.",
       options: [
-        { label: "Keep carrying extra", fx: { file: -6, rest: 3, morale: 2, flag: ["fuel_outlier", "fuel_table"] },
+        { label: "Keep asking for extra", fx: { career: -6, rest: 3, morale: 2, flag: ["fuel_outlier", "fuel_table"] },
           out: "The fuel office adds you to a newsletter. You are the newsletter." },
-        { label: "Take the minimum from now on", fx: { file: 3, career: 12, rest: -5, flag: ["fuel_table"] },
+        { label: "Ask for the minimum from now on", fx: { rest: -5, morale: -3, flag: ["fuel_table"] },
           out: "You land with exactly the planned fuel and a slightly faster pulse. The fuel office sends a smiley, inside a spreadsheet." }
       ] },
 
@@ -127,7 +127,7 @@
         { label: "Sit by the phone in uniform", fx: { rest: -6, home: -6, file: 4 },
           out: "The phone rings once. It is a survey about your last flight." },
         { label: "Breakfast out, phone face up", fx: { home: 6, morale: 3, file: -4 },
-          out: "The call comes as the toast arrives. You eat it in the car, on the way to Billund, and report eleven minutes late." },
+          out: "The call comes as the toast arrives. You eat it in the car on the way to the airport and report eleven minutes late." },
         { label: "Change into jeans and hope", fx: { morale: 6, rest: 2, file: -6 },
           out: "Ten minutes later crewing calls with a Bilbao turn. You put the uniform back on with the buttons wrong." }
       ] },
@@ -144,7 +144,7 @@
           out: "{crewing.name} writes something on a sticky note and puts it on your folder." }
       ] },
 
-    { id: "asg_christmas_due", beat: "assignment", title: "25 DECEMBER, AS AGREED", when: { flags: ["owes_christmas"] }, cooldown: 99,
+    { id: "asg_christmas_due", beat: "assignment", title: "25 DECEMBER, AS AGREED", when: { flags: ["owes_christmas"] },
       text: "The calendar invite from the Bilbao swap has come due. Your colleague would like their Christmas, and has attached a photo of their turkey.",
       options: [
         { label: "Fly their Christmas", fx: { home: -10, morale: -3, file: 3, career: 4, unflag: ["owes_christmas"] },
@@ -156,10 +156,10 @@
       ] },
 
     { id: "asg_ccq", beat: "assignment", title: "VOLUNTEERS WANTED", when: { level: ["short"] }, cooldown: 99,
-      text: "Training wants volunteers for an early A350 course. Eight days of differences, starting Monday.",
+      text: "Training wants volunteers for an early A321neo differences course. Two days, starting Monday.",
       options: [
         { label: "Volunteer", fx: { career: 14, rest: -8, home: -4 },
-          out: "Eight days of differences training. The main difference is where the cupholders are." },
+          out: "Two days of differences training. The main difference is where the cupholders are." },
         { label: "Not now", fx: { rest: 4, career: -4 },
           out: "Training finds a keener volunteer and thanks you for not wasting the slot." }
       ] },
@@ -232,7 +232,7 @@
           out: "{crewing.name} says nothing, then says \"Eat early.\" At 18:00 it is a 06:10 report. You eat at 18:30 with {friend.name}, who is annoyed about the time." }
       ] },
 
-    { id: "asg_reroute", beat: "assignment", title: "VIA TURIN AND BILBAO", cast: "crewing", when: { route: ["short"] }, routes: ["short"],
+    { id: "asg_reroute", beat: "assignment", title: "VIA TURIN AND BILBAO", cast: "crewing", when: { route: ["short"] }, routes: ["short"], cooldown: 12,
       text: "You sign on at 12:40 for a double Geneva there-and-back, finishing at 21:30. While you read the flight pack, {crewing.name} rings. Another aircraft has gone technical, so after the first there-and-back you go via Turin and Bilbao. The new finish is 22:50.",
       options: [
         { label: "Fine, send it over", fx: { rest: -6, file: 3, career: 4, regard: { crewing: 1 } },
