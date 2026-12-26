@@ -304,8 +304,7 @@
     s.pending = s.pending.filter((p) => p.due > s.turn);
     for (const p of due) if (!q.includes(p.id) && holds(s, eventById(p.id).when, {})) q.push(p.id);
     const reserve = s.award.id === "reserve";
-    const busy = !reserve && q.length > 0 && rnd(s) < 0.6;
-    const drawn = busy ? null : (reserve && rnd(s) < 0.7 && drawEvent(s, s.award.tags, "reserve")) || drawEvent(s, s.award.tags);
+    const drawn = (reserve && rnd(s) < 0.7 && drawEvent(s, s.award.tags, "reserve")) || drawEvent(s, s.award.tags);
     if (drawn) q.push(drawn);
     s.queue = q;
   }
@@ -746,10 +745,9 @@
   function doCross(s, to) {
     clearBoss(s);
     if (to === "gulf") { s.ending = "gulf"; return finish(s); }
-    say(s, to === "quit" ? "cross.quit" : to === "stay" ? "cross.stay" : "cross.move");
-    if (to === "quit") { s.flags.quit = 1; s.phase = "FLASH"; return enterSkip(s); }
-    if (to === "stay") addBar(s, "morale", 5);
-    else moveTo(s, CROSS.find((r) => r.to === to && r.from.includes(s.position)));
+    if (to === "quit") { say(s, "cross.quit"); s.flags.quit = 1; s.phase = "FLASH"; return enterSkip(s); }
+    if (to === "stay") { say(s, "cross.stay"); addBar(s, "morale", 5); }
+    else { moveTo(s, CROSS.find((r) => r.to === to && r.from.includes(s.position))); say(s, "cross.move"); }
     s.stage += 1;
     s.turnInStage = 1;
     s.prep = 0;

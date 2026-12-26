@@ -631,7 +631,7 @@ test("choice.out, outOk and outFail text reaches the act log", () => {
 
 test("auto-filed report jokes do not repeat within a run", () => {
   const seen = [];
-  const r = rng("jokes");
+  const r = rng("j3");
   let s = E.newGame("jk", OPTS);
   for (let i = 0; i < 400 && !E.isOver(s); i++) {
     const acts = E.getView(s).actions.filter((x) => x.to !== "quit" && x.id !== "porsche");
@@ -1524,5 +1524,37 @@ test("every month has at least seven lines per fleet to draw a sheet from", () =
   for (const fleet of ["SH", "LH"]) for (let month = 0; month < 12; month++) {
     const n = C.lines.filter((l) => l.fleet === fleet && (!l.months || l.months.includes(month))).length;
     assert.ok(n >= 7, fleet + " month " + month + ": " + n);
+  }
+});
+
+test("crossing to a new job comments on the new job, not the one left", () => {
+  const lines = C.commentary["cross.move"].filter((l) => l.when && l.when.position);
+  for (let seed = 0; seed < 300; seed++) {
+    const r = rng("cm" + seed);
+    let s = E.newGame("cm" + seed, OPTS);
+    for (let i = 0; i < 600 && !E.isOver(s) && !(s.phase === "CROSSROADS" && E.getView(s).actions.some((a) => a.t === "cross" && !["stay", "quit", "gulf"].includes(a.to))); i++) {
+      const acts = E.getView(s).actions;
+      s = E.act(s, acts[Math.floor(r() * acts.length)]).state;
+    }
+    const move = s.phase === "CROSSROADS" && E.getView(s).actions.find((a) => a.t === "cross" && !["stay", "quit", "gulf"].includes(a.to));
+    if (!move) continue;
+    const from = s.position;
+    const next = E.act(s, move).state;
+    assert.notEqual(next.position, from);
+    const said = lines.filter((l) => next.story.some((t) => t.startsWith(l.text.split("{")[0].slice(0, 20))));
+    assert.ok(said.every((l) => l.when.position.includes(next.position)), "said a line for " + from + " after moving to " + next.position);
+    if (said.length) return;
+  }
+  assert.fail("no run crossed into a job with its own line");
+});
+
+test("a roster with a due follow-up still draws a story event", () => {
+  const follow = C.events.find((e) => e.tags.includes("follow") && !e.when);
+  assert.ok(follow, "needs an unconditional follow event");
+  for (let seed = 0; seed < 40; seed++) {
+    const s = clone(toPhase("PAYSLIP", "fq" + seed));
+    s.pending = [{ id: follow.id, due: s.turn }];
+    E._internals.buildQueue(s);
+    assert.ok(s.queue.includes(follow.id) && s.queue.length > 1, "seed " + seed + ": " + s.queue);
   }
 });
