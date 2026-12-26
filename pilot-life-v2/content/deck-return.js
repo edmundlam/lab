@@ -47,9 +47,9 @@
       text: "Thunderstorms at the hub. You are holding with fuel at the planned minimum, and the approach is not getting any shorter.",
       options: [
         { label: "Declare minimum fuel and divert", fx: { rest: -6, home: -5, file: 4 },
-          out: "You land in Bremen with your reserve intact and 180 people who wanted Paris." },
+          out: "You land in Brussels with your reserve intact and 180 people who wanted Paris." },
         { label: "One more lap", fx: { career: 8, rest: -4, morale: -4 },
-          out: "The approach comes on the last lap. FDM counts the fuel for you, in minutes, in an email." }
+          out: "The approach comes on the last lap. FDM flags the fuel, and the gatekeeper rings to ask about it, in minutes." }
       ] },
 
     { id: "ret_laser", beat: "return", title: "GREEN LASER", abs: 1, cooldown: 99,
@@ -82,14 +82,14 @@
       ] },
 
     { id: "ret_rest_seat", beat: "return", title: "7K HAS A PHONE", when: { level: ["long"] }, abs: 3, cooldown: 99,
-      text: "Your crew rest seat is a curtained business-class seat, and 7K is photographing you asleep.",
+      text: "The bunk is unserviceable today, so your crew rest is a curtained business-class seat, and 7K is photographing you asleep.",
       options: [
         { label: "Wave", fx: { morale: 5, file: -5, flag: ["famous"] },
           out: "The caption reads WHO IS FLYING THE PLANE. Two other pilots are, but that does not trend." },
         { label: "Pretend to be a passenger", fx: { rest: 5, morale: -3 },
           out: "You ask 7K for a blanket. 7K gives you one." },
         { label: "Move to the galley", fx: { rest: -5, friends: 5, morale: 2 },
-          out: "You sit on a jump seat by the ovens. The crew feed you the first-class cheese." }
+          out: "You sit on a jump seat by the ovens. The crew feed you the business-class cheese." }
       ] },
 
     { id: "ret_snore", beat: "return", title: "ABOVE ROW 2", cast: "captain", when: { level: ["long"] }, routes: ["long"],
@@ -136,7 +136,7 @@
       text: "Taxiing in at 16:50, forty seconds from the stand, row 3 stands up and opens a locker. Rows 4 to 30 follow, in a wave.",
       options: [
         { label: "Stop, and make the PA", fx: { file: 2, morale: -3 },
-          out: "You stop on the taxiway and say you will continue when everyone is seated. They sit, slowly, like a jury. The purser logs it as handled." },
+          out: "The aircraft stops on the taxiway, and you tell the cabin it will move when everyone is seated. They sit, slowly, like a jury. The purser logs it as handled." },
         { label: "Let it go", fx: { morale: 2, file: -3 },
           out: "A wheelie case from 3C meets 4C at four knots. The purser's report asks where the seatbelt sign was. It was on." }
       ] },

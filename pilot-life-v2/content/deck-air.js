@@ -69,9 +69,9 @@
     { id: "air_dog_hold", beat: "air", title: "DOG IN THE HOLD", when: { level: SHORT_LEVELS },
       text: "There is a dog in the hold, it is 31 degrees on the apron, and the take-off slot is in 40 minutes.",
       options: [
-        { label: "Ground air, lose the slot", fx: { file: -5, morale: 6 },
-          out: "The dog arrives cool and an hour late. Ops sends you the cost of the slot, itemised." },
-        { label: "Depart now", fx: { morale: -8, career: 10 },
+        { label: "Have the dog offloaded to wait in the cool", fx: { file: -5, morale: 6 },
+          out: "The dog waits in the cargo office with the air conditioning on. Loading it again costs the slot, and ops sends you the cost of the slot, itemised." },
+        { label: "Board it and go, hold ventilation on", fx: { morale: -8, career: 10 },
           out: "The dog is fine. You check the hold temperature eleven times anyway." }
       ] },
 
@@ -143,7 +143,7 @@
         { label: "Go around and divert", fx: { rest: -6, file: 8, morale: -2 },
           out: "The stream's chat calls you a coward. Training sends a two-word email: \"Nice decision.\"" },
         { label: "Land it", fx: { morale: 6, career: 10, file: -6 },
-          out: "It is the smoothest landing of your week. The stream gives it a seven, and the FDM team watches it with the sound on." }
+          out: "It is the smoothest landing of your week. The stream gives it a seven. FDM gets the numbers, de-identified, and gives it a different one." }
       ] },
 
     { id: "air_seagull", beat: "air", title: "SEAGULL ON THE FLIGHT DECK", when: { level: SHORT_LEVELS }, abs: 3, cooldown: 12,
@@ -187,14 +187,14 @@
       ] },
 
     { id: "air_applause", beat: "air", title: "APPLAUSE, REGRETTABLE", cast: "captain", when: { level: FO_LEVELS }, abs: 1,
-      text: "The passengers clap your landing. The FDM team will email you about it, and {captain.name} is not clapping.",
+      text: "The passengers clap your landing. The FDM data will flag it, and {captain.name} is not clapping.",
       options: [
         { label: "PA: \"That was the captain\"", fx: { morale: -3, file: 3, regard: { captain: -1 } },
           out: "The passengers thank {captain.name} at the door, one by one. {captain.name} smiles at every one of them and none at you." },
         { label: "Bow at the door", fx: { morale: 8, file: -4 },
           out: "Row 12 asks for a selfie. Row 13 asks if the bump was normal." },
         { label: "Debrief it honestly", fx: { skill: 3, morale: -4, file: 3 },
-          out: "You both agree it was firm. The FDM email agrees more firmly." }
+          out: "You both agree it was firm. A week later the FDM gatekeeper rings, and agrees more firmly." }
       ] },
 
     { id: "air_set_tone", beat: "air", title: "YOU SET THE TONE", cast: "fo", when: { level: ["captain"] },
@@ -218,7 +218,7 @@
       ] },
 
     { id: "air_atc_strike", beat: "air", title: "FRENCH ATC STRIKE", when: { level: SHORT_LEVELS }, abs: 1,
-      text: "French air traffic control is on strike. You are overflying France, or rather you are not.",
+      text: "French air traffic control is on strike. Your route crosses French airspace, or rather it does not.",
       options: [
         { label: "Let them wait in the terminal", fx: { morale: 5, file: -4 },
           out: "The cabin cheers up in the terminal. Reboarding takes 40 minutes, and two of them are in duty-free when the slot comes." },
@@ -261,7 +261,7 @@
           out: "They board at 11:46. You reach the runway outside the slot window, and the new slot is 13:20." }
       ] },
 
-    { id: "air_tankering", beat: "air", title: "FUEL FOR THE WAY BACK", cast: "captain", when: { level: FO_LEVELS },
+    { id: "air_tankering", beat: "air", title: "FUEL FOR THE WAY BACK", cast: "captain", when: { level: ["sister", "short"] },
       text: "{captain.name} wants 3.4 tonnes over the flight plan. To you it looks like a lot of fuel to carry to Agadir.",
       options: [
         { label: "Ask why before engine start", fx: { rest: -2, morale: 3, file: -2, skill: 3, regard: { captain: 1 } },

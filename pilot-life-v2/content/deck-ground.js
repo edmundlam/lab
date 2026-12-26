@@ -3,26 +3,26 @@
 (function () {
   const AWAY = { route: ["long", "overtime", "reserve"] }, SHORT = { route: ["short"] };
   const DECK = [
-    { id: "gnd_hotel_bar", beat: "ground", title: "THE CREW HOTEL BAR, 23:40", when: { ...AWAY, homeSetup: ["single"] }, cooldown: 7,
-      text: "The crew hotel bar, 23:40. The cabin crew are buying and somebody has found the karaoke remote. Report is at 07:00.",
+    { id: "gnd_hotel_bar", beat: "ground", title: "THE CREW HOTEL BAR, 20:40", when: { ...AWAY, homeSetup: ["single"] }, cooldown: 7,
+      text: "The crew hotel bar, 20:40. The cabin crew are buying and somebody has found the karaoke remote. Report is at 07:00.",
       options: [
         { label: "Go up to bed", fx: { rest: 6, friends: -4, morale: -2 },
-          out: "You are asleep by 00:10. The group chat reports a karaoke version of the safety briefing, and you miss it." },
+          out: "You are asleep by 21:30. The group chat reports a karaoke version of the safety briefing, and you miss it." },
         { label: "One drink, then bed", fx: { friends: 4, morale: 3, rest: -3 },
-          out: "One drink, one good story, bed by 00:30. Nobody can fault the plan." },
+          out: "One drink, one good story, bed by 21:45. That is more than ten hours bottle to throttle, and nobody can fault the plan." },
         { label: "See where the night goes", fx: { friends: 8, morale: 6, rest: -10, career: -3 },
-          out: "The night goes to a second bar, a taxi and a kebab. You arrive at 07:00 in sunglasses and a good mood." }
+          out: "You switch to lime and soda at 21:00, as the rule says, and the night goes on anyway: a second bar, a taxi and a kebab. You arrive at 07:00 in sunglasses and a good mood." }
       ] },
 
-    { id: "gnd_hotel_bar_partnered", beat: "ground", title: "THE CREW HOTEL BAR, 23:40", when: { ...AWAY, homeSetup: ["partnered", "kids"] }, cooldown: 7,
-      text: "The crew hotel bar, 23:40. Someone from the crew keeps finding reasons to sit next to you, and your phone is face up with a photo of home on it.",
+    { id: "gnd_hotel_bar_partnered", beat: "ground", title: "THE CREW HOTEL BAR, 20:40", when: { ...AWAY, homeSetup: ["partnered", "kids"] }, cooldown: 7,
+      text: "The crew hotel bar, 20:40. Someone from the crew keeps finding reasons to sit next to you, and your phone is face up with a photo of home on it.",
       options: [
         { label: "Go up to bed", fx: { rest: 6, home: 2, friends: -4, morale: -2 },
-          out: "You send a goodnight message and are asleep by 00:10. Nobody at the bar remembers you left." },
+          out: "You send a goodnight message and are asleep by 21:30. Nobody at the bar remembers you left." },
         { label: "One drink, then bed", fx: { friends: 4, morale: 3, rest: -3 },
-          out: "One drink, one good story, bed by 00:30, having mentioned home four times." },
+          out: "One drink, one good story, bed by 21:45, having mentioned home four times." },
         { label: "See where the night goes", fx: { friends: 6, morale: 8, rest: -8, plant: { card: "skel_bar_photo", in: [1, 2] } },
-          out: "The night is a lot of laughing and a little more. Nobody mentions it at breakfast, least of all you." }
+          out: "The night is lime and soda after 21:00, a lot of laughing and a little more. Nobody mentions it at breakfast, least of all you." }
       ] },
 
     { id: "gnd_karaoke", beat: "ground", title: "SUSPICIOUSLY COOL FO", when: AWAY, cast: "fo",
@@ -100,7 +100,7 @@
           out: "The cabin crew take over the video and are brilliant. You hold the ring light for three hours." }
       ] },
 
-    { id: "gnd_spare_room", beat: "ground", title: "A SPARE ROOM IN LISBON", when: AWAY, cast: "friend", burner: "friends",
+    { id: "gnd_spare_room", beat: "ground", title: "A SPARE ROOM IN LISBON", when: { route: ["overtime", "reserve"], level: ["sister", "short", "captain"] }, cast: "friend", burner: "friends",
       text: "{friend.name} lives in Lisbon now and has a spare room on your layover. The crew hotel is by the ring road.",
       options: [
         { label: "Stay at {friend.name}'s", fx: { friends: 8, rest: -4, regard: { friend: 1 } },
@@ -130,7 +130,7 @@
       ] },
 
     { id: "gnd_market", beat: "ground", title: "CHRISTMAS MARKET LAYOVER", when: AWAY, cooldown: 8,
-      text: "Mulled wine in paper cups and a crew dinner that runs to 22:00. Nobody mentions the report time.",
+      text: "Mulled wine in paper cups for the cabin crew, hot apple juice for the pilots, and a crew dinner that runs to 22:00. Nobody mentions the report time.",
       options: [
         { label: "Stay out with the crew", fx: { friends: 6, morale: 4, rest: -6 },
           out: "You learn the purser's life story and a song in German. Report is at 06:00, and you are there, mostly." },
@@ -149,13 +149,13 @@
           out: "You carry two boxes up the airstairs in the rain. The purser decides you are one of the good ones." }
       ] },
 
-    { id: "gnd_turn_fuel", beat: "ground", title: "POUNDS OR KILOS", when: SHORT,
-      text: "The fuel docket says 4,200. You asked for 4,200 kilos. The bowser driver is a pounds man.",
+    { id: "gnd_turn_fuel", beat: "ground", title: "LITRES OR KILOS", when: SHORT,
+      text: "The fuel docket says 5,250 litres. You asked for 4,200 kilos. The specific gravity box on the docket is blank.",
       options: [
         { label: "Check the uplift line by line", fx: { rest: -5, file: 5 },
-          out: "It was kilos. You lose the slot by six minutes and keep a clean docket." },
+          out: "The SG is 0.80, so 5,250 litres is 4,200 kilos. You lose the slot by six minutes and keep a clean docket." },
         { label: "Sign it and go", fx: { career: 8, file: -5 },
-          out: "It was kilos, this time. Fuel ops would like a word about \"this time\"." }
+          out: "The sum works out, this time. Fuel ops would like a word about \"this time\"." }
       ] },
 
     { id: "gnd_turn_crew_room", beat: "ground", title: "FORTY MINUTES IN CLERMONT-FERRAND", when: SHORT,
@@ -187,8 +187,8 @@
           out: "Ground staff take the bag. {purser.name} watches it go and says nothing about the lizard, pointedly." }
       ] },
 
-    { id: "gnd_turn_pick_two", beat: "ground", title: "25 MINUTES, FOUR JOBS", when: SHORT, cast: "purser",
-      text: "Fourth sector of six, 25 minutes on stand. Security check, cabin tidy, catering count and boarding share the same 25 minutes. Lunch does not fit.",
+    { id: "gnd_turn_pick_two", beat: "ground", title: "25 MINUTES, FOUR JOBS", when: { ...SHORT, level: ["sister"] }, cast: "purser",
+      text: "Third turn of the day, 25 minutes on stand. Security check, cabin tidy, catering count and boarding share the same 25 minutes. Lunch does not fit.",
       options: [
         { label: "Eat, and board a few minutes late", fx: { rest: 4, morale: 2, file: -4 },
           out: "You eat a cold pasta salad in four minutes. Boarding starts late and the delay code has your name on it." },
