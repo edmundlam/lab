@@ -1,5 +1,6 @@
 /* Pilot Life v2 special cards: the upgrade check, the out cards and the skeletons. Data only.
-   Check cards carry `step` (1 briefing, 2 failure scenario, 3 debrief); their options add `check` points to the score.
+   Check cards carry `step` (1 preparation, 2 sim scenario, 3 debrief or line phase); their options add `check` points to the score.
+   The engine picks one card per step at random, ignoring card `when` and `abs`, so every check card must suit any upgrade candidate.
    Out cards carry `burner`, the burner that just went out. Skeleton cards come only through `planted`. */
 (function () {
   const DECK = [
@@ -34,6 +35,38 @@
           out: "Your story ends with you being right, which you were. The board does not like that ending." },
         { label: "Offer {examiner.name} a biscuit", when: { absurdity: 2 }, fx: { friends: 4, file: -5, check: 3, regard: { examiner: 1 } },
           out: "{examiner.name} takes one and records it under \"malfunctions handled\"." }
+      ] },
+    { id: "chk_lpc_prep", beat: "check", step: 1, title: "COMMAND UPGRADE: TWO DAYS OFF", cast: "examiner",
+      text: "Your command OPC is on Thursday, four months after your last OPC. That one was from the right seat. This one is four hours from the left, with {examiner.name} behind you. You have Tuesday and Wednesday off.",
+      options: [
+        { label: "Spend both days at the kitchen table", fx: { home: -6, rest: -3, check: 6 },
+          out: "The quick reference handbook takes over the kitchen table until midnight, twice. By Wednesday you can fly the emergency descent from memory, and nobody at home asks what's for dinner any more." },
+        { label: "Trust your line flying", fx: { home: 4, morale: -3, check: 3 },
+          out: "You spend two real days off at home. At 03:00 on Thursday you wake up sure you have forgotten the emergency descent. You have not, quite." }
+      ] },
+    { id: "chk_support_pilot", beat: "check", step: 2, title: "COMMAND UPGRADE: THE SUPPORT PILOT", cast: "examiner",
+      text: "Your right seat for the command sim is a support pilot, a line first officer borrowed for the day. They talk you through every selection a second before you make it, in a language {examiner.name} does not speak.",
+      options: [
+        { label: "Ask them to wait for your calls", fx: { friends: -3, morale: -2, check: 6 },
+          out: "You ask to make the calls yourself. The engine failure takes you longer, and every slow second is on the recording. The support pilot is quiet for the rest of the session and in the crew room afterwards." },
+        { label: "Let them talk", fx: { friends: 4, morale: -5, check: 5 },
+          out: "The support pilot calls every turn before you think of it. {examiner.name} writes \"outstanding CRM\" twice. You buy them a beer and wonder which of you passed." }
+      ] },
+    { id: "chk_line_training", beat: "check", step: 3, title: "COMMAND UPGRADE: LINE TRAINING",
+      text: "Line training from the left seat, with passengers and a training captain in the right seat. Each sector ends with a report form, and the form has a box marked \"command presence\". Today is four sectors with a crosswind at the last stop.",
+      options: [
+        { label: "Fly it the way you would alone", fx: { home: 3, file: -2, check: 3 },
+          out: "You say little, decide early and go around once at the last stop. You are home by 20:30. The report says \"sound decisions\" and \"could verbalise more\", and goes on your training file." },
+        { label: "Fly it for the report", fx: { rest: -4, file: 3, check: 5 },
+          out: "You brief every threat out loud, including a seagull, and each debrief runs twenty minutes. The training captain writes \"thorough\" and recommends you for the line check. You get home at 22:10." }
+      ] },
+    { id: "chk_line_check", beat: "check", step: 3, title: "COMMAND UPGRADE: THE FINAL LINE CHECK",
+      text: "The final line check. The checker is on the jump seat writing down every call, including the fuel. Flight planning has filed the minimum, and the destination forecast has thunderstorms from 18:00.",
+      options: [
+        { label: "Take 800 kg extra for the storms", fx: { file: -3, rest: 2, check: 5 },
+          out: "You hold for twelve minutes, land with fuel to spare and sleep well. The checker writes \"sound reasoning\". The monthly fuel report puts your name in red." },
+        { label: "Take the flight plan figure", fx: { file: 3, morale: -4, check: 2 },
+          out: "You watch the fuel gauge for twelve minutes in the hold and land on the planned figure. The checker writes \"accepted the plan\". The fuel report has no complaints." }
       ] },
 
     // Out cards: planted due now when HOME or FRIENDS first reaches 0.
