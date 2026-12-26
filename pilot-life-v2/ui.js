@@ -1,0 +1,255 @@
+/* Pilot Life v2 UI: the only DOM code. It renders getView, sends actions from view.actions, and saves {seed, absurdity, moves}.
+   There is no game logic here: every number and word on screen comes from the view. */
+(function () {
+  "use strict";
+  const P = globalThis.PL2, E = P.engine.createEngine(P.CONTENT), M = P.moves, V = P.view;
+  const $ = (s) => document.querySelector(s);
+  const h = (t, a, ...k) => {
+    const e = document.createElement(t);
+    if (a) for (const [n, v] of Object.entries(a)) {
+      if (v == null || v === false) continue;
+      if (n === "class") e.className = v; else if (n === "text") e.textContent = v;
+      else if (n.startsWith("on")) e.addEventListener(n.slice(2), v); else e.setAttribute(n, v === true ? "" : v);
+    }
+    for (const c of k.flat()) if (c != null && c !== false) e.append(c);
+    return e;
+  };
+  const gloss = P.gloss.createGloss({ $, h });
+  const rich = gloss.rich;
+
+  // ------------------------------------------------------------ storage (one key per thing, v1 style)
+  const store = {
+    get(k, d) { try { return JSON.parse(localStorage.getItem("pilotlife2." + k)) ?? d; } catch (e) { return d; } },
+    set(k, v) { try { localStorage.setItem("pilotlife2." + k, JSON.stringify(v)); } catch (e) { /* private mode */ } },
+  };
+  const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const S = { print: "normal", ...(reduced ? { print: "off" } : {}), ...store.get("settings", {}) };
+  const PRINTS = ["normal", "fast", "off"];
+
+  // ------------------------------------------------------------ analytics: run_start and run_end only, never from replays
+  function track(name, data) {
+    if (G.sandbox) return;
+    try { if (window.umami && typeof window.umami.track === "function") window.umami.track(name, data); } catch (e) { /* analytics must never break play */ }
+  }
+  const yearsBucket = (n) => (n < 10 ? "<10" : n < 20 ? "10-19" : n < 30 ? "20-29" : "30+");
+
+  // ------------------------------------------------------------ run session
+  const G = { seed: "", abs: 2, moves: [], sandbox: false, state: null, view: null, prev: null, bid: {}, newBest: false, bestBefore: 0, timers: [] };
+  const randomSeed = () => String(Math.floor(Math.random() * 1e6));
+  const parseAbs = (x) => (["1", "2", "3"].includes(String(x)) ? Number(x) : null);
+  const save = () => { if (!G.sandbox) store.set("save", { seed: G.seed, absurdity: G.abs, moves: G.moves }); };
+
+  function load(seed, abs, moves, sandbox) {
+    let state = E.newGame(String(seed), { absurdity: abs });
+    for (const m of moves) state = E.act(state, M.parseMove(m)).state;
+    Object.assign(G, { seed: String(seed), abs, moves: moves.slice(), sandbox, state, view: E.getView(state), prev: null, bid: {}, newBest: false, bestBefore: store.get("best", 0) });
+  }
+  const parseMoves = (s) => String(s || "").split(";").map((x) => x.trim()).filter(Boolean);
+  function startFresh(seed, abs) { load(seed || randomSeed(), abs || G.abs, [], false); save(); }
+
+  function doAct(action) {
+    const pv = G.view;
+    let r;
+    try { r = E.act(G.state, action); } catch (e) { return flash(e.message); }
+    if (action.t === "next") {
+      Object.assign(G, { sandbox: false, seed: r.state.seed, moves: [], prev: null, newBest: false, bestBefore: store.get("best", 0) });
+      history.replaceState(null, "", location.pathname);
+    } else { G.moves.push(M.formatMove(action)); G.prev = pv.header; }
+    G.state = r.state; G.view = E.getView(G.state); G.bid = {};
+    save();
+    if (action.t === "home") track("run_start", { background: G.state.background, home: G.state.homeSetup, absurdity: G.abs });
+    if (G.view.screen.kind === "end" && pv.screen.kind !== "end") onEnd();
+    render();
+  }
+  function onEnd() {
+    const sc = G.view.screen, best = store.get("best", 0);
+    G.bestBefore = best;
+    if (!G.sandbox && sc.years > best) { store.set("best", sc.years); G.newBest = true; }
+    track("run_end", { ending: sc.ending.id, cause: sc.cause, years: yearsBucket(sc.years) });
+  }
+  const act = (pred) => G.view.actions.find(pred);
+  const chooseAction = (i) => act((a) => a.t === "choose" && a.i === i);
+  function flash(msg) { const e = $("#screen").appendChild(h("p", { class: "err", role: "alert", text: msg })); setTimeout(() => e.remove(), 4000); }
+
+  // ------------------------------------------------------------ pieces
+  const NAMES = { rest: "REST", home: "HOME", friends: "FRIENDS", file: "FILE", morale: "MORALE", career: "CAREER" };
+  const dots = (n) => "●".repeat(n) + "○".repeat(3 - n);
+
+  function bar(m, prev) {
+    const filled = Math.round(m.value / 10), cap = Math.round(m.max / 10);
+    const cells = Array.from({ length: 10 }, (_, i) => (i < filled ? "█" : i < cap ? "░" : "·")).join("");
+    const d = prev ? m.value - prev : 0;
+    const label = h("span", { class: "n" }, gloss.term(m.id, NAMES[m.id]), m.perk ? h("span", { class: "perk", title: "Perk active", "aria-label": "perk active", text: "★" }) : null);
+    return h("div", { class: "bar" + (m.low && !m.out && m.id !== "career" ? " low" : "") + (m.out ? " out" : "") + (m.perk ? " perk" : ""), "data-meter": m.id },
+      label,
+      m.out ? h("span", { class: "m", text: "OUT" })
+        : [h("span", { class: "m", role: "meter", "aria-label": `${NAMES[m.id]}${m.perk ? ", perk active" : ""}${m.low && m.id !== "career" ? ", low" : ""}`, "aria-valuemin": 0, "aria-valuemax": m.max, "aria-valuenow": m.value, text: cells }),
+          h("span", { class: "v", text: String(m.value) + (m.max < 100 ? "/" + m.max : "") }),
+          d ? h("span", { class: "d " + (d > 0 ? "up" : "down"), text: (d > 0 ? "+" : "") + d }) : null]);
+  }
+
+  function renderHeader(hd) {
+    const el = $("#hdr"), pm = {};
+    for (const m of (G.prev || {}).meters || []) pm[m.id] = m.value;
+    const [career] = hd.meters.filter((m) => m.id === "career");
+    el.replaceChildren(
+      h("div", { class: "hl1" }, h("span", {}, gloss.term("years", "YEARS"), " ", h("b", { class: "hi", text: String(hd.years) })), h("span", { class: "pos", text: hd.level }), h("span", { class: "dim", text: `AGE ${hd.age} · TRIP ${hd.trip}` })),
+      h("div", { class: "bars" }, hd.meters.filter((m) => m.id !== "career").map((m) => bar(m, pm[m.id]))),
+      h("div", { class: "careerrow" }, bar(career, pm.career),
+        h("label", { class: "sen" }, gloss.term("seniority", "SENIORITY"), " ", h("output", { id: "sen", "aria-label": `Seniority number ${hd.seniority.n} of ${hd.seniority.of}`, text: `No. ${hd.seniority.n} / ${hd.seniority.of}` }))));
+    el.hidden = false;
+  }
+
+  function renderLog(lines) {
+    const el = $("#log");
+    G.timers.forEach(clearTimeout); G.timers = [];
+    el.replaceChildren(...lines.map((l) => h("p", { text: l })));
+    el.hidden = !lines.length;
+    const pace = P.printer.paceFor(S.print), { at } = P.printer.plan(lines.length, pace);
+    if (!pace) return;
+    [...el.children].forEach((p, i) => { p.classList.add("pending"); G.timers.push(setTimeout(() => p.classList.remove("pending"), at[i])); });
+  }
+
+  const BEAT_LABEL = { assignment: "ASSIGN", air: "AIR", ground: "GROUND", return: "RETURN", home: "HOME" };
+  function beatsStrip(sc) {
+    const now = sc.beatsDone.length;
+    return h("ol", { class: "beats", "aria-label": "Trip progress" }, V.BEATS.map((b, i) => {
+      const state = i < now ? "done" : i === now ? "now" : "todo";
+      return h("li", { class: "beat " + state, "aria-current": state === "now" ? "step" : null },
+        h("span", { "aria-hidden": "true", text: state === "done" ? "✓ " : state === "now" ? "▶ " : "· " }), BEAT_LABEL[b], h("span", { class: "sr", text: ", " + state }));
+    }));
+  }
+
+  function optionButtons(options, onPick) {
+    return h("div", { class: "opts" }, options.map((o) => {
+      const dim = Object.entries(o.dots);
+      const ok = !o.locked;
+      return h("button", { class: "opt" + (ok ? "" : " locked"), type: "button", "aria-disabled": ok ? null : "true", "data-i": o.i, onclick: () => ok && onPick(o) },
+        h("span", { class: "k", "aria-hidden": "true", text: String(o.i + 1) }), h("span", { class: "t", text: o.label }),
+        h("span", { class: "dots" }, dim.map(([m, n]) => h("span", { class: "dm" }, NAMES[m], " ", h("span", { "aria-hidden": "true", text: dots(n) }), h("span", { class: "sr", text: ` ${n} of 3` })))),
+        o.locked ? h("span", { class: "x", text: "LOCKED: " + o.locked }) : null);
+    }));
+  }
+  const pickChoice = (o) => doAct(chooseAction(o.i));
+
+  // ------------------------------------------------------------ screens
+  function setup(sc) {
+    const pick = (o) => doAct(act((a) => a.id === o.id));
+    return [
+      h("h1", { class: "scr", id: "ttl", tabindex: "-1", text: sc.step === "background" ? "WHO ARE YOU?" : "WHAT IS WAITING AT HOME?" }),
+      h("p", { class: "sub", text: sc.step === "background" ? "Pick the pilot you were before the first trip. It changes your start and your age." : "Pick who you go home to. It changes how fast HOME drains and what it pays back." }),
+      sc.step === "background" && !G.moves.length ? absPicker() : null,
+      h("div", { class: "opts" }, sc.options.map((o, i) => h("button", { class: "opt", type: "button", "data-i": i, onclick: () => pick(o) },
+        h("span", { class: "k", "aria-hidden": "true", text: String(i + 1) }), h("span", { class: "t", text: o.name }), h("span", { class: "x" }, rich(o.blurb))))),
+    ];
+  }
+  const ABS = { 1: "Plausible", 2: "Mildly Unlikely", 3: "Layover Legend" };
+  function absPicker() {
+    return h("div", { class: "field" }, h("span", { class: "dim", id: "absl", text: "ABSURDITY" }), h("div", { class: "seg", role: "group", "aria-labelledby": "absl" },
+      [1, 2, 3].map((n) => h("button", { type: "button", "aria-pressed": String(G.abs === n), text: `${n} ${ABS[n]}`, onclick: () => { if (G.abs !== n) { load(G.seed, n, [], false); save(); render(); } } }))));
+  }
+
+  function card(sc) {
+    return [
+      beatsStrip(sc),
+      h("h1", { class: "scr", id: "ttl", tabindex: "-1" }, h("span", { class: "dim", text: BEAT_LABEL[sc.beat] || sc.beat.toUpperCase() }), " ", sc.title),
+      sc.cast ? h("div", { class: "cast", text: `${sc.cast.name} (${sc.cast.role})` }) : null,
+      h("p", { class: "ev" }, rich(sc.text)),
+      optionButtons(sc.options, pickChoice),
+    ];
+  }
+
+  function check(sc) {
+    return [h("p", { class: "dim", text: `UPGRADE CHECK ${sc.step} OF 3` }), h("h1", { class: "scr", id: "ttl", tabindex: "-1", text: sc.title }), h("p", { class: "ev" }, rich(sc.text)), optionButtons(sc.options, pickChoice)];
+  }
+
+  function crossroads(sc) {
+    return [
+      h("h1", { class: "scr", id: "ttl", tabindex: "-1", text: "CROSSROADS" }),
+      h("p", { class: "ev" }, rich(sc.text)),
+      sc.checkOdds ? h("p", { class: "odds" }, "One of these moves opens the ", gloss.term("upgrade", "upgrade"), " check. Odds: ", h("span", { class: "b " + sc.checkOdds.replace(" ", ""), text: sc.checkOdds })) : null,
+      optionButtons(sc.options, pickChoice),
+    ];
+  }
+
+  function bid(sc) {
+    const sel = G.bid, a = sel.route && sel.priority ? act((x) => x.t === "bid" && x.route === sel.route && x.priority === sel.priority) : null;
+    const toggle = (key, id) => { G.bid[key] = id; render(true); const b = document.querySelector(`[data-id="${id}"]`); if (b) b.focus(); };
+    const group = (key, items, body) => h("div", { class: "opts", role: "group", "aria-labelledby": "g-" + key }, items.map((it) => body(it, sel[key] === it.id)));
+    return [
+      h("h1", { class: "scr", id: "ttl", tabindex: "-1", text: "BID SEASON" }),
+      h("p", { class: "sub" }, "Pick a route and one priority. The routes below show your odds of ", gloss.term("bid", "winning the bid"), ". A refused bid puts you on ", gloss.term("reserve", "Reserve"), "."),
+      h("h2", { id: "g-route", text: "ROUTE" }),
+      group("route", sc.routes, (r, on) => h("button", { class: "opt" + (on ? " sel" : ""), type: "button", "aria-pressed": String(on), "data-id": r.id, onclick: () => toggle("route", r.id) },
+        h("span", { class: "t", text: r.name }), h("span", { class: "b " + r.odds.replace(" ", ""), text: r.odds }), h("span", { class: "x" }, rich(r.blurb)))),
+      h("h2", { id: "g-priority", text: "PRIORITY" }),
+      h("p", { class: "sub", text: "Your priority meter drains slower this trip." }),
+      group("priority", sc.priorities, (p, on) => h("button", { class: "opt" + (on ? " sel" : ""), type: "button", "aria-pressed": String(on), "data-id": p.id, onclick: () => toggle("priority", p.id) },
+        h("span", { class: "t", text: p.name }), h("span", { class: "x", text: (P.CONTENT.ladder.priorities.find((x) => x.id === p.id) || {}).blurb || "" }))),
+      h("div", { class: "row" }, h("button", { class: "go", id: "confirm", type: "button", "aria-disabled": a ? null : "true", text: "SUBMIT BID", onclick: () => a && doAct(a) })),
+    ];
+  }
+
+  function end(sc) {
+    const best = Math.max(store.get("best", 0), sc.years), link = replayLink();
+    return [
+      h("h1", { class: "scr", id: "ttl", tabindex: "-1", text: "END OF CAREER" }),
+      h("div", { class: "pass" },
+        h("div", { class: "main" },
+          h("span", { class: "stamp" + (sc.cause === "retired" ? " ok" : ""), text: sc.cause.toUpperCase() }),
+          h("h2", { text: sc.ending.name }), h("p", { class: "verdict" }, rich(sc.ending.verdict)),
+          h("span", { class: "lab", text: "LOGBOOK" }), h("ul", {}, sc.logbook.map((l) => h("li", { text: l })))),
+        h("div", { class: "stub" },
+          h("div", {}, h("span", { class: "lab", text: "YEARS FLOWN" }), h("div", { class: "big", text: String(sc.years) }), h("div", { class: "rank", text: G.newBest ? "NEW BEST" : `BEST ${best}` })),
+          h("div", {}, h("span", { class: "lab", text: "SEED" }), h("div", { class: "seed", text: sc.seed })),
+          h("a", { class: "replay", href: link, text: "REPLAY LINK" }))),
+      h("div", { class: "row" }, h("button", { class: "go", type: "button", text: "NEW RUN", onclick: () => doAct(act((a) => a.t === "next")) })),
+    ];
+  }
+  const SCREENS = { setup, card, check, crossroads, bid, end };
+
+  function replayLink() {
+    const base = location.href.split(/[?#]/)[0];
+    return `${base}?seed=${encodeURIComponent(G.seed)}&abs=${G.abs}&moves=${encodeURIComponent(G.moves.join("; "))}`;
+  }
+
+  // ------------------------------------------------------------ render
+  function render(keepLog) {
+    const v = G.view, sc = v.screen;
+    renderHeader(v.header);
+    if (!keepLog) renderLog(v.log);
+    $("#screen").replaceChildren(...SCREENS[sc.kind](sc).filter(Boolean));
+    $("#seedline").textContent = `SEED ${G.seed} · ABS ${G.abs}`;
+    $("#btnPrint").textContent = "PRINT: " + S.print.toUpperCase();
+    $("#banner").hidden = !G.sandbox;
+    if (G.sandbox) $("#banner").replaceChildren("REPLAY of seed " + G.seed + ". Your saved run is untouched. ", h("a", { href: location.href.split(/[?#]/)[0], text: "PLAY YOUR OWN" }));
+    if (!keepLog) { const t = $("#ttl"); if (t) t.focus({ preventScroll: false }); }
+  }
+
+  // ------------------------------------------------------------ wiring
+  $("#btnGloss").onclick = gloss.glossaryDialog;
+  $("#btnPrint").onclick = () => { S.print = PRINTS[(PRINTS.indexOf(S.print) + 1) % PRINTS.length]; store.set("settings", S); render(false); };
+  $("#btnNew").onclick = () => {
+    const mid = G.moves.length && G.view.screen.kind !== "end";
+    if (mid && !confirm("Abandon this run and start a new one?")) return;
+    history.replaceState(null, "", location.pathname);
+    startFresh(randomSeed(), G.abs); render();
+  };
+  document.addEventListener("keydown", (ev) => {
+    if (ev.ctrlKey || ev.metaKey || ev.altKey || !/^[1-9]$/.test(ev.key) || $("#dlg").open) return;
+    const b = document.querySelector(`#screen .opt[data-i="${Number(ev.key) - 1}"]`);
+    if (b) b.click();
+  });
+
+  function boot() {
+    const q = new URLSearchParams(location.search), qAbs = parseAbs(q.get("abs")), saved = store.get("save", null);
+    try {
+      if (q.get("seed") && q.get("moves") != null) load(q.get("seed"), qAbs || 2, parseMoves(q.get("moves")), true);
+      else if (q.get("seed")) { startFresh(q.get("seed"), qAbs || 2); history.replaceState(null, "", location.pathname); }
+      else if (saved && saved.seed) load(saved.seed, parseAbs(saved.absurdity) || 2, saved.moves || [], false);
+      else startFresh(randomSeed(), qAbs || 2);
+    } catch (e) { startFresh(randomSeed(), qAbs || 2); }
+    render();
+  }
+  boot();
+})();

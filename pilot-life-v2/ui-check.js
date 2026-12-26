@@ -1,0 +1,136 @@
+#!/usr/bin/env node
+"use strict";
+// UI check, not a gameplay test. Run: node pilot-life-v2/ui-check.js [--out DIR]
+// Screenshots each screen at 375px and 1280px, runs basic a11y checks, and plays one run by clicking.
+// Needs Playwright: `require("playwright")`, else the npx cache (~/.npm/_npx/*/node_modules/playwright).
+const fs = require("fs"), path = require("path"), os = require("os");
+const { createEngine } = require("./engine.js");
+const E = createEngine(require("./content/index.js"));
+
+const OUT = (process.argv.includes("--out") ? process.argv[process.argv.indexOf("--out") + 1] : path.join(__dirname, "../context/notes/2026-12-26-pilot-life-v2/ui"));
+const URL0 = "file://" + path.join(__dirname, "index.html");
+const SIZES = [{ name: "375", width: 375, height: 800 }, { name: "1280", width: 1280, height: 900 }];
+
+function loadPlaywright() {
+  try { return require("playwright"); } catch (e) { /* fall through */ }
+  const root = path.join(os.homedir(), ".npm/_npx");
+  for (const d of fs.existsSync(root) ? fs.readdirSync(root) : []) { try { return require(path.join(root, d, "node_modules/playwright")); } catch (e) { /* next */ } }
+  throw new Error("Playwright not found: npx --yes playwright@latest install chromium");
+}
+
+// Scenarios: the first run position (seeded random walk) whose view satisfies `want`, as a move list.
+const SCENARIOS = {
+  "setup-background": (v) => v.screen.kind === "setup" && v.screen.step === "background",
+  "setup-home": (v) => v.screen.kind === "setup" && v.screen.step === "home",
+  "bid": (v) => v.screen.kind === "bid",
+  "card-locked": (v) => v.screen.kind === "card" && v.screen.options.some((o) => o.locked) && v.screen.cast,
+  "card-home": (v) => v.screen.kind === "card" && v.screen.beat === "home" && v.screen.beatsDone.length === 4,
+  "card-perk": (v) => v.screen.kind === "card" && v.header.meters.some((m) => m.perk) && v.log.length > 1,
+  "card-out": (v) => v.screen.kind === "card" && v.header.meters.some((m) => m.out),
+  "crossroads": (v) => v.screen.kind === "crossroads",
+  "check": (v) => v.screen.kind === "check" && v.screen.step === 2,
+  "end-retired": (v) => v.screen.kind === "end" && v.screen.cause === "retired",
+  "end-early": (v) => v.screen.kind === "end" && v.screen.cause !== "retired",
+};
+function find(want) {
+  for (let k = 1; k < 400; k++) {
+    let s = E.newGame("ui" + k, { absurdity: 2 }), x = k * 7919, mv = [];
+    const rr = () => (x = (x * 1103515245 + 12345) % 2147483648) / 2147483648;
+    for (let n = 0; n < 300; n++) {
+      const v = E.getView(s);
+      if (want(v)) return { seed: "ui" + k, moves: mv };
+      if (v.screen.kind === "end") break;
+      const a = v.actions[Math.floor(rr() * v.actions.length)];
+      mv.push(E.formatMove(a)); s = E.act(s, a).state;
+    }
+  }
+  throw new Error("no scenario found");
+}
+
+const problems = [];
+const bad = (m) => { problems.push(m); console.log("  PROBLEM: " + m); };
+
+async function pageChecks(page, label) {
+  const r = await page.evaluate(() => {
+    const out = { names: [], overflow: document.documentElement.scrollWidth > innerWidth + 1, posTab: [...document.querySelectorAll("[tabindex]")].filter((e) => Number(e.getAttribute("tabindex")) > 0).length };
+    for (const b of document.querySelectorAll("button,[role=button],a[href]")) {
+      const name = (b.getAttribute("aria-label") || b.textContent || "").trim();
+      if (!name) out.names.push(b.outerHTML.slice(0, 80));
+    }
+    out.noH1 = !document.querySelector("h1");
+    out.noMain = !document.querySelector("main");
+    return out;
+  });
+  if (r.names.length) bad(`${label}: unnamed controls ${r.names.join(" | ")}`);
+  if (r.overflow) bad(`${label}: horizontal overflow`);
+  if (r.posTab) bad(`${label}: positive tabindex`);
+  if (r.noH1 || r.noMain) bad(`${label}: missing h1 or main landmark`);
+  // Focus order: Tab through everything and compare with DOM order of focusables.
+  const order = await page.evaluate(() => {
+    const sel = "button:not([disabled]),a[href],[tabindex='0'],[tabindex='-1']";
+    const all = [...document.querySelectorAll(sel)].filter((e) => e.tabIndex >= 0 && e.offsetParent !== null);
+    return all.map((e) => all.indexOf(e));
+  });
+  const seen = []; 
+  for (let i = 0; i < Math.min(order.length + 1, 40); i++) { await page.keyboard.press("Tab"); seen.push(await page.evaluate(() => { const a = document.activeElement; const sel = "button:not([disabled]),a[href],[tabindex='0']"; const all = [...document.querySelectorAll(sel)].filter((e) => e.tabIndex >= 0 && e.offsetParent !== null); return all.indexOf(a); })); }
+  const idx = seen.filter((n) => n >= 0);
+  for (let i = 1; i < idx.length; i++) if (idx[i] < idx[i - 1] && idx[i] !== 0) { bad(`${label}: focus order jumps backwards (${idx.join(",")})`); break; }
+}
+
+async function main() {
+  fs.mkdirSync(OUT, { recursive: true });
+  const { chromium } = loadPlaywright();
+  const browser = await chromium.launch();
+  for (const size of SIZES) {
+    const ctx = await browser.newContext({ viewport: { width: size.width, height: size.height } });
+    const errors = [];
+    for (const [name, want] of Object.entries(SCENARIOS)) {
+      const sc = find(want), page = await ctx.newPage();
+      page.on("pageerror", (e) => errors.push(name + ": " + e.message));
+      page.on("console", (m) => m.type() === "error" && !/umami|net::ERR/.test(m.text()) && errors.push(name + ": " + m.text()));
+      await page.addInitScript(([seed, moves]) => {
+        localStorage.setItem("pilotlife2.settings", JSON.stringify({ print: "off" }));
+        localStorage.setItem("pilotlife2.save", JSON.stringify({ seed, absurdity: 2, moves }));
+      }, [sc.seed, sc.moves]);
+      await page.goto(URL0);
+      await page.waitForSelector("#ttl");
+      const label = `${name}@${size.name}`;
+      console.log(label, sc.seed, sc.moves.length + " moves");
+      await page.screenshot({ path: path.join(OUT, `${name}-${size.name}.png`), fullPage: true });
+      await pageChecks(page, label);
+      await page.close();
+    }
+    if (errors.length) bad(`console/page errors at ${size.name}: ${errors.join("; ")}`);
+    await ctx.close();
+  }
+
+  // Playthrough by clicking: first enabled option every time, from a fresh page. Checks save, best, and that a replay link leaves the save alone.
+  const ctx = await browser.newContext({ viewport: SIZES[0] }), page = await ctx.newPage();
+  await page.addInitScript(() => localStorage.getItem("pilotlife2.settings") || localStorage.setItem("pilotlife2.settings", JSON.stringify({ print: "off" })));
+  await page.goto(URL0 + "?seed=playthrough&abs=2");
+  for (let n = 0; n < 400 && !(await page.$(".pass")); n++) {
+    const target = await page.$("#confirm");
+    if (target) { await page.click("#screen [data-id]"); const ids = await page.$$("#screen [data-id]"); const last = await page.$$eval("#screen [aria-labelledby=g-priority] [data-id]", (b) => b.map((x) => x.dataset.id)); await page.click(`#screen [data-id="${last[0]}"]`); await page.click("#confirm"); continue; }
+    await page.click("#screen .opt:not(.locked)");
+  }
+  if (!(await page.$(".pass"))) bad("playthrough did not reach the end screen");
+  else {
+    await pageChecks(page, "playthrough-end");
+    const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("pilotlife2.save")));
+    const best = await page.evaluate(() => JSON.parse(localStorage.getItem("pilotlife2.best")));
+    if (!saved.moves.length || !best) bad("save or best missing after a run");
+    const link = await page.getAttribute(".replay", "href");
+    const r2 = await ctx.newPage();
+    await r2.goto(link);
+    await r2.waitForSelector(".pass");
+    const after = await r2.evaluate(() => JSON.parse(localStorage.getItem("pilotlife2.save")));
+    if (JSON.stringify(after) !== JSON.stringify(saved)) bad("replay link overwrote the saved run");
+    if ((await r2.$$("#banner:not([hidden])")).length !== 1) bad("replay banner missing");
+    await r2.screenshot({ path: path.join(OUT, "replay-375.png"), fullPage: true });
+    await page.reload(); await page.waitForSelector(".pass");
+  }
+  await browser.close();
+  console.log(problems.length ? `\n${problems.length} problem(s)` : "\nui-check: all clear");
+  process.exit(problems.length ? 1 : 0);
+}
+main().catch((e) => { console.error(e); process.exit(2); });

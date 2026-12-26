@@ -1,0 +1,79 @@
+/* Pilot Life v2 tap-to-explain: dotted terms in the page's text open a short note. Browser only.
+   The glossary is one table. `match` lists the case-sensitive forms that link in text; the header's meter names link too. */
+(function () {
+  "use strict";
+  const GLOSSARY = {
+    rest: { title: "REST", text: "How rested you are. It runs out on its own each trip, and at 0 you are grounded. A high REST makes you learn faster (a perk).", match: ["REST"] },
+    home: { title: "HOME", text: "Your life on the ground. High HOME refills MORALE (a perk). If it hits 0 it goes OUT for good: no more home cards, and a lasting cap on MORALE.", match: ["HOME"] },
+    friends: { title: "FRIENDS", text: "Who still picks up the phone. High FRIENDS unlocks options that need a favour. At 0 it goes OUT for good.", match: ["FRIENDS"] },
+    file: { title: "FILE", text: "Your record with the airline. High FILE improves your bid odds (a perk). At 0 you are released.", match: ["FILE"] },
+    morale: { title: "MORALE", text: "How you feel about all of it. The lasting hits from HOME and FRIENDS going OUT lower the most it can reach. At 0 you burn out.", match: ["MORALE"] },
+    career: { title: "CAREER", text: "Progress up the ladder. When it fills, a crossroads opens. Your seniority number feeds it, but is only one factor.", match: ["CAREER"] },
+    seniority: { title: "SENIORITY", text: "Your place on the airline's list, No. 1 being the most senior. A lower number wins more bids and fills CAREER faster.", match: ["seniority", "Seniority", "SENIORITY"] },
+    years: { title: "YEARS", text: "Years flown: the clock, and your score. The run ends at retirement age.", match: ["YEARS"] },
+    perk: { title: "PERK", text: "A star next to a meter means its perk is active: the meter is high enough to pay you back.", match: ["PERK", "perk"] },
+    out: { title: "OUT", text: "A meter that hit 0 and is gone for the rest of the run. Options that depend on it disappear.", match: ["OUT"] },
+    fo: { title: "FO", text: "First Officer: the right-hand seat, and the junior pilot of two.", match: ["FO", "First Officer"] },
+    captain: { title: "Captain", text: "The pilot in command, left seat. Becoming one takes a command upgrade check.", match: ["Captain", "captain"] },
+    bid: { title: "Bid", text: "Pilots rank the routes they want. Seniority and FILE decide who gets what. A refused bid lands you on Reserve.", match: ["bid", "bids", "Bid", "bidding"] },
+    reserve: { title: "Reserve", text: "On call. Crewing may ring for any trip at any hour, so you cannot plan a life around it.", match: ["Reserve", "reserve", "standby", "Standby"] },
+    crewing: { title: "Crewing", text: "The department that assigns you trips and changes them.", match: ["Crewing", "crewing"] },
+    roster: { title: "Roster", text: "Your schedule of trips and days off for the month.", match: ["roster", "rosters", "Roster"] },
+    sector: { title: "Sector", text: "One takeoff and landing. A short-haul day is often four of them.", match: ["sector", "sectors"] },
+    layover: { title: "Layover", text: "A night away from base between two flights, usually in a crew hotel.", match: ["layover", "layovers", "Layover"] },
+    jumpseat: { title: "Jumpseat", text: "The fold-down seat in the cockpit, used by off-duty crew travelling for free.", match: ["jumpseat", "Jumpseat", "JUMPSEAT"] },
+    purser: { title: "Purser", text: "The senior member of the cabin crew, in charge of the cabin.", match: ["purser", "Purser"] },
+    sim: { title: "Sim", text: "The flight simulator, where failures are practised so they are not met for the first time at altitude.", match: ["sim", "simulator"] },
+    v1: { title: "V1", text: "The speed past which a takeoff is no longer aborted. An engine fire here means you go.", match: ["V1"] },
+    deadhead: { title: "Deadhead", text: "Travelling as a passenger to get to your next flight. You are paid and not allowed to rest.", match: ["deadhead", "Deadhead"] },
+    fdm: { title: "Flight data monitoring", text: "The airline reads the flight recorder for anything the crew did not report.", match: ["Flight Data Monitoring", "FLIGHT DATA MONITORING"] },
+    upgrade: { title: "Upgrade check", text: "The simulator test for promotion to captain. Your odds depend on your skill and the choices you make during it.", match: ["upgrade", "command upgrade", "COMMAND UPGRADE"] },
+  };
+  const esc = (x) => x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const FORM = {};
+  for (const [k, e] of Object.entries(GLOSSARY)) for (const m of e.match) FORM[m] = k;
+  const TERM_RE = new RegExp("\\b(?:" + Object.keys(FORM).sort((a, b) => b.length - a.length).map(esc).join("|") + ")\\b", "g");
+
+  // The page hands over its DOM helpers.
+  function createGloss({ $, h }) {
+    let from = null;
+    function close(refocus) {
+      const g = $("#gloss"); if (g.hidden) return false;
+      g.hidden = true; g.replaceChildren();
+      if (refocus && from && document.contains(from)) from.focus({ preventScroll: true });
+      from = null; return true;
+    }
+    function open(el) {
+      const e = GLOSSARY[el.dataset.term], g = $("#gloss");
+      from = el;
+      g.replaceChildren(h("div", { class: "gt", text: e.title }), h("p", { text: e.text }), h("button", { class: "ghost", type: "button", id: "glossX", text: "GOT IT [ESC]", onclick: () => close(true) }));
+      g.hidden = false; $("#glossX").focus({ preventScroll: true });
+    }
+    const term = (key, label) => h("span", { class: "gl", role: "button", tabindex: "0", "data-term": key, "aria-haspopup": "dialog", text: label });
+    // Text with tappable terms: returns an array of strings and term spans.
+    function rich(text) {
+      const out = []; let last = 0; text = String(text);
+      text.replace(TERM_RE, (m, i) => { out.push(text.slice(last, i), term(FORM[m], m)); last = i + m.length; return m; });
+      out.push(text.slice(last));
+      return out;
+    }
+    function glossaryDialog() {
+      const d = $("#dlg");
+      d.replaceChildren(h("h2", { id: "dlgT", text: "GLOSSARY" }), h("p", { class: "faint", text: "Tap any dotted term in the game for the same note." }),
+        ...Object.values(GLOSSARY).map((e) => h("p", {}, h("b", { class: "hi", text: e.title }), h("br"), e.text)),
+        h("div", { class: "row" }, h("button", { class: "go", type: "button", text: "CLOSE [ESC]", onclick: () => d.close() })));
+      d.showModal();
+    }
+    // One delegated listener for taps and Enter/Space on any term.
+    document.addEventListener("click", (ev) => { const t = ev.target.closest && ev.target.closest(".gl"); if (t) open(t); else if (!ev.target.closest("#gloss")) close(false); });
+    document.addEventListener("keydown", (ev) => {
+      if (ev.key === "Escape" && close(true)) ev.preventDefault();
+      else if ((ev.key === "Enter" || ev.key === " ") && ev.target.classList && ev.target.classList.contains("gl")) { ev.preventDefault(); open(ev.target); }
+    });
+    return { rich, term, glossaryDialog, close };
+  }
+
+  const api = { GLOSSARY, createGloss };
+  if (typeof module === "object" && module.exports) module.exports = api;
+  else (globalThis.PL2 = globalThis.PL2 || {}).gloss = api;
+})();
