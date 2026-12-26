@@ -92,8 +92,8 @@
       ...(hd.roster ? [h("div", { class: "roster", id: "roster", text: `${hd.roster.route.toUpperCase()} · PROTECTING ${hd.roster.priority.toUpperCase()}` })] : []),
       h("div", { class: "bars" }, hd.meters.filter((m) => m.id !== "career").map((m) => bar(m, pm[m.id]))),
       h("div", { class: "careerrow" }, bar(career, pm.career),
-        h("label", { class: "sen" }, gloss.term("seniority", "SENIORITY"), " ", h("output", { id: "sen", "aria-label": `Seniority number ${hd.seniority.n} of ${hd.seniority.of}, ${hd.seniority.best} is most senior`, text: `No. ${hd.seniority.n} of ${hd.seniority.of}` }))),
-      h("p", { class: "legend" }, h("span", { class: "perk", "aria-hidden": "true", text: "★" }), " perk on · ", h("span", { class: "bad", text: "red" }), " low · ", h("span", { class: "bad", text: "⚠" }), " can end the run · No. ", String(hd.seniority.best), " = most senior"));
+        h("label", { class: "sen" }, gloss.term("seniority", "SENIORITY"), " ", h("output", { id: "sen", "aria-label": `Seniority number ${hd.seniority.n} of ${hd.seniority.of}, ${hd.seniority.mostSenior} is most senior`, text: `No. ${hd.seniority.n} of ${hd.seniority.of}` }))),
+      h("p", { class: "legend" }, h("span", { class: "perk", "aria-hidden": "true", text: "★" }), " perk on · ", h("span", { class: "bad", text: "red" }), " low · ", h("span", { class: "bad", text: "⚠" }), " can end the run · No. ", String(hd.seniority.mostSenior), " = most senior"));
     el.hidden = false;
   }
 

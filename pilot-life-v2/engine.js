@@ -58,8 +58,8 @@
       s.logbook.push(`${e.name}: ${s.years} years flown.`);
     }
 
-    function settle(s, tr) {
-      for (const b of ["home", "friends"]) {
+    function settleOrEnd(s, tr) {
+      for (const b of U.LIFE) {
         if (s.out[b] || s.meters[b] > 0) continue;
         s.out[b] = true;
         s.moraleCap = Math.max(0, s.moraleCap - T.out.capDrop);
@@ -133,8 +133,7 @@
       const b = content.lines.bid, list = s.roster.granted ? b.granted[s.roster.route] : b.refused;
       return fill(s, Array.isArray(list) ? fresh(s, "bid:" + (s.roster.granted ? s.roster.route : "refused"), list) : list);
     }
-    function startTrip(s, tr, afterBid) {
-      if (afterBid) s.beats.push(bidLine(s));
+    function startTrip(s, tr) {
       s.phase = { kind: "trip", plan: planTrip(s), at: 0 };
       advance(s, tr);
     }
@@ -166,7 +165,7 @@
       fx(s, tr, drain);
       fx(s, tr, { seniority: T.seniorityPerTrip });
       fx(s, tr, { career: T.careerPerTrip + s.seniority * T.careerFromSeniority });
-      if (settle(s, tr)) return;
+      if (settleOrEnd(s, tr)) return;
       if (s.startAge + s.years >= T.retireAge) return end(s, "retired");
       if (s.meters.career >= 100 && s.trip > s.noCrossroadsThrough && content.ladder.moves.some((m) => m.from === s.level)) {
         s.phase = { kind: "crossroads", options: content.ladder.moves.filter((m) => m.from === s.level || m.from === "*").map((m) => m.id) };
@@ -198,20 +197,21 @@
         case "bid": {
           const r = ix.routes[action.route], granted = R.next(s) < U.bidOdds(s, T, r);
           s.roster = { route: granted ? r.id : "reserve", priority: action.priority, granted };
-          startTrip(s, tr, true);
+          s.beats.push(bidLine(s));
+          startTrip(s, tr);
           break;
         }
         case "trip": {
           chooseOption(s, tr, action);
           s.phase.plan[s.phase.at].out = s.outcome[s.outcome.length - 1];
           s.phase.at++;
-          if (!settle(s, tr)) advance(s, tr);
+          if (!settleOrEnd(s, tr)) advance(s, tr);
           break;
         }
         case "check": {
           const { it } = chooseOption(s, tr, action);
           ph.score += it.o.fx.check || 0;
-          if (settle(s, tr)) break;
+          if (settleOrEnd(s, tr)) break;
           if (ph.step < 3) { ph.step++; break; }
           if (R.next(s) < U.passOdds(s, T, ph.score)) {
             s.level = "captain"; bindCast(s);
@@ -231,7 +231,7 @@
           const move = it.o;
           fx(s, tr, { career: (move.stay ? T.career?.afterStay ?? 50 : 0) - s.meters.career });
           if (move.stay) s.noCrossroadsThrough = s.trip + 1;
-          if (settle(s, tr)) break;
+          if (settleOrEnd(s, tr)) break;
           if (move.check) {
             const pick = (step) => R.pick(s, special.check.filter((c) => c.step === step)).id;
             s.phase = { kind: "check", step: 1, score: 0, cards: [pick(1), pick(2), pick(3)] };

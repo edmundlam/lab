@@ -666,7 +666,7 @@ test("the header names the current roster once a bid is in, and seniority says w
   assert.equal(e.getView(start(e)).header.roster, null);
   assert.deepEqual(e.getView(toTrip(e, SETUP, "bid short home")).header.roster, { route: "Short haul", priority: "HOME" });
   const { e: e2 } = engineOf({ tuning: { seniorityListSize: 900 } });
-  assert.equal(e2.getView(start(e2)).header.seniority.best, 1);
+  assert.equal(e2.getView(start(e2)).header.seniority.mostSenior, 1);
   assert.equal(e.getView(start(e)).header.meters.find((m) => m.id === "career").low, false);
 });
 

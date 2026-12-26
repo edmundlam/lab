@@ -49,7 +49,7 @@ function frame(E, v, movesText) {
   const h = v.header;
   const m = h.meters.map((x) => `${x.id.toUpperCase()} ${x.out ? "OUT" : x.value}${x.low && !x.out ? "!" : ""}${x.perk ? "*" : ""}`).join(" ");
   const roster = h.roster ? ` | ${h.roster.route.toUpperCase()} · PROTECTING ${h.roster.priority.toUpperCase()}` : "";
-  const legend = `(* perk on, ! low, SEN ${h.seniority.best} = most senior, DANGER = can end the run)`;
+  const legend = `(* perk on, ! low, SEN ${h.seniority.mostSenior} = most senior, DANGER = can end the run)`;
   return ["moves: " + movesText, ...v.beats.map((l) => "~ " + l), ...v.outcome, `Y${h.years} AGE ${h.age} | ${h.level.toUpperCase()}${roster} | SEN ${h.seniority.n} of ${h.seniority.of} | TRIP ${h.trip}`, m, legend, ...body(v.screen), legalLine(E, v)].join("\n");
 }
 

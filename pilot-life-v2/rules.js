@@ -4,6 +4,7 @@
   const R = typeof module === "object" && module.exports ? require("./rng.js") : globalThis.PL2.rng;
 
   const BURNERS = ["rest", "home", "friends", "file"];
+  const LIFE = ["home", "friends"];
   const BALANCE = [...BURNERS, "morale"];
   const METERS = [...BALANCE, "career"];
   const RANGE_KEYS = [...METERS, "seniority", "skill", "years"];
@@ -40,7 +41,7 @@
   /** True when the condition reads HOME or FRIENDS while that burner is out: such an option is hidden, not locked. */
   function readsOut(s, c) {
     if (!c) return false;
-    if (["home", "friends"].some((b) => c[b] && s.out[b])) return true;
+    if (LIFE.some((b) => c[b] && s.out[b])) return true;
     if (c.perk && c.perk.some((b) => s.out[b])) return true;
     return !!(c.any && c.any.length && c.any.every((a) => readsOut(s, a)));
   }
@@ -126,7 +127,7 @@
   /** First label in tuning.oddsLabels (highest `min` first) whose min the chance reaches. */
   const oddsLabel = (p, tuning) => tuning.oddsLabels.find((l) => p >= l.min).label;
 
-  const api = { bidOdds, passOdds, oddsLabel, BURNERS, BALANCE, METERS, RANGE_KEYS, COND_KEYS, FX_KEYS, NAME, clamp, perksActive, strongest, holds, readsOut, lockedText, applyFx, previewOf, fillText };
+  const api = { bidOdds, passOdds, oddsLabel, BURNERS, LIFE, BALANCE, METERS, RANGE_KEYS, COND_KEYS, FX_KEYS, NAME, clamp, perksActive, strongest, holds, readsOut, lockedText, applyFx, previewOf, fillText };
   if (typeof module === "object" && module.exports) module.exports = api;
   else (globalThis.PL2 = globalThis.PL2 || {}).rules = api;
 })();

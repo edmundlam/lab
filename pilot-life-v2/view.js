@@ -32,8 +32,13 @@
 
   function endsRun(s, fx, T) {
     const after = (m) => s.meters[m] + (fx[m] || 0);
-    const outs = ["home", "friends"].filter((b) => !s.out[b] && after(b) <= 0).length;
+    const outs = U.LIFE.filter((b) => !s.out[b] && after(b) <= 0).length;
     return after("rest") <= 0 || after("file") <= 0 || Math.min(after("morale"), s.moraleCap) - outs * T.out.moraleHit <= 0;
+  }
+
+  function hashedCrossroadsText(content, s) {
+    const lv = index(content).levels[s.level], vs = lv.crossroadsVariants;
+    return vs && vs.length ? vs[R.cyrb53(`${s.seed}:${s.level}:${s.trip}`) % vs.length] : lv.crossroads;
   }
 
   const visibleRoutes = (content, s) => content.ladder.routes.filter((r) => U.holds(s, r.when));
@@ -54,7 +59,7 @@
     const fill = (t) => U.fillText(s, t, content);
     const optView = (v) => {
       const dots = U.previewOf(v.o.fx, T);
-      for (const b of ["home", "friends"]) if (s.out[b]) delete dots[b];
+      for (const b of U.LIFE) if (s.out[b]) delete dots[b];
       return { i: v.i, label: fill(v.o.label), dots, ...(v.locked ? { locked: v.locked } : {}), ...(endsRun(s, v.o.fx, T) ? { danger: true } : {}) };
     };
     const header = {
@@ -63,7 +68,7 @@
         if (s.out[id]) m.out = true;
         return m;
       }),
-      seniority: T.seniorityListSize ? { n: T.seniorityListSize - Math.round((s.seniority / T.seniorityMax) * (T.seniorityListSize - 1)), of: T.seniorityListSize, best: 1 } : { n: s.seniority, of: T.seniorityMax, best: T.seniorityMax },
+      seniority: T.seniorityListSize ? { n: T.seniorityListSize - Math.round((s.seniority / T.seniorityMax) * (T.seniorityListSize - 1)), of: T.seniorityListSize, mostSenior: 1 } : { n: s.seniority, of: T.seniorityMax, mostSenior: T.seniorityMax },
       roster: s.roster ? { route: U.fillText(s, "{route}", content), priority: U.fillText(s, "{priority}", content) } : null,
       years: s.years, age: s.startAge + s.years, level: ix.levels[s.level].name, trip: s.trip,
     };
@@ -92,8 +97,7 @@
       screen = { kind: "check", step: ph.step, title: fill(cur.card.title), text: fill(cur.card.text), options: visible(s, cur.list).map(optView) };
     } else if (ph.kind === "crossroads") {
       const cur = current(content, s);
-      const lv = ix.levels[s.level], vs = lv.crossroadsVariants;
-      const text = (vs && vs.length ? vs[R.cyrb53(`${s.seed}:${s.level}:${s.trip}`) % vs.length] : lv.crossroads) || (content.ladder.crossroads && content.ladder.crossroads.text) || "A fork in the roster.";
+      const text = hashedCrossroadsText(content, s) || (content.ladder.crossroads && content.ladder.crossroads.text) || "A fork in the roster.";
       const odds = U.oddsLabel(U.passOdds(s, T, 0), T);
       screen = { kind: "crossroads", text: fill(text), options: visible(s, cur.list).map((x) => ({ ...optView(x), ...(x.o.check ? { check: true, odds } : {}) })) };
     } else {
