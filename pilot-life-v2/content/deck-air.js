@@ -7,7 +7,7 @@
     { id: "air_platinum", beat: "air", title: "PLATINUM ELSEWHERE", cast: "purser", abs: 1,
       text: "14C is Platinum with a different airline and would like 1A. {purser.name} looks at the flight deck.",
       options: [
-        { label: "Back {purser.name}", fx: { file: -4, friends: 3, regard: { purser: 2 } },
+        { label: "Back {purser.name}", fx: { file: -4, friends: 3, regard: { purser: 2 } }, log: "Backed {purser.name} over a seat upgrade.",
           out: "14C stays in 14C and writes to head office from there. {purser.name} remembers this at Christmas." },
         { label: "Explain in person", fx: { rest: -4, morale: 6 },
           out: "You explain, slowly, that this is a different airline. 14C, astonished, sits down." },
@@ -119,7 +119,7 @@
           out: "You say \"checks\" for the rest of the day. In the crew room, someone asks why you keep saying it." }
       ] },
 
-    { id: "air_checklist", beat: "air", title: "SKIP A CHECKLIST ITEM", cast: "captain", when: { level: FO_LEVELS }, cooldown: 99,
+    { id: "air_checklist", beat: "air", favour: { file: [0, 40] }, title: "SKIP A CHECKLIST ITEM", cast: "captain", when: { level: FO_LEVELS }, cooldown: 99,
       text: "{captain.name} wants to skip a checklist item \"to save the slot\".",
       options: [
         { label: "Read it anyway", fx: { file: 5, morale: -4, skill: 2, regard: { captain: -2 } },
@@ -146,7 +146,7 @@
           out: "It is the smoothest landing of your week. The stream gives it a seven. FDM gets the numbers, de-identified, and gives it a different one." }
       ] },
 
-    { id: "air_seagull", beat: "air", title: "SEAGULL ON THE FLIGHT DECK", when: { level: SHORT_LEVELS }, abs: 3, cooldown: 12,
+    { id: "air_seagull", beat: "air", favour: { morale: [0, 40] }, title: "SEAGULL ON THE FLIGHT DECK", when: { level: SHORT_LEVELS }, abs: 3, cooldown: 12,
       text: "A seagull has entered the flight deck in Palma and is standing on the FMS. It has selected a different departure.",
       options: [
         { label: "Shoo it", fx: { rest: -5, file: 3 },
@@ -186,7 +186,7 @@
           out: "{friend.name} runs interference with a trolley and a story about a goat. You owe a dinner." }
       ] },
 
-    { id: "air_applause", beat: "air", title: "APPLAUSE, REGRETTABLE", cast: "captain", when: { level: FO_LEVELS }, abs: 1,
+    { id: "air_applause", beat: "air", favour: { morale: [0, 40] }, title: "APPLAUSE, REGRETTABLE", cast: "captain", when: { level: FO_LEVELS }, abs: 1,
       text: "The passengers clap your landing. The FDM data will flag it, and {captain.name} is not clapping.",
       options: [
         { label: "PA: \"That was the captain\"", fx: { morale: -3, file: 3, regard: { captain: -1 } },
@@ -208,7 +208,7 @@
           out: "{fo.name} takes notes in two colours. You remember someone doing this for you." }
       ] },
 
-    { id: "air_berth", beat: "air", title: "ABOVE 2A", when: { level: ["long", "lhcaptain"] }, routes: ["long"], abs: 3, cooldown: 99, weight: 4,
+    { id: "air_berth", beat: "air", favour: { rest: [0, 40] }, title: "ABOVE 2A", when: { level: ["long", "lhcaptain"] }, routes: ["long"], abs: 3, cooldown: 99, weight: 4,
       text: "Above 2A, in the crew bunk, your digestion files its own report. The first-class cabin is directly below.",
       options: [
         { label: "Hold it until landfall", fx: { rest: -8, morale: 3 },
@@ -292,7 +292,7 @@
           out: "He sleeps all the way and leaves apologising to the wrong row. {purser.name}'s cabin report says he was drunk at boarding, and who boarded him." }
       ] },
 
-    { id: "air_gate_report", beat: "air", title: "THE GATE KNEW", cast: "purser",
+    { id: "air_gate_report", beat: "air", favour: { file: [0, 40] }, title: "THE GATE KNEW", cast: "purser",
       text: "Police meet the aircraft for 14D, abusive by his second drink. {purser.name}'s report says he was visibly drunk at boarding. The gate's report says nothing.",
       options: [
         { label: "Name the gate in your report", fx: { file: 4, career: 3, friends: -5, morale: -2 },
@@ -303,7 +303,7 @@
           out: "The agent was alone with 180 boarding. Your report says both things, and next month's briefing mentions staffing." }
       ] },
 
-    { id: "air_bunk_break", beat: "air", title: "BREAK TWO, 01:10", when: { level: ["long", "lhcaptain"] }, routes: ["long"],
+    { id: "air_bunk_break", beat: "air", favour: { rest: [0, 40] }, title: "BREAK TWO, 01:10", when: { level: ["long", "lhcaptain"] }, routes: ["long"],
       text: "Your bunk break is 01:10 to 04:10. Greenland is coming up on the left under a full moon, and the relief pilot says it has never looked better.",
       options: [
         { label: "Take the full break", fx: { rest: 6, morale: -4 },
@@ -321,7 +321,7 @@
           out: "You eat the chicken in eleven bites between Reims and Geneva. The tray goes back with the dessert still on it." }
       ] },
 
-    { id: "air_funny_pa", beat: "air", title: "A FUNNY PA", cast: "chief",
+    { id: "air_funny_pa", beat: "air", favour: { morale: [0, 40] }, title: "A FUNNY PA", cast: "chief",
       text: "Fifty minutes late and the cabin is sulking. You have a PA joke about de-icing fluid that always gets a laugh.",
       options: [
         { label: "Do the joke", fx: { morale: 6, file: -5 },
@@ -341,7 +341,37 @@
           out: "{crewing.name} positions a fresh crew in on the next flight. They arrive after the new slot, and the passengers stop being patient at hour three." },
         { label: "Stop here and nightstop in Marseille", fx: { rest: 6, home: -4, file: -5 },
           out: "180 passengers spend the night in Marseille. By the hotel lobby, 41 of them have looked up EU261, and none of them has reached the part about medical diversions." }
-      ] }
+      ] },
+
+    { id: "air_good_mood", beat: "air", title: "WHY ARE YOU SMILING", cast: "captain", when: { morale: [88, 100], level: FO_LEVELS }, favour: { morale: [88, 100] }, cooldown: 8,
+      text: "{captain.name} looks across the cockpit at 05:40. \"Why are you smiling?\" It is the fourth time this week someone has asked.",
+      options: [
+        { label: "Say it is the coffee", fx: { morale: -3, file: -3, regard: { captain: -1 } },
+          out: "{captain.name} says the coffee is from the same machine as everyone else's. The smile lasts until the first sip." },
+        { label: "Say you slept well", fx: { morale: -4, friends: -3 },
+          out: "Nobody on the flight deck has slept well since 2019. The silence runs from Lyon to the Alps." }
+      ] },
+
+    { id: "air_purser_covers", beat: "air", title: "CATERING, SHE SAYS", cast: "purser", when: { regard: { purser: [2, 99] } }, weight: 4, cooldown: 10,
+      text: "The door was open eleven minutes late again, and it is on your sector log. {purser.name} reaches the flight deck before Ops does and says, to nobody yet, \"Catering. It was catering.\"",
+      options: [
+        { label: "Let {purser.name} take it", fx: { file: 4, morale: -3, rest: -1 },
+          out: "Ops writes CATERING in the log. You owe {purser.name} one, and {purser.name} keeps a short list.",
+          log: "{purser.name} covered a late door for you." },
+        { label: "Own the delay", fx: { file: -3, morale: 4, regard: { purser: 1 } },
+          out: "You tell Ops it was you. {purser.name} looks at you the way one looks at a form that has just been filled in correctly." }
+      ] },
+
+    { id: "air_examiner_jumpseat", beat: "air", title: "A PASSENGER IN UNIFORM", cast: "examiner", cooldown: 8,
+      text: "{examiner.name} is on the jump seat for the sector, on the way to a seminar on \"decision-making under pressure\". Nothing on this sector is under pressure. {examiner.name} writes it all down anyway.",
+      options: [
+        { label: "Brief like a line check", fx: { file: 3, rest: -4, regard: { examiner: 2 } },
+          out: "{examiner.name} says \"interesting\" in the third tone, which you have heard is the good one." },
+        { label: "Ask about the research", fx: { morale: 4, file: -2, regard: { examiner: 1 } },
+          out: "{examiner.name} talks about human factors until the top of descent. You are, at last, a human factor with a topic." },
+        { label: "Fly with your back to the jump seat", fx: { rest: 3, file: -3, regard: { examiner: -2 } },
+          out: "You fly the sector without turning round once. {examiner.name} writes for most of it." }
+      ] },
   ];
 
   if (typeof module === "object" && module.exports) module.exports = DECK;

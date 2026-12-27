@@ -17,7 +17,7 @@
           out: "Your father fixes it and explains how, for an hour. Your mother asks when you will be a captain." }
       ] },
 
-    { id: "home_long_sleep", beat: "home", title: "THE FOURTEEN-HOUR SLEEP", burner: "home", abs: 1,
+    { id: "home_long_sleep", beat: "home", favour: { home: [0, 40] }, title: "THE FOURTEEN-HOUR SLEEP", burner: "home", abs: 1,
       text: "You get home at 09:00 and wake at 23:00. Home had a whole day without you and seems to have managed.",
       options: [
         { label: "Get up and join the evening", fx: { home: 6, rest: -5 },
@@ -26,13 +26,14 @@
           out: "You sleep until Tuesday, which you think is Thursday." }
       ] },
 
-    { id: "home_birthday", beat: "home", title: "DAY 3 IS A BIRTHDAY", cast: "partner", burner: "home", when: { homeSetup: COUPLED }, cooldown: 8,
+    { id: "home_birthday", beat: "home", favour: { home: [0, 50] }, title: "DAY 3 IS A BIRTHDAY", cast: "partner", burner: "home", when: { homeSetup: COUPLED }, cooldown: 8,
       text: "{partner.name}'s birthday falls on day 3 of your next trip.",
       options: [
         { label: "Swap the trip", fx: { home: 8, file: -4, friends: -2 },
           out: "You make the birthday. Crewing makes a note, and you now owe someone a Christmas." },
-        { label: "Video call from work", fx: { home: -6, morale: -3 },
-          out: "{partner.name} blows out the candles at a phone leaning on a jar. The crew-room Wi-Fi freezes during the wish." },
+        { label: "Video call from work", fx: { home: -6, morale: -3, plant: { card: "cb_birthday_owed", in: [2, 3] } },
+          out: "{partner.name} blows out the candles at a phone leaning on a jar. The crew-room Wi-Fi freezes during the wish. You promise it will not happen again.",
+          log: "Missed {partner.name}'s birthday and promised not to again." },
         { label: "Ask {friend.name} to find you a swap", when: { perk: ["friends"] }, why: "Needs FRIENDS 70 or more: nobody in the crew room owes you yet.",
           fx: { home: 8, friends: -6, rest: -2 },
           out: "{friend.name} finds a first officer who owes them one. The birthday is lovely and you are asleep by ten." }
@@ -105,7 +106,7 @@
           out: "They read all of it, and stay. You marry them in your head on the drive home." }
       ] },
 
-    { id: "home_intervention", beat: "home", title: "AN INTERVENTION", burner: "home", when: { home: [0, 30] }, cooldown: 6,
+    { id: "home_intervention", beat: "home", favour: { home: [0, 30] }, title: "AN INTERVENTION", burner: "home", when: { home: [0, 30] }, cooldown: 6,
       text: "The people at home have booked dinner and a meeting for after it. There is a whiteboard. It says HOME, underlined twice.",
       options: [
         { label: "Take a month off at half pay", fx: { home: 15, career: -12, morale: 3 },
@@ -116,18 +117,18 @@
           out: "You promise. Everybody has heard it before, including you." }
       ] },
 
-    { id: "home_party", beat: "home", title: "A PARTY ON SATURDAY", cast: "friend", burner: "friends", cooldown: 12,
+    { id: "home_party", beat: "home", favour: { friends: [0, 40] }, title: "A PARTY ON SATURDAY", cast: "friend", burner: "friends", cooldown: 12,
       text: "{friend.name} is having a party on Saturday. You are rostered on a Saturday. You are always rostered on a Saturday.",
       options: [
         { label: "Swap and go", fx: { friends: 8, career: -4, rest: -3 },
           out: "You arrive with wine from the duty-free and leave at 03:00 with a new best friend from the kitchen." },
-        { label: "Send a voice note from the crew bus", fx: { friends: -5, morale: -3 },
+        { label: "Send a voice note from the crew bus", fx: { friends: -5, morale: -3, plant: { card: "cb_friend_remembers", in: [2, 3] } },
           out: "Your voice note is played to the party at full volume. Somebody replies with a photo of the cake." },
         { label: "Go straight from the airport in uniform", fx: { friends: 6, rest: -8, morale: 3 },
           out: "You are the only guest with epaulettes. Three people ask you to look at their holiday flights." }
       ] },
 
-    { id: "home_group_chat", beat: "home", title: "THE GROUP CHAT", burner: "friends", abs: 1,
+    { id: "home_group_chat", beat: "home", favour: { friends: [0, 40] }, title: "THE GROUP CHAT", burner: "friends", abs: 1,
       text: "The school friends' group chat is planning a weekend away. The dates are on a roster you have not seen yet.",
       options: [
         { label: "Say yes and request the weekend", fx: { friends: 6, file: -3 },
@@ -138,7 +139,7 @@
           out: "You build the whole weekend in a spreadsheet around your duties. Everyone comes, and calls it the Roster." }
       ] },
 
-    { id: "home_five_a_side", beat: "home", title: "FIVE-A-SIDE, WEDNESDAY", burner: "friends", abs: 1,
+    { id: "home_five_a_side", beat: "home", favour: { friends: [0, 45] }, title: "FIVE-A-SIDE, WEDNESDAY", burner: "friends", abs: 1,
       text: "The crew-room five-a-side needs a keeper on Wednesday. You are free on a Wednesday, for once.",
       options: [
         { label: "Play", fx: { friends: 6, rest: -5, morale: 2 },
@@ -147,7 +148,7 @@
           out: "They find a keeper from the engineers. The engineers win." }
       ] },
 
-    { id: "home_old_friend", beat: "home", title: "WHAT DO YOU ACTUALLY DO", burner: "friends", cooldown: 12,
+    { id: "home_old_friend", beat: "home", favour: { friends: [0, 45], morale: [0, 60] }, title: "WHAT DO YOU ACTUALLY DO", burner: "friends", cooldown: 12,
       text: "An old friend who does not fly asks what you actually do all day. They mean it kindly.",
       options: [
         { label: "Tell the whole truth, 04:00 reports included", fx: { friends: 6, morale: -5 },
@@ -158,7 +159,7 @@
           out: "They come on your Lisbon trip in flip-flops. The staff-travel dress code is now in your file." }
       ] },
 
-    { id: "home_fixed_pattern", beat: "home", title: "FIVE ON, FOUR OFF", burner: "home", when: { level: SH_LEVELS }, abs: 1,
+    { id: "home_fixed_pattern", beat: "home", favour: { home: [0, 40] }, title: "FIVE ON, FOUR OFF", burner: "home", when: { level: SH_LEVELS }, abs: 1,
       text: "Rostering offers a fixed pattern for the year: five earlies, four off, five lates, four off, round and round. The same four airports, on a cycle you can count forward to Christmas.",
       options: [
         { label: "Take the fixed pattern", fx: { home: 8, morale: -5, career: -3 },
@@ -167,7 +168,7 @@
           out: "Next month is Seville, Riga and a night-stop in Naples. Nobody at home can plan past Thursday." }
       ] },
 
-    { id: "home_in_ink", beat: "home", title: "SATURDAY THE 14TH", burner: "home",
+    { id: "home_in_ink", beat: "home", favour: { home: [0, 40] }, title: "SATURDAY THE 14TH", burner: "home",
       text: "The new roster is out. Saturday the 14th, three weeks away, is a day off, and you want to book something. Rosters change in disruption.",
       options: [
         { label: "Book it, phone off on the day", fx: { home: 7, file: -3 },
@@ -218,7 +219,7 @@
           out: "You land at 23:50, sleep five hours at the airport hotel and report at 06:00. You have paid twice to go to work." }
       ] },
 
-    { id: "home_request_points", beat: "home", title: "TEN REQUEST POINTS", burner: "home",
+    { id: "home_request_points", beat: "home", favour: { home: [0, 40] }, title: "TEN REQUEST POINTS", burner: "home",
       text: "Rostering gives everyone ten request points a month, and the optimiser tries to give every pilot the same share. One Saturday that matters at home costs seven.",
       options: [
         { label: "Seven on the Saturday", fx: { home: 7, morale: -4, friends: -2 },
@@ -234,7 +235,31 @@
           out: "You fly Bilbao twice before lunch. The wedding photos arrive at 16:00, and one of them is captioned with your name." },
         { label: "Keep your Saturday", fx: { home: 4, friends: -5 },
           out: "You spend Saturday at home. Your colleague finds a swap on Friday night and is carefully polite to you in the crew room for a month." }
-      ] }
+      ] },
+
+    { id: "home_ground_job", beat: "home", title: "TWELVE FOR DINNER", cast: "partner", burner: "home", when: { home: [88, 100], homeSetup: COUPLED }, favour: { home: [88, 100] }, cooldown: 12,
+      text: "{partner.name} puts a printed job advert next to the coffee: duty manager, ground operations, nine to five. \"You were home for dinner eleven times this month,\" says {partner.name}. \"Imagine twelve.\"",
+      options: [
+        { label: "Take the ground job", fx: { home: 6, rest: 8, morale: -8, retire: true, flag: ["ground_job"] },
+          out: "You hand in the wings on Friday and the badge on Monday. Ground operations gives you a lanyard, a parking space and a tea rota." },
+        { label: "Ask for one more year", fx: { career: 8, home: -6, rest: -3 },
+          out: "{partner.name} writes the date in the calendar in pen." },
+        { label: "\"I'll think about it\"", fx: { career: 3, morale: -5, home: -3 },
+          out: "You think about it for three sectors between Bilbao and Bilbao. The advert is still on the table when you land." }
+      ] },
+
+    { id: "home_union_roped", beat: "home", title: "THE CLIPBOARD", cast: "friend", burner: "friends", when: { friends: [88, 100] }, favour: { friends: [88, 100] }, cooldown: 12,
+      text: "{friend.name} has a clipboard. \"The base needs a rep,\" says {friend.name}, \"and you know everybody. You know everybody because I introduced you.\"",
+      options: [
+        { label: "Become the base rep", fx: { morale: 4, file: -5, rest: -6, flag: ["union"] },
+          out: "You hold a meeting in the crew room. Eleven people come, nine of them for the biscuits. You are now the person who has the minutes." },
+        { label: "Take the full-time union post", fx: { friends: 6, file: -10, morale: -3, retire: true, flag: ["union_full"] },
+          out: "The union gives you an office, a pension argument and a kettle. Pilots ring you when something is wrong, which is every day." },
+        { label: "Offer to bring biscuits instead", fx: { friends: -5, rest: 3 },
+          out: "{friend.name} writes \"biscuits\" next to your name and ticks the box, firmly." }
+      ] },
+
+
   ];
 
   if (typeof module === "object" && module.exports) module.exports = DECK;

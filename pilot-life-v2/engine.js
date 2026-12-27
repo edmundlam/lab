@@ -258,7 +258,9 @@
           s.phase.plan[s.phase.at].out = line;
           s.phase.at++;
           if (it.o.fx.endTrip) cutFlying(s);
-          if (!settleOrEnd(s, tr)) advance(s, tr);
+          if (settleOrEnd(s, tr)) break;
+          // `retire`: a soft ending the pilot chose, picked like a retirement.
+          if (it.o.fx.retire) end(s, "retired"); else advance(s, tr);
           break;
         }
         case "check": {

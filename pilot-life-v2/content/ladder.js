@@ -43,11 +43,11 @@
         fx: { seniority: -20, rest: 3, home: -12, file: -1, morale: 8 },
         out: "Four weeks of ground school and simulator mean no early reports. Then line training starts, and so do the nights in Cape Town. The biggest change is where the cupholders are." },
       { id: "short_captain", from: "short", to: "captain", check: true, label: "Apply for command",
-        fx: { rest: -6, home: -4, file: 4 },
+        fx: { rest: -6, home: -4, file: 4 }, log: "Applied for command.",
         out: "The application is in. Training sends a date, a reading list and a sense of doom in a PDF." },
 
       { id: "long_captain", from: "long", to: "captain", check: true, label: "Go back to short haul for command",
-        fx: { seniority: -10, morale: -8, rest: -4, home: 6 },
+        fx: { seniority: -10, morale: -8, rest: -4, home: 6 }, log: "Gave up Cape Town for a shot at command.",
         out: "You trade Cape Town for Clermont-Ferrand and a shot at the fourth stripe. Your tan files a complaint." },
 
       { id: "captain_lhcaptain", from: "captain", to: "lhcaptain", label: "Take the long-haul conversion",
@@ -55,7 +55,7 @@
         out: "Four weeks of ground school and simulator mean no early reports. Then line training starts, and the roster arrives with the nights away in it." },
 
       { id: "stay", from: "*", stay: true, label: "Stay put for now",
-        fx: { rest: 8, home: 8, friends: 4, morale: -10 },
+        fx: { rest: 8, home: 8, friends: 4, morale: -10 }, log: "Stayed put when the fleet office asked.",
         out: "Somebody junior to you takes the move. You are home for dinner, rested, and the fleet office will ask again soon." }
     ],
 

@@ -1,7 +1,8 @@
 /* Pilot Life v2 special cards: the upgrade check, the out cards and the skeletons. Data only.
    Check cards carry `step` (1 preparation, 2 sim scenario, 3 debrief or line phase); their options add `check` points to the score.
    The engine picks one card per step at random, ignoring card `when` and `abs`, so every check card must suit any upgrade candidate.
-   Out cards carry `burner`, the burner that just went out. Skeleton cards come only through `planted`. */
+   Out cards carry `burner`, the burner that just went out. Skeleton cards come only through `planted`.
+   Callback cards (beat "callback", the `cb_` ids) also come only through `planted`; unlike skeletons they do not cost the upgrade check anything while they wait. */
 (function () {
   const DECK = [
     // Upgrade check: a three-card trip.
@@ -176,7 +177,85 @@
           out: "You tell the true version. {chief.name} writes it down without comment, which is worse than comment." },
         { label: "Double down", fx: { file: -20, morale: 3, flag: ["skeleton_hit"] },
           out: "You tell the same story, slower. The flight data tells a different one, and the data does not get tired." }
-      ] }
+      ] },
+
+    // Promise that comes due: planted by the voice note option in home_party.
+    { id: "cb_friend_remembers", beat: "callback", title: "THE VOICE NOTE", cast: "friend", burner: "friends",
+      text: "{friend.name} has kept your voice note from the crew bus and plays it at a dinner you did not know you were invited to. \"This,\" says {friend.name}, \"is why.\"",
+      options: [
+        { label: "Host the dinner you owe", fx: { friends: 8, rest: -6, home: -3 },
+          out: "You cook for nine in a kitchen built for four. {friend.name} calls it the apology tour, and it is." },
+        { label: "Laugh along", fx: { friends: 3, morale: -4 },
+          out: "You laugh at your own voice, which sounds like a man with a lanyard." }
+      ] },
+
+    // Promise that comes due: planted by the video call option in home_birthday.
+    { id: "cb_birthday_owed", beat: "callback", title: "THE BIRTHDAY YOU PROMISED", cast: "partner", burner: "home",
+      text: "It is {partner.name}'s birthday again, and you said last time that it would not happen again. The roster has day 3 of your next trip, in your own handwriting.",
+      options: [
+        { label: "Swap the trip, whatever it costs", fx: { home: 10, file: -5, career: -4 },
+          out: "Crewing finds a swap at the price of a Christmas. {partner.name} puts the candles on a cake that is not from the airport." },
+        { label: "Bring a cake from the airport", fx: { home: 2, morale: -3 },
+          out: "The cake has your name on it, because the shop confused the order." },
+        { label: "Video call again", fx: { home: -12, morale: -3 },
+          out: "{partner.name} says \"fine\" and means it in the way you have heard before. The jar still holds the phone." }
+      ] },
+
+    // Promise that comes due: planted by "Go" in gnd_karaoke.
+    { id: "cb_karaoke_video", beat: "callback", title: "THE VIDEO", cast: "fo",
+      text: "{fo.name} has found the video. It has 4,000 views, because it is playing on the crew-room screen at the Lisbon base.",
+      options: [
+        { label: "Ask {fo.name} to take it down", fx: { friends: -4, morale: -3, regard: { fo: -1 } },
+          out: "{fo.name} takes it down. It is back by lunch, with a better title." },
+        { label: "Sing the first verse on the PA", fx: { friends: 6, morale: 4, file: -5 },
+          out: "You sing at the top of descent. The passengers clap, and so does Ops, which is not a compliment." }
+      ] },
+
+    // Check cards that recall earlier choices: two plain options, and one worth more when the run planted it. Written to suit any candidate.
+    { id: "chk_recall_reports", beat: "check", step: 3, title: "COMMAND UPGRADE: THE SAFETY FILE", cast: "examiner",
+      text: "{examiner.name} has your safety reports in a folder. \"Tell me about the ones you wrote,\" says {examiner.name}, \"and the ones you did not.\"",
+      options: [
+        { label: "Walk through the reports you filed", when: { flags: ["reports_filed"], noFlags: ["hid_long_landing", "hid_microsleep"] }, why: "Needs a report you filed, and none you let go.",
+          fx: { file: 3, rest: -2, check: 7 },
+          out: "Each report is in order, on the file, with your name on it. {examiner.name} turns the folder over to look for a catch." },
+        { label: "Say you report what you see", fx: { morale: -3, file: 2, check: 3 },
+          out: "It is true on the days it is true. {examiner.name} writes the word \"generally\"." },
+        { label: "Change the subject to the weather", fx: { morale: 3, file: -4, check: -2 },
+          out: "{examiner.name} lets you talk about the weather for four minutes and then asks the question again." }
+      ] },
+    { id: "chk_recall_reference", beat: "check", step: 1, title: "COMMAND UPGRADE: THE REFERENCES", cast: "captain",
+      text: "The board wants a captain's reference with the application. You have a blank form and a number for {captain.name}.",
+      options: [
+        { label: "Hand in {captain.name}'s letter", when: { flags: ["captain_letter"] }, why: "Needs a captain who has already written something about you.",
+          fx: { friends: 2, rest: -2, check: 8 },
+          out: "The letter is already in your file, in {captain.name}'s handwriting. The board reads it standing up." },
+        { label: "Ask {captain.name} for a letter", fx: { friends: -3, rest: -2, check: 4 },
+          out: "{captain.name} agrees, and the letter arrives after the deadline, with an apology and a coffee ring." },
+        { label: "Send the form blank, with a note", fx: { morale: -3, file: -2, check: 1 },
+          out: "The note says \"available on request\". The board does not request." }
+      ] },
+    { id: "chk_recall_fuel", beat: "check", step: 2, title: "COMMAND UPGRADE: THE FUEL QUESTION", cast: "examiner",
+      text: "The sim sector has a long diversion and a short reserve. \"We have the league table,\" says {examiner.name}, looking up. \"You are on it.\"",
+      options: [
+        { label: "Show your reasons, sector by sector", when: { flags: ["fuel_outlier"] }, why: "Needs a place on the extra-fuel league table.",
+          fx: { file: 2, rest: -3, check: 6 },
+          out: "You have a reason for every tonne, and the reasons are in the table. {examiner.name} writes \"documented\"." },
+        { label: "Say you plan to the minimum", fx: { morale: -3, file: 2, check: 3 },
+          out: "You say it with a straight face and the minimum fuel figure. {examiner.name} writes it down." },
+        { label: "Say you carry what the weather needs", fx: { file: -3, morale: 2, check: 4 },
+          out: "{examiner.name} asks what the weather needs. You tell them, and for once the forecast agrees." }
+      ] },
+    { id: "chk_recall_crew", beat: "check", step: 2, title: "COMMAND UPGRADE: CREW FEEDBACK", cast: "purser",
+      text: "The board has feedback forms from cabin crew you have flown with. {purser.name}'s is on top, and one box on it is a lot longer than the others.",
+      options: [
+        { label: "Let {purser.name}'s form speak", when: { regard: { purser: [2, 99] } }, why: "Needs a purser who thinks well of you.",
+          fx: { friends: 3, rest: -2, check: 6 },
+          out: "{purser.name} has written \"would fly with again\" and, below it, the story of the late door. The board reads both." },
+        { label: "Explain the forms yourself", fx: { morale: -4, file: -1, check: 2 },
+          out: "You explain every box, in order. The board stops you at the long one." },
+        { label: "Ask to see them first", fx: { file: -3, friends: -2, check: 3 },
+          out: "The board lets you read them, which takes eleven minutes and a stern look. The long box is about a coffee." }
+      ] },
   ];
 
   if (typeof module === "object" && module.exports) module.exports = DECK;

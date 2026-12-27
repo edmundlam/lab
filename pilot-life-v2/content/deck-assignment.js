@@ -104,7 +104,7 @@
     { id: "asg_fuel_table", beat: "assignment", title: "THE FUEL LEAGUE TABLE", cast: "chief", abs: 1,
       text: "{chief.name} emails the extra-fuel league table to every pilot, by sector flown. The captain signs for the fuel, and yours are the sectors highlighted in a colour.",
       options: [
-        { label: "Keep asking for extra", fx: { career: -6, rest: 3, morale: 2, flag: ["fuel_outlier", "fuel_table"] },
+        { label: "Keep asking for extra", fx: { career: -6, rest: 3, morale: 2, flag: ["fuel_outlier", "fuel_table"] }, log: "Kept asking for extra fuel, and made the league table.",
           out: "The fuel office adds you to a newsletter. You are the newsletter." },
         { label: "Ask for the minimum from now on", fx: { rest: -5, morale: -3, flag: ["fuel_table"] },
           out: "You land with exactly the planned fuel and a slightly faster pulse. The fuel office sends a smiley, inside a spreadsheet." }
@@ -254,7 +254,7 @@
           out: "The rep picks up from a barbecue and asks crewing for the duty times in writing. The night sector goes to someone else, and so does the argument." }
       ] },
 
-    { id: "asg_presleep", beat: "assignment", title: "BED AT 21:00, JUST IN CASE", cooldown: 8,
+    { id: "asg_presleep", beat: "assignment", favour: { rest: [0, 40] }, title: "BED AT 21:00, JUST IN CASE", cooldown: 8,
       text: "Tomorrow is a 14:00 report. Your roster has changed three times this week, twice after 21:00, so you are thinking about an early night before a late report.",
       options: [
         { label: "Bed at 21:00, phone on loud", fx: { rest: 4, home: -6, morale: -2 },
@@ -272,7 +272,57 @@
           out: "You split the sectors in ninety seconds and say about forty words all day. Every one of them is on a checklist." },
         { label: "Let them choose their sector", fx: { friends: 5, morale: -3 },
           out: "They take the sector out, with the crosswind, and fly it beautifully. You fly the sector home and hear about the crosswind all the way." }
-      ] }
+      ] },
+
+    // High-meter cards: a meter at 88 or more costs something elsewhere. They carry `when` and a matching `favour`, so they surface.
+    { id: "asg_company_pilot", beat: "assignment", title: "THE COMPANY'S PILOT", when: { file: [88, 100] }, favour: { file: [88, 100] }, cooldown: 8,
+      text: "Your file is so clean that two captains stop talking when you sit down in the crew room. One asks, lightly, whether Tuesday's report was about them.",
+      options: [
+        { label: "Buy the round, mention no reports", fx: { friends: 4, file: -3, rest: -3 },
+          out: "You buy eleven coffees and discuss nothing to do with safety. One captain says you are \"much more fun than the form\"." },
+        { label: "Eat alone at your usual table", fx: { rest: 3, friends: -6, morale: -2 },
+          out: "Your table stays quiet and tidy. By Friday the crew room has a name for you, and the name is \"Head Office\"." }
+      ] },
+
+    { id: "asg_fleet_leans", beat: "assignment", title: "THE VOLUNTEER", cast: "chief", when: { file: [88, 100] }, favour: { file: [88, 100] }, cooldown: 10,
+      text: "{chief.name} has your file open on the desk and has run out of other pilots to ask. The safety committee needs a line pilot, and the word \"volunteer\" is in quotation marks.",
+      options: [
+        { label: "Join the committee", fx: { career: 10, rest: -5, home: -5, regard: { chief: 1 } },
+          out: "You get a Thursday of minutes each month and a cup with a logo. {chief.name} says \"good\" once." },
+        { label: "Take the desk job in the safety department", fx: { rest: 10, friends: -6, morale: -4, retire: true, flag: ["safety_desk"] },
+          out: "You swap the roster for a desk by a window that does not open. The first report you read is one of yours." },
+        { label: "Say you are too busy to volunteer", fx: { file: -6, morale: 3, regard: { chief: -1 } },
+          out: "{chief.name} writes \"busy\" in the margin, which on that file is a rare entry." }
+      ] },
+
+    { id: "asg_crewing_available", beat: "assignment", title: "SUNDAY IS AVAILABLE", cast: "crewing", when: { rest: [88, 100] }, favour: { rest: [88, 100] }, cooldown: 8,
+      text: "{crewing.name} has a hole on Sunday and a roster that says you have had nine days off. \"You must be bored,\" says {crewing.name}, in the voice kept for bored people.",
+      options: [
+        { label: "Take the Sunday", fx: { career: 6, rest: -8, home: -6, regard: { crewing: 1 } },
+          out: "You fly a Sunday sector to Faro and back. {crewing.name} writes \"reliable\" in pencil, which can be rubbed out." },
+        { label: "Say you are not available", fx: { home: 4, file: -4, regard: { crewing: -1 } },
+          out: "{crewing.name} writes UNAVAILABLE in a box that has never been used before." }
+      ] },
+
+    // Regard that pays off: drawn only once the cast member likes the pilot, and heavier than a plain card.
+    { id: "asg_chief_read", beat: "assignment", title: "A LINE FROM THE CHIEF", cast: "chief", when: { regard: { chief: [1, 99] } }, weight: 4, cooldown: 12,
+      text: "{chief.name} has replied to one of your reports. The reply is one line long, the first the fleet office has seen in nine years.",
+      options: [
+        { label: "Take the seat at the standards meeting", fx: { career: 10, rest: -5, home: -3 },
+          out: "You sit in a room of captains for three hours. {chief.name} says your name once, and the right way round.",
+          log: "{chief.name} replied to one of your reports." },
+        { label: "Frame the line", fx: { morale: 6, file: -3 },
+          out: "The line goes on the fridge. {chief.name} does not answer the next report, which is how you know it was real." }
+      ] },
+
+    { id: "asg_crewing_roster", beat: "assignment", title: "BUILT BY HAND", cast: "crewing", when: { regard: { crewing: [1, 99] } }, weight: 4, cooldown: 10,
+      text: "{crewing.name} has built your next roster by hand. There is a note in the margin that says \"for you\".",
+      options: [
+        { label: "Take the good biscuits down to Crewing", fx: { home: 8, rest: -4, regard: { crewing: 1 } },
+          out: "Nobody has brought biscuits to Crewing before. {crewing.name} takes two and writes \"noted\"." },
+        { label: "Ask for the same next month", fx: { home: 4, career: 6, morale: -3, regard: { crewing: -2 } },
+          out: "{crewing.name} takes the roster back. \"For you,\" says {crewing.name}, \"means once.\"" }
+      ] },
   ];
 
   if (typeof module === "object" && module.exports) module.exports = DECK;

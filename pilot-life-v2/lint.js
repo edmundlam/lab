@@ -98,7 +98,7 @@
       for (const [k, v] of Object.entries(f)) {
         if (!U.FX_KEYS.includes(k)) bad(where, `unknown effect key "${k}"`);
         if (k === "regard") for (const r of Object.keys(v)) roles.includes(r) || bad(where, `unknown role ${r}`);
-        if (k === "endTrip" && v !== true) bad(where, "endTrip must be true");
+        if ((k === "endTrip" || k === "retire") && v !== true) bad(where, `${k} must be true`);
         if (k === "plant") {
           cardIds.has(v.card) || bad(where, `plant.card ${v.card} does not exist`);
           U.rangeOk(v.in) || bad(where, "plant.in must be [min,max] with min <= max");

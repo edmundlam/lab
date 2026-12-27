@@ -111,3 +111,13 @@ test("lint: endTrip must be true and belongs on assignment, air or ground cards"
   assert.match(mk("air", { endTrip: false }).join("\n"), /endTrip must be true/);
   assert.match(mk("return", { endTrip: true }).join("\n"), /endTrip only skips/);
 });
+
+test("lint: retire must be true", () => {
+  const mk = (retire) => {
+    const base = makeFixture();
+    const c = { ...base.decks.air[0], options: [o("A", { rest: -1, morale: 1, retire }, "a"), o("B", { rest: 1, morale: -1 }, "b")] };
+    return lintContent({ ...base, decks: { ...base.decks, air: [c, ...base.decks.air.slice(1)] } });
+  };
+  assert.deepEqual(mk(true), []);
+  assert.match(mk(false).join("\n"), /retire must be true/);
+});

@@ -267,3 +267,15 @@ test("an option's log line is written to the logbook as 'Year N: ...', up to the
   assert.match(lines[0], /^Year \d+: \S/);
   assert.ok(!lines[0].includes("{"));
 });
+
+test("a retire option ends the run at once as the highest-priority retirement ending that holds", () => {
+  const quit = card("quit", "assignment", { options: [o("Take the ground job", { morale: +1, home: +1, retire: true, flag: ["ground_job"] }, "left"), o("Carry on", { morale: +1 }, "on")] });
+  const { e } = engineOf({ tuning: every5, decks: calmDecks({ assignment: [quit] }) });
+  let s = toTrip(e);
+  assert.equal(s.phase.kind, "trip");
+  const v = e.getView(s);
+  s = e.act(s, v.actions.find((a) => v.screen.options[a.i].label === "Take the ground job")).state;
+  assert.equal(s.phase.kind, "end");
+  assert.equal(s.phase.cause, "retired");
+  assert.equal(s.years, 0);
+});

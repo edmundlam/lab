@@ -121,7 +121,7 @@
       checkPassRate: [0.35, 0.85],       // balanced player, runs that reached the check
       burnoutGivenOut: 0.2,              // random play: share of runs with a burner out that end in burnout (at least)
       outRate: [0.07, 0.6],              // random play: share of runs where each of HOME and FRIENDS goes out
-      lifeFirstEarly: [0.3, 0.75],       // protecting life and ignoring FILE should hurt, not be a death sentence
+      lifeFirstEarly: [0.15, 0.75],      // protecting life and ignoring FILE should hurt, not be a death sentence. Floor 0.3 -> 0.15 in the content round: lifeFirst now reaches HOME 88 and takes the ground job (a soft ending, counted as retired), which turned about a quarter of its early ends into retirements (30% -> 20-23%)
       lifeFirstReleasedMax: 0.65,
       setupSpread: 0.3,                  // worst background/home combination vs the average early-end rate (balanced)
       kidsEarlyMax: 0.6,                 // kids setup is harder but not hopeless (balanced early-end rate below this)

@@ -24,7 +24,13 @@
     { id: "burnout", cause: "burnout", priority: 0, name: "Resigned by PA",
       verdict: "You resigned by PA. The passengers clapped. You run a crêperie now, and you still brief the barista on the lunch rush." },
 
-    // Retirement.
+    // Retirement. The first three are soft endings: an option with `retire` ends the run on the spot and the flag it sets picks the ending.
+    { id: "retired_ground_job", cause: "retired", priority: 99, when: { flags: ["ground_job"] }, name: "Ground Operations",
+      verdict: "You retire into ground operations: nine to five, a tea rota, and dinner at home twelve times a month. The first week you look up at every engine." },
+    { id: "retired_safety_desk", cause: "retired", priority: 98, when: { flags: ["safety_desk"] }, name: "The Safety Desk",
+      verdict: "A desk in the safety department, third floor, window that does not open. The reports you read were once your own, and you are the only one who spots the commas." },
+    { id: "retired_union", cause: "retired", priority: 97, when: { flags: ["union_full"] }, name: "Branch Secretary",
+      verdict: "You retire into the union office with a kettle, a filing cabinet and a pilot hotline. Management sends a card at Christmas, addressed to the union." },
     { id: "retired_unaccompanied", cause: "retired", priority: 95, when: { out: ["home", "friends"] }, name: "Retired, Unaccompanied",
       verdict: "You retire with a clean uniform and a carriage clock. The clock is the only one who comes to the party." },
     { id: "retired_legend", cause: "retired", priority: 92, when: { level: ["captain", "lhcaptain"], homeSetup: ["partnered", "kids"], home: [40, 100], notOut: ["friends"] }, name: "Four Stripes, One Family",

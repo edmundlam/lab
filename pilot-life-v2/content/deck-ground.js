@@ -28,8 +28,9 @@
     { id: "gnd_karaoke", beat: "ground", title: "SUSPICIOUSLY COOL FO", when: AWAY, cast: "fo",
       text: "{fo.name} is cool. Suspiciously cool. They know a karaoke bar in this city, and this city does not have one.",
       options: [
-        { label: "Go", fx: { friends: 6, morale: 6, rest: -8 },
-          out: "{fo.name} sings 'Africa' perfectly and you sing it badly. Nobody films it, as far as you know." },
+        { label: "Go", fx: { friends: 6, morale: 6, rest: -8, plant: { card: "cb_karaoke_video", in: [2, 4] } },
+          out: "{fo.name} sings 'Africa' perfectly and you sing it badly. Nobody films it, as far as you know.",
+          log: "Sang 'Africa' badly in a bar with {fo.name}." },
         { label: "Sleep", fx: { rest: 8, friends: -5, morale: -2 },
           out: "You sleep nine hours. The crew group chat has 140 messages and a video you are not in." },
         { label: "Go \"for one song\"", fx: { friends: 4, rest: -5, morale: 2, regard: { fo: 1 } },
@@ -298,7 +299,8 @@
           out: "The run, the croissant, the same bench. For an hour you forget which city you live in." },
         { label: "Call home from the bench", fx: { home: 5, morale: -2 },
           out: "You describe the bench to home, who has never seen it and says so. You remember which city you live in." }
-      ] }
+      ] },
+
   ];
 
   if (typeof module === "object" && module.exports) module.exports = DECK;
