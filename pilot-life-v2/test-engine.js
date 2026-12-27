@@ -156,6 +156,44 @@ test("the action that ends a trip reports the trip-end meter changes apart from 
   }
 });
 
+test("a burner that goes out on the trip-end drain is in the trip-end changes, and the slip header still shows it alive at the pre-drain cap", () => {
+  const { e } = engineOf({ tuning: { ...every5, retireAge: 99, drain: { ...noDrain, home: 4 } }, decks: calmDecks({ home: [homeNeutral("h1", "home"), homeNeutral("h2", "home")] }) });
+  let s = toTrip(e);
+  const t0 = s.trip;
+  while (s.trip === t0) {
+    s.meters.home = 1; s.meters.morale = 80;
+    s = e.act(s, first(e, s)).state;
+  }
+  const v = e.getView(s), was = (id) => v.headerBefore.meters.find((m) => m.id === id);
+  assert.equal(s.out.home, true);
+  assert.equal(was("home").out, undefined);
+  assert.equal(was("home").value, 1);
+  assert.deepEqual([was("morale").value, was("morale").max], [81, 100]);
+  assert.equal(v.header.meters.find((m) => m.id === "morale").max, 90);
+  assert.equal(v.tripEnd.morale, s.meters.morale - 81);
+  assert.ok(v.tripEnd.morale <= -10, "the out hit is in the changes");
+});
+
+test("a failed check at MORALE 16 offers a move with no MORALE cost and no Stayed-put line, so the fail is not forced into burnout", () => {
+  const { e } = engineOf({ tuning: { retireAge: 99, drain: noDrain, careerPerTrip: 100, seniorityPerTrip: 0, check: { base: 0, pivot: 0, perPoint: 0, min: 0, max: 0, careerAfterFail: 50, moraleOnFail: -15 } }, decks: calmDecks({ home: [homeNeutral("h1", "home"), homeNeutral("h2", "home")] }) });
+  let s = e.replay("t", {}, [...SETUP, "bid short rest"]);
+  s.level = "short";
+  while (s.phase.kind !== "crossroads") s = e.act(s, first(e, s)).state;
+  const check = e.getView(s).screen.options.findIndex((x) => x.check);
+  s = e.act(s, { t: "choose", i: check }).state;
+  s.meters.morale = 31;
+  while (s.phase.kind === "check") s = e.act(s, first(e, s)).state;
+  s.meters.morale = 16;
+  const sc = e.getView(s).screen;
+  assert.deepEqual(sc.options.map((x) => x.label), ["Go long haul", "Back to the roster"]);
+  assert.ok(!sc.options.find((x) => x.label === "Back to the roster").danger);
+  const logs = s.logbook.length;
+  s = e.act(s, { t: "choose", i: 1 }).state;
+  assert.equal(s.meters.morale, 16);
+  assert.ok(s.logbook.slice(logs).every((l) => !/Stayed put/.test(l)));
+  assert.notEqual(s.phase.kind, "end");
+});
+
 test("a short-haul captain at full CAREER can take the long-haul conversion with no check, and may then bid the long route", () => {
   const e = require("./engine.js").createEngine(require("./content/index.js"));
   const s0 = e.replay("lh", {}, ["bg cadet", "home single"]);

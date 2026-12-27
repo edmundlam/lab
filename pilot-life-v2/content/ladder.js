@@ -54,6 +54,11 @@
         fx: { seniority: -15, home: -14, file: -1, rest: 3, morale: 6 },
         out: "Four weeks of ground school and simulator mean no early reports. Then line training starts, and the roster arrives with the nights away in it." },
 
+      // Only on the fail card, in place of "stay": the board refused you, so there is no MORALE cost and no log line.
+      { id: "after_fail", from: "*", failOnly: true, label: "Back to the roster",
+        fx: { rest: 6, home: 2, file: -2 },
+        out: "The board's letter goes in the drawer. The roster has you flying again on Monday, and nobody mentions it." },
+
       { id: "stay", from: "*", stay: true, label: "Stay put for now",
         fx: { rest: 8, home: 8, friends: 4, morale: -10 }, log: "Stayed put when the fleet office asked.",
         out: "Somebody junior to you takes the move. You are home for dinner, rested, and the fleet office will ask again soon." }

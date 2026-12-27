@@ -1,6 +1,8 @@
 /* Pilot Life v2 UI: the only DOM code. It renders getView, sends actions from view.actions, and saves {seed, absurdity, mode, moves}. */
 (function () {
   "use strict";
+  // The content version is the `?v=` on this script's own tag. Saves and replay links carry it, so a run made on other content is flagged instead of replaying into a different story.
+  const VER = (document.currentScript && new URL(document.currentScript.src).searchParams.get("v")) || "";
   const P = globalThis.PL2, E = P.engine.createEngine(P.CONTENT), M = P.moves, V = P.view;
   const $ = (s) => document.querySelector(s);
   const h = (t, a, ...k) => {
@@ -37,7 +39,7 @@
   const parseAbs = (x) => (ABS.levels.some((l) => String(l.id) === String(x)) ? Number(x) : null);
   // An old save has no mode and plays as the default; an unknown one does too, like an unknown absurdity.
   const parseMode = (x) => (typeof x === "string" && Object.hasOwn(MODES, x) ? x : MODE0);
-  const save = () => { if (!G.sandbox) store.set("save", { seed: G.seed, absurdity: G.abs, mode: G.mode, moves: G.moves }); };
+  const save = () => { if (!G.sandbox) store.set("save", { v: VER, seed: G.seed, absurdity: G.abs, mode: G.mode, moves: G.moves }); };
 
   function load(seed, abs, mode, moves, sandbox) {
     if (moves.some((m) => M.parseMove(m).t === "next")) throw new Error("illegal: a replay cannot contain next");
@@ -84,7 +86,7 @@
     const picked = action.t === "choose" ? sc.options.find((o) => o.i === action.i).label
       : action.t === "bid" ? `${name(sc.routes, action.route)}, ${name(sc.priorities, action.priority)}` : null;
     if (sc.kind === "bid") [outcome, beats] = [[beats[0].text, ...outcome], beats.slice(1)];
-    const title = { card: sc.title, check: `UPGRADE CHECK ${sc.step}/3`, crossroads: "CROSSROADS", bid: "ROSTER REQUESTS" }[sc.kind];
+    const title = { card: sc.title, check: `UPGRADE CHECK ${sc.step}/3`, crossroads: sc.title || "CROSSROADS", bid: "ROSTER REQUESTS" }[sc.kind];
     return { kick: picked ? `${title}: ${picked}` : title, outcome, beats, done: false };
   }
   const act = (pred) => G.view.actions.find(pred);
@@ -97,7 +99,7 @@
   function barCells(m, prev) {
     const cap = Math.round(m.max / 10), run = (from, to, ch, cls) => (to > from ? [h("span", { class: cls, text: ch.repeat(to - from) })] : []);
     if (prev == null || prev === m.value) { const filled = Math.round(m.value / 10); return [...run(0, filled, "█"), ...run(filled, cap, "░"), ...run(Math.max(cap, filled), 10, "·")]; }
-    const lo = Math.min(m.value, prev), hi = Math.max(m.value, prev), a = Math.min(Math.floor(lo / 10), 9), b = Math.max(Math.ceil(hi / 10), a + 1);
+    const lo = Math.min(m.value, prev), hi = Math.max(m.value, prev), a = Math.min(Math.round(lo / 10), 9), b = Math.max(Math.round(hi / 10), a + 1);
     return [...run(0, a, "█"), ...run(a, b, "█", m.value > prev ? "g" : "l"), ...run(b, cap, "░"), ...run(Math.max(b, cap), 10, "·")];
   }
 
@@ -174,6 +176,7 @@
         h("span", { class: "k", "aria-hidden": "true", text: String(o.i + 1) }), h("span", { class: "t", text: o.label }),
         dotsRow(o.dots),
         o.danger ? h("span", { class: "x danger", text: "⚠ This could end your career." }) : null,
+        o.ends === "retire" ? h("span", { class: "x danger", "data-ends": "retire" }, h("span", { "aria-hidden": "true", text: "⚠ " }), "Ends your flying career", h("span", { class: "sr", text: ". Choosing this retires you from flying and ends the run." })) : null,
         o.locked ? h("span", { class: "x", text: "LOCKED: " + o.locked }) : null);
     }));
   }
@@ -182,7 +185,7 @@
   // Picking a setup option only selects it (UI state, not a move): its exact changes show, and CONFIRM sends the move.
   function setup(sc) {
     const first = sc.step === "background" && !G.moves.length, sel = sc.options.find((o) => o.id === G.pick);
-    const toggle = (o) => { G.pick = o.id; render(true); const b = document.querySelector(`#screen .opt[data-id="${o.id}"]`); if (b) b.focus(); };
+    const toggle = (o) => { G.pick = o.id; render(true); $("#live").textContent = `${o.name}. ` + o.changes.map((c) => c.text).join(". "); const b = document.querySelector(`#screen .opt[data-id="${o.id}"]`); if (b) b.focus(); };
     const change = (c) => h("li", {}, c.delta ? h("span", { class: "d " + (c.delta > 0 ? "up" : "down"), text: c.text }) : c.text);
     return [
       h("h1", { class: "scr", id: "ttl", tabindex: "-1", text: sc.title }),
@@ -288,7 +291,7 @@
 
   function replayLink() {
     const base = location.href.split(/[?#]/)[0];
-    return `${base}?seed=${encodeURIComponent(G.seed)}&abs=${G.abs}&mode=${G.mode}&moves=${encodeURIComponent(G.moves.join("; "))}`;
+    return `${base}?seed=${encodeURIComponent(G.seed)}&abs=${G.abs}&mode=${G.mode}&v=${encodeURIComponent(VER)}&moves=${encodeURIComponent(G.moves.join("; "))}`;
   }
 
   function render(keepFocus) {
@@ -344,11 +347,11 @@
     const q = new URLSearchParams(location.search), qAbs = parseAbs(q.get("abs")), qMode = parseMode(q.get("mode")), saved = store.get("save", null);
     let notice = null;
     if (q.get("seed") && q.get("moves") != null) {
-      try { load(q.get("seed"), qAbs || ABS.default, qMode, parseMoves(q.get("moves")), true); }
+      try { if (q.get("v") !== VER) throw new Error("another content version"); load(q.get("seed"), qAbs || ABS.default, qMode, parseMoves(q.get("moves")), true); }
       catch (e) { load(q.get("seed"), qAbs || ABS.default, qMode, [], true); notice = "This replay link no longer matches the game, so it starts from the beginning."; }
     } else if (q.get("seed")) { startFresh(q.get("seed"), qAbs || ABS.default, qMode); history.replaceState(null, "", location.pathname); }
     else if (saved && saved.seed) {
-      try { load(saved.seed, parseAbs(saved.absurdity) || ABS.default, parseMode(saved.mode), saved.moves || [], false); }
+      try { if (saved.v !== VER) throw new Error("another content version"); load(saved.seed, parseAbs(saved.absurdity) || ABS.default, parseMode(saved.mode), saved.moves || [], false); }
       catch (e) { store.set("save.broken", saved); startFresh(randomSeed(), ABS.default, MODE0); notice = "Your saved run no longer matches the game, so a new run has started."; }
     } else startFresh(randomSeed(), qAbs || ABS.default, qMode);
     render();

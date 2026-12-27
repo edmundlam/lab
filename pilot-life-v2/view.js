@@ -40,20 +40,22 @@
 
   const skeletonsPending = (content, s) => s.planted.filter((p) => (index(content).cards[p.card] || {}).beat === "skeleton").length;
   /** Points the pilot's record adds to the check score before any check card: FILE, examiner and chief regard, skeletons still waiting. */
-  function recordPoints(content, s) {
+  function recordPoints(content, s, fileDelta = 0) {
     const c = content.tuning.check, regard = ["examiner", "chief"].reduce((n, role) => n + (s.regard[s.cast[role]] || 0), 0);
-    return (s.meters.file - c.fileMid) * c.filePerPoint + U.clamp(regard * c.regardPerPoint, -c.regardCap, c.regardCap) - skeletonsPending(content, s) * c.skeletonCost;
+    return (s.meters.file + fileDelta - c.fileMid) * c.filePerPoint + U.clamp(regard * c.regardPerPoint, -c.regardCap, c.regardCap) - skeletonsPending(content, s) * c.skeletonCost;
   }
   function stepAverage(content, s, step) {
-    const mean = (xs) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : 0);
-    return mean(special(content).check.filter((c) => c.step === step).map((c) => mean(visible(content, s, c.options).filter((v) => !v.locked).map((v) => v.o.fx.check || 0))));
+    const mean = (xs) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : 0), ph = s.phase;
+    // On a check card the current step is the card on screen, not the mean of every card of that step.
+    const cards = ph.kind === "check" && step === ph.step ? [index(content).cards[ph.cards[step - 1]]] : special(content).check.filter((c) => c.step === step);
+    return mean(cards.map((c) => mean(visible(content, s, c.options).filter((v) => !v.locked).map((v) => v.o.fx.check || 0))));
   }
   /** Pass odds with the points banked so far and the average of the check cards from `fromStep` on. */
-  function checkOdds(content, s, fromStep = 1) {
+  function checkOdds(content, s, fromStep = 1, fileDelta = 0) {
     const T = content.tuning, ph = s.phase, banked = ph.kind === "check" ? ph.score : 0;
     let ahead = 0;
     for (let k = fromStep; k <= 3; k++) ahead += stepAverage(content, s, k);
-    return U.passOdds(s, T, banked + recordPoints(content, s) + ahead);
+    return U.passOdds(s, T, banked + recordPoints(content, s, fileDelta) + ahead);
   }
 
   function endsRun(s, fx, T) {
@@ -104,9 +106,9 @@
       const fx = optionFx(content, s, v.o), dots = U.previewOf(fx, T);
       for (const b of U.LIFE) if (s.out[b]) delete dots[b];
       if (ph.kind === "check" && fx.check) dots.check = U.dotsFor(fx.check, T.check.pointDots);
-      return { i: v.i, label: fill(v.o.label), dots, ...(v.locked ? { locked: fill(v.locked) } : {}), ...(endsRun(s, fx, T) ? { danger: true } : {}) };
+      return { i: v.i, label: fill(v.o.label), dots, ...(v.locked ? { locked: fill(v.locked) } : {}), ...(endsRun(s, fx, T) ? { danger: true } : {}), ...(fx.retire ? { ends: "retire" } : {}) };
     };
-    const header = {
+    const headerOf = (s) => ({
       meters: U.METERS.map((id) => {
         const m = { id, name: U.NAME[id], value: s.meters[id], max: id === "morale" ? s.moraleCap : U.METER_MAX, low: id !== "career" && s.meters[id] <= T.lowAt, perk: U.perksActive(s).includes(id) };
         if (s.out[id]) m.out = true;
@@ -115,7 +117,8 @@
       seniority: { n: seniorityNo(T, s.seniority), of: T.seniorityListSize, mostSenior: 1 },
       roster: s.roster ? { route: U.nameOf(content.ladder.routes, s.roster.route), priority: U.nameOf(content.ladder.priorities, s.roster.priority) } : null,
       years: s.years, age: s.startAge + s.years, level: fill(ix.levels[s.level].name), trip: s.trip,
-    };
+    });
+    const header = headerOf(s);
     let screen;
     if (ph.kind === "setup") {
       const list = ph.step === "background" ? content.setup.backgrounds : content.setup.homeSetups;
@@ -144,20 +147,13 @@
       screen = { kind: "check", step: ph.step, odds: U.oddsLabel(checkOdds(content, s, ph.step), T), title: fill(cur.card.title), text: fill(cur.card.text), options: visible(content, s, cur.list).map(optView) };
     } else if (ph.kind === "crossroads") {
       const cur = current(content, s);
-      const odds = U.oddsLabel(checkOdds(content, s), T), failCard = ph.failed && content.lines.failCard[s.level];
-      screen = { kind: "crossroads", ...(failCard ? { failed: true, title: fill(failCard.title) } : {}), text: fill(failCard ? failCard.text : hashedCrossroadsText(content, s)), options: visible(content, s, cur.list).map((x) => ({ ...optView(x), ...(x.o.check ? { check: true, odds } : {}) })) };
+      const failCard = ph.failed && content.lines.failCard[s.level];
+      screen = { kind: "crossroads", ...(failCard ? { failed: true, title: fill(failCard.title) } : {}), text: fill(failCard ? failCard.text : hashedCrossroadsText(content, s)), options: visible(content, s, cur.list).map((x) => ({ ...optView(x), ...(x.o.check ? { check: true, odds: U.oddsLabel(checkOdds(content, s, 1, x.o.fx.file || 0), T) } : {}) })) };
     } else {
       const e = ix.endings[s.ending];
       screen = { kind: "end", ending: { id: e.id, name: fill(e.name), verdict: fill(e.verdict) }, years: s.years, cause: ph.cause, logbook: s.logbook.slice(), seed: s.seed };
     }
-    const te = s.tripEnd, headerBefore = te && {
-      ...header,
-      meters: header.meters.map((m) => {
-        const value = m.value - (te[m.id] || 0);
-        return { ...m, value, low: m.id !== "career" && value <= T.lowAt, perk: !(m.out && value <= 0) && !!(s.perks[m.id] && U.BURNERS.includes(m.id) && value >= s.perks[m.id].threshold), ...(m.out && value > 0 ? { out: false } : {}) };
-      }),
-      seniority: { ...header.seniority, n: seniorityNo(T, s.seniority - (te.seniority || 0)) },
-    };
+    const tb = s.tripBefore, headerBefore = tb && headerOf({ ...s, meters: tb.meters, seniority: tb.seniority, moraleCap: tb.moraleCap, out: tb.out });
     // Labels for the five beats on the route flown this trip; null before the first bid.
     const beatLabels = s.roster ? { ...content.lines.beatLabels[s.roster.route] } : null;
     return { header, outcome: s.outcome.slice(), beats: s.beats.slice(), beatOf: s.beatOf.slice(), tripEnd: s.tripEnd, ...(headerBefore ? { headerBefore } : {}), beatLabels, screen, actions: legalActions(content, s) };

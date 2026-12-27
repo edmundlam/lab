@@ -54,7 +54,8 @@
         { id: "to_short", from: "sister", to: "short", label: "Move to the main airline", fx: { seniority: -4, home: -5, morale: +8, rest: -3 }, out: "New uniform, same coffee." },
         { id: "to_long", from: "short", to: "long", label: "Go long haul", fx: { rest: -6, morale: +6 }, out: "Fewer sunsets, more of them." },
         { id: "to_captain", from: "short", to: "captain", check: true, label: "Take the upgrade check", fx: { file: -3, morale: +2 }, out: "The examiner smiles. Briefly." },
-        { id: "stay", from: "*", stay: true, label: "Stay put", fx: { morale: -2, rest: +2 }, out: "You let it pass." },
+        { id: "after_fail", from: "*", failOnly: true, label: "Back to the roster", fx: { rest: +2, file: -1 }, out: "You carry on." },
+        { id: "stay", from: "*", stay: true, label: "Stay put", fx: { morale: -2, rest: +2 }, log: "Stayed put.", out: "You let it pass." },
       ],
     },
     cast: [

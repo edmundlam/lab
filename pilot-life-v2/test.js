@@ -309,7 +309,7 @@ const ladderContent = (extra) => ({ tuning: ladderTuning(extra), decks: calmDeck
 
 const stopAt = (k) => ({ stop: (x) => x.phase.kind === k });
 
-const pickMove = (e, id) => { const labels = { to_short: "Move to the main airline", to_long: "Go long haul", to_captain: "Take the upgrade check", stay: "Stay put" }; return (v) => v.actions.find((a) => v.screen.options[a.i].label === labels[id]) || v.actions[0]; };
+const pickMove = (e, id) => { const labels = { to_short: "Move to the main airline", to_long: "Go long haul", to_captain: "Take the upgrade check", stay: "Stay put", after_fail: "Back to the roster" }; return (v) => v.actions.find((a) => v.screen.options[a.i].label === labels[id]) || v.actions[0]; };
 
 test("a full CAREER bar opens a crossroads whose move changes the level, resets CAREER and rebinds the cast", () => {
   const { e } = engineOf(ladderContent());
@@ -368,9 +368,9 @@ test("a failed check keeps the level, counts the failure, costs moraleOnFail and
   assert.equal(sc.kind, "crossroads");
   assert.equal(sc.failed, true);
   assert.equal(sc.title, "NOT YET");
-  assert.deepEqual(sc.options.map((x) => x.label), ["Go long haul", "Stay put"]);
+  assert.deepEqual(sc.options.map((x) => x.label), ["Go long haul", "Back to the roster"]);
   assert.equal(s.trip, trip, "the trip ends only after the fail card is answered");
-  s = e.act(s, pickMove(e, "stay")(e.getView(s))).state;
+  s = e.act(s, pickMove(e, "after_fail")(e.getView(s))).state;
   assert.equal(s.trip, trip + 1);
   assert.equal(s.years, years + 1);
   s = drive(e, s, stopAt("crossroads"));
@@ -718,6 +718,22 @@ test("an option whose fx would take REST, FILE or MORALE to 0 is marked danger; 
   assert.ok(safe.every((x) => x.danger === undefined), JSON.stringify(safe));
   const low = view({ rest: 30, home: 4, morale: 10 });
   assert.deepEqual(low.map((x) => !!x.danger), [true, true, false]);
+});
+
+test("an option that retires the pilot is marked ends: retire in the view", () => {
+  const desk = card("desk", "assignment", { options: [o("Take the desk job", { rest: +5, morale: -1, retire: true }, "a"), o("Fly on", { rest: +1, home: -1 }, "b")] });
+  const { e } = engineOf({ tuning: every5, decks: calmDecks({ assignment: [desk] }) });
+  assert.deepEqual(e.getView(toTrip(e)).screen.options.map((x) => x.ends), ["retire", undefined]);
+});
+
+test("a ladder move writes its personal-log line once a run, however often it is picked", () => {
+  const { e } = engineOf(ladderContent());
+  let s = drive(e, toTrip(e), stopAt("crossroads"));
+  for (let k = 0; k < 3; k++) {
+    s = e.act(s, pickMove(e, "stay")(e.getView(s))).state;
+    s = drive(e, s, stopAt("crossroads"));
+  }
+  assert.equal(s.logbook.filter((l) => /Stayed put/.test(l)).length, 1);
 });
 
 test("the crossroads text is one of the level's crossroads texts, fixed per run and crossroads, with no shift in the game rng", () => {

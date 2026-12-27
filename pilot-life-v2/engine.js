@@ -42,7 +42,7 @@
         meters: { rest: 0, home: 0, friends: 0, file: 0, morale: 0, career: 0, ...T.start }, moraleCap: U.METER_MAX, out: { home: false, friends: false },
         startAge: T.startAge, seniority: 0, skill: 0, years: 0, trip: 0, level: content.ladder.levels[0].id, checkFails: 0, roster: null, lastBid: 0, noCrossroadsThrough: 0,
         cast: {}, regard: Object.fromEntries(content.cast.map((c) => [c.id, c.regard || 0])), flags: {}, planted: [], seen: {}, used: {},
-        outcome: [], beats: [], beatOf: [], tripEnd: null, logbook: [], personalLogs: 0, ending: null, drain: clone(T.drain), perks: clone(T.perks),
+        outcome: [], beats: [], beatOf: [], tripEnd: null, tripBefore: null, logbook: [], personalLogs: 0, logged: {}, ending: null, drain: clone(T.drain), perks: clone(T.perks),
       };
       bindCast(s);
       return s;
@@ -207,15 +207,17 @@
       const drain = {};
       for (const b of U.BALANCE) if (!s.out[b] && s.drain[b]) drain[b] = -s.drain[b] * (s.roster && s.roster.priority === b ? s.drain.priorityMult : 1);
       const before = { ...s.meters, seniority: s.seniority };
+      s.tripBefore = { meters: { ...s.meters }, seniority: s.seniority, moraleCap: s.moraleCap, out: { ...s.out } };
       fx(s, tr, refill);
       fx(s, tr, drain);
       fx(s, tr, { seniority: T.seniorityPerTrip });
       fx(s, tr, { career: T.careerPerTrip + s.seniority * T.careerFromSeniority });
+      const ended = settleOrEnd(s, tr);
       s.tripEnd = Object.fromEntries([...U.METERS, "seniority"].map((m) => [m, (m === "seniority" ? s.seniority : s.meters[m]) - before[m]]).filter(([, d]) => d));
-      if (settleOrEnd(s, tr)) return;
+      if (ended) return;
       if (s.startAge + s.years >= T.retireAge) return end(s, "retired");
       if (s.meters.career >= 100 && s.trip > s.noCrossroadsThrough && content.ladder.moves.some((m) => m.from === s.level)) {
-        s.phase = { kind: "crossroads", options: content.ladder.moves.filter((m) => m.from === s.level || m.from === "*").map((m) => m.id) };
+        s.phase = { kind: "crossroads", options: content.ladder.moves.filter((m) => (m.from === s.level || m.from === "*") && !m.failOnly).map((m) => m.id) };
         return;
       }
       nextTrip(s, tr);
@@ -228,7 +230,8 @@
       fx(s, tr, applied);
       const line = fill(s, it.o.out);
       s.outcome.push(line);
-      if (it.o.log && s.personalLogs < T.log.cap) { s.personalLogs++; s.logbook.push(`Year ${s.years}: ${fill(s, it.o.log)}`); }
+      // A move (it has an id) logs once a run, so a repeated "Stayed put" does not fill the personal-log cap.
+      if (it.o.log && s.personalLogs < T.log.cap && !(it.o.id && s.logged[it.o.id])) { s.personalLogs++; if (it.o.id) s.logged[it.o.id] = true; s.logbook.push(`Year ${s.years}: ${fill(s, it.o.log)}`); }
       if (applied.skill > 0) s.outcome.push(fill(s, fresh(s, "skillGain", content.lines.skillGain)));
       if (cur.card && cur.card.cast && s.cast[cur.card.cast]) fx(s, tr, { flag: ["met_" + s.cast[cur.card.cast]] });
       return { it, line };
@@ -239,7 +242,7 @@
       if (!legal.includes(key)) throw new Error(`illegal: "${key}" is not available. Legal: ${legal.join(" | ")}`);
       if (action.t === "next") return { state: newGame(state.seed + "+", { absurdity: state.absurdity, mode: state.mode }), trace: [] };
       const s = clone(state), tr = [], ph = s.phase;
-      s.outcome = []; s.beats = []; s.beatOf = []; s.tripEnd = null;
+      s.outcome = []; s.beats = []; s.beatOf = []; s.tripEnd = null; s.tripBefore = null;
       switch (ph.kind) {
         case "setup":
           if (action.t === "background") { s.background = action.id; applySetup(s, tr, content.setup.backgrounds.find((b) => b.id === action.id)); s.phase = { kind: "setup", step: "home" }; }
@@ -279,7 +282,7 @@
             s.outcome.push(fill(s, L.fail));
             s.logbook.push(`Year ${s.years}: ${fill(s, L.logFail)}`);
             if (settleOrEnd(s, tr)) break;
-            s.phase = { kind: "crossroads", failed: true, options: content.ladder.moves.filter((m) => (m.from === s.level || m.from === "*") && !m.check).map((m) => m.id) };
+            s.phase = { kind: "crossroads", failed: true, options: content.ladder.moves.filter((m) => (m.from === s.level || m.from === "*") && !m.check && !m.stay).map((m) => m.id) };
             break;
           }
           endTrip(s, tr);
@@ -288,7 +291,7 @@
         case "crossroads": {
           const { it } = chooseOption(s, tr, action);
           const move = it.o;
-          fx(s, tr, { career: (move.stay ? T.career.afterStay : move.check ? 0 : T.career.afterMove) - s.meters.career });
+          fx(s, tr, { career: (move.stay ? T.career.afterStay : move.check || move.failOnly ? s.meters.career : T.career.afterMove) - s.meters.career });
           if (move.stay) s.noCrossroadsThrough = s.trip + 1;
           if (settleOrEnd(s, tr)) break;
           if (move.check) {

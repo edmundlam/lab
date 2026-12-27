@@ -132,7 +132,9 @@
       if (!U.BALANCE.includes(m)) { bad(w, `unknown meter ${m}`); continue; }
       if (!U.rangeOk(r)) { bad(w, `bad range for ${m}`); continue; }
       if (f.length > 1 && r[1] - r[0] < T.favour.minSpan) warn(w, `${m} range ${r[0]}-${r[1]} is narrower than ${T.favour.minSpan} points`);
-      if (r[1] <= T.favour.lowMax && !c.options.some((o) => o.fx[m] > 0 && U.METERS.some((x) => x !== m && o.fx[x] < 0))) bad(w, `no option raises ${m} while costing another meter (a low-meter favour must offer a way back up)`);
+      // A raising option counts only if it can be picked while `m` sits in the favour range: no perk gate on `m`, no `m` range outside it.
+      const pickable = (o) => { const wh = o.when || {}; return !(wh.perk || []).includes(m) && (!wh[m] || (wh[m][0] <= r[1] && wh[m][1] >= r[0])); };
+      if (r[1] <= T.favour.lowMax && !c.options.some((o) => pickable(o) && o.fx[m] > 0 && U.METERS.some((x) => x !== m && o.fx[x] < 0))) bad(w, `no option raises ${m} while costing another meter (a low-meter favour must offer a way back up)`);
     }
   }
 
@@ -152,6 +154,7 @@
       if (!c.options.some((o) => !o.when)) bad(w, "needs an option without `when`");
       c.options.forEach((o, i) => {
         checkOption(o, `${w}.options[${i}]`, deck === "out" ? null : c.burner);
+        if (o.fx.retire && deck === "check") bad(`${w}.options[${i}]`, "retire is read only on trip cards, so a check card cannot carry it");
         if (o.fx.endTrip && !CAN_END_TRIP.includes(deck)) bad(`${w}.options[${i}]`, `endTrip only skips the beats between this card and DAYS OFF, so it belongs on a ${CAN_END_TRIP.join(", ")} card`);
       });
     }
@@ -164,9 +167,10 @@
       const w = `move ${m.id}`;
       if (m.from !== "*" && !levelIds.includes(m.from)) bad(w, `unknown from ${m.from}`);
       if (m.to && !levelIds.includes(m.to)) bad(w, `unknown to ${m.to}`);
-      if (!m.to && !m.stay && !m.check) bad(w, "needs to, stay or check");
+      if (!m.to && !m.stay && !m.check && !m.failOnly) bad(w, "needs to, stay, check or failOnly");
       if (m.check && !m.to) bad(w, "a check move needs `to`");
       checkOption(m, w);
+      if (m.fx.retire) bad(w, "retire is read only on trip cards, so a ladder move cannot carry it");
     }
     for (const l of ladder.levels) if ((l.crossroads !== undefined || ladder.moves.some((m) => m.from === l.id)) && !textList(l.crossroads)) bad(`level ${l.id}`, "crossroads must be a non-empty list of non-empty strings");
     for (const l of levelIds) if (ladder.moves.some((m) => m.from === l) && !ladder.moves.some((m) => (m.from === l || m.from === "*") && m.stay && !m.when)) bad("ladder", `level ${l} has moves but no unconditional stay move`);
@@ -233,7 +237,7 @@
     for (const m of content.ladder.moves.filter((x) => x.check)) {
       const f = (content.lines.failCard || {})[m.from];
       if (!(f && typeof f.title === "string" && f.title.trim() && typeof f.text === "string" && f.text.trim())) bad("lines.failCard", `needs a title and text for level ${m.from}`);
-      else if (!content.ladder.moves.some((x) => (x.from === m.from || x.from === "*") && !x.check)) bad("lines.failCard", `level ${m.from} has no move without a check to offer after a fail`);
+      else if (!content.ladder.moves.some((x) => (x.from === m.from || x.from === "*") && x.failOnly)) bad("lines.failCard", `level ${m.from} has no failOnly move to offer after a fail`);
     }
     const bid = content.lines.bid || {};
     if (!bid.refused || !asList(bid.refused).length) bad("lines.bid", "missing refused");

@@ -141,32 +141,26 @@ function chase(content, endingId) {
   };
 }
 
-/** Low-meter episodes, for the favour gate. An episode starts when a balance meter falls to `low` (tuning.lowAt, the header's warning line) and
- *  recovers if the meter reaches `to` within `within` trips. A slump counts once: a new episode needs the meter back above `low` first.
- *  A burner going out, or the run ending early, with an episode open is a failure; an episode still open at retirement is dropped. */
-function lowTracker({ low, to, within }) {
-  const st = Object.fromEntries(BAL.map((m) => [m, { start: null, armed: true }]));
-  let n = 0, ok = 0;
-  return {
-    step(s) {
-      for (const m of BAL) {
-        const e = st[m], v = s.meters[m];
-        if (e.start !== null) {
-          if (v >= to) { ok++; e.start = null; }
-          else if (s.out[m] || s.trip - e.start > within) e.start = null;
-        } else if (!s.out[m] && v <= low && e.armed) { n++; e.armed = false; e.start = s.trip; }
-        if (v > low) e.armed = true;
-      }
-    },
-    finish(cause) { if (cause === "retired") n -= BAL.filter((m) => st[m].start !== null).length; return { n, ok }; },
-  };
+/** A low draw is a trip card that can move meter `m` (some option changes it), seen while `m` is at or below `low`. A favoured one has `favour` ranges that all hold and name `m`. Each low draw is recorded as
+ *  [meter, level bucket, 1 if the card is favoured on m, the chosen option's change to m]. */
+function lowDraws(content, s, a, low, out) {
+  const { card, list } = V.current(content, s), fx = V.optionFx(content, s, V.visible(content, s, list)[a.i].o);
+  const fav = card.favour || {}, on = Object.entries(fav).length > 0 && Object.entries(fav).every(([m, [lo, hi]]) => s.meters[m] >= lo && s.meters[m] <= hi);
+  for (const m of BAL) if (!s.out[m] && s.meters[m] <= low && card.options.some((o) => o.fx[m])) out.push([m, Math.floor(s.meters[m] / 10), on && m in fav ? 1 : 0, fx[m] || 0]);
 }
 
-/** Null when favour leaves recovery alone, else a failure message: on is { n, ok } with favour, off without. Fails beyond two standard errors of the difference. */
-function recoveryGate(on, off) {
-  if (!on.n || !off.n) return null;
-  const pOn = on.ok / on.n, pOff = off.ok / off.n, p = (on.ok + off.ok) / (on.n + off.n), se = Math.sqrt(p * (1 - p) * (1 / on.n + 1 / off.n));
-  return pOn < pOff - 2 * se ? `favour makes recovery rarer: ${pct(pOn).trim()} with favour, ${pct(pOff).trim()} without (${on.n} and ${off.n} low episodes)` : null;
+/** How much more the favoured draws change the favoured meter than other draws at the same meter and level: { gap, se, n }, or null below minDraws. */
+function favourGap(draws, minDraws = 30) {
+  const base = {};
+  for (const [m, b, fav, d] of draws) if (!fav) { const e = (base[m + b] = base[m + b] || { n: 0, sum: 0 }); e.n++; e.sum += d; }
+  const gaps = draws.filter(([m, b, fav]) => fav && base[m + b]).map(([m, b, , d]) => d - base[m + b].sum / base[m + b].n);
+  return gaps.length < minDraws ? null : { gap: mean(gaps), se: sd(gaps) / Math.sqrt(gaps.length), n: gaps.length };
+}
+
+/** Null when favoured low draws help the favoured meter at least as much as other draws, else a failure message (a gap below minus two standard errors). */
+function recoveryGate(draws) {
+  const g = favourGap(draws);
+  return g && g.gap < -2 * g.se ? `favour does not help low meters: favoured draws change the favoured meter ${g.gap.toFixed(2)} (se ${g.se.toFixed(2)}) against other cards that move it at the same level (${g.n} favoured low draws)` : null;
 }
 
 /** Plays one run. Setup cycles through background x home setup by `idx` unless the policy picks its own. */
@@ -175,8 +169,7 @@ function runOne(content, engine, policy, seed, idx, trace, mode) {
   let s = engine.newGame(seed, { mode });
   const ctxRng = { rng: R.seedOf("policy:" + seed, 0) };
   const ctx = { rnd: () => R.next(ctxRng) };
-  const r = { policy: policy.name, bg: bgs[idx % bgs.length].id, home: homes[Math.floor(idx / bgs.length) % homes.length].id, cards: 0, crossroads: 0, check: false, entered: {}, drawn: [], tripCards: 0, filler: 0, near: 0, b2b: false, trace: [] };
-  const lows = lowTracker({ low: content.tuning.lowAt, ...content.tuning.balance.recovery });
+  const r = { policy: policy.name, bg: bgs[idx % bgs.length].id, home: homes[Math.floor(idx / bgs.length) % homes.length].id, cards: 0, crossroads: 0, check: false, entered: {}, drawn: [], tripCards: 0, filler: 0, near: 0, b2b: false, lowDraws: [], trace: [] };
   const lastSeen = {}, nearTrips = content.tuning.defaultCooldown;
   for (let guard = 0; s.phase.kind !== "end" && guard < 2000; guard++) {
     const view = engine.getView(s), acts = view.actions, ph = s.phase;
@@ -192,7 +185,7 @@ function runOne(content, engine, policy, seed, idx, trace, mode) {
       if (gap === 1) r.b2b = true;
       lastSeen[id] = s.trip;
     }
-    if (ph.kind === "trip") r.tripCards++;
+    if (ph.kind === "trip") { r.tripCards++; lowDraws(content, s, a, content.tuning.lowAt, r.lowDraws); }
     if (ph.kind === "crossroads") { if (!r.crossroads) r.firstCrossroads = s.trip; r.crossroads++; }
     if (trace) r.trace.push(`${String(r.cards).padStart(3)} ${ph.kind.padEnd(9)} ${view.screen.title || view.screen.text || ""} -> ${formatMove(a)}${view.screen.options && a.i !== undefined ? " [" + view.screen.options[a.i].label + "]" : ""} | ${U.METERS.map((m) => m[0] + ":" + s.meters[m]).join(" ")} L:${s.level}`);
     const level = s.level;
@@ -200,10 +193,8 @@ function runOne(content, engine, policy, seed, idx, trace, mode) {
     if (s.level !== level) r.entered[s.level] = s.trip;
     r.filler += s.beatOf.filter(Boolean).length;
     if (s.phase.kind === "check") r.check = true;
-    lows.step(s);
   }
   Object.assign(r, { ending: s.ending, cause: s.phase.cause, years: s.years, trips: s.trip, level: s.level, out: { home: s.out.home, friends: s.out.friends } });
-  r.lows = lows.finish(s.phase.cause);
   r.passed = r.check && content.ladder.moves.some((m) => m.check && r.entered[m.to] !== undefined);
   r.setup = r.bg + "/" + r.home;
   r.distinct = new Set(r.drawn).size;
@@ -273,10 +264,7 @@ function check(content, opts = {}) {
   for (const [name, runs] of Object.entries(runsBy)) stats[name] = { ...summarise(runs, T), oracle: POLICIES[name].oracle };
   const allRuns = [...Object.values(runsBy).flat(), ...extra];
 
-  const sum = (runs) => runs.reduce((t, r) => ({ n: t.n + r.lows.n, ok: t.ok + r.lows.ok }), { n: 0, ok: 0 });
-  const plain = createEngine(content, { favour: false }), gated = (name, prefix, count) => simulate(content, plain, POLICIES[name], count, seedPrefix + prefix, mode);
-  const recoveryOn = sum(allRuns.filter((r) => r.policy === "random" || r.policy === "balanced")), recoveryOff = sum([...gated("random", "sim", n), ...gated("balanced", "sim", n), ...gated("random", "cover", simRuns)]);
-  const recoveryFail = recoveryGate(recoveryOn, recoveryOff);
+  const pooled = allRuns.filter((r) => r.policy === "random" || r.policy === "balanced").flatMap((r) => r.lowDraws), recoveryFail = recoveryGate(pooled);
   if (recoveryFail) fail(recoveryFail);
 
   const reached = new Set(allRuns.map((r) => r.ending));
@@ -314,7 +302,7 @@ function check(content, opts = {}) {
   if (orphan.length) fail(`callback cards whose cast member never appears on a card: ${orphan.join(", ")}`);
   const never = cards.filter((c) => !callback(c).length && !(drawCounts[c.id] >= B.minDrawsPerCard)).map((c) => c.id);
   if (never.length) fail(`cards never drawn: ${never.join(", ")}`);
-  return { ok: !failures.length, failures, stats, drawCounts, recovery: { on: recoveryOn, off: recoveryOff } };
+  return { ok: !failures.length, failures, stats, drawCounts, favourGap: favourGap(pooled) };
 }
 
 function main(argv) {
@@ -344,8 +332,8 @@ function main(argv) {
     const res = check(content, { n: o.n, mode: o.mode, seed: o.seed });
     console.log(report(res.stats));
     const counts = Object.values(res.drawCounts).sort((a, b) => a - b);
-    const rec = (x) => `${pct(x.ok / (x.n || 1)).trim()} of ${x.n}`;
-    console.log(`\nrecovery from a low meter (random and balanced runs): favour on ${rec(res.recovery.on)}, favour off ${rec(res.recovery.off)}`);
+    const g = res.favourGap;
+    console.log(`\nfavoured low draws (random and balanced): ${g ? `${g.n} draws change the favoured meter ${g.gap.toFixed(2)} (se ${g.se.toFixed(2)}) against other cards that move it at the same level` : "too few to judge"}`);
     console.log(`draws per card (all runs): min ${counts[0]}, median ${median(counts)}, max ${counts[counts.length - 1]}`);
     console.log(res.ok ? "\nCHECK OK" : "\nCHECK FAILED\n" + res.failures.map((f) => "  - " + f).join("\n"));
     return res.ok ? 0 : 1;
@@ -357,5 +345,5 @@ function main(argv) {
   return 0;
 }
 
-module.exports = { lowTracker, recoveryGate, POLICIES, chase, runOne, simulate, summarise, check, report };
+module.exports = { lowDraws, favourGap, recoveryGate, POLICIES, chase, runOne, simulate, summarise, check, report };
 if (require.main === module) process.exit(main(process.argv.slice(2)));

@@ -52,7 +52,7 @@ test("lintContent catches each class of content mistake", () => {
   bad((c) => delete c.lines.check.logFail, /lines\.check: missing logFail/);
   bad((c) => delete c.lines.failCard.short, /lines\.failCard: needs a title and text for level short/);
   bad((c) => (c.lines.skillGain = []), /lines\.skillGain: must be a non-empty list/);
-  bad((c) => (c.ladder.moves = c.ladder.moves.filter((m) => m.check || (m.from !== "short" && !m.stay))), /level short has no move without a check/);
+  bad((c) => (c.ladder.moves = c.ladder.moves.filter((m) => m.check || m.stay || !m.failOnly)), /level short has no failOnly move to offer after a fail/);
   bad((c) => delete c.tuning.check.skeletonCost, /tuning: missing check\.skeletonCost/);
   bad((c) => (c.decks.air[1].when = { absurdity: 7 }), /unknown absurdity level 7/);
   bad((c) => (c.decks.air[1].when = { any: [{ level: ["moon"] }] }), /air_b\.when\.any\[0\]: unknown level moon/);
@@ -120,4 +120,23 @@ test("lint: retire must be true", () => {
   };
   assert.deepEqual(mk(true), []);
   assert.match(mk(false).join("\n"), /retire must be true/);
+});
+
+test("lint: retire is allowed on a trip card, but not on a ladder move or a check card", () => {
+  const withRetire = (mutate) => { const c = makeFixture(); mutate(c); return lintContent(c).join("\n"); };
+  assert.doesNotMatch(withRetire((c) => (c.decks.air[1].options[0].fx.retire = true)), /retire/);
+  assert.match(withRetire((c) => (c.ladder.moves[0].fx.retire = true)), /move to_short: retire is read only on trip cards/);
+  assert.match(withRetire((c) => (c.decks.special.find((x) => x.beat === "check").options[0].fx.retire = true)), /retire is read only on trip cards/);
+});
+
+test("lint: a low favour needs a raising option that can be picked while the meter is low", () => {
+  const withGate = (when) => {
+    const c = makeFixture();
+    c.decks.air[1].favour = { rest: [0, 30] };
+    c.decks.air[1].options = [o("Lie down", { rest: +5, morale: -1 }, "a", { when }), o("Push on", { rest: -2, morale: +1 }, "b")];
+    return lintContent(c).join("\n");
+  };
+  assert.match(withGate({ perk: ["rest"] }), /air_b\.favour: no option raises rest/);
+  assert.match(withGate({ rest: [60, 100] }), /air_b\.favour: no option raises rest/);
+  assert.doesNotMatch(withGate({ rest: [10, 100] }), /favour/);
 });

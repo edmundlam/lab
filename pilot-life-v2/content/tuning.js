@@ -112,7 +112,7 @@
     // sim.js --check bands.
     balance: {
       medianMinutes: [5, 15],            // estimated median run for every player policy, from cards x secondsPerCard
-      earlyEnd: { random: [0.4, 0.85], balanced: [0, 0.3] }, // share of runs ending grounded, released or burnout
+      earlyEnd: { random: [0.4, 0.85], balanced: [0.01, 0.3] }, // share of runs ending grounded, released or burnout
       balancedCheckReach: [0.25, 1],     // balanced ignores CAREER by design; since CAREER comes from choices it reaches the check less (fix round)
       balancedRetired: [0.5, 1]  ,      // and often retires
       checkPassRate: [0.35, 0.85],       // balanced player, runs that reached the check
@@ -129,7 +129,6 @@
       // within `within` trips. 35 is 10 above the line, about one card's swing, so a bounce of one good option counts and a meter that
       // only drifts does not; 4 trips is one bid cycle (bidEvery 4). Measured at n=400: random recovers 8% of episodes, balanced 43%;
       // 45 in 3 trips gave 1% and 2.5%, too rare to see a change.
-      recovery: { to: 35, within: 4 },
       minDrawsPerCard: 1,                // every card drawn at least once across the sim runs
       simRuns: 1000,                     // random runs used for card coverage
       // Per-mode overrides of the bands above. FULL TRIP keeps the 15 trips and plays five cards in each, so a run is

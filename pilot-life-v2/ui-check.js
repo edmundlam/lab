@@ -8,6 +8,7 @@ const { createEngine } = require("./engine.js");
 const CONTENT = require("./content/index.js"), E = createEngine(CONTENT);
 
 const OUT = (process.argv.includes("--out") ? process.argv[process.argv.indexOf("--out") + 1] : path.join(__dirname, "../context/notes/2026-12-26-pilot-life-v2/ui"));
+const VER = require("fs").readFileSync(path.join(__dirname, "index.html"), "utf8").match(/ui\.js\?v=(\w+)/)[1];
 const URL0 = "file://" + path.join(__dirname, "index.html");
 const SIZES = [{ name: "375", width: 375, height: 800 }, { name: "1280", width: 1280, height: 900 }];
 
@@ -28,6 +29,7 @@ const SCENARIOS = {
   "card-out": (v) => v.screen.kind === "card" && v.header.meters.some((m) => m.out),
   "crossroads": (v) => v.screen.kind === "crossroads",
   "card-danger": (v) => v.screen.kind === "card" && v.screen.options.some((o) => o.danger),
+  "card-retire": (v) => v.screen.kind === "card" && v.screen.options.some((o) => o.ends === "retire"),
   "check": (v) => v.screen.kind === "check" && v.screen.step === 2,
   "end-retired": (v) => v.screen.kind === "end" && v.screen.cause === "retired",
   "end-early": (v) => v.screen.kind === "end" && v.screen.cause !== "retired",
@@ -80,10 +82,11 @@ const problems = [];
 const bad = (m) => { problems.push(m); console.log("  PROBLEM: " + m); };
 const CHECKS = {
   async "setup-picked"(page, label) {
-    const r = await page.evaluate(() => ({ pressed: document.querySelector("#screen .opt[aria-pressed=true]")?.dataset.id, changes: document.querySelector("#changes")?.textContent, live: document.querySelector("#changes")?.getAttribute("aria-live"), disabled: document.querySelector("#confirm")?.getAttribute("aria-disabled"), focus: document.activeElement?.dataset?.id, dots: document.querySelectorAll("#screen .opt .dots .dm").length }));
+    const r = await page.evaluate(() => ({ announced: document.querySelector("#live")?.textContent, pressed: document.querySelector("#screen .opt[aria-pressed=true]")?.dataset.id, changes: document.querySelector("#changes")?.textContent, live: document.querySelector("#changes")?.getAttribute("aria-live"), disabled: document.querySelector("#confirm")?.getAttribute("aria-disabled"), focus: document.activeElement?.dataset?.id, dots: document.querySelectorAll("#screen .opt .dots .dm").length }));
     if (!r.pressed || !/WHAT CHANGES/.test(r.changes || "") || !/SENIORITY/.test(r.changes)) bad(`${label}: a selected setup option does not list its changes (${r.changes})`);
     if (r.disabled) bad(`${label}: CONFIRM stays disabled after a pick`);
     if (r.live !== "polite") bad(`${label}: the changes list is not a polite live region`);
+    if (!/SENIORITY/.test(r.announced || "")) bad(`${label}: the persistent live region does not announce the picked option's changes (${r.announced})`);
     if (r.focus !== r.pressed) bad(`${label}: focus left the picked option`);
     if (!r.dots) bad(`${label}: setup options show no preview dots`);
     await page.keyboard.press("1");
@@ -142,10 +145,12 @@ async function pageChecks(page, label) {
     out.searchExcluded = !!document.querySelector("script[data-website-id][data-exclude-search=true]");
     out.noH1 = !document.querySelector("h1");
     out.noMain = !document.querySelector("main");
+    out.retire = [...document.querySelectorAll("[data-ends=retire]")].filter((e) => !/Ends your flying career/.test(e.textContent) || !e.querySelector(".sr")).length;
     return out;
   });
   if (r.names.length) bad(`${label}: unnamed controls ${r.names.join(" | ")}`);
   if (r.overflow) bad(`${label}: horizontal overflow`);
+  if (r.retire) bad(`${label}: a retiring option lacks "Ends your flying career" or its screen-reader text`);
   if (r.leak) bad(`${label}: placeholder text on screen: ${r.leak}`);
   if (r.nested) bad(`${label}: ${r.nested} interactive term(s) nested inside a button`);
   if (!r.liveLog) bad(`${label}: #live is not aria-live=polite`);
@@ -174,10 +179,10 @@ async function main() {
       const sc = find(want, STEER[name], MODE[name]), page = await ctx.newPage();
       page.on("pageerror", (e) => errors.push(name + ": " + e.message));
       page.on("console", (m) => m.type() === "error" && !/umami|net::ERR/.test(m.text()) && errors.push(name + ": " + m.text()));
-      await page.addInitScript(([seed, mode, moves]) => {
+      await page.addInitScript(([seed, mode, moves, v]) => {
         localStorage.setItem("pilotlife2.settings", JSON.stringify({ print: "off" }));
-        localStorage.setItem("pilotlife2.save", JSON.stringify({ seed, absurdity: 2, mode, moves }));
-      }, [sc.seed, sc.mode, sc.moves]);
+        localStorage.setItem("pilotlife2.save", JSON.stringify({ v, seed, absurdity: 2, mode, moves }));
+      }, [sc.seed, sc.mode, sc.moves, VER]);
       await page.goto(URL0);
       await page.waitForSelector("#ttl");
       const foot = await page.textContent("#seedline"), modeName = CONTENT.tuning.modes[sc.mode].name;
@@ -224,14 +229,14 @@ async function main() {
     const base = URL0;
     for (const moves of ["c 9", "next"]) {
       const r3 = await ctx.newPage();
-      await r3.goto(`${base}?seed=x&abs=2&moves=${encodeURIComponent(moves)}`);
+      await r3.goto(`${base}?seed=x&abs=2&v=${VER}&moves=${encodeURIComponent(moves)}`);
       await r3.waitForSelector("#ttl");
       const kept = await r3.evaluate(() => localStorage.getItem("pilotlife2.save"));
       if (kept !== JSON.stringify(saved)) bad(`a replay link that no longer replays ("${moves}") overwrote the saved run`);
       await r3.close();
     }
 
-    const mid = find(SCENARIOS["card-perk"]), midSave = JSON.stringify({ seed: mid.seed, absurdity: 2, moves: mid.moves });
+    const mid = find(SCENARIOS["card-perk"]), midSave = JSON.stringify({ v: VER, seed: mid.seed, absurdity: 2, moves: mid.moves });
     const r4 = await ctx.newPage();
     await r4.goto(URL0);
     await r4.evaluate((v) => localStorage.setItem("pilotlife2.save", v), midSave);
@@ -244,6 +249,14 @@ async function main() {
     if (!asked || midAfter !== midSave) bad("NEW RUN from a replay replaced a saved run in progress without asking");
     await r4.evaluate((v) => localStorage.setItem("pilotlife2.save", v), JSON.stringify(saved));
     await r4.close();
+
+    const r6 = await ctx.newPage();
+    await r6.goto(URL0);
+    await r6.evaluate((s) => localStorage.setItem("pilotlife2.save", s), JSON.stringify({ v: "stale", seed: "x", absurdity: 2, moves: [] }));
+    await r6.goto(URL0);
+    if (!(await r6.waitForSelector(".err", { timeout: 2000 }).then(() => true, () => false))) bad("a save from another content version shows no notice");
+    await r6.evaluate((v) => localStorage.setItem("pilotlife2.save", v), JSON.stringify(saved));
+    await r6.close();
 
     const r5 = await ctx.newPage(), r5errors = [];
     r5.on("pageerror", (e) => r5errors.push(e.message));
