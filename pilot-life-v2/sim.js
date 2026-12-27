@@ -141,6 +141,34 @@ function chase(content, endingId) {
   };
 }
 
+/** Low-meter episodes, for the favour gate. An episode starts when a balance meter falls to `low` (tuning.lowAt, the header's warning line) and
+ *  recovers if the meter reaches `to` within `within` trips. A slump counts once: a new episode needs the meter back above `low` first.
+ *  A burner going out, or the run ending early, with an episode open is a failure; an episode still open at retirement is dropped. */
+function lowTracker({ low, to, within }) {
+  const st = Object.fromEntries(BAL.map((m) => [m, { start: null, armed: true }]));
+  let n = 0, ok = 0;
+  return {
+    step(s) {
+      for (const m of BAL) {
+        const e = st[m], v = s.meters[m];
+        if (e.start !== null) {
+          if (v >= to) { ok++; e.start = null; }
+          else if (s.out[m] || s.trip - e.start > within) e.start = null;
+        } else if (!s.out[m] && v <= low && e.armed) { n++; e.armed = false; e.start = s.trip; }
+        if (v > low) e.armed = true;
+      }
+    },
+    finish(cause) { if (cause === "retired") n -= BAL.filter((m) => st[m].start !== null).length; return { n, ok }; },
+  };
+}
+
+/** Null when favour leaves recovery alone, else a failure message: on is { n, ok } with favour, off without. Fails beyond two standard errors of the difference. */
+function recoveryGate(on, off) {
+  if (!on.n || !off.n) return null;
+  const pOn = on.ok / on.n, pOff = off.ok / off.n, p = (on.ok + off.ok) / (on.n + off.n), se = Math.sqrt(p * (1 - p) * (1 / on.n + 1 / off.n));
+  return pOn < pOff - 2 * se ? `favour makes recovery rarer: ${pct(pOn).trim()} with favour, ${pct(pOff).trim()} without (${on.n} and ${off.n} low episodes)` : null;
+}
+
 /** Plays one run. Setup cycles through background x home setup by `idx` unless the policy picks its own. */
 function runOne(content, engine, policy, seed, idx, trace, mode) {
   const bgs = content.setup.backgrounds, homes = content.setup.homeSetups;
@@ -148,6 +176,7 @@ function runOne(content, engine, policy, seed, idx, trace, mode) {
   const ctxRng = { rng: R.seedOf("policy:" + seed, 0) };
   const ctx = { rnd: () => R.next(ctxRng) };
   const r = { policy: policy.name, bg: bgs[idx % bgs.length].id, home: homes[Math.floor(idx / bgs.length) % homes.length].id, cards: 0, crossroads: 0, check: false, entered: {}, drawn: [], tripCards: 0, filler: 0, near: 0, b2b: false, trace: [] };
+  const lows = lowTracker({ low: content.tuning.lowAt, ...content.tuning.balance.recovery });
   const lastSeen = {}, nearTrips = content.tuning.defaultCooldown;
   for (let guard = 0; s.phase.kind !== "end" && guard < 2000; guard++) {
     const view = engine.getView(s), acts = view.actions, ph = s.phase;
@@ -171,8 +200,10 @@ function runOne(content, engine, policy, seed, idx, trace, mode) {
     if (s.level !== level) r.entered[s.level] = s.trip;
     r.filler += s.beatOf.filter(Boolean).length;
     if (s.phase.kind === "check") r.check = true;
+    lows.step(s);
   }
   Object.assign(r, { ending: s.ending, cause: s.phase.cause, years: s.years, trips: s.trip, level: s.level, out: { home: s.out.home, friends: s.out.friends } });
+  r.lows = lows.finish(s.phase.cause);
   r.passed = r.check && content.ladder.moves.some((m) => m.check && r.entered[m.to] !== undefined);
   r.setup = r.bg + "/" + r.home;
   r.distinct = new Set(r.drawn).size;
@@ -242,6 +273,13 @@ function check(content, opts = {}) {
   for (const [name, runs] of Object.entries(runsBy)) stats[name] = { ...summarise(runs, T), oracle: POLICIES[name].oracle };
   const allRuns = [...Object.values(runsBy).flat(), ...extra];
 
+  // Favour gate: the same random and balanced runs, with favour off, must not recover from low meters more often than with it on.
+  const sum = (runs) => runs.reduce((t, r) => ({ n: t.n + r.lows.n, ok: t.ok + r.lows.ok }), { n: 0, ok: 0 });
+  const plain = createEngine(content, { favour: false }), gated = (name, prefix, count) => simulate(content, plain, POLICIES[name], count, seedPrefix + prefix, mode);
+  const recoveryOn = sum(allRuns.filter((r) => r.policy === "random" || r.policy === "balanced")), recoveryOff = sum([...gated("random", "sim", n), ...gated("balanced", "sim", n), ...gated("random", "cover", simRuns)]);
+  const recoveryFail = recoveryGate(recoveryOn, recoveryOff);
+  if (recoveryFail) fail(recoveryFail);
+
   const reached = new Set(allRuns.map((r) => r.ending));
   const missing = content.endings.filter((e) => !reached.has(e.id)).map((e) => e.id);
   if (missing.length) fail("endings never reached: " + missing.join(", "));
@@ -277,7 +315,7 @@ function check(content, opts = {}) {
   if (orphan.length) fail(`callback cards whose cast member never appears on a card: ${orphan.join(", ")}`);
   const never = cards.filter((c) => !callback(c).length && !(drawCounts[c.id] >= B.minDrawsPerCard)).map((c) => c.id);
   if (never.length) fail(`cards never drawn: ${never.join(", ")}`);
-  return { ok: !failures.length, failures, stats, drawCounts };
+  return { ok: !failures.length, failures, stats, drawCounts, recovery: { on: recoveryOn, off: recoveryOff } };
 }
 
 function main(argv) {
@@ -307,7 +345,9 @@ function main(argv) {
     const res = check(content, { n: o.n, mode: o.mode, seed: o.seed });
     console.log(report(res.stats));
     const counts = Object.values(res.drawCounts).sort((a, b) => a - b);
-    console.log(`\ndraws per card (all runs): min ${counts[0]}, median ${median(counts)}, max ${counts[counts.length - 1]}`);
+    const rec = (x) => `${pct(x.ok / (x.n || 1)).trim()} of ${x.n}`;
+    console.log(`\nrecovery from a low meter (random and balanced runs): favour on ${rec(res.recovery.on)}, favour off ${rec(res.recovery.off)}`);
+    console.log(`draws per card (all runs): min ${counts[0]}, median ${median(counts)}, max ${counts[counts.length - 1]}`);
     console.log(res.ok ? "\nCHECK OK" : "\nCHECK FAILED\n" + res.failures.map((f) => "  - " + f).join("\n"));
     return res.ok ? 0 : 1;
   }
@@ -318,5 +358,5 @@ function main(argv) {
   return 0;
 }
 
-module.exports = { POLICIES, chase, runOne, simulate, summarise, check, report };
+module.exports = { lowTracker, recoveryGate, POLICIES, chase, runOne, simulate, summarise, check, report };
 if (require.main === module) process.exit(main(process.argv.slice(2)));

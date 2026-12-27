@@ -4,7 +4,7 @@ const { createEngine } = require("./engine.js");
 const { makeFixture, card, o } = require("./test-fixture.js");
 
 const SETUP = ["bg plain", "home single"];
-const engineOf = (over) => { const content = makeFixture(over); return { content, e: createEngine(content) }; };
+const engineOf = (over, opts) => { const content = makeFixture(over); return { content, e: createEngine(content, opts) }; };
 const start = (e, moves = SETUP, seed = "t") => e.replay(seed, {}, moves);
 const kind = (e, s) => e.getView(s).screen.kind;
 const first = (e, s) => e.legalActions(s)[0];

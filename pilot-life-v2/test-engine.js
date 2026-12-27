@@ -225,3 +225,45 @@ test("a choice that raises skill prints a skill line, and the skill number is ne
   assert.deepEqual(state.outcome, ["You study.", "You feel sharper."]);
   assert.ok(!JSON.stringify(e.getView(state)).includes('"skill"'));
 });
+
+// favour: draw weight rises while every named meter range holds
+const favourDecks = (favour) => calmDecks({ assignment: [
+  card("plain", "assignment", { cooldown: 0, options: [o("A", { morale: +1 }, "a"), o("B", { morale: +1 }, "b")] }),
+  card("fav", "assignment", { cooldown: 0, favour, options: [o("A", { morale: +1 }, "a"), o("B", { morale: +1 }, "b")] })] });
+const favShare = (favour, meters, opts, engineOpts) => {
+  const { e } = engineOf({ tuning: { ...every5, favour: { mult: [9, 19, 39], minSpan: 35, lowMax: 40 }, bid: { base: 1, min: 1, max: 1, routeBias: 1 } }, decks: favourDecks(favour) }, engineOpts);
+  let favs = 0;
+  for (let i = 0; i < 40; i++) {
+    const s = e.replay("seed" + i, {}, SETUP);
+    Object.assign(s.meters, meters);
+    if (e.getView(e.act(s, { t: "bid", route: "short", priority: "rest" }).state).screen.title === "FAV") favs++;
+  }
+  return favs;
+};
+
+test("favour boosts a card while its meter is in range, and only then", () => {
+  assert.ok(favShare({ rest: [0, 40] }, { rest: 20 }) > 30);
+  assert.ok(favShare({ rest: [0, 40] }, { rest: 90 }) < 30);
+});
+
+test("favour needs every named range to hold", () => {
+  assert.ok(favShare({ rest: [0, 40], home: [0, 40] }, { rest: 20, home: 20 }) > 30);
+  assert.ok(favShare({ rest: [0, 40], home: [0, 40] }, { rest: 20, home: 90 }) < 30);
+});
+
+test("favour can be switched off for the sim", () => {
+  assert.ok(favShare({ rest: [0, 40] }, { rest: 20 }, null, { favour: false }) < 30);
+});
+
+// log: an option's templated line goes to the logbook, up to tuning.log.cap
+test("an option's log line is written to the logbook as 'Year N: ...', up to the cap", () => {
+  const logged = card("logged", "assignment", { cooldown: 0, options: [o("A", { morale: +1 }, "a", { log: "The {route} crew owes you one." }), o("B", { morale: +1 }, "b", { log: "A second line." })] });
+  const { e } = engineOf({ tuning: { log: { cap: 2 }, drain: noDrain, retireAge: 99 }, decks: calmDecks({ assignment: [logged] }) });
+  let s = toTrip(e), n = 0;
+  while (s.phase.kind !== "end" && s.trip < 6) { if (s.phase.kind === "trip" && s.phase.plan[s.phase.at].card === "logged") n++; s = e.act(s, first(e, s)).state; }
+  assert.ok(n >= 3, `drew the logged card ${n} times`);
+  const lines = s.logbook.filter((l) => /owes you one|second line/.test(l));
+  assert.equal(lines.length, 2);
+  assert.match(lines[0], /^Year \d+: \S/);
+  assert.ok(!lines[0].includes("{"));
+});

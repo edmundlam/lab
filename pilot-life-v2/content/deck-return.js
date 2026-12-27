@@ -180,7 +180,7 @@
           out: "Crewing swaps you onto Friday's 05:40 report. Friday was going to be a day at home." }
       ] },
 
-    { id: "ret_unfit", beat: "return", title: "THE SAME LINE THREE TIMES", abs: 1, when: { rest: [0, 50] },
+    { id: "ret_unfit", beat: "return", title: "THE SAME LINE THREE TIMES", abs: 1, when: { rest: [0, 50] }, favour: { rest: [0, 35] },
       text: "At the outstation, before the sector home, you read the same line of the flight plan three times. You have been awake since 03:40. The last pilot who called fatigue here, the crew room says, had a meeting about it.",
       options: [
         { label: "Declare yourself unfit to fly", fx: { rest: 8, home: -6, career: -2 },

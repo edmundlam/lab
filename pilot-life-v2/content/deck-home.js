@@ -72,7 +72,7 @@
           out: "{crewing.name} finds you a Tuesday off and says it is the last time. It is not the last time." }
       ] },
 
-    { id: "home_school_run", beat: "home", title: "THE SCHOOL RUN", burner: "home", when: { homeSetup: ["kids"] }, abs: 1,
+    { id: "home_school_run", beat: "home", title: "THE SCHOOL RUN", burner: "home", when: { homeSetup: ["kids"] }, abs: 1, favour: { home: [0, 40] },
       text: "You are home for four days and have been put in charge of the school run, a short-haul operation with worse passengers.",
       options: [
         { label: "Do every run", fx: { home: 8, rest: -6 },

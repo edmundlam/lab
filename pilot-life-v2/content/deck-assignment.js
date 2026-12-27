@@ -164,7 +164,7 @@
           out: "Training finds a keener volunteer and thanks you for not wasting the slot." }
       ] },
 
-    { id: "asg_chief_word", beat: "assignment", title: "A WORD WITH THE CHIEF PILOT", cast: "chief", when: { file: [0, 40] },
+    { id: "asg_chief_word", beat: "assignment", title: "A WORD WITH THE CHIEF PILOT", cast: "chief", when: { file: [0, 40] }, favour: { file: [0, 40], morale: [0, 70] },
       text: "{chief.name} would like a word, and has printed your file in colour.",
       options: [
         { label: "Apologise for everything in it", fx: { file: 8, morale: -8 },

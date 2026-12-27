@@ -50,6 +50,15 @@
     // Both out leaves a MORALE cap of 40 (100 - 2 x capDrop), which is the ADR's "burning both is a real risk".
     out: { moraleHit: 25, capDrop: 30 },
 
+    // A card's optional `favour: { meter: [lo, hi] }` multiplies its draw weight while every named range holds (balance meters only):
+    // mult[n - 1] for n meters, so 3 for one, 4.5 for two, 6 for three. The lint warns when a range in a multi-meter favour is narrower than
+    // minSpan points (two narrow ranges together rarely hold), and requires a card favoured by a range topping out at lowMax or less to
+    // offer an option that raises that meter at a cost elsewhere, so a low meter is not a death spiral. sim --check gates that on the run.
+    favour: { mult: [3, 4.5, 6], minSpan: 35, lowMax: 40 },
+
+    // An option's optional `log` line goes to the end-screen logbook as "Year N: <line>"; at most cap such lines a run.
+    log: { cap: 5 },
+
     // Seniority is a 0-100 score (higher is more senior). The view shows it as a list number out of listSize.
     // Crossroads moves to a new list knock it down (ladder.js).
     seniorityPerTrip: 3,
@@ -119,6 +128,12 @@
       // First crossroads trip over the player policies: pooled sd at least minSd, policy means at least minPolicyRange apart,
       // so the crossroads comes from play, not a timer. Fix round, n=300: pooled sd 1.04, policy means 5.0 to 7.0.
       crossroadsSpread: { minSd: 0.7, minPolicyRange: 1.0 },
+      // Favour gate: a balance meter at or below lowAt (25, the header's warning line) is a low episode; it recovers when it reaches `to`
+      // within `within` trips. 35 is 10 above the line, about one card's swing, so a bounce of one good option counts and a meter that
+      // only drifts does not; 4 trips is one bid cycle (bidEvery 4). Measured at n=400: random recovers 8% of episodes, balanced 43%;
+      // 45 in 3 trips gave 1% and 2.5%, too rare to see a change. sim --check fails when random plus balanced runs recover less often
+      // with favour on than off, beyond two standard errors of the difference.
+      recovery: { to: 35, within: 4 },
       minDrawsPerCard: 1,                // every card drawn at least once across the sim runs
       simRuns: 1000,                     // random runs used for card coverage
       // Per-mode overrides of the bands above. FULL TRIP keeps the 15 trips and plays five cards in each, so a run is

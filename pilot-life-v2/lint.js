@@ -19,6 +19,7 @@
     perks: { rest: { threshold: n, skillMult: n }, home: { threshold: n, moraleRefill: n }, friends: { threshold: n }, file: { threshold: n, bidBonus: n } },
     out: { moraleHit: n, capDrop: n },
     seniorityPerTrip: n, seniorityMax: n, seniorityListSize: n, careerPerTrip: n, careerFromSeniority: n, career: { afterStay: n, afterMove: n },
+    favour: { mult: "list", minSpan: n, lowMax: n }, log: { cap: n },
     check: { base: n, pivot: n, perPoint: n, min: n, max: n, careerAfterFail: n, moraleOnPass: n, restOnPass: n, moraleOnFail: n, fileMid: n, filePerPoint: n, regardPerPoint: n, regardCap: n, skeletonCost: n, pointDots: "range" },
     oddsLabels: "list", lowAt: n, lintMinDrawable: n, dots: "range", secondsPerCard: n,
     absurdity: { default: n, levels: "list" },
@@ -108,6 +109,7 @@
     function checkOption(o, where, burner) {
       checkCond(o.when, `${where}.when`);
       checkFx(o.fx, `${where}.fx`);
+      if (o.log !== undefined && !(typeof o.log === "string" && o.log.trim())) bad(where, "log must be a non-empty string");
       const moved = U.METERS.filter((m) => o.fx[m]);
       if (moved.length < 2) bad(where, "must move at least two header meters");
       if (!moved.some((m) => o.fx[m] < 0)) bad(where, "must move at least one header meter down");
@@ -123,11 +125,24 @@
   /** Decks whose cards may carry `endTrip`: it skips the flying beats still to come, never the home beat (DAYS OFF), so a return or home card has nothing to skip. */
   const CAN_END_TRIP = ["assignment", "air", "ground"];
 
-  function checkCards({ cards, special, roles, bad, checkCond, checkOption }) {
+  /** `favour` is { meter: [lo, hi] } over the balance meters. A card favoured while a meter is low (hi <= T.favour.lowMax) must offer a way back up. */
+  function checkFavour(c, { T, bad, warn }) {
+    const w = `card ${c.id}.favour`, f = Object.entries(c.favour);
+    if (f.length > T.favour.mult.length) bad(w, `names ${f.length} meters, tuning.favour.mult covers ${T.favour.mult.length}`);
+    for (const [m, r] of f) {
+      if (!U.BALANCE.includes(m)) { bad(w, `unknown meter ${m}`); continue; }
+      if (!U.rangeOk(r)) { bad(w, `bad range for ${m}`); continue; }
+      if (f.length > 1 && r[1] - r[0] < T.favour.minSpan) warn(w, `${m} range ${r[0]}-${r[1]} is narrower than ${T.favour.minSpan} points`);
+      if (r[1] <= T.favour.lowMax && !c.options.some((o) => o.fx[m] > 0 && U.METERS.some((x) => x !== m && o.fx[x] < 0))) bad(w, `no option raises ${m} while costing another meter (a low-meter favour must offer a way back up)`);
+    }
+  }
+
+  function checkCards({ T, cards, special, roles, bad, warn, checkCond, checkOption }) {
     for (const { c, deck } of cards) {
       const w = `card ${c.id}`;
       if (c.beat !== deck) bad(w, `beat "${c.beat}" does not match its deck "${deck}"`);
       checkCond(c.when, `${w}.when`);
+      if (c.favour !== undefined) checkFavour(c, { T, bad, warn });
       if (c.abs !== undefined && ![1, 2, 3].includes(c.abs)) bad(w, "abs must be 1, 2 or 3");
       if (c.cast && !roles.includes(c.cast)) bad(w, `unknown cast role ${c.cast}`);
       if (c.burner && !U.LIFE.includes(c.burner)) bad(w, "burner tag must be home or friends");
@@ -237,9 +252,9 @@
     };
     for (const { c } of cards) {
       slotsIn(c.title, `card ${c.id}.title`); slotsIn(c.text, `card ${c.id}.text`);
-      c.options.forEach((o, i) => { slotsIn(o.label, `card ${c.id}.options[${i}].label`); slotsIn(o.out, `card ${c.id}.options[${i}].out`); slotsIn(o.why, `card ${c.id}.options[${i}].why`); });
+      c.options.forEach((o, i) => { slotsIn(o.label, `card ${c.id}.options[${i}].label`); slotsIn(o.out, `card ${c.id}.options[${i}].out`); slotsIn(o.log, `card ${c.id}.options[${i}].log`); slotsIn(o.why, `card ${c.id}.options[${i}].why`); });
     }
-    for (const m of content.ladder.moves) { slotsIn(m.label, `move ${m.id}.label`); slotsIn(m.out, `move ${m.id}.out`); }
+    for (const m of content.ladder.moves) { slotsIn(m.label, `move ${m.id}.label`); slotsIn(m.out, `move ${m.id}.out`); slotsIn(m.log, `move ${m.id}.log`); }
     for (const l of content.ladder.levels) asList(l.crossroads).forEach((t) => slotsIn(t, `level ${l.id}.crossroads`));
     for (const b of BEATS) (content.lines.beats[b] || []).forEach((l) => slotsIn(typeof l === "string" ? l : l.text, `lines.${b}`));
     const bid = content.lines.bid || {};
@@ -253,27 +268,32 @@
     for (const [what, list] of named) for (const x of list) { slotsIn(x.name, `${what} ${x.id}.name`); slotsIn(x.blurb, `${what} ${x.id}.blurb`); }
   }
 
-  function lintContent(content) {
-    const problems = [];
+  /** { problems, warnings }: problems fail the lint, warnings only advise. */
+  function lintAll(content) {
+    const problems = [], warnings = [];
     const bad = (where, msg) => problems.push(`${where}: ${msg}`);
+    const warn = (where, msg) => warnings.push(`${where}: ${msg}`);
     checkTuning({ T: content.tuning, bad });
-    if (problems.length) return problems;
+    if (problems.length) return { problems, warnings };
     const cards = [...BEATS.flatMap((b) => content.decks[b].map((c) => ({ c, deck: b }))), ...content.decks.special.map((c) => ({ c, deck: c.beat }))];
     const ctx = {
-      content, T: content.tuning, bad, cards, ladder: content.ladder, special: V.special(content),
+      content, T: content.tuning, bad, warn, cards, ladder: content.ladder, special: V.special(content),
       levelIds: content.ladder.levels.map((l) => l.id), roles: [...new Set(content.cast.map((c) => c.role))], cardIds: new Set(cards.map((x) => x.c.id)),
     };
     Object.assign(ctx, languageChecks(ctx));
     for (const pass of [checkIds, checkBanned, checkCards, checkLadder, checkSetup, checkCast, checkCoverage, checkEndings, checkLines, checkSlots]) pass(ctx);
-    return problems;
+    return { problems, warnings };
   }
+  const lintContent = (content) => lintAll(content).problems;
+  const lintWarnings = (content) => lintAll(content).warnings;
 
-  const api = { lintContent };
+  const api = { lintContent, lintWarnings };
   if (node) module.exports = api;
   else (globalThis.PL2 = globalThis.PL2 || {}).lint = api;
 
   if (node && require.main === module) {
-    const problems = lintContent(require("./content/index.js"));
+    const { problems, warnings } = lintAll(require("./content/index.js"));
+    warnings.forEach((w) => console.log("warning: " + w));
     console.log(problems.length ? problems.join("\n") : "lint: ok");
     process.exitCode = problems.length ? 1 : 0;
   }

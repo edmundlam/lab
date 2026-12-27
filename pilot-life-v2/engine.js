@@ -9,7 +9,7 @@
   const { BEATS } = V;
   const clone = (x) => JSON.parse(JSON.stringify(x));
 
-  function createEngine(content) {
+  function createEngine(content, opts = {}) {
     const T = content.tuning, ix = V.index(content), special = V.special(content);
 
     const ctxOf = (s) => ({ skillMult: U.perksActive(s).includes("rest") ? s.perks.rest.skillMult : 1, seniorityMax: T.seniorityMax });
@@ -42,7 +42,7 @@
         meters: { rest: 0, home: 0, friends: 0, file: 0, morale: 0, career: 0, ...T.start }, moraleCap: U.METER_MAX, out: { home: false, friends: false },
         startAge: T.startAge, seniority: 0, skill: 0, years: 0, trip: 0, level: content.ladder.levels[0].id, checkFails: 0, roster: null, lastBid: 0, noCrossroadsThrough: 0,
         cast: {}, regard: Object.fromEntries(content.cast.map((c) => [c.id, c.regard || 0])), flags: {}, planted: [], seen: {}, used: {},
-        outcome: [], beats: [], beatOf: [], tripEnd: null, logbook: [], ending: null, drain: clone(T.drain), perks: clone(T.perks),
+        outcome: [], beats: [], beatOf: [], tripEnd: null, logbook: [], personalLogs: 0, ending: null, drain: clone(T.drain), perks: clone(T.perks),
       };
       bindCast(s);
       return s;
@@ -83,6 +83,11 @@
     const cooldownOf = (s, c) => { const cd = c.cooldown === undefined ? T.defaultCooldown : c.cooldown; return Math.max(Math.min(cd, 2), Math.round(cd * T.modes[s.mode].cooldownScale)); };
     const cooldownOk = (s, c) => s.seen[c.id] === undefined || s.trip - s.seen[c.id] >= cooldownOf(s, c);
     const absWeight = (s, c) => T.absurdity.levels.find((x) => x.id === s.absurdity).weight[c.abs || 2];
+    // A card's `favour` ({ meter: [lo, hi] }) multiplies its draw weight while every named range holds: tuning.favour.mult[n - 1] for n meters. `createEngine(content, { favour: false })` ignores it, for the sim's recovery gate.
+    const favourMult = (s, c) => {
+      const f = Object.entries(c.favour || {});
+      return opts.favour !== false && f.length && f.every(([m, [lo, hi]]) => !s.out[m] && s.meters[m] >= lo && s.meters[m] <= hi) ? T.favour.mult[f.length - 1] : 1;
+    };
     const drawable = (s, c, taken, strict) =>
       !taken.includes(c.id) && U.holds(s, c.when) && !(c.burner && s.out[c.burner]) && !(c.cast && !s.cast[c.cast]) && (!strict || cooldownOk(s, c));
     // The strict pass honours cooldown. The fallback pass takes only the longest-unseen drawable cards, so a card never repeats while another is older.
@@ -92,7 +97,7 @@
         let pool = content.decks[beat].filter((c) => drawable(s, c, taken, strict));
         if (!strict) { const oldest = Math.min(...pool.map((c) => seenAt(s, c))); pool = pool.filter((c) => seenAt(s, c) === oldest); }
         const r = route(s);
-        const c = R.weighted(s, pool, (x) => (x.weight === undefined ? T.defaultWeight : x.weight) * absWeight(s, x) * (r && x.routes && x.routes.includes(r.id) ? T.bid.routeBias : 1));
+        const c = R.weighted(s, pool, (x) => (x.weight === undefined ? T.defaultWeight : x.weight) * absWeight(s, x) * favourMult(s, x) * (r && x.routes && x.routes.includes(r.id) ? T.bid.routeBias : 1));
         if (c) return c;
       }
       return null;
@@ -223,6 +228,7 @@
       fx(s, tr, applied);
       const line = fill(s, it.o.out);
       s.outcome.push(line);
+      if (it.o.log && s.personalLogs < T.log.cap) { s.personalLogs++; s.logbook.push(`Year ${s.years}: ${fill(s, it.o.log)}`); }
       if (applied.skill > 0) s.outcome.push(fill(s, fresh(s, "skillGain", content.lines.skillGain)));
       if (cur.card && cur.card.cast && s.cast[cur.card.cast]) fx(s, tr, { flag: ["met_" + s.cast[cur.card.cast]] });
       return { it, line };

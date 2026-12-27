@@ -2,7 +2,7 @@
 /* Lint tests for Pilot Life v2: lintContent on the fixture, with one mutation per class of content mistake. Run: node --test pilot-life-v2/test*.js */
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { lintContent } = require("./lint.js");
+const { lintContent, lintWarnings } = require("./lint.js");
 const { makeFixture, card, o } = require("./test-fixture.js");
 const { start } = require("./test-support.js");
 
@@ -67,6 +67,38 @@ test("lintContent catches each class of content mistake", () => {
   bad((c) => delete c.lines.beatLabels.long.ground, /lines\.beatLabels: missing ground label for route long/);
   bad((c) => (c.lines.beats.ground = [{ text: "The hotel has a lobby.", when: { route: ["long", "reserve"] } }]), /lines\.ground: needs a line for route short/);
   bad((c) => c.decks.air.forEach((x) => (x.when = { ...x.when, route: ["long"] })), /only 0 drawable cards on short/);
+});
+
+test("lint: favour names known meters with sound ranges, and a low favour has a way back up", () => {
+  const withFavour = (favour, fx) => {
+    const c = makeFixture();
+    Object.assign(c.decks.air[1], { favour });
+    if (fx) c.decks.air[1].options[0].fx = fx;
+    return c;
+  };
+  assert.deepEqual(lintContent(withFavour({ rest: [0, 30] })), []);
+  assert.match(lintContent(withFavour({ stamina: [0, 30] })).join("\n"), /air_b\.favour: unknown meter stamina/);
+  assert.match(lintContent(withFavour({ rest: [40, 10] })).join("\n"), /air_b\.favour: bad range for rest/);
+  assert.match(lintContent(withFavour({ rest: 30 })).join("\n"), /air_b\.favour: bad range for rest/);
+  assert.match(lintContent(withFavour({ friends: [0, 30] })).join("\n"), /air_b\.favour: no option raises friends while costing another meter/);
+  assert.deepEqual(lintContent(withFavour({ friends: [50, 100] })), []);
+  assert.match(lintContent(withFavour({ rest: [0, 30], morale: [0, 30] }, { rest: -1, morale: -1 })).join("\n"), /no option raises/);
+});
+
+test("lint warns, without failing, about a multi-meter favour range narrower than the minimum span", () => {
+  const c = makeFixture();
+  c.decks.air[1].favour = { rest: [0, 60], morale: [0, 20] };
+  assert.deepEqual(lintContent(c), []);
+  assert.match(lintWarnings(c).join("\n"), /air_b\.favour: morale range 0-20 is narrower than 35 points/);
+  c.decks.air[1].favour = { rest: [0, 20] };
+  assert.deepEqual(lintWarnings(c), []);
+});
+
+test("lint: an option's log is a string whose slots are valid", () => {
+  const withLog = (log) => { const c = makeFixture(); c.decks.air[1].options[0].log = log; return lintContent(c).join("\n"); };
+  assert.equal(withLog("The {route} crew owes you."), "");
+  assert.match(withLog(5), /options\[0\]: log must be a non-empty string/);
+  assert.match(withLog("{nobody} owes you."), /options\[0\]\.log: unknown text slot \{nobody\}/);
 });
 
 test("lint: endTrip must be true and belongs on assignment, air or ground cards", () => {

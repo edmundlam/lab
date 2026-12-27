@@ -24,7 +24,7 @@
       perks: { rest: { threshold: 70, skillMult: 2 }, home: { threshold: 70, moraleRefill: 5 }, friends: { threshold: 50 }, file: { threshold: 70, bidBonus: 0.1 } },
       bid: { base: 0.5, perSeniority: 0.005, perFile: 0.003, min: 0.05, max: 0.95, routeBias: 3 },
       check: { base: 0.2, pivot: 0, perPoint: 0.05, min: 0, max: 1, careerAfterFail: 50, moraleOnPass: 0, restOnPass: 0, moraleOnFail: 0, fileMid: 50, filePerPoint: 0, regardPerPoint: 0, regardCap: 0, skeletonCost: 0, pointDots: [1, 2] },
-      out: { moraleHit: 10, capDrop: 10 },
+      out: { moraleHit: 10, capDrop: 10 }, favour: { mult: [3, 4.5, 6], minSpan: 35, lowMax: 40 }, log: { cap: 5 },
       seniorityListSize: 900, career: { afterStay: 50, afterMove: 0 },
       absurdity: { default: 2, levels: [{ id: 1, name: "Tame", weight: { 1: 1, 2: 1, 3: 0 } }, { id: 2, name: "Normal", weight: { 1: 1, 2: 1, 3: 0 } }, { id: 3, name: "Wild", weight: { 1: 1, 2: 1, 3: 1 } }] },
       dots: [3, 7], lowAt: 25, oddsLabels: [{ id: "likely", min: 0.66, label: "LIKELY" }, { id: "even", min: 0.34, label: "EVEN" }, { id: "long_shot", min: 0, label: "LONG SHOT" }], secondsPerCard: 12,
