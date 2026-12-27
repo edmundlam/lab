@@ -246,7 +246,7 @@
       options: [
         { label: "Let {purser.name}'s form speak", when: { regard: { purser: [2, 99] } }, why: "Needs a purser who thinks well of you.",
           fx: { friends: 3, rest: -2, check: 6 },
-          out: "{purser.name} has written \"would fly with again\" and, below it, a story about catering. The board reads both." },
+          out: "{purser.name} has written \"would fly with again\" and, below it, one line the board does not ask about. The board reads both." },
         { label: "Explain the forms yourself", fx: { morale: -4, file: -1, check: 2 },
           out: "You explain every box, in order. The board stops you at the long one." },
         { label: "Ask to see them first", fx: { file: -3, friends: -2, check: 3 },
