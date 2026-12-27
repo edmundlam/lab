@@ -30,6 +30,7 @@
       dots: [3, 7], lowAt: 25, oddsLabels: [{ id: "likely", min: 0.66, label: "LIKELY" }, { id: "even", min: 0.34, label: "EVEN" }, { id: "long_shot", min: 0, label: "LONG SHOT" }], secondsPerCard: 12,
     },
     setup: {
+      prompts: { background: { title: "WHO ARE YOU?", text: "How did you get to the right seat?" }, home: { title: "AT HOME", text: "Who do you go home to?" } },
       base: "frousse",
       backgrounds: [
         { id: "pilot_kid", name: "Pilot's kid", blurb: "Grew up on airfields.", start: { friends: 10 }, seniority: 10, skill: 5, flags: ["airfield_kid"] },

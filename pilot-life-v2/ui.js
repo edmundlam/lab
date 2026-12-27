@@ -32,7 +32,7 @@
   const yearsBucket = (n) => (n < 10 ? "<10" : n < 20 ? "10-19" : n < 30 ? "20-29" : "30+");
 
   const ABS = P.CONTENT.tuning.absurdity, MODES = P.CONTENT.tuning.modes, MODE0 = P.CONTENT.tuning.defaultMode;
-  const G = { seed: "", abs: ABS.default, mode: MODE0, moves: [], sandbox: false, state: null, view: null, prev: null, bid: {}, result: null, newBest: false, bestBefore: 0, timers: [] };
+  const G = { seed: "", abs: ABS.default, mode: MODE0, moves: [], sandbox: false, state: null, view: null, prev: null, bid: {}, pick: null, result: null, tripEnd: null, newBest: false, bestBefore: 0, timers: [] };
   const randomSeed = () => String(Math.floor(Math.random() * 1e6));
   const parseAbs = (x) => (ABS.levels.some((l) => String(l.id) === String(x)) ? Number(x) : null);
   // An old save has no mode and plays as the default; an unknown one does too, like an unknown absurdity.
@@ -43,7 +43,7 @@
     if (moves.some((m) => M.parseMove(m).t === "next")) throw new Error("illegal: a replay cannot contain next");
     let state = E.newGame(String(seed), { absurdity: abs, mode });
     for (const m of moves) state = E.act(state, M.parseMove(m)).state;
-    Object.assign(G, { seed: String(seed), abs, mode, moves: moves.slice(), sandbox, state, view: E.getView(state), prev: null, bid: {}, result: null, newBest: false, bestBefore: store.get("best", 0) });
+    Object.assign(G, { seed: String(seed), abs, mode, moves: moves.slice(), sandbox, state, view: E.getView(state), prev: null, bid: {}, pick: null, result: null, tripEnd: null, newBest: false, bestBefore: store.get("best", 0) });
   }
   const parseMoves = (s) => String(s || "").split(";").map((x) => x.trim()).filter(Boolean);
   function startFresh(seed, abs, mode) { load(seed || randomSeed(), abs || G.abs, mode || G.mode, [], false); save(); }
@@ -60,7 +60,8 @@
       Object.assign(G, { sandbox: false, seed: state.seed, moves: [], prev: null, newBest: false, bestBefore: store.get("best", 0) });
       history.replaceState(null, "", location.pathname);
     } else { G.moves.push(M.formatMove(action)); G.prev = pv.header; }
-    Object.assign(G, { state, view, result, bid: {} });
+    // A trip that ended prints its changes on their own TRIP ENDS screen after the slip; the engine knows nothing of that step.
+    Object.assign(G, { state, view, result, bid: {}, pick: null, tripEnd: view.tripEnd && Object.keys(view.tripEnd).length ? view.tripEnd : null });
     if (G.result) $("#live").textContent = "Result: " + [...G.result.outcome, ...G.result.beats.map((b) => b.text)].join(" ");
     save();
     if (action.t === "home") track("run_start", { background: G.state.background, home: G.state.homeSetup, absurdity: G.abs, mode: G.mode });
@@ -75,7 +76,7 @@
   }
   // What the result page prints for `action` taken on screen `sc`, or null when the action printed nothing (setup).
   // The kick line names the screen and the option picked. A bid's own line (granted or refused) is its outcome, not a beat.
-  // Each beat line is { tag, text }: the trip beat that drew no card and printed it instead, led by the trip-end meter changes when the action ended a trip.
+  // Each beat line is { tag, text }: the trip beat that drew no card and printed it instead. Trip-end changes are not on the slip.
   function resultOf(sc, action, v) {
     if (!v.outcome.length && !v.beats.length) return null;
     let outcome = v.outcome, beats = v.beats.map((text, i) => ({ tag: v.beatOf[i] && v.beatLabels[v.beatOf[i]], text }));
@@ -83,7 +84,6 @@
     const picked = action.t === "choose" ? sc.options.find((o) => o.i === action.i).label
       : action.t === "bid" ? `${name(sc.routes, action.route)}, ${name(sc.priorities, action.priority)}` : null;
     if (sc.kind === "bid") [outcome, beats] = [[beats[0].text, ...outcome], beats.slice(1)];
-    if (v.tripEnd) beats.unshift({ tag: "TRIP ENDS", text: v.header.meters.filter((m) => v.tripEnd[m.id]).map((m) => `${m.name} ${v.tripEnd[m.id] > 0 ? "+" : ""}${v.tripEnd[m.id]}`).join(" · ") || "No change." });
     const title = { card: sc.title, check: `UPGRADE CHECK ${sc.step}/3`, crossroads: "CROSSROADS", bid: "ROSTER REQUESTS" }[sc.kind];
     return { kick: picked ? `${title}: ${picked}` : title, outcome, beats, done: false };
   }
@@ -93,23 +93,31 @@
 
   const dots = (n) => "●".repeat(n) + "○".repeat(3 - n);
 
+  // Ten cells. A gain colours the cells it added green; a loss shows the cells it removed in red, still full, past the new level.
+  function barCells(m, prev) {
+    const filled = Math.round(m.value / 10), cap = Math.round(m.max / 10), was = prev == null ? filled : Math.round(prev / 10);
+    const run = (from, to, ch, cls) => (to > from ? [h("span", { class: cls, text: ch.repeat(to - from) })] : []);
+    return [...run(0, Math.min(filled, was), "█"), ...run(Math.min(filled, was), filled, "█", "g"), ...run(filled, was, "█", "l"),
+      ...run(Math.max(filled, was), cap, "░"), ...run(Math.max(cap, filled, was), 10, "·")];
+  }
+
   function bar(m, prev) {
-    const filled = Math.round(m.value / 10), cap = Math.round(m.max / 10);
-    const cells = Array.from({ length: 10 }, (_, i) => (i < filled ? "█" : i < cap ? "░" : "·")).join("");
-    const d = prev ? m.value - prev : 0;
+    const d = prev == null ? 0 : m.value - prev;
     const label = h("span", { class: "n" }, gloss.term(m.id, m.name), m.perk ? h("span", { class: "perk", title: "Perk active", "aria-label": "perk active", text: "★" }) : null);
     return h("div", { class: "bar" + (m.low && !m.out ? " low" : "") + (m.out ? " out" : "") + (m.perk ? " perk" : ""), "data-meter": m.id },
       label,
       m.out ? h("span", { class: "m", text: "OUT" })
-        : [h("span", { class: "m", role: "meter", "aria-label": `${m.name}${m.perk ? ", perk active" : ""}${m.low ? ", low" : ""}`, "aria-valuemin": 0, "aria-valuemax": m.max, "aria-valuenow": m.value, text: cells }),
+        : [h("span", { class: "m", role: "meter", "aria-label": `${m.name}${m.perk ? ", perk active" : ""}${m.low ? ", low" : ""}`, "aria-valuemin": 0, "aria-valuemax": m.max, "aria-valuenow": m.value }, barCells(m, prev)),
           h("span", { class: "v", text: String(m.value) + (m.max < 100 ? "/" + m.max : "") }),
           d ? h("span", { class: "d " + (d > 0 ? "up" : "down"), text: (d > 0 ? "+" : "") + d }) : null]);
   }
 
   function renderHeader(hd) {
     const el = $("#hdr"), pm = {};
-    // The trip-end changes print on their own line, so the deltas here are the choice's alone.
-    for (const m of G.prev ? G.prev.meters : []) pm[m.id] = m.value + ((G.view.tripEnd || {})[m.id] || 0);
+    // The TRIP ENDS screen shows the trip-end changes alone; every other screen shows the choice's alone.
+    const te = G.view.tripEnd || {};
+    if (G.tripEnd && !G.result) for (const m of hd.meters) pm[m.id] = m.value - (te[m.id] || 0);
+    else for (const m of G.prev ? G.prev.meters : []) pm[m.id] = m.value + (te[m.id] || 0);
     const [career] = hd.meters.filter((m) => m.id === "career");
     el.replaceChildren(
       h("div", { class: "hl1" }, h("span", {}, gloss.term("years", "YEARS"), " ", h("b", { class: "hi", text: String(hd.years) })), h("span", { class: "pos", text: hd.level }), h("span", { class: "dim", text: `AGE ${hd.age} · TRIP ${hd.trip}` })),
@@ -117,7 +125,7 @@
       h("div", { class: "bars" }, hd.meters.filter((m) => m.id !== "career").map((m) => bar(m, pm[m.id]))),
       h("div", { class: "careerrow" }, bar(career, pm.career),
         h("label", { class: "sen" }, gloss.term("seniority", "SENIORITY"), " ", h("output", { id: "sen", "aria-label": `Seniority number ${hd.seniority.n} of ${hd.seniority.of}, ${hd.seniority.mostSenior} is most senior`, text: `No. ${hd.seniority.n} of ${hd.seniority.of}` }))),
-      h("p", { class: "legend" }, h("span", { class: "perk", "aria-hidden": "true", text: "★" }), " perk on · ", h("span", { class: "bad", text: "red" }), " low · ", h("span", { class: "bad", text: "⚠" }), " can end the run · No. ", String(hd.seniority.mostSenior), " = most senior"));
+      h("p", { class: "legend" }, h("span", { class: "perk", "aria-hidden": "true", text: "★" }), " bright bar: perk on · ", h("span", { class: "bad", text: "red bar" }), " low · changes: ", h("span", { class: "good", text: "green" }), " gain, ", h("span", { class: "bad", text: "red" }), " loss · ", h("span", { class: "bad", text: "⚠" }), " can end the run · No. ", String(hd.seniority.mostSenior), " = most senior"));
     el.hidden = false;
   }
 
@@ -141,6 +149,15 @@
     return [h("h1", { class: "scr", id: "ttl", tabindex: "-1", text: "RESULT" }), prt, h("div", { class: "row" }, btn)];
   }
 
+  // The trip-end changes (perk refill, drain, CAREER) on a screen of their own. The header above carries them as coloured deltas.
+  function tripEnds(te) {
+    const names = G.view.header.meters.filter((m) => te[m.id]).map((m) => `${m.name} ${te[m.id] > 0 ? "+" : ""}${te[m.id]}`);
+    const text = `Two years go by. ${names.join(" · ")}.`;
+    $("#live").textContent = "Trip ends. " + names.join(", ");
+    return [h("h1", { class: "scr", id: "ttl", tabindex: "-1", text: "TRIP ENDS" }), h("p", { class: "ev", text }),
+      h("div", { class: "row" }, h("button", { class: "go", id: "cont", type: "button", text: "CONTINUE [ENTER]", onclick: () => { G.tripEnd = null; render(); } }))];
+  }
+
   function beatsStrip(sc, labels) {
     const now = sc.beatsDone.length;
     return h("ol", { class: "beats", "aria-label": "Trip progress" }, V.BEATS.map((b, i) => {
@@ -150,29 +167,35 @@
     }));
   }
 
+  const dotsRow = (d) => h("span", { class: "dots" }, Object.entries(d).map(([m, n]) => h("span", { class: "dm" }, P.rules.NAME[m], " ", h("span", { "aria-hidden": "true", text: dots(n) }), h("span", { class: "sr", text: ` ${n} of 3` }))));
+
   function optionButtons(options, onPick) {
     return h("div", { class: "opts" }, options.map((o) => {
-      const dim = Object.entries(o.dots);
       const ok = !o.locked;
       return h("button", { class: "opt" + (ok ? "" : " locked"), type: "button", "aria-disabled": ok ? null : "true", "data-i": o.i, onclick: () => ok && onPick(o) },
         h("span", { class: "k", "aria-hidden": "true", text: String(o.i + 1) }), h("span", { class: "t", text: o.label }),
-        h("span", { class: "dots" }, dim.map(([m, n]) => h("span", { class: "dm" }, P.rules.NAME[m], " ", h("span", { "aria-hidden": "true", text: dots(n) }), h("span", { class: "sr", text: ` ${n} of 3` })))),
+        dotsRow(o.dots),
         o.danger ? h("span", { class: "x danger", text: "⚠ This could end your career." }) : null,
         o.locked ? h("span", { class: "x", text: "LOCKED: " + o.locked }) : null);
     }));
   }
   const pickChoice = (o) => doAct(chooseAction(o.i));
 
+  // The two opening cards. Picking an option only selects it (UI state, not a move): its exact changes show, and CONFIRM sends the move.
   function setup(sc) {
-    const pick = (o) => doAct(act((a) => a.id === o.id));
+    const first = sc.step === "background" && !G.moves.length, sel = sc.options.find((o) => o.id === G.pick);
+    const toggle = (o) => { G.pick = o.id; render(true); const b = document.querySelector(`#screen .opt[data-id="${o.id}"]`); if (b) b.focus(); };
+    const change = (c) => h("li", {}, c.delta ? h("span", { class: "d " + (c.delta > 0 ? "up" : "down"), text: c.text }) : c.text);
     return [
-      h("h1", { class: "scr", id: "ttl", tabindex: "-1", text: sc.step === "background" ? "WHO ARE YOU?" : "WHAT IS WAITING AT HOME?" }),
-      h("p", { class: "sub", text: sc.step === "background" ? "Pick the pilot you were before the first trip. It changes your start and your age." : "Pick who you go home to. It changes how fast HOME drains and what it pays back." }),
-      sc.step === "background" && !G.moves.length ? absPicker(sc.absurdity) : null,
-      ...(sc.step === "background" && !G.moves.length ? modePicker(sc.mode) : []),
-      sc.step === "background" && !G.moves.length ? seedPicker() : null,
-      h("div", { class: "opts" }, sc.options.map((o, i) => h("button", { class: "opt", type: "button", "data-i": i, onclick: () => pick(o) },
-        h("span", { class: "k", "aria-hidden": "true", text: String(i + 1) }), h("span", { class: "t", text: o.name }), h("span", { class: "x", text: o.blurb })))),
+      h("h1", { class: "scr", id: "ttl", tabindex: "-1", text: sc.title }),
+      h("p", { class: "ev", text: sc.text }),
+      first ? absPicker(sc.absurdity) : null,
+      ...(first ? modePicker(sc.mode) : []),
+      first ? seedPicker() : null,
+      h("div", { class: "opts", role: "group", "aria-labelledby": "ttl" }, sc.options.map((o, i) => h("button", { class: "opt" + (sel === o ? " sel" : ""), type: "button", "aria-pressed": String(sel === o), "data-i": i, "data-id": o.id, onclick: () => toggle(o) },
+        h("span", { class: "k", "aria-hidden": "true", text: String(i + 1) }), h("span", { class: "t", text: o.name }), h("span", { class: "x", text: o.blurb }), dotsRow(o.dots)))),
+      h("div", { class: "changes", id: "changes", "aria-live": "polite" }, sel ? [h("h2", { text: `${sel.name.toUpperCase()}: WHAT CHANGES` }), h("ul", {}, sel.changes.map(change))] : h("p", { class: "dim", text: "Pick one to see exactly what it changes." })),
+      h("div", { class: "row" }, h("button", { class: "go", id: "confirm", type: "button", "aria-disabled": sel ? null : "true", text: "CONFIRM", onclick: () => sel && doAct(act((a) => a.id === sel.id)) })),
     ];
   }
   // Restarts the run on the setup screen and keeps focus on the picker button the player pressed.
@@ -274,12 +297,12 @@
     const v = G.view, sc = v.screen;
     G.timers.forEach(clearTimeout); G.timers = [];
     renderHeader(v.header);
-    $("#screen").replaceChildren(...(G.result ? result(G.result) : SCREENS[sc.kind](sc)).filter(Boolean));
+    $("#screen").replaceChildren(...(G.result ? result(G.result) : G.tripEnd ? tripEnds(G.tripEnd) : SCREENS[sc.kind](sc)).filter(Boolean));
     $("#seedline").textContent = `SEED ${G.seed} · ABS ${G.abs} · ${MODES[G.mode].name}`;
     $("#btnPrint").textContent = "PRINT: " + S.print.toUpperCase();
     $("#banner").hidden = !G.sandbox;
     if (G.sandbox) $("#banner").replaceChildren("REPLAY of seed " + G.seed + ". Your saved run is untouched. ", h("a", { href: location.href.split(/[?#]/)[0], text: "PLAY YOUR OWN" }));
-    if (!keepFocus) { const t = $(G.result ? "#cont" : "#ttl"); if (t) t.focus({ preventScroll: false }); }
+    if (!keepFocus) { const t = $(G.result || G.tripEnd ? "#cont" : "#ttl"); if (t) t.focus({ preventScroll: false }); }
   }
 
   $("#btnGloss").onclick = gloss.glossaryDialog;
@@ -291,9 +314,9 @@
     startFresh(randomSeed(), G.abs); render();
   };
   document.addEventListener("keydown", (ev) => {
-    if (G.result && ev.key === "Enter" && ev.repeat) return ev.preventDefault();
+    if ((G.result || G.tripEnd) && ev.key === "Enter" && ev.repeat) return ev.preventDefault();
     if (ev.ctrlKey || ev.metaKey || ev.altKey || ev.isComposing || ev.defaultPrevented || ev.target.matches("input") || $("#dlg").open || !$("#gloss").hidden) return;
-    if (G.result && ev.key === "Enter" && !ev.target.matches("button,a,[role=button]")) { ev.preventDefault(); $("#cont").click(); return; }
+    if ((G.result || G.tripEnd) && ev.key === "Enter" && !ev.target.matches("button,a,[role=button]")) { ev.preventDefault(); $("#cont").click(); return; }
     if (!/^[1-9]$/.test(ev.key)) return;
     const b = document.querySelector(`#screen .opt[data-i="${Number(ev.key) - 1}"]`);
     if (b) b.click();

@@ -62,6 +62,18 @@ test("setup: background and home setup overlay the start meters, drain and perks
   assert.equal(kind(e, s), "bid");
 });
 
+test("setup view: each option lists its dots and exact changes, and the home step diffs against the background", () => {
+  const { e } = engineOf();
+  const bg = e.getView(e.newGame("x")).screen;
+  assert.equal(bg.title, "WHO ARE YOU?");
+  assert.match(bg.text, /^You are 30\. /);
+  const cadet = bg.options.find((o) => o.id === "cadet");
+  assert.deepEqual(cadet.dots, { rest: 2 });
+  assert.deepEqual(cadet.changes.map((c) => c.text), ["REST +10", "SENIORITY No. 864 of 900", "FRIENDS perk starts at 40 (was 70)"]);
+  const home = e.getView(e.act(e.newGame("x"), { t: "background", id: "cadet" }).state).screen;
+  assert.deepEqual(home.options.find((o) => o.id === "kids").changes.map((c) => c.text), ["HOME +10", "HOME drains 3 a trip (was 2)"]);
+});
+
 test("bid: Reserve is always granted; a failed roll lands on Reserve; the priority drains at half", () => {
   const sure = engineOf({ tuning: { bid: { base: 1, min: 1, max: 1 }, drain: { rest: 4, home: 4, friends: 4, file: 4, morale: 0, priorityMult: 0.5 } } });
   assert.deepEqual(toTrip(sure.e, SETUP, "bid short rest").roster, { route: "short", priority: "rest", granted: true });

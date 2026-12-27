@@ -35,6 +35,8 @@ const SCENARIOS = {
   "result-bid": (v) => v.screen.kind === "bid",
   "strip-short": (v, s) => v.screen.kind === "card" && s.roster.route === "short" && v.screen.beat === "return",
   "result-long": (v, s) => v.screen.kind === "card" && s.roster.route === "long" && E.getView(E.act(s, firstChoice(v)).state).beatOf.includes("ground"),
+  "setup-picked": (v) => v.screen.kind === "setup" && v.screen.step === "background",
+  "trip-ends": (v, s) => v.screen.kind === "card" && v.screen.options.some((o) => !o.locked) && !!E.getView(E.act(s, firstChoice(v)).state).tripEnd,
   "setup-mode": (v) => v.screen.kind === "setup" && v.screen.step === "background",
   "strip-full": (v) => v.screen.kind === "card" && v.screen.beat === "ground" && v.screen.beatsDone.length === 2,
 };
@@ -44,7 +46,11 @@ const MODE = { "setup-mode": "full", "strip-full": "full" };
 const firstChoice = (v) => v.actions.find((a) => a.t === "choose" && !v.screen.options.find((o) => o.i === a.i).locked);
 async function submitBid(page) { await page.click("#screen [aria-labelledby=g-route] [data-id]"); await page.click("#screen [aria-labelledby=g-priority] [data-id]"); await page.click("#confirm"); }
 const clickOption = (page) => page.click("#screen .opt:not(.locked)");
-const CLICKS = { "result": clickOption, "result-long": clickOption, "result-bid": submitBid };
+const CLICKS = { "setup-picked": (page) => page.click("#screen .opt >> nth=2"), "trip-ends": async (page) => {
+    await clickOption(page); await page.waitForSelector("#cont");
+    if (/TRIP ENDS/.test(await page.textContent(".receipt"))) bad("trip-ends: the result slip still lists trip-end changes");
+    await page.click("#cont");
+  }, "result": clickOption, "result-long": clickOption, "result-bid": submitBid };
 // Long haul needs the A350 move at a crossroads, which random play rarely survives to: steer toward it and away from danger.
 const towardLong = (v) => {
   const opt = (a) => v.screen.options.find((o) => o.i === a.i);
@@ -71,6 +77,29 @@ function find(want, steer = (v) => v.actions, mode) {
 
 const problems = [];
 const bad = (m) => { problems.push(m); console.log("  PROBLEM: " + m); };
+// Extra assertions per scenario, run after its clicks.
+const CHECKS = {
+  async "setup-picked"(page, label) {
+    const r = await page.evaluate(() => ({ pressed: document.querySelector("#screen .opt[aria-pressed=true]")?.dataset.id, changes: document.querySelector("#changes")?.textContent, live: document.querySelector("#changes")?.getAttribute("aria-live"), disabled: document.querySelector("#confirm")?.getAttribute("aria-disabled"), focus: document.activeElement?.dataset?.id, dots: document.querySelectorAll("#screen .opt .dots .dm").length }));
+    if (!r.pressed || !/WHAT CHANGES/.test(r.changes || "") || !/SENIORITY/.test(r.changes)) bad(`${label}: a selected setup option does not list its changes (${r.changes})`);
+    if (r.disabled) bad(`${label}: CONFIRM stays disabled after a pick`);
+    if (r.live !== "polite") bad(`${label}: the changes list is not a polite live region`);
+    if (r.focus !== r.pressed) bad(`${label}: focus left the picked option`);
+    if (!r.dots) bad(`${label}: setup options show no preview dots`);
+    await page.keyboard.press("1");
+    const k = await page.evaluate(() => document.querySelector("#screen .opt[aria-pressed=true]")?.dataset.i);
+    if (k !== "0") bad(`${label}: the 1 key does not select the first setup option`);
+    await page.click("#confirm");
+    await page.waitForFunction(() => /HOME/.test(document.querySelector("#ttl").textContent));
+  },
+  async "trip-ends"(page, label) {
+    const r = await page.evaluate(() => ({ title: document.querySelector("#ttl")?.textContent, deltas: document.querySelectorAll("#hdr .bar .d").length, coloured: document.querySelectorAll("#hdr .bar .m .g, #hdr .bar .m .l").length, focus: document.activeElement?.id, text: document.querySelector(".ev")?.textContent }));
+    if (r.title !== "TRIP ENDS") bad(`${label}: expected the TRIP ENDS screen, got ${r.title}`);
+    if (!r.deltas) bad(`${label}: TRIP ENDS header shows no +/- numbers`);
+    if (!r.coloured && r.deltas) console.log(`  note: ${label}: no whole cell changed, so the bar colour part is empty`);
+    if (r.focus !== "cont") bad(`${label}: focus is not on CONTINUE`);
+  },
+};
 
 // WCAG 2 contrast of two [r,g,b] colours in 0..255.
 function contrast(a, b) {
@@ -153,7 +182,8 @@ async function main() {
       await page.waitForSelector("#ttl");
       const foot = await page.textContent("#seedline"), modeName = CONTENT.tuning.modes[sc.mode].name;
       if (!foot.endsWith(modeName)) bad(`${name}: footer "${foot}" does not name the ${modeName} mode`);
-      if (CLICKS[name]) { await CLICKS[name](page); await page.waitForSelector("#cont"); }
+      if (CLICKS[name]) { await CLICKS[name](page); if (!/^setup/.test(name)) await page.waitForSelector("#cont"); }
+      if (CHECKS[name]) await CHECKS[name](page, `${name}@${size.name}`);
       const label = `${name}@${size.name}`;
       console.log(label, sc.seed, sc.moves.length + " moves");
       await page.screenshot({ path: path.join(OUT, `${name}-${size.name}.png`), fullPage: true });
@@ -169,7 +199,11 @@ async function main() {
   await page.goto(URL0 + "?seed=playthrough&abs=2");
   for (let n = 0; n < 400 && !(await page.$(".pass")); n++) {
     if (await page.$("#cont")) { await page.click("#cont"); continue; }
-    if (await page.$("#confirm")) { await submitBid(page); continue; }
+    if (await page.$("#confirm")) {
+      if (await page.$("[aria-labelledby=g-route]")) await submitBid(page);
+      else { await page.click("#screen .opt"); await page.click("#confirm"); }
+      continue;
+    }
     await page.click("#screen .opt:not(.locked)");
   }
   if (!(await page.$(".pass"))) bad("playthrough did not reach the end screen");

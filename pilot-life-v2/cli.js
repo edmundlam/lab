@@ -32,7 +32,7 @@ const opt = (o) => ` ${o.i + 1}. ${o.label}${Object.keys(o.dots).length ? "  [" 
 function body(v) {
   const sc = v.screen;
   switch (sc.kind) {
-    case "setup": return sc.options.map((o) => `${o.id}: ${o.name}. ${o.blurb}`);
+    case "setup": return [`== ${sc.title} == ${sc.text}`, ...sc.options.map((o) => `${o.id}: ${o.name}. ${o.blurb} [${o.changes.map((c) => c.text).join("; ")}]`)];
     case "bid": return ["== ROSTER REQUESTS ==", ...sc.routes.map((r) => `${r.id}: ${r.name} (${r.odds.label}). ${r.blurb}`), "priority: " + sc.priorities.map((p) => p.id).join("|")];
     case "card": return [`== ${v.beatLabels[sc.beat]}: ${sc.title} ==${sc.cast ? " " + sc.cast.name + " (" + sc.cast.role + ")" : ""}`, sc.text, ...sc.options.map(opt)];
     case "check": return [`== UPGRADE CHECK ${sc.step}/3: ${sc.title} ==`, sc.text, ...sc.options.map(opt)];

@@ -81,6 +81,23 @@
     }
   }
 
+  const signed = (n) => (n > 0 ? "+" : "") + n;
+  const seniorityNo = (T, sen) => T.seniorityListSize - Math.round((sen / T.seniorityMax) * (T.seniorityListSize - 1));
+  /** What picking setup entry `e` changes, as player-facing lines: meters, seniority, age, drain and perk differences against the state now.
+   *  Skill is left out on purpose: it stays hidden. */
+  function setupChanges(content, s, e) {
+    const T = content.tuning, N = U.NAME, out = [];
+    for (const m of U.METERS) if (e.start && e.start[m]) out.push({ text: `${N[m]} ${signed(e.start[m])}`, meter: m, delta: e.start[m] });
+    if (e.seniority !== undefined) out.push({ text: `SENIORITY No. ${seniorityNo(T, e.seniority)} of ${T.seniorityListSize}` });
+    if (e.age !== undefined) out.push({ text: `AGE starts at ${e.age}, so ${Math.round((T.retireAge - e.age) / T.yearsPerTrip)} trips to retirement` });
+    for (const [b, n] of Object.entries(e.drain || {})) if (n !== s.drain[b]) out.push({ text: `${N[b]} drains ${n} a trip (was ${s.drain[b]})` });
+    for (const [b, p] of Object.entries(e.perks || {})) for (const [k, n] of Object.entries(p)) {
+      if (n === s.perks[b][k]) continue;
+      out.push({ text: k === "threshold" ? `${N[b]} perk starts at ${n} (was ${s.perks[b][k]})` : k === "moraleRefill" ? `${N[b]} perk refills MORALE +${n} (was +${s.perks[b][k]})` : `${N[b]} perk ${k} ${n} (was ${s.perks[b][k]})` });
+    }
+    return out;
+  }
+
   function getView(content, s) {
     const T = content.tuning, ix = index(content), ph = s.phase;
     const fill = (t) => U.fillText(s, t, content);
@@ -96,14 +113,16 @@
         if (s.out[id]) m.out = true;
         return m;
       }),
-      seniority: { n: T.seniorityListSize - Math.round((s.seniority / T.seniorityMax) * (T.seniorityListSize - 1)), of: T.seniorityListSize, mostSenior: 1 },
+      seniority: { n: seniorityNo(T, s.seniority), of: T.seniorityListSize, mostSenior: 1 },
       roster: s.roster ? { route: U.nameOf(content.ladder.routes, s.roster.route), priority: U.nameOf(content.ladder.priorities, s.roster.priority) } : null,
       years: s.years, age: s.startAge + s.years, level: fill(ix.levels[s.level].name), trip: s.trip,
     };
     let screen;
     if (ph.kind === "setup") {
       const list = ph.step === "background" ? content.setup.backgrounds : content.setup.homeSetups;
-      screen = { kind: "setup", step: ph.step, options: list.map(({ id, name, blurb }) => ({ id, name: fill(name), blurb: fill(blurb) })), absurdity: { levels: T.absurdity.levels.map(({ id, name }) => ({ id, name })), current: s.absurdity },
+      const prompt = content.setup.prompts[ph.step];
+      screen = { kind: "setup", step: ph.step, title: prompt.title, text: (ph.step === "background" ? `You are ${T.startAge}. ` : "") + prompt.text,
+        options: list.map((e) => ({ id: e.id, name: fill(e.name), blurb: fill(e.blurb), dots: U.previewOf(e.start || {}, T), changes: setupChanges(content, s, e) })), absurdity: { levels: T.absurdity.levels.map(({ id, name }) => ({ id, name })), current: s.absurdity },
         mode: { modes: Object.entries(T.modes).map(([id, { name }]) => ({ id, name })), current: s.mode } };
     } else if (ph.kind === "bid") {
       screen = {

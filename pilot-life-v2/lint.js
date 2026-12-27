@@ -162,6 +162,10 @@
   }
 
   function checkSetup({ content, bad }) {
+    for (const step of ["background", "home"]) {
+      const p = (content.setup.prompts || {})[step];
+      p && p.title && p.text ? null : bad("setup.prompts", `missing title and text for ${step}`);
+    }
     for (const e of [...content.setup.backgrounds, ...content.setup.homeSetups]) {
       for (const m of Object.keys(e.start || {})) U.METERS.includes(m) || bad(`setup ${e.id}`, `unknown meter ${m}`);
       for (const b of Object.keys(e.perks || {})) U.BURNERS.includes(b) || bad(`setup ${e.id}`, `unknown perk ${b}`);

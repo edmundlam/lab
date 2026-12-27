@@ -1,7 +1,7 @@
 /* Pilot Life v2: retro line-printer look, flat. Amber phosphor on dark, green-bar paper for the slips. */
 :root{
   --bg:#0e0a05; --bg2:#17110a; --line:#5b4012; --ph:#ffb62e; --dim:#b98a2e; --faint:#a07a34;
-  --good:#9dff8a; --bad:#ff7a5c; --hi:#fff0c4; --glow:0 0 6px rgba(255,170,30,.45);
+  --good:#9dff8a; --bad:#ff7a5c; --hi:#fff0c4; --bright:#ffffff; --glow:0 0 6px rgba(255,170,30,.45);
   --paper:#f2ebd6; --paper2:#e4ecd0; --ink:#1d1a12; --inkdim:#5d5744; --stamp:#b3261e; --stampok:#1d6b34;
   --mono:ui-monospace,"SF Mono","Cascadia Mono","Roboto Mono",Menlo,Consolas,"Liberation Mono","Courier New",monospace;
 }
@@ -30,14 +30,20 @@ a{color:var(--hi)}
 .bars{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px 12px}
 .bar{white-space:nowrap;display:flex;gap:6px;align-items:baseline;min-width:0}
 .bar .n{width:8.6ch;color:var(--dim);flex:none} .bar .m{letter-spacing:-.04em} .bar .v{min-width:3ch;text-align:right}
-.perk{color:var(--good);margin-left:1px}
+.perk{color:var(--bright);margin-left:1px}
+.bar.perk .m,.bar.perk .v{color:var(--bright)}
 .bar.low .m,.bar.low .v{color:var(--bad)}
+.bar .m .g{color:var(--good)} .bar .m .l{color:var(--bad)}
 .bar.out{color:var(--faint)} .bar.out .m{border:1px dashed var(--faint);padding:0 6px;letter-spacing:.1em}
 .d{font-weight:bold;font-size:12px} .d.up{color:var(--good)} .d.down{color:var(--bad)}
 .careerrow{display:flex;flex-wrap:wrap;gap:2px 18px;align-items:baseline;border-top:1px dashed var(--line);margin-top:4px;padding-top:4px}
 .careerrow .sen{white-space:nowrap;color:var(--dim)} .careerrow output{color:var(--hi)}
 .roster{color:var(--hi);letter-spacing:.04em;margin-bottom:4px}
 .opt .x.danger{color:var(--bad)}
+.changes{border:1px dashed var(--line);padding:6px 12px;margin:8px 0}
+.changes h2{margin:2px 0}
+.changes ul{margin:4px 0;padding-left:1.1em}
+.changes .d{font-size:inherit}
 .legend{color:var(--faint);font-size:.85em;margin:4px 0 0}
 /* tap-to-explain */
 .gl{cursor:help;border-bottom:1px dotted currentColor;display:inline-block;line-height:1.25}
