@@ -26,7 +26,7 @@
 
     // Retirement.
     { id: "retired_ground_job", cause: "retired", priority: 99, when: { flags: ["ground_job"] }, name: "Ground Operations",
-      verdict: "You retire into ground operations: nine to five, a tea rota, and dinner at home twelve times a month. The first week you look up at every engine." },
+      verdict: "You retire into ground operations: office hours, a tea rota, and dinner at home every night. The first week you look up at every engine." },
     { id: "retired_safety_desk", cause: "retired", priority: 98, when: { flags: ["safety_desk"] }, name: "The Safety Desk",
       verdict: "A desk in the safety department, third floor, window that does not open. The reports you read were once your own, and you are the only one who spots the commas." },
     { id: "retired_union", cause: "retired", priority: 97, when: { flags: ["union_full"] }, name: "Branch Secretary",

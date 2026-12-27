@@ -185,11 +185,11 @@
         { label: "Host the dinner you owe", fx: { friends: 8, rest: -6, home: -3 },
           out: "You cook for nine in a kitchen built for four. {friend.name} calls it the apology tour, and it is." },
         { label: "Laugh along", fx: { friends: 3, morale: -4 },
-          out: "You laugh at your own voice, which sounds like a man with a lanyard." }
+          out: "You laugh at your own voice, which sounds like someone with a lanyard." }
       ] },
 
     { id: "cb_birthday_owed", beat: "callback", title: "THE BIRTHDAY YOU PROMISED", cast: "partner", burner: "home",
-      text: "It is {partner.name}'s birthday again, and you said last time that it would not happen again. The roster has day 3 of your next trip, in your own handwriting.",
+      text: "It is {partner.name}'s birthday again, and you said last time that it would not happen again. The roster has it on day 3 of your next trip, and you wrote the birthday on the printout yourself.",
       options: [
         { label: "Swap the trip, whatever it costs", fx: { home: 10, file: -5, career: -4 },
           out: "Crewing finds a swap at the price of a Christmas. {partner.name} puts the candles on a cake that is not from the airport." },
@@ -222,9 +222,9 @@
     { id: "chk_recall_reference", beat: "check", step: 1, title: "COMMAND UPGRADE: THE REFERENCES", cast: "captain",
       text: "The board wants a captain's reference with the application. You have a blank form and a number for {captain.name}.",
       options: [
-        { label: "Hand in {captain.name}'s letter", when: { flags: ["captain_letter"] }, why: "Needs a captain who has already written something about you.",
+        { label: "Hand in a captain's letter", when: { flags: ["captain_letter"] }, why: "Needs a captain who has already written something about you.",
           fx: { friends: 2, rest: -2, check: 8 },
-          out: "The letter is already in your file, in {captain.name}'s handwriting. The board reads it standing up." },
+          out: "The letter is already in your file, signed by a captain you flew with. The board reads it standing up." },
         { label: "Ask {captain.name} for a letter", fx: { friends: -3, rest: -2, check: 4 },
           out: "{captain.name} agrees, and the letter arrives after the deadline, with an apology and a coffee ring." },
         { label: "Send the form blank, with a note", fx: { morale: -3, file: -2, check: 1 },
@@ -246,7 +246,7 @@
       options: [
         { label: "Let {purser.name}'s form speak", when: { regard: { purser: [2, 99] } }, why: "Needs a purser who thinks well of you.",
           fx: { friends: 3, rest: -2, check: 6 },
-          out: "{purser.name} has written \"would fly with again\" and, below it, the story of the late door. The board reads both." },
+          out: "{purser.name} has written \"would fly with again\" and, below it, a story about catering. The board reads both." },
         { label: "Explain the forms yourself", fx: { morale: -4, file: -1, check: 2 },
           out: "You explain every box, in order. The board stops you at the long one." },
         { label: "Ask to see them first", fx: { file: -3, friends: -2, check: 3 },

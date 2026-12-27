@@ -238,7 +238,7 @@
       ] },
 
     { id: "home_ground_job", beat: "home", title: "TWELVE FOR DINNER", cast: "partner", burner: "home", when: { home: [88, 100], homeSetup: COUPLED }, favour: { home: [88, 100] }, cooldown: 12,
-      text: "{partner.name} puts a printed job advert next to the coffee: duty manager, ground operations, nine to five. \"You were home for dinner eleven times this month,\" says {partner.name}. \"Imagine twelve.\"",
+      text: "{partner.name} puts a printed job advert next to the coffee: ground operations manager, office hours. \"You were home for dinner eleven times this month,\" says {partner.name}. \"Imagine twelve.\"",
       options: [
         { label: "Take the ground job", fx: { home: 6, rest: 8, morale: -8, retire: true, flag: ["ground_job"] },
           out: "You hand in the wings on Friday and the badge on Monday. Ground operations gives you a lanyard, a parking space and a tea rota." },

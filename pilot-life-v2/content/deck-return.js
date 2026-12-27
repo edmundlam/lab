@@ -219,7 +219,7 @@
       ] },
 
     { id: "ret_rusty", beat: "return", title: "RUSTY", when: { rest: [88, 100] }, favour: { rest: [88, 100] }, cooldown: 8,
-      text: "After eleven days off and ten hours of sleep a night, you float the landing 600 metres down the runway. The first officer says \"rested\" the way other people say \"drunk\".",
+      text: "After eleven days off and ten hours of sleep a night, you float the landing 600 metres past the aiming point. The other pilot says \"rested\" the way other people say \"drunk\".",
       options: [
         { label: "Hand-fly the next sector", fx: { skill: 3, rest: -6, home: -2 },
           out: "You fly the next sector by hand, in the rain. By the third approach you can feel your hands again." },

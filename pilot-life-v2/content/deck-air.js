@@ -353,7 +353,7 @@
       ] },
 
     { id: "air_purser_covers", beat: "air", title: "CATERING, SHE SAYS", cast: "purser", when: { regard: { purser: [2, 99] } }, weight: 4, cooldown: 10,
-      text: "The door was open eleven minutes late again, and it is on your sector log. {purser.name} reaches the flight deck before Ops does and says, to nobody yet, \"Catering. It was catering.\"",
+      text: "The door closed eleven minutes late again, and it is on the delay report. {purser.name} reaches the flight deck before Ops does and says, to nobody yet, \"Catering. It was catering.\"",
       options: [
         { label: "Let {purser.name} take it", fx: { file: 4, morale: -3, rest: -1 },
           out: "Ops writes CATERING in the log. You owe {purser.name} one, and {purser.name} keeps a short list.",

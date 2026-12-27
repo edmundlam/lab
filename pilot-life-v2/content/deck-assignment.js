@@ -314,12 +314,12 @@
       ] },
 
     { id: "asg_crewing_roster", beat: "assignment", title: "BUILT BY HAND", cast: "crewing", when: { regard: { crewing: [1, 99] } }, weight: 4, cooldown: 10,
-      text: "{crewing.name} has built your next roster by hand. There is a note in the margin that says \"for you\".",
+      text: "{crewing.name} has moved you off Tuesday's night-stop by hand. There is a note on the change that says \"for you\".",
       options: [
         { label: "Take the good biscuits down to Crewing", fx: { home: 8, rest: -4, regard: { crewing: 1 } },
           out: "Nobody has brought biscuits to Crewing before. {crewing.name} takes two and writes \"noted\"." },
-        { label: "Ask for the same next month", fx: { home: 4, career: 6, morale: -3, regard: { crewing: -2 } },
-          out: "{crewing.name} takes the roster back. \"For you,\" says {crewing.name}, \"means once.\"" }
+        { label: "Ask for the same next week", fx: { home: 4, career: 6, morale: -3, regard: { crewing: -2 } },
+          out: "{crewing.name} puts the night-stop back. \"For you,\" says {crewing.name}, \"means once.\"" }
       ] },
   ];
 
