@@ -66,10 +66,10 @@ test("setup view: each option lists its dots and exact changes, and the home ste
   const { e } = engineOf();
   const bg = e.getView(e.newGame("x")).screen;
   assert.equal(bg.title, "WHO ARE YOU?");
-  assert.match(bg.text, /^You are 30\. /);
+  assert.match(bg.text, /^You are 25\. /);
   const cadet = bg.options.find((o) => o.id === "cadet");
-  assert.deepEqual(cadet.dots, { rest: 2 });
-  assert.deepEqual(cadet.changes.map((c) => c.text), ["REST +10", "SENIORITY No. 864 of 900", "FRIENDS perk starts at 40 (was 70)"]);
+  assert.deepEqual(cadet.dots, { rest: 3 });
+  assert.deepEqual(cadet.changes.map((c) => c.text), ["REST +10", "SENIORITY No. 864 of 900", "FRIENDS perk starts at 40 (was 50)"]);
   const home = e.getView(e.act(e.newGame("x"), { t: "background", id: "cadet" }).state).screen;
   assert.deepEqual(home.options.find((o) => o.id === "kids").changes.map((c) => c.text), ["HOME +10", "HOME drains 3 a trip (was 2)"]);
 });
