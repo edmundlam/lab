@@ -236,7 +236,7 @@
           out: "You do not read it. It says \"ready\" in a captain's handwriting, and the fleet office reads it for you.",
           log: "{captain.name} put a line in your training file." },
         { label: "Read it anyway", fx: { career: 6, skill: 2, morale: -4, flag: ["captain_letter"] },
-          out: "It says \"ready, and knows it\". You spend the taxi in deciding which half to believe." }
+          out: "It says \"ready, and knows it\". You spend the taxi deciding which half to believe." }
       ] },
   ];
 

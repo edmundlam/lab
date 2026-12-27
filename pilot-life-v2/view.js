@@ -44,7 +44,6 @@
     const c = content.tuning.check, regard = ["examiner", "chief"].reduce((n, role) => n + (s.regard[s.cast[role]] || 0), 0);
     return (s.meters.file - c.fileMid) * c.filePerPoint + U.clamp(regard * c.regardPerPoint, -c.regardCap, c.regardCap) - skeletonsPending(content, s) * c.skeletonCost;
   }
-  /** What a check card at `step` is worth at average: the mean over its cards of the mean of their open options' check points. */
   function stepAverage(content, s, step) {
     const mean = (xs) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : 0);
     return mean(special(content).check.filter((c) => c.step === step).map((c) => mean(visible(content, s, c.options).filter((v) => !v.locked).map((v) => v.o.fx.check || 0))));
@@ -151,7 +150,6 @@
       const e = ix.endings[s.ending];
       screen = { kind: "end", ending: { id: e.id, name: fill(e.name), verdict: fill(e.verdict) }, years: s.years, cause: ph.cause, logbook: s.logbook.slice(), seed: s.seed };
     }
-    // The header as it stood before the trip ended: meters minus the trip-end changes, low and perk worked out again.
     const te = s.tripEnd, headerBefore = te && {
       ...header,
       meters: header.meters.map((m) => {

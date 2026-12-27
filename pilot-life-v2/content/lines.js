@@ -13,7 +13,7 @@
       logPass: "passed the upgrade check.",
       logFail: "failed the upgrade check."
     },
-    // The fail card the pilot sees at once after a failed check, by the level the check left from. The no-check moves follow it.
+    // The fail card the pilot sees at once after a failed check, by the level the check left from.
     failCard: {
       short: { title: "THE BOARD'S LETTER",
         text: "The letter from the board is polite and two paragraphs long. \"Not yet\" is in the second. {chief.name} says the command list reopens at the next fleet notice, and that the A350 course is still open until then." },

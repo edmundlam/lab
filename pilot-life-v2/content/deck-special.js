@@ -179,7 +179,6 @@
           out: "You tell the same story, slower. The flight data tells a different one, and the data does not get tired." }
       ] },
 
-    // Promise that comes due: planted by the voice note option in home_party.
     { id: "cb_friend_remembers", beat: "callback", title: "THE VOICE NOTE", cast: "friend", burner: "friends",
       text: "{friend.name} has kept your voice note from the crew bus and plays it at a dinner you did not know you were invited to. \"This,\" says {friend.name}, \"is why.\"",
       options: [
@@ -189,7 +188,6 @@
           out: "You laugh at your own voice, which sounds like a man with a lanyard." }
       ] },
 
-    // Promise that comes due: planted by the video call option in home_birthday.
     { id: "cb_birthday_owed", beat: "callback", title: "THE BIRTHDAY YOU PROMISED", cast: "partner", burner: "home",
       text: "It is {partner.name}'s birthday again, and you said last time that it would not happen again. The roster has day 3 of your next trip, in your own handwriting.",
       options: [
@@ -201,7 +199,6 @@
           out: "{partner.name} says \"fine\" and means it in the way you have heard before. The jar still holds the phone." }
       ] },
 
-    // Promise that comes due: planted by "Go" in gnd_karaoke.
     { id: "cb_karaoke_video", beat: "callback", title: "THE VIDEO", cast: "fo",
       text: "{fo.name} has found the video. It has 4,000 views, because it is playing on the crew-room screen at the Lisbon base.",
       options: [
@@ -211,7 +208,6 @@
           out: "You sing at the top of descent. The passengers clap, and so does Ops, which is not a compliment." }
       ] },
 
-    // Check cards that recall earlier choices: two plain options, and one worth more when the run planted it. Written to suit any candidate.
     { id: "chk_recall_reports", beat: "check", step: 3, title: "COMMAND UPGRADE: THE SAFETY FILE", cast: "examiner",
       text: "{examiner.name} has your safety reports in a folder. \"Tell me about the ones you wrote,\" says {examiner.name}, \"and the ones you did not.\"",
       options: [

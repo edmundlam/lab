@@ -78,7 +78,6 @@ function find(want, steer = (v) => v.actions, mode) {
 
 const problems = [];
 const bad = (m) => { problems.push(m); console.log("  PROBLEM: " + m); };
-// Extra assertions per scenario, run after its clicks.
 const CHECKS = {
   async "setup-picked"(page, label) {
     const r = await page.evaluate(() => ({ pressed: document.querySelector("#screen .opt[aria-pressed=true]")?.dataset.id, changes: document.querySelector("#changes")?.textContent, live: document.querySelector("#changes")?.getAttribute("aria-live"), disabled: document.querySelector("#confirm")?.getAttribute("aria-disabled"), focus: document.activeElement?.dataset?.id, dots: document.querySelectorAll("#screen .opt .dots .dm").length }));

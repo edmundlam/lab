@@ -273,7 +273,6 @@ function check(content, opts = {}) {
   for (const [name, runs] of Object.entries(runsBy)) stats[name] = { ...summarise(runs, T), oracle: POLICIES[name].oracle };
   const allRuns = [...Object.values(runsBy).flat(), ...extra];
 
-  // Favour gate: the same random and balanced runs, with favour off, must not recover from low meters more often than with it on.
   const sum = (runs) => runs.reduce((t, r) => ({ n: t.n + r.lows.n, ok: t.ok + r.lows.ok }), { n: 0, ok: 0 });
   const plain = createEngine(content, { favour: false }), gated = (name, prefix, count) => simulate(content, plain, POLICIES[name], count, seedPrefix + prefix, mode);
   const recoveryOn = sum(allRuns.filter((r) => r.policy === "random" || r.policy === "balanced")), recoveryOff = sum([...gated("random", "sim", n), ...gated("balanced", "sim", n), ...gated("random", "cover", simRuns)]);

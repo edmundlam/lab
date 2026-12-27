@@ -24,7 +24,7 @@
     { id: "burnout", cause: "burnout", priority: 0, name: "Resigned by PA",
       verdict: "You resigned by PA. The passengers clapped. You run a crêperie now, and you still brief the barista on the lunch rush." },
 
-    // Retirement. The first three are soft endings: an option with `retire` ends the run on the spot and the flag it sets picks the ending.
+    // Retirement.
     { id: "retired_ground_job", cause: "retired", priority: 99, when: { flags: ["ground_job"] }, name: "Ground Operations",
       verdict: "You retire into ground operations: nine to five, a tea rota, and dinner at home twelve times a month. The first week you look up at every engine." },
     { id: "retired_safety_desk", cause: "retired", priority: 98, when: { flags: ["safety_desk"] }, name: "The Safety Desk",

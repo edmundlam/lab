@@ -50,10 +50,9 @@
     // Both out leaves a MORALE cap of 40 (100 - 2 x capDrop), which is the ADR's "burning both is a real risk".
     out: { moraleHit: 25, capDrop: 30 },
 
-    // A card's optional `favour: { meter: [lo, hi] }` multiplies its draw weight while every named range holds (balance meters only):
-    // mult[n - 1] for n meters, so 3 for one, 4.5 for two, 6 for three. The lint warns when a range in a multi-meter favour is narrower than
-    // minSpan points (two narrow ranges together rarely hold), and requires a card favoured by a range topping out at lowMax or less to
-    // offer an option that raises that meter at a cost elsewhere, so a low meter is not a death spiral. sim --check gates that on the run.
+    // A card's optional `favour: { meter: [lo, hi] }` multiplies its draw weight by mult[n - 1] while all n named balance-meter ranges hold.
+    // The lint warns on a multi-meter range narrower than minSpan (two narrow ranges together rarely hold), and requires a card favoured
+    // by a range topping out at lowMax or less to offer an option that raises that meter, so a low meter is not a death spiral.
     favour: { mult: [3, 4.5, 6], minSpan: 35, lowMax: 40 },
 
     // An option's optional `log` line goes to the end-screen logbook as "Year N: <line>"; at most cap such lines a run.
@@ -74,14 +73,12 @@
     career: { afterStay: 50, afterMove: 30 },
 
     // Upgrade check. score = skill + the sum of the `check` values picked on the three check cards + the pilot's record:
-    //   FILE: (FILE - fileMid) * filePerPoint, so FILE 80 is +6 and FILE 20 is -6;
-    //   regard: regardPerPoint for each point of examiner and chief regard together, kept within +-regardCap (about +3 to +5 for a pilot both like);
+    //   FILE: (FILE - fileMid) * filePerPoint;
+    //   regard: regardPerPoint for each point of examiner and chief regard together, kept within +-regardCap;
     //   skeletons: skeletonCost off for each skeleton card still waiting to come back.
     // Pass odds = clamp(base + (score - pivot) * perPoint, min, max). Skill 45 plus a decent 15 from the cards: 0.65.
-    // The view shows the same odds as a label, with the three check cards still to come at their average (the pass roll itself is hidden).
     // pointDots: preview dots on a check option, [smallMax, mediumMax] in check points.
-    // A fail takes moraleOnFail MORALE (a negative number) and opens a fail card at once with the level's no-check moves, so
-    // command stays on offer at every later crossroads. CAREER is set to careerAfterFail first so the move that follows (stay, or the A350 course) can reset it.
+    // After a fail, CAREER is set to careerAfterFail first so the move that follows (stay, or the A350 course) can reset it.
     // A pass adds moraleOnPass MORALE: the upgrade is the run's big win.
     check: {
       base: 0.46, pivot: 50, perPoint: 0.015, min: 0.1, max: 0.95, careerAfterFail: 50, moraleOnPass: 15, restOnPass: 2, moraleOnFail: -15,
@@ -131,8 +128,7 @@
       // Favour gate: a balance meter at or below lowAt (25, the header's warning line) is a low episode; it recovers when it reaches `to`
       // within `within` trips. 35 is 10 above the line, about one card's swing, so a bounce of one good option counts and a meter that
       // only drifts does not; 4 trips is one bid cycle (bidEvery 4). Measured at n=400: random recovers 8% of episodes, balanced 43%;
-      // 45 in 3 trips gave 1% and 2.5%, too rare to see a change. sim --check fails when random plus balanced runs recover less often
-      // with favour on than off, beyond two standard errors of the difference.
+      // 45 in 3 trips gave 1% and 2.5%, too rare to see a change.
       recovery: { to: 35, within: 4 },
       minDrawsPerCard: 1,                // every card drawn at least once across the sim runs
       simRuns: 1000,                     // random runs used for card coverage

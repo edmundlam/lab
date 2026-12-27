@@ -226,7 +226,6 @@ test("a choice that raises skill prints a skill line, and the skill number is ne
   assert.ok(!JSON.stringify(e.getView(state)).includes('"skill"'));
 });
 
-// favour: draw weight rises while every named meter range holds
 const favourDecks = (favour) => calmDecks({ assignment: [
   card("plain", "assignment", { cooldown: 0, options: [o("A", { morale: +1 }, "a"), o("B", { morale: +1 }, "b")] }),
   card("fav", "assignment", { cooldown: 0, favour, options: [o("A", { morale: +1 }, "a"), o("B", { morale: +1 }, "b")] })] });
@@ -255,7 +254,6 @@ test("favour can be switched off for the sim", () => {
   assert.ok(favShare({ rest: [0, 40] }, { rest: 20 }, null, { favour: false }) < 30);
 });
 
-// log: an option's templated line goes to the logbook, up to tuning.log.cap
 test("an option's log line is written to the logbook as 'Year N: ...', up to the cap", () => {
   const logged = card("logged", "assignment", { cooldown: 0, options: [o("A", { morale: +1 }, "a", { log: "The {route} crew owes you one." }), o("B", { morale: +1 }, "b", { log: "A second line." })] });
   const { e } = engineOf({ tuning: { log: { cap: 2 }, drain: noDrain, retireAge: 99 }, decks: calmDecks({ assignment: [logged] }) });

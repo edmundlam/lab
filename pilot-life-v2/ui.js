@@ -149,7 +149,6 @@
     return [h("h1", { class: "scr", id: "ttl", tabindex: "-1", text: "RESULT" }), prt, h("div", { class: "row" }, btn)];
   }
 
-  // The trip-end changes (perk refill, drain, CAREER) on a screen of their own. The header above carries them as coloured deltas.
   function tripEnds() {
     const text = `${P.CONTENT.tuning.yearsPerTrip} years go by.`;
     $("#live").textContent = "Trip ends. " + G.view.header.meters.filter((m) => G.view.tripEnd[m.id]).map((m) => `${m.name} ${G.view.tripEnd[m.id] > 0 ? "+" : ""}${G.view.tripEnd[m.id]}`).join(", ");
@@ -180,7 +179,7 @@
   }
   const pickChoice = (o) => doAct(chooseAction(o.i));
 
-  // The two opening cards. Picking an option only selects it (UI state, not a move): its exact changes show, and CONFIRM sends the move.
+  // Picking a setup option only selects it (UI state, not a move): its exact changes show, and CONFIRM sends the move.
   function setup(sc) {
     const first = sc.step === "background" && !G.moves.length, sel = sc.options.find((o) => o.id === G.pick);
     const toggle = (o) => { G.pick = o.id; render(true); const b = document.querySelector(`#screen .opt[data-id="${o.id}"]`); if (b) b.focus(); };

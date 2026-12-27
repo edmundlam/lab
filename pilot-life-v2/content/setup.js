@@ -4,7 +4,7 @@
    A background's `age` replaces tuning.startAge. The home setup's overrides apply after the background's. */
 (function () {
   const SETUP = {
-    // The two opening cards. The view puts "You are {startAge}." in front of the background text.
+    // The view puts "You are {startAge}." in front of the background text.
     prompts: {
       background: { title: "WHO ARE YOU?", text: "How did you get to the right seat?" },
       home: { title: "WHAT IS WAITING AT HOME?", text: "Who do you go home to?" }

@@ -125,7 +125,6 @@
   /** Decks whose cards may carry `endTrip`: it skips the flying beats still to come, never the home beat (DAYS OFF), so a return or home card has nothing to skip. */
   const CAN_END_TRIP = ["assignment", "air", "ground"];
 
-  /** `favour` is { meter: [lo, hi] } over the balance meters. A card favoured while a meter is low (hi <= T.favour.lowMax) must offer a way back up. */
   function checkFavour(c, { T, bad, warn }) {
     const w = `card ${c.id}.favour`, f = Object.entries(c.favour);
     if (f.length > T.favour.mult.length) bad(w, `names ${f.length} meters, tuning.favour.mult covers ${T.favour.mult.length}`);
@@ -179,7 +178,7 @@
   function checkSetup({ content, bad }) {
     for (const step of ["background", "home"]) {
       const p = (content.setup.prompts || {})[step];
-      p && p.title && p.text ? null : bad("setup.prompts", `missing title and text for ${step}`);
+      if (!(p && p.title && p.text)) bad("setup.prompts", `missing title and text for ${step}`);
     }
     for (const e of [...content.setup.backgrounds, ...content.setup.homeSetups]) {
       for (const m of Object.keys(e.start || {})) U.METERS.includes(m) || bad(`setup ${e.id}`, `unknown meter ${m}`);
@@ -268,7 +267,6 @@
     for (const [what, list] of named) for (const x of list) { slotsIn(x.name, `${what} ${x.id}.name`); slotsIn(x.blurb, `${what} ${x.id}.blurb`); }
   }
 
-  /** { problems, warnings }: problems fail the lint, warnings only advise. */
   function lintAll(content) {
     const problems = [], warnings = [];
     const bad = (where, msg) => problems.push(`${where}: ${msg}`);

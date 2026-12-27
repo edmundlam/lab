@@ -274,7 +274,6 @@
           out: "They take the sector out, with the crosswind, and fly it beautifully. You fly the sector home and hear about the crosswind all the way." }
       ] },
 
-    // High-meter cards: a meter at 88 or more costs something elsewhere. They carry `when` and a matching `favour`, so they surface.
     { id: "asg_company_pilot", beat: "assignment", title: "THE COMPANY'S PILOT", when: { file: [88, 100] }, favour: { file: [88, 100] }, cooldown: 8,
       text: "Your file is so clean that two captains stop talking when you sit down in the crew room. One asks, lightly, whether Tuesday's report was about them.",
       options: [
@@ -304,7 +303,6 @@
           out: "{crewing.name} writes UNAVAILABLE in a box that has never been used before." }
       ] },
 
-    // Regard that pays off: drawn only once the cast member likes the pilot, and heavier than a plain card.
     { id: "asg_chief_read", beat: "assignment", title: "A LINE FROM THE CHIEF", cast: "chief", when: { regard: { chief: [1, 99] } }, weight: 4, cooldown: 12,
       text: "{chief.name} has replied to one of your reports. The reply is one line long, the first the fleet office has seen in nine years.",
       options: [

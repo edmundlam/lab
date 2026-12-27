@@ -83,7 +83,7 @@
     const cooldownOf = (s, c) => { const cd = c.cooldown === undefined ? T.defaultCooldown : c.cooldown; return Math.max(Math.min(cd, 2), Math.round(cd * T.modes[s.mode].cooldownScale)); };
     const cooldownOk = (s, c) => s.seen[c.id] === undefined || s.trip - s.seen[c.id] >= cooldownOf(s, c);
     const absWeight = (s, c) => T.absurdity.levels.find((x) => x.id === s.absurdity).weight[c.abs || 2];
-    // A card's `favour` ({ meter: [lo, hi] }) multiplies its draw weight while every named range holds: tuning.favour.mult[n - 1] for n meters. `createEngine(content, { favour: false })` ignores it, for the sim's recovery gate.
+    // `createEngine(content, { favour: false })` ignores `favour`, for the sim's recovery gate.
     const favourMult = (s, c) => {
       const f = Object.entries(c.favour || {});
       return opts.favour !== false && f.length && f.every(([m, [lo, hi]]) => !s.out[m] && s.meters[m] >= lo && s.meters[m] <= hi) ? T.favour.mult[f.length - 1] : 1;
@@ -259,7 +259,6 @@
           s.phase.at++;
           if (it.o.fx.endTrip) cutFlying(s);
           if (settleOrEnd(s, tr)) break;
-          // `retire`: a soft ending the pilot chose, picked like a retirement.
           if (it.o.fx.retire) end(s, "retired"); else advance(s, tr);
           break;
         }
