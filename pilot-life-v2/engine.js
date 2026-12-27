@@ -201,12 +201,12 @@
       const refill = U.perksActive(s).includes("home") ? { morale: s.perks.home.moraleRefill } : {};
       const drain = {};
       for (const b of U.BALANCE) if (!s.out[b] && s.drain[b]) drain[b] = -s.drain[b] * (s.roster && s.roster.priority === b ? s.drain.priorityMult : 1);
-      const before = { ...s.meters };
+      const before = { ...s.meters, seniority: s.seniority };
       fx(s, tr, refill);
       fx(s, tr, drain);
       fx(s, tr, { seniority: T.seniorityPerTrip });
       fx(s, tr, { career: T.careerPerTrip + s.seniority * T.careerFromSeniority });
-      s.tripEnd = Object.fromEntries(U.METERS.map((m) => [m, s.meters[m] - before[m]]).filter(([, d]) => d));
+      s.tripEnd = Object.fromEntries([...U.METERS, "seniority"].map((m) => [m, (m === "seniority" ? s.seniority : s.meters[m]) - before[m]]).filter(([, d]) => d));
       if (settleOrEnd(s, tr)) return;
       if (s.startAge + s.years >= T.retireAge) return end(s, "retired");
       if (s.meters.career >= 100 && s.trip > s.noCrossroadsThrough && content.ladder.moves.some((m) => m.from === s.level)) {

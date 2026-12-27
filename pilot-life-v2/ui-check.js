@@ -49,6 +49,7 @@ const clickOption = (page) => page.click("#screen .opt:not(.locked)");
 const CLICKS = { "setup-picked": (page) => page.click("#screen .opt >> nth=2"), "trip-ends": async (page) => {
     await clickOption(page); await page.waitForSelector("#cont");
     if (/TRIP ENDS/.test(await page.textContent(".receipt"))) bad("trip-ends: the result slip still lists trip-end changes");
+    await page.screenshot({ path: path.join(OUT, "trip-ends-slip.png"), fullPage: true });
     await page.click("#cont");
   }, "result": clickOption, "result-long": clickOption, "result-bid": submitBid };
 // Long haul needs the A350 move at a crossroads, which random play rarely survives to: steer toward it and away from danger.

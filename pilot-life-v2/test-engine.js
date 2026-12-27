@@ -146,7 +146,13 @@ test("the action that ends a trip reports the trip-end meter changes apart from 
     s = e.act(s, first(e, s)).state;
     const v = e.getView(s);
     if (s.trip === t0) assert.equal(v.tripEnd, null);
-    else assert.equal(v.tripEnd.friends, -4);
+    else {
+      assert.equal(v.tripEnd.friends, -4);
+      assert.ok(v.tripEnd.seniority > 0);
+      const f = v.headerBefore.meters.find((m) => m.id === "friends"), now = v.header.meters.find((m) => m.id === "friends");
+      assert.equal(f.value, now.value + 4);
+      assert.ok(v.headerBefore.seniority.n > v.header.seniority.n);
+    }
   }
 });
 

@@ -93,12 +93,12 @@
 
   const dots = (n) => "●".repeat(n) + "○".repeat(3 - n);
 
-  // Ten cells. A gain colours the cells it added green; a loss shows the cells it removed in red, still full, past the new level.
+  // Ten cells. The changed span is coloured, at least one cell so a 1-point change shows: green for a gain, red (still full) for a loss.
   function barCells(m, prev) {
-    const filled = Math.round(m.value / 10), cap = Math.round(m.max / 10), was = prev == null ? filled : Math.round(prev / 10);
-    const run = (from, to, ch, cls) => (to > from ? [h("span", { class: cls, text: ch.repeat(to - from) })] : []);
-    return [...run(0, Math.min(filled, was), "█"), ...run(Math.min(filled, was), filled, "█", "g"), ...run(filled, was, "█", "l"),
-      ...run(Math.max(filled, was), cap, "░"), ...run(Math.max(cap, filled, was), 10, "·")];
+    const cap = Math.round(m.max / 10), run = (from, to, ch, cls) => (to > from ? [h("span", { class: cls, text: ch.repeat(to - from) })] : []);
+    if (prev == null || prev === m.value) { const filled = Math.round(m.value / 10); return [...run(0, filled, "█"), ...run(filled, cap, "░"), ...run(Math.max(cap, filled), 10, "·")]; }
+    const lo = Math.min(m.value, prev), hi = Math.max(m.value, prev), a = Math.min(Math.floor(lo / 10), 9), b = Math.max(Math.ceil(hi / 10), a + 1);
+    return [...run(0, a, "█"), ...run(a, b, "█", m.value > prev ? "g" : "l"), ...run(b, cap, "░"), ...run(Math.max(b, cap), 10, "·")];
   }
 
   function bar(m, prev) {
@@ -112,19 +112,19 @@
           d ? h("span", { class: "d " + (d > 0 ? "up" : "down"), text: (d > 0 ? "+" : "") + d }) : null]);
   }
 
-  function renderHeader(hd) {
-    const el = $("#hdr"), pm = {};
-    // The TRIP ENDS screen shows the trip-end changes alone; every other screen shows the choice's alone.
-    const te = G.view.tripEnd || {};
-    if (G.tripEnd && !G.result) for (const m of hd.meters) pm[m.id] = m.value - (te[m.id] || 0);
-    else for (const m of G.prev ? G.prev.meters : []) pm[m.id] = m.value + (te[m.id] || 0);
+  // The slip shows the header before the trip ended, with the choice's own changes; TRIP ENDS shows the drain against that.
+  function renderHeader() {
+    const v = G.view, el = $("#hdr"), pm = {}, onTripEnds = G.tripEnd && !G.result, hd = G.result && v.headerBefore ? v.headerBefore : v.header;
+    const was = onTripEnds ? v.headerBefore : G.prev;
+    for (const m of was ? was.meters : []) pm[m.id] = m.value;
+    const senD = was ? was.seniority.n - hd.seniority.n : 0;
     const [career] = hd.meters.filter((m) => m.id === "career");
     el.replaceChildren(
       h("div", { class: "hl1" }, h("span", {}, gloss.term("years", "YEARS"), " ", h("b", { class: "hi", text: String(hd.years) })), h("span", { class: "pos", text: hd.level }), h("span", { class: "dim", text: `AGE ${hd.age} · TRIP ${hd.trip}` })),
       ...(hd.roster ? [h("div", { class: "roster", id: "roster", text: `${hd.roster.route.toUpperCase()} · PROTECTING ${hd.roster.priority.toUpperCase()}` })] : []),
       h("div", { class: "bars" }, hd.meters.filter((m) => m.id !== "career").map((m) => bar(m, pm[m.id]))),
       h("div", { class: "careerrow" }, bar(career, pm.career),
-        h("label", { class: "sen" }, gloss.term("seniority", "SENIORITY"), " ", h("output", { id: "sen", "aria-label": `Seniority number ${hd.seniority.n} of ${hd.seniority.of}, ${hd.seniority.mostSenior} is most senior`, text: `No. ${hd.seniority.n} of ${hd.seniority.of}` }))),
+        h("label", { class: "sen" }, gloss.term("seniority", "SENIORITY"), " ", h("output", { id: "sen", "aria-label": `Seniority number ${hd.seniority.n} of ${hd.seniority.of}, ${hd.seniority.mostSenior} is most senior${senD ? `, ${senD > 0 ? "up" : "down"} ${Math.abs(senD)}` : ""}`, text: `No. ${hd.seniority.n} of ${hd.seniority.of}` }), senD ? h("span", { class: "d " + (senD > 0 ? "up" : "down"), "aria-hidden": "true", text: ` ${senD > 0 ? "▲" : "▼"}${Math.abs(senD)}` }) : null)),
       h("p", { class: "legend" }, h("span", { class: "perk", "aria-hidden": "true", text: "★" }), " bright bar: perk on · ", h("span", { class: "bad", text: "red bar" }), " low · changes: ", h("span", { class: "good", text: "green" }), " gain, ", h("span", { class: "bad", text: "red" }), " loss · ", h("span", { class: "bad", text: "⚠" }), " can end the run · No. ", String(hd.seniority.mostSenior), " = most senior"));
     el.hidden = false;
   }
@@ -150,12 +150,11 @@
   }
 
   // The trip-end changes (perk refill, drain, CAREER) on a screen of their own. The header above carries them as coloured deltas.
-  function tripEnds(te) {
-    const names = G.view.header.meters.filter((m) => te[m.id]).map((m) => `${m.name} ${te[m.id] > 0 ? "+" : ""}${te[m.id]}`);
-    const text = `Two years go by. ${names.join(" · ")}.`;
-    $("#live").textContent = "Trip ends. " + names.join(", ");
+  function tripEnds() {
+    const text = `${P.CONTENT.tuning.yearsPerTrip} years go by.`;
+    $("#live").textContent = "Trip ends. " + G.view.header.meters.filter((m) => G.view.tripEnd[m.id]).map((m) => `${m.name} ${G.view.tripEnd[m.id] > 0 ? "+" : ""}${G.view.tripEnd[m.id]}`).join(", ");
     return [h("h1", { class: "scr", id: "ttl", tabindex: "-1", text: "TRIP ENDS" }), h("p", { class: "ev", text }),
-      h("div", { class: "row" }, h("button", { class: "go", id: "cont", type: "button", text: "CONTINUE [ENTER]", onclick: () => { G.tripEnd = null; render(); } }))];
+      h("div", { class: "row" }, h("button", { class: "go", id: "cont", type: "button", text: "CONTINUE [ENTER]", onclick: () => { G.tripEnd = null; G.prev = null; render(); } }))];
   }
 
   function beatsStrip(sc, labels) {
@@ -296,8 +295,8 @@
   function render(keepFocus) {
     const v = G.view, sc = v.screen;
     G.timers.forEach(clearTimeout); G.timers = [];
-    renderHeader(v.header);
-    $("#screen").replaceChildren(...(G.result ? result(G.result) : G.tripEnd ? tripEnds(G.tripEnd) : SCREENS[sc.kind](sc)).filter(Boolean));
+    renderHeader();
+    $("#screen").replaceChildren(...(G.result ? result(G.result) : G.tripEnd ? tripEnds() : SCREENS[sc.kind](sc)).filter(Boolean));
     $("#seedline").textContent = `SEED ${G.seed} · ABS ${G.abs} · ${MODES[G.mode].name}`;
     $("#btnPrint").textContent = "PRINT: " + S.print.toUpperCase();
     $("#banner").hidden = !G.sandbox;

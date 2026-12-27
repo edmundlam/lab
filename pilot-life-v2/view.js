@@ -151,9 +151,18 @@
       const e = ix.endings[s.ending];
       screen = { kind: "end", ending: { id: e.id, name: fill(e.name), verdict: fill(e.verdict) }, years: s.years, cause: ph.cause, logbook: s.logbook.slice(), seed: s.seed };
     }
+    // The header as it stood before the trip ended: meters minus the trip-end changes, low and perk worked out again.
+    const te = s.tripEnd, headerBefore = te && {
+      ...header,
+      meters: header.meters.map((m) => {
+        const value = m.value - (te[m.id] || 0);
+        return { ...m, value, low: m.id !== "career" && value <= T.lowAt, perk: !(m.out && value <= 0) && !!(s.perks[m.id] && U.BURNERS.includes(m.id) && value >= s.perks[m.id].threshold), ...(m.out && value > 0 ? { out: false } : {}) };
+      }),
+      seniority: { ...header.seniority, n: seniorityNo(T, s.seniority - (te.seniority || 0)) },
+    };
     // Labels for the five beats on the route flown this trip; null before the first bid.
     const beatLabels = s.roster ? { ...content.lines.beatLabels[s.roster.route] } : null;
-    return { header, outcome: s.outcome.slice(), beats: s.beats.slice(), beatOf: s.beatOf.slice(), tripEnd: s.tripEnd, beatLabels, screen, actions: legalActions(content, s) };
+    return { header, outcome: s.outcome.slice(), beats: s.beats.slice(), beatOf: s.beatOf.slice(), tripEnd: s.tripEnd, ...(headerBefore ? { headerBefore } : {}), beatLabels, screen, actions: legalActions(content, s) };
   }
 
   const api = { BEATS, special, index, current, optionFx, recordPoints, checkOdds, visible, visibleRoutes, openPriorities, legalActions, getView };
