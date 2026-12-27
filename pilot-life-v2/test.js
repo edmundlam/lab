@@ -343,14 +343,44 @@ test("the upgrade check is a three-card trip; a pass makes the pilot captain and
   assert.equal(rest.meters.career, 100);
 });
 
-test("a failed check keeps the level, counts the failure and sets CAREER to careerAfterFail", () => {
-  const { e } = engineOf(ladderContent({ careerPerTrip: 60, careerFromSeniority: 0, check: { base: 0, pivot: 0, perPoint: 0, min: 0, max: 0, careerAfterFail: 10 } }));
+test("a failed check keeps the level, counts the failure, costs moraleOnFail and opens a fail card with only the no-check moves", () => {
+  const { e } = engineOf(ladderContent({ careerPerTrip: 60, careerFromSeniority: 0, check: { base: 0, pivot: 0, perPoint: 0, min: 0, max: 0, careerAfterFail: 10, moraleOnFail: -15 } }));
   let s = atFork(e);
   s = e.act(s, pickMove(e, "to_captain")(e.getView(s))).state;
+  const years = s.years, trip = s.trip;
   s = drive(e, s, { stop: (x) => x.phase.kind !== "check" });
+  const sc = e.getView(s).screen;
   assert.equal(s.level, "short");
   assert.equal(s.checkFails, 1);
-  assert.equal(s.meters.career, 10 + 60);
+  assert.equal(s.meters.career, 10);
+  assert.equal(sc.kind, "crossroads");
+  assert.equal(sc.failed, true);
+  assert.equal(sc.title, "NOT YET");
+  assert.deepEqual(sc.options.map((x) => x.label), ["Go long haul", "Stay put"]);
+  assert.equal(s.trip, trip, "the trip ends only after the fail card is answered");
+  s = e.act(s, pickMove(e, "stay")(e.getView(s))).state;
+  assert.equal(s.trip, trip + 1);
+  assert.equal(s.years, years + 1);
+  s = drive(e, s, stopAt("crossroads"));
+  assert.ok(e.getView(s).screen.options.some((x) => x.check), "command is on offer again at the next crossroads");
+});
+
+test("a failed check takes moraleOnFail MORALE, and the fail can end the run", () => {
+  const afterRoll = (base) => {
+    const { e } = engineOf(ladderContent({ start: { rest: 70, home: 60, friends: 60, file: 60, morale: 40, career: 0 }, check: { base, pivot: 0, perPoint: 0, min: base, max: base, careerAfterFail: 50, moraleOnPass: 15, moraleOnFail: -15 } }));
+    let s = atFork(e);
+    s = e.act(s, pickMove(e, "to_captain")(e.getView(s))).state;
+    while (s.phase.kind === "check") s = e.act(s, first(e, s)).state;
+    return s;
+  };
+  assert.equal(afterRoll(1).meters.morale - afterRoll(0).meters.morale, 30);
+  const { e } = engineOf(ladderContent({ start: { rest: 70, home: 60, friends: 60, file: 60, morale: 40, career: 0 }, check: { base: 0, pivot: 0, perPoint: 0, min: 0, max: 0, careerAfterFail: 50, moraleOnFail: -15 } }));
+  let s = atFork(e);
+  s = e.act(s, pickMove(e, "to_captain")(e.getView(s))).state;
+  s.meters.morale = 2;
+  while (s.phase.kind === "check") s = e.act(s, first(e, s)).state;
+  assert.equal(s.phase.kind, "end");
+  assert.equal(s.phase.cause, "burnout");
 });
 
 test("check options move the pass score: honest answers pass, wild ones fail, with odds from skill", () => {
@@ -821,16 +851,3 @@ test("every trip-strip label has a glossary entry, so each label explains itself
     for (const label of Object.values(labels)) assert.ok(G.labelKey(label), `${route} label ${label} has no glossary entry`);
 });
 
-test("passing the upgrade check adds moraleOnPass MORALE; failing does not", () => {
-  const afterCheck = (base) => {
-    const { e } = engineOf(ladderContent({ start: { rest: 70, home: 60, friends: 60, file: 60, morale: 40, career: 0 }, check: { base, pivot: 0, perPoint: 0, min: base, max: base, careerAfterFail: 50, moraleOnPass: 15 } }));
-    let s = atFork(e);
-    s = e.act(s, pickMove(e, "to_captain")(e.getView(s))).state;
-    while (s.phase.kind === "check") s = e.act(s, first(e, s)).state;
-    return s;
-  };
-  const pass = afterCheck(1), fail = afterCheck(0);
-  assert.equal(pass.level, "captain");
-  assert.equal(fail.level, "short");
-  assert.equal(pass.meters.morale - fail.meters.morale, 15);
-});

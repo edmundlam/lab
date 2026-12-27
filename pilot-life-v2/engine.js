@@ -219,10 +219,13 @@
 
     function chooseOption(s, tr, action) {
       const cur = V.current(content, s), it = V.visible(content, s, cur.list)[action.i];
-      fx(s, tr, V.optionFx(content, s, it.o));
-      s.outcome.push(fill(s, it.o.out));
+      const applied = V.optionFx(content, s, it.o);
+      fx(s, tr, applied);
+      const line = fill(s, it.o.out);
+      s.outcome.push(line);
+      if (applied.skill > 0) s.outcome.push(fill(s, fresh(s, "skillGain", content.lines.skillGain)));
       if (cur.card && cur.card.cast && s.cast[cur.card.cast]) fx(s, tr, { flag: ["met_" + s.cast[cur.card.cast]] });
-      return { it };
+      return { it, line };
     }
 
     function act(state, action) {
@@ -245,8 +248,8 @@
           break;
         }
         case "trip": {
-          const { it } = chooseOption(s, tr, action);
-          s.phase.plan[s.phase.at].out = s.outcome[s.outcome.length - 1];
+          const { it, line } = chooseOption(s, tr, action);
+          s.phase.plan[s.phase.at].out = line;
           s.phase.at++;
           if (it.o.fx.endTrip) cutFlying(s);
           if (!settleOrEnd(s, tr)) advance(s, tr);
@@ -258,16 +261,19 @@
           if (settleOrEnd(s, tr)) break;
           if (ph.step < 3) { ph.step++; break; }
           const L = content.lines.check;
-          if (R.next(s) < U.passOdds(s, T, ph.score)) {
+          if (R.next(s) < U.passOdds(s, T, ph.score + V.recordPoints(content, s))) {
             setLevel(s, ph.to);
             fx(s, tr, { morale: T.check.moraleOnPass, rest: T.check.restOnPass, career: T.career.afterMove - s.meters.career });
             s.outcome.push(fill(s, L.pass));
             s.logbook.push(`Year ${s.years}: ${fill(s, L.logPass)}`);
           } else {
             s.checkFails++;
-            fx(s, tr, { career: T.check.careerAfterFail - s.meters.career });
+            fx(s, tr, { career: T.check.careerAfterFail - s.meters.career, morale: T.check.moraleOnFail });
             s.outcome.push(fill(s, L.fail));
             s.logbook.push(`Year ${s.years}: ${fill(s, L.logFail)}`);
+            if (settleOrEnd(s, tr)) break;
+            s.phase = { kind: "crossroads", failed: true, options: content.ladder.moves.filter((m) => (m.from === s.level || m.from === "*") && !m.check).map((m) => m.id) };
+            break;
           }
           endTrip(s, tr);
           break;
@@ -284,7 +290,7 @@
             break;
           }
           if (move.to) { setLevel(s, move.to); s.logbook.push(`Year ${s.years}: ${fill(s, ix.levels[move.to].name)}.`); }
-          nextTrip(s, tr);
+          if (ph.failed) endTrip(s, tr); else nextTrip(s, tr);
           break;
         }
         default: throw new Error("illegal: no action in phase " + ph.kind);

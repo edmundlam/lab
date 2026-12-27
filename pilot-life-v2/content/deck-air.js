@@ -122,7 +122,7 @@
     { id: "air_checklist", beat: "air", title: "SKIP A CHECKLIST ITEM", cast: "captain", when: { level: FO_LEVELS }, cooldown: 99,
       text: "{captain.name} wants to skip a checklist item \"to save the slot\".",
       options: [
-        { label: "Read it anyway", fx: { file: 5, morale: -4, regard: { captain: -2 } },
+        { label: "Read it anyway", fx: { file: 5, morale: -4, skill: 2, regard: { captain: -2 } },
           out: "{captain.name} answers through their teeth, and you still make the slot." },
         { label: "Comply", fx: { career: 12, morale: -3, regard: { captain: 1 }, plant: { card: "skel_checklist", in: [2, 5] } },
           out: "Nothing happens. That is the trouble with nothing happening." }
@@ -204,7 +204,7 @@
           out: "{fo.name} relaxes by the second sector. By the fourth they are telling you which captains to avoid." },
         { label: "Strict SOP", fx: { file: 5, friends: -4, morale: -2 },
           out: "Everything is flawless and nobody speaks. You have become a captain first officers tell stories about." },
-        { label: "Walk them through the Innsbruck brief", fx: { rest: -4, morale: 5, career: 4, regard: { fo: 2 } },
+        { label: "Walk them through the Innsbruck brief", fx: { rest: -4, skill: 2, morale: 5, career: 4, regard: { fo: 2 } },
           out: "{fo.name} takes notes in two colours. You remember someone doing this for you." }
       ] },
 
@@ -335,7 +335,7 @@
     { id: "air_after_divert", beat: "air", title: "HALF A DIVERSION", cast: "crewing", when: { level: ["captain"] },
       text: "The medical is off in Marseille and in an ambulance. Still to do: fuel, her bag out of the hold, a new slot in 70 minutes, and an FDP that runs out 40 minutes after it.",
       options: [
-        { label: "Ask the crew, then use discretion", fx: { rest: -8, file: 2, career: 4 },
+        { label: "Ask the crew, then use discretion", fx: { rest: -8, skill: 2, file: 2, career: 4 },
           out: "Everyone says they are fine, and two of them mean it. You land with 25 minutes of discretion left and a report to write." },
         { label: "Ask {crewing.name} for a fresh crew", fx: { rest: 3, morale: -4, file: -2 },
           out: "{crewing.name} positions a fresh crew in on the next flight. They arrive after the new slot, and the passengers stop being patient at hour three." },

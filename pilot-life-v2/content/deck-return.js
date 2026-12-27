@@ -46,7 +46,7 @@
     { id: "ret_holding", beat: "return", title: "HOLDING AT THE HUB", cooldown: 8,
       text: "Thunderstorms at the hub. You are holding with fuel at the planned minimum, and the approach is not getting any shorter.",
       options: [
-        { label: "Declare minimum fuel and divert", fx: { rest: -6, home: -5, file: 4 },
+        { label: "Declare minimum fuel and divert", fx: { rest: -6, home: -5, skill: 2, file: 4 },
           out: "You land in Brussels with your reserve intact and 180 people who wanted Paris." },
         { label: "One more lap", fx: { career: 8, rest: -4, morale: -4 },
           out: "The approach comes on the last lap. FDM flags the fuel, and the gatekeeper rings to ask about it, in minutes." }
@@ -115,7 +115,7 @@
     { id: "ret_deadhead", beat: "return", title: "POSITIONING IN 2A", abs: 1,
       text: "You are positioning home as a passenger, in uniform, bag on your knees. 2B asks if you are the pilot.",
       options: [
-        { label: "Answer every question", fx: { rest: -5, morale: 3, file: 2 },
+        { label: "Answer every question", fx: { rest: -5, skill: 2, morale: 3, file: 2 },
           out: "2B learns about crosswinds, crew meals and your pension. They give the flight five stars and name you." },
         { label: "Say you are an accountant", fx: { rest: 5, morale: -3 },
           out: "2B wants your view on their tax return. You give it, badly, for an hour." }
@@ -124,7 +124,7 @@
     { id: "ret_bird_strike", beat: "return", title: "PIGEON, SMUG", when: { level: ["sister", "short", "captain"] }, cooldown: 99,
       text: "On the last sector home, a pigeon, looking smug, meets the radome. The bird strike form is four pages.",
       options: [
-        { label: "Fill in all four pages", fx: { file: 2, rest: -4, morale: -2 },
+        { label: "Fill in all four pages", fx: { file: 2, rest: -4, skill: 2, morale: -2 },
           out: "Engineering finds a dent, a feather and no pigeon. Safety files your form under COMPLETE." },
         { label: "Write NIL FURTHER", fx: { rest: 4, morale: -1, plant: { card: "skel_nil_further", in: [1, 4] } },
           out: "One line, signed, in the tray by 23:10. Safety will want a second line." },
@@ -194,7 +194,7 @@
     { id: "ret_paperwork", beat: "return", title: "AFTER THE CHOCKS", abs: 1, burner: "home",
       text: "On blocks at 23:05. The flight duty period stops here, and the duty does not. There is the tech log, a cabin defect, the voyage report and a handover to the night engineer.",
       options: [
-        { label: "Write it all properly", fx: { file: 3, home: -4 },
+        { label: "Write it all properly", fx: { file: 3, home: -4, skill: 2 },
           out: "It takes forty minutes. The night engineer reads your defect entry once and fixes the reading light before you reach the staff bus." },
         { label: "Three lines, and go home", fx: { home: 4, file: -3 },
           out: "You write READING LIGHT U/S and leave. Engineering rings you at 07:10 to ask which of the 180." }

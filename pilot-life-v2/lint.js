@@ -19,7 +19,7 @@
     perks: { rest: { threshold: n, skillMult: n }, home: { threshold: n, moraleRefill: n }, friends: { threshold: n }, file: { threshold: n, bidBonus: n } },
     out: { moraleHit: n, capDrop: n },
     seniorityPerTrip: n, seniorityMax: n, seniorityListSize: n, careerPerTrip: n, careerFromSeniority: n, career: { afterStay: n, afterMove: n },
-    check: { base: n, pivot: n, perPoint: n, min: n, max: n, careerAfterFail: n, moraleOnPass: n, restOnPass: n },
+    check: { base: n, pivot: n, perPoint: n, min: n, max: n, careerAfterFail: n, moraleOnPass: n, restOnPass: n, moraleOnFail: n, fileMid: n, filePerPoint: n, regardPerPoint: n, regardCap: n, skeletonCost: n, pointDots: "range" },
     oddsLabels: "list", lowAt: n, lintMinDrawable: n, dots: "range", secondsPerCard: n,
     absurdity: { default: n, levels: "list" },
   };
@@ -211,6 +211,12 @@
       ls.forEach((l) => checkCond(l.when, `lines.${b}.when`));
     }
     for (const k of ["pass", "fail", "logPass", "logFail"]) if (!(content.lines.check && typeof content.lines.check[k] === "string")) bad("lines.check", `missing ${k}`);
+    if (!textList(content.lines.skillGain)) bad("lines.skillGain", "must be a non-empty list of non-empty strings");
+    for (const m of content.ladder.moves.filter((x) => x.check)) {
+      const f = (content.lines.failCard || {})[m.from];
+      if (!(f && typeof f.title === "string" && f.title.trim() && typeof f.text === "string" && f.text.trim())) bad("lines.failCard", `needs a title and text for level ${m.from}`);
+      else if (!content.ladder.moves.some((x) => (x.from === m.from || x.from === "*") && !x.check)) bad("lines.failCard", `level ${m.from} has no move without a check to offer after a fail`);
+    }
     const bid = content.lines.bid || {};
     if (!bid.refused || !asList(bid.refused).length) bad("lines.bid", "missing refused");
     for (const r of content.ladder.routes) if (!bid.granted || !asList(bid.granted[r.id]).length) bad("lines.bid", `missing granted line for route ${r.id}`);
@@ -235,6 +241,8 @@
     const bid = content.lines.bid || {};
     [...asList(bid.refused), ...Object.values(bid.granted || {}).flatMap(asList)].forEach((t) => slotsIn(t, "lines.bid"));
     Object.values(content.lines.check || {}).forEach((t) => slotsIn(t, "lines.check"));
+    Object.values(content.lines.failCard || {}).forEach((f) => { slotsIn(f.title, "lines.failCard"); slotsIn(f.text, "lines.failCard"); });
+    asList(content.lines.skillGain).forEach((t) => slotsIn(t, "lines.skillGain"));
     content.endings.forEach((e) => { slotsIn(e.name, `ending ${e.id}.name`); slotsIn(e.verdict, `ending ${e.id}`); });
     for (const l of content.ladder.levels) slotsIn(l.name, `level ${l.id}.name`);
     const named = [["setup background", content.setup.backgrounds], ["setup home", content.setup.homeSetups], ["route", content.ladder.routes], ["priority", content.ladder.priorities], ["cast", content.cast]];

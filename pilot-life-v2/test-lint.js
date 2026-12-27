@@ -50,6 +50,10 @@ test("lintContent catches each class of content mistake", () => {
   bad((c) => delete c.tuning.oddsLabels[1].id, /oddsLabels entry needs id/);
   bad((c) => delete c.ladder.moves.find((m) => m.check).to, /move to_captain: a check move needs `to`/);
   bad((c) => delete c.lines.check.logFail, /lines\.check: missing logFail/);
+  bad((c) => delete c.lines.failCard.short, /lines\.failCard: needs a title and text for level short/);
+  bad((c) => (c.lines.skillGain = []), /lines\.skillGain: must be a non-empty list/);
+  bad((c) => (c.ladder.moves = c.ladder.moves.filter((m) => m.check || (m.from !== "short" && !m.stay))), /level short has no move without a check/);
+  bad((c) => delete c.tuning.check.skeletonCost, /tuning: missing check\.skeletonCost/);
   bad((c) => (c.decks.air[1].when = { absurdity: 7 }), /unknown absurdity level 7/);
   bad((c) => (c.decks.air[1].when = { any: [{ level: ["moon"] }] }), /air_b\.when\.any\[0\]: unknown level moon/);
   bad((c) => delete c.tuning.perks.file.bidBonus, /tuning: missing perks\.file\.bidBonus/);

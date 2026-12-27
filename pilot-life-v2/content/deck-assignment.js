@@ -158,7 +158,7 @@
     { id: "asg_ccq", beat: "assignment", title: "VOLUNTEERS WANTED", when: { level: ["short"] }, cooldown: 99,
       text: "Training wants volunteers for an early A321neo differences course. Two days, starting Monday.",
       options: [
-        { label: "Volunteer", fx: { career: 14, rest: -8, home: -4 },
+        { label: "Volunteer", fx: { career: 14, rest: -8, home: -4, skill: 2 },
           out: "Two days of differences training. The main difference is where the cupholders are." },
         { label: "Not now", fx: { rest: 4, career: -4 },
           out: "Training finds a keener volunteer and thanks you for not wasting the slot." }
@@ -202,7 +202,7 @@
       options: [
         { label: "Mouth the answer at them", fx: { friends: 5, file: -3, regard: { purser: -1 } },
           out: "They get it, word for word, half a second late. {purser.name} looks at you for longer than the answer took." },
-        { label: "Study your paperwork", fx: { file: 2, friends: -4, morale: -3 },
+        { label: "Study your paperwork", fx: { skill: 3, file: 2, friends: -4, morale: -3 },
           out: "{purser.name} asks again, slower. The new one gets there on the second go and says nothing to anyone until the top of descent." },
         { label: "Say you will cover smoke drills in your brief", when: { level: ["captain", "lhcaptain"] }, why: "Needs the fourth stripe: only the captain can take over the brief.",
           fx: { friends: 6, file: -4, regard: { purser: -2 } },

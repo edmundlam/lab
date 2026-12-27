@@ -216,12 +216,13 @@
   }
 
   function check(sc) {
-    return [h("p", { class: "dim", text: `UPGRADE CHECK ${sc.step} OF 3` }), h("h1", { class: "scr", id: "ttl", tabindex: "-1", text: sc.title }), h("p", { class: "ev" }, rich(sc.text)), optionButtons(sc.options, pickChoice)];
+    return [h("p", { class: "dim", text: `UPGRADE CHECK ${sc.step} OF 3` }), h("h1", { class: "scr", id: "ttl", tabindex: "-1", text: sc.title }), h("p", { class: "ev" }, rich(sc.text)),
+      h("p", { class: "odds" }, "Odds so far: ", h("span", { class: "b " + sc.odds.id, text: sc.odds.label })), optionButtons(sc.options, pickChoice)];
   }
 
   function crossroads(sc) {
     return [
-      h("h1", { class: "scr", id: "ttl", tabindex: "-1", text: "CROSSROADS" }),
+      h("h1", { class: "scr", id: "ttl", tabindex: "-1", text: sc.title || "CROSSROADS" }),
       h("p", { class: "ev" }, rich(sc.text)),
       (() => { const o = sc.options.find((x) => x.check); return o ? h("p", { class: "odds" }, "Option " + (o.i + 1) + " opens the ", gloss.term("upgrade", "upgrade"), " check. Odds: ", h("span", { class: "b " + o.odds.id, text: o.odds.label })) : null; })(),
       optionButtons(sc.options, pickChoice),

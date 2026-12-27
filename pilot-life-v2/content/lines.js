@@ -13,6 +13,15 @@
       logPass: "passed the upgrade check.",
       logFail: "failed the upgrade check."
     },
+    // The fail card the pilot sees at once after a failed check, by the level the check left from. The no-check moves follow it.
+    failCard: {
+      short: { title: "THE BOARD'S LETTER",
+        text: "The letter from the board is polite and two paragraphs long. \"Not yet\" is in the second. {chief.name} says the command list reopens at the next fleet notice, and that the A350 course is still open until then." },
+      long: { title: "THE BOARD'S LETTER",
+        text: "The letter from the board is polite and two paragraphs long. \"Not yet\" is in the second. {chief.name} says the command list reopens at the next fleet notice. Until then you have a long-haul roster, and the roster has not noticed anything." }
+    },
+    // Printed after a choice that raised the hidden skill; the check odds are the only thing that shows it.
+    skillGain: ["You feel sharper.", "That one will stay with you.", "You know a little more than you did this morning."],
     // Trip-strip labels for the five beats, by the route flown this trip (a refused bid flies reserve). European crew usage:
     // a short-haul day goes out and back, so its middle beat is the turnaround, not a night away.
     beatLabels: {

@@ -38,6 +38,25 @@
     return list.filter((o) => !U.readsOut(s, o.when)).map((o, i) => ({ i, o, locked: U.holds(s, o.when) ? null : o.why || U.lockedText(o.when, content.tuning) }));
   }
 
+  const skeletonsPending = (content, s) => s.planted.filter((p) => (index(content).cards[p.card] || {}).beat === "skeleton").length;
+  /** Points the pilot's record adds to the check score before any check card: FILE, examiner and chief regard, skeletons still waiting. */
+  function recordPoints(content, s) {
+    const c = content.tuning.check, regard = ["examiner", "chief"].reduce((n, role) => n + (s.regard[s.cast[role]] || 0), 0);
+    return (s.meters.file - c.fileMid) * c.filePerPoint + U.clamp(regard * c.regardPerPoint, -c.regardCap, c.regardCap) - skeletonsPending(content, s) * c.skeletonCost;
+  }
+  /** What a check card at `step` is worth at average: the mean over its cards of the mean of their open options' check points. */
+  function stepAverage(content, s, step) {
+    const mean = (xs) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : 0);
+    return mean(special(content).check.filter((c) => c.step === step).map((c) => mean(visible(content, s, c.options).filter((v) => !v.locked).map((v) => v.o.fx.check || 0))));
+  }
+  /** Pass odds with the points banked so far and the average of the check cards from `fromStep` on. */
+  function checkOdds(content, s, fromStep = 1) {
+    const T = content.tuning, ph = s.phase, banked = ph.kind === "check" ? ph.score : 0;
+    let ahead = 0;
+    for (let k = fromStep; k <= 3; k++) ahead += stepAverage(content, s, k);
+    return U.passOdds(s, T, banked + recordPoints(content, s) + ahead);
+  }
+
   function endsRun(s, fx, T) {
     const t = { ...s, meters: { ...s.meters }, flags: { ...s.flags }, regard: { ...s.regard }, planted: s.planted.slice() };
     U.applyFx(t, fx);
@@ -68,6 +87,7 @@
     const optView = (v) => {
       const fx = optionFx(content, s, v.o), dots = U.previewOf(fx, T);
       for (const b of U.LIFE) if (s.out[b]) delete dots[b];
+      if (ph.kind === "check" && fx.check) dots.check = U.dotsFor(fx.check, T.check.pointDots);
       return { i: v.i, label: fill(v.o.label), dots, ...(v.locked ? { locked: fill(v.locked) } : {}), ...(endsRun(s, fx, T) ? { danger: true } : {}) };
     };
     const header = {
@@ -103,12 +123,11 @@
       };
     } else if (ph.kind === "check") {
       const cur = current(content, s);
-      screen = { kind: "check", step: ph.step, title: fill(cur.card.title), text: fill(cur.card.text), options: visible(content, s, cur.list).map(optView) };
+      screen = { kind: "check", step: ph.step, odds: U.oddsLabel(checkOdds(content, s, ph.step), T), title: fill(cur.card.title), text: fill(cur.card.text), options: visible(content, s, cur.list).map(optView) };
     } else if (ph.kind === "crossroads") {
       const cur = current(content, s);
-      const text = hashedCrossroadsText(content, s);
-      const odds = U.oddsLabel(U.passOdds(s, T, 0), T);
-      screen = { kind: "crossroads", text: fill(text), options: visible(content, s, cur.list).map((x) => ({ ...optView(x), ...(x.o.check ? { check: true, odds } : {}) })) };
+      const odds = U.oddsLabel(checkOdds(content, s), T), failCard = ph.failed && content.lines.failCard[s.level];
+      screen = { kind: "crossroads", ...(failCard ? { failed: true, title: fill(failCard.title) } : {}), text: fill(failCard ? failCard.text : hashedCrossroadsText(content, s)), options: visible(content, s, cur.list).map((x) => ({ ...optView(x), ...(x.o.check ? { check: true, odds } : {}) })) };
     } else {
       const e = ix.endings[s.ending];
       screen = { kind: "end", ending: { id: e.id, name: fill(e.name), verdict: fill(e.verdict) }, years: s.years, cause: ph.cause, logbook: s.logbook.slice(), seed: s.seed };
@@ -118,7 +137,7 @@
     return { header, outcome: s.outcome.slice(), beats: s.beats.slice(), beatOf: s.beatOf.slice(), tripEnd: s.tripEnd, beatLabels, screen, actions: legalActions(content, s) };
   }
 
-  const api = { BEATS, special, index, current, optionFx, visible, visibleRoutes, openPriorities, legalActions, getView };
+  const api = { BEATS, special, index, current, optionFx, recordPoints, checkOdds, visible, visibleRoutes, openPriorities, legalActions, getView };
   if (typeof module === "object" && module.exports) module.exports = api;
   else (globalThis.PL2 = globalThis.PL2 || {}).view = api;
 })();

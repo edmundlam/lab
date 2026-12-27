@@ -13,7 +13,7 @@
   const METERS = [...BALANCE, "career"];
   const RANGE_KEYS = [...METERS, "seniority", "skill", "years"];
   const FX_KEYS = [...METERS, ..."seniority skill regard flag unflag plant check endTrip".split(" ")];
-  const NAME = Object.fromEntries([["rest", "REST"], ["home", "HOME"], ["friends", "FRIENDS"], ["file", "FILE"], ["morale", "MORALE"], ["career", "CAREER"], ["seniority", "SENIORITY"], ["skill", "SKILL"], ["years", "YEARS"]]);
+  const NAME = Object.fromEntries([["rest", "REST"], ["home", "HOME"], ["friends", "FRIENDS"], ["file", "FILE"], ["morale", "MORALE"], ["career", "CAREER"], ["check", "CHECK"], ["seniority", "SENIORITY"], ["skill", "SKILL"], ["years", "YEARS"]]);
 
   const inRange = (v, [lo, hi]) => v >= lo && v <= hi;
   const clamp = (x, lo, hi) => Math.min(hi, Math.max(lo, x));
@@ -119,10 +119,10 @@
   }
 
   /** Preview dots (1-3) for each header meter an effect moves, from tuning.dots = [smallMax, mediumMax]. */
+  const dotsFor = (delta, [a, b]) => (Math.abs(delta) <= a ? 1 : Math.abs(delta) <= b ? 2 : 3);
   function previewOf(fx, tuning) {
-    const [a, b] = tuning.dots;
     const dots = {};
-    for (const m of METERS) if (fx[m]) dots[m] = Math.abs(fx[m]) <= a ? 1 : Math.abs(fx[m]) <= b ? 2 : 3;
+    for (const m of METERS) if (fx[m]) dots[m] = dotsFor(fx[m], tuning.dots);
     return dots;
   }
 
@@ -172,7 +172,7 @@
   /** First label in tuning.oddsLabels (highest `min` first) whose min the chance reaches. */
   const oddsLabel = (p, tuning) => { const { id, label } = tuning.oddsLabels.find((l) => p >= l.min); return { id, label }; };
 
-  const api = { COND, rangeOk, castFor, bidOdds, passOdds, oddsLabel, settle, ENDERS, CAUSES, BURNERS, LIFE, METER_MAX, BALANCE, METERS, RANGE_KEYS, COND_KEYS, FX_KEYS, NAME, clamp, perksActive, strongest, holds, routeAt, readsOut, lockedText, applyFx, plantOnce, scaleFx, previewOf, fillText, nameOf, SLOTS };
+  const api = { COND, rangeOk, castFor, bidOdds, passOdds, oddsLabel, settle, dotsFor, ENDERS, CAUSES, BURNERS, LIFE, METER_MAX, BALANCE, METERS, RANGE_KEYS, COND_KEYS, FX_KEYS, NAME, clamp, perksActive, strongest, holds, routeAt, readsOut, lockedText, applyFx, plantOnce, scaleFx, previewOf, fillText, nameOf, SLOTS };
   if (typeof module === "object" && module.exports) module.exports = api;
   else (globalThis.PL2 = globalThis.PL2 || {}).rules = api;
 })();

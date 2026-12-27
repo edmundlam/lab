@@ -165,3 +165,57 @@ test("a short-haul captain at full CAREER can take the long-haul conversion with
   assert.ok(!routes({ ...after, level: "captain" }).includes("long"));
   assert.ok(!routes(after).includes("short"));
 });
+
+const V = require("./view.js");
+const { drive } = require("./test-support.js");
+const CHECK = { base: 0.5, pivot: 0, perPoint: 0.1, min: 0, max: 1, fileMid: 50, filePerPoint: 0.2, regardPerPoint: 1.5, regardCap: 5, skeletonCost: 4, pointDots: [1, 2] };
+const atCrossroads = (e) => {
+  let s = drive(e, toTrip(e), { stop: (x) => x.phase.kind === "crossroads" });
+  s = e.act(s, e.legalActions(s)[0]).state;
+  return drive(e, s, { stop: (x) => x.phase.kind === "crossroads" });
+};
+const withCheck = (check = {}) => engineOf({ tuning: { careerPerTrip: 100, seniorityPerTrip: 0, retireAge: 99, drain: noDrain, check: { ...CHECK, ...check } }, decks: calmDecks() });
+
+test("recordPoints adds (FILE - 50) / 5, capped regard of the chief, and a cost per pending skeleton", () => {
+  const { content, e } = withCheck();
+  const s = atCrossroads(e), at = (f) => { const t = JSON.parse(JSON.stringify(s)); f(t); return V.recordPoints(content, t); };
+  const base = at((t) => { t.meters.file = 50; });
+  assert.equal(base, 0);
+  assert.equal(at((t) => { t.meters.file = 80; }), 6);
+  assert.equal(at((t) => { t.meters.file = 20; }), -6);
+  assert.equal(at((t) => { t.meters.file = 50; t.regard[t.cast.chief] = 2; }), 3);
+  assert.equal(at((t) => { t.meters.file = 50; t.regard[t.cast.chief] = 9; }), 5);
+  assert.equal(at((t) => { t.meters.file = 50; t.planted.push({ card: "skel_long_landing", dueTrip: 9 }); }), -4);
+});
+
+test("the crossroads badge uses the average check points, and a check card re-reads it from the points banked so far", () => {
+  const { content, e } = withCheck({ perPoint: 0.2 });
+  let s = atCrossroads(e);
+  s.meters.file = 50;
+  assert.equal(V.checkOdds(content, s), 0.5, "fixture options +1 and -1 average to zero");
+  s = e.act(s, e.legalActions(s).find((a) => e.getView(s).screen.options[a.i].check)).state;
+  const bank = (score) => V.checkOdds(content, { ...s, meters: { ...s.meters, file: 50 }, phase: { ...s.phase, step: 2, score } }, 2);
+  assert.ok(Math.abs(bank(1) - 0.7) < 1e-9);
+  assert.ok(Math.abs(bank(-2) - 0.1) < 1e-9);
+  assert.ok(e.getView(s).screen.odds.label);
+});
+
+test("check options carry check dots, bucketed by tuning.check.pointDots", () => {
+  const { e } = withCheck();
+  let s = atCrossroads(e);
+  s = e.act(s, e.legalActions(s).find((a) => e.getView(s).screen.options[a.i].check)).state;
+  assert.deepEqual(e.getView(s).screen.options.map((x) => x.dots.check), [1, 1]);
+  const big = engineOf({ tuning: { careerPerTrip: 100, seniorityPerTrip: 0, retireAge: 99, drain: noDrain, check: { ...CHECK, pointDots: [0, 0] } }, decks: calmDecks() });
+  let t = atCrossroads(big.e);
+  t = big.e.act(t, big.e.legalActions(t).find((a) => big.e.getView(t).screen.options[a.i].check)).state;
+  assert.deepEqual(big.e.getView(t).screen.options.map((x) => x.dots.check), [3, 3]);
+});
+
+test("a choice that raises skill prints a skill line, and the skill number is never in the view", () => {
+  const sk = card("sk", "assignment", { options: [o("Study", { skill: +2, rest: -3 }, "You study."), o("Skip", { rest: +3, morale: -1 }, "You skip.")] });
+  const { e } = engineOf({ tuning: every5, decks: calmDecks({ assignment: [sk, sk, sk].map((c, i) => ({ ...c, id: "sk" + i })) }) });
+  const s = e.replay("t", {}, [...SETUP, "bid short rest"]);
+  const { state } = e.act(s, e.legalActions(s)[0]);
+  assert.deepEqual(state.outcome, ["You study.", "You feel sharper."]);
+  assert.ok(!JSON.stringify(e.getView(state)).includes('"skill"'));
+});

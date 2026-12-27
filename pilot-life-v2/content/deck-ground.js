@@ -152,7 +152,7 @@
     { id: "gnd_turn_fuel", beat: "ground", title: "LITRES OR KILOS", when: SHORT,
       text: "The fuel docket says 5,250 litres. You asked for 4,200 kilos. The specific gravity box on the docket is blank.",
       options: [
-        { label: "Check the uplift line by line", fx: { rest: -5, file: 5 },
+        { label: "Check the uplift line by line", fx: { rest: -5, skill: 2, file: 5 },
           out: "The SG is 0.80, so 5,250 litres is 4,200 kilos. You lose the slot by six minutes and keep a clean docket." },
         { label: "Sign it and go", fx: { career: 8, file: -5 },
           out: "The sum works out, this time. Fuel ops would like a word about \"this time\"." }

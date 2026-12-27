@@ -47,7 +47,7 @@
     },
 
     // A life burner going out: an immediate MORALE hit and a lasting cut to the MORALE ceiling.
-    // Both out leaves a cap of 50, which is the ADR's "burning both is a real risk".
+    // Both out leaves a MORALE cap of 40 (100 - 2 x capDrop), which is the ADR's "burning both is a real risk".
     out: { moraleHit: 25, capDrop: 30 },
 
     // Seniority is a 0-100 score (higher is more senior). The view shows it as a list number out of listSize.
@@ -64,10 +64,20 @@
     // After "Stay put" CAREER is set to afterStay, so the fleet office asks again a few trips later.
     career: { afterStay: 50, afterMove: 30 },
 
-    // Upgrade check. score = skill + the sum of the `check` values picked on the three check cards.
+    // Upgrade check. score = skill + the sum of the `check` values picked on the three check cards + the pilot's record:
+    //   FILE: (FILE - fileMid) * filePerPoint, so FILE 80 is +6 and FILE 20 is -6;
+    //   regard: regardPerPoint for each point of examiner and chief regard together, kept within +-regardCap (about +3 to +5 for a pilot both like);
+    //   skeletons: skeletonCost off for each skeleton card still waiting to come back.
     // Pass odds = clamp(base + (score - pivot) * perPoint, min, max). Skill 45 plus a decent 15 from the cards: 0.65.
-    // After a fail, CAREER is set to careerAfterFail so a retry crossroads can still come in a 15-trip run. A pass adds moraleOnPass MORALE: the upgrade is the run's big win.
-    check: { base: 0.46, pivot: 50, perPoint: 0.015, min: 0.1, max: 0.9, careerAfterFail: 50, moraleOnPass: 15, restOnPass: 2 },
+    // The view shows the same odds as a label, with the three check cards still to come at their average (the pass roll itself is hidden).
+    // pointDots: preview dots on a check option, [smallMax, mediumMax] in check points.
+    // A fail takes moraleOnFail MORALE (a negative number) and opens a fail card at once with the level's no-check moves, so
+    // command stays on offer at every later crossroads. CAREER is set to careerAfterFail first so the move that follows (stay, or the A350 course) can reset it.
+    // A pass adds moraleOnPass MORALE: the upgrade is the run's big win.
+    check: {
+      base: 0.46, pivot: 50, perPoint: 0.015, min: 0.1, max: 0.95, careerAfterFail: 50, moraleOnPass: 15, restOnPass: 2, moraleOnFail: -15,
+      fileMid: 50, filePerPoint: 0.2, regardPerPoint: 1.5, regardCap: 5, skeletonCost: 4, pointDots: [3, 5]
+    },
 
     // Odds badges for bids and the check, highest `min` first.
     oddsLabels: [{ id: "likely", min: 0.65, label: "LIKELY" }, { id: "even", min: 0.35, label: "EVEN" }, { id: "long_shot", min: 0, label: "LONG SHOT" }],

@@ -23,7 +23,7 @@
       drain: { rest: 2, home: 2, friends: 2, file: 1, morale: 1, priorityMult: 0.5 },
       perks: { rest: { threshold: 70, skillMult: 2 }, home: { threshold: 70, moraleRefill: 5 }, friends: { threshold: 50 }, file: { threshold: 70, bidBonus: 0.1 } },
       bid: { base: 0.5, perSeniority: 0.005, perFile: 0.003, min: 0.05, max: 0.95, routeBias: 3 },
-      check: { base: 0.2, pivot: 0, perPoint: 0.05, min: 0, max: 1, careerAfterFail: 50, moraleOnPass: 0, restOnPass: 0 },
+      check: { base: 0.2, pivot: 0, perPoint: 0.05, min: 0, max: 1, careerAfterFail: 50, moraleOnPass: 0, restOnPass: 0, moraleOnFail: 0, fileMid: 50, filePerPoint: 0, regardPerPoint: 0, regardCap: 0, skeletonCost: 0, pointDots: [1, 2] },
       out: { moraleHit: 10, capDrop: 10 },
       seniorityListSize: 900, career: { afterStay: 50, afterMove: 0 },
       absurdity: { default: 2, levels: [{ id: 1, name: "Tame", weight: { 1: 1, 2: 1, 3: 0 } }, { id: 2, name: "Normal", weight: { 1: 1, 2: 1, 3: 0 } }, { id: 3, name: "Wild", weight: { 1: 1, 2: 1, 3: 1 } }] },
@@ -97,6 +97,8 @@
       ],
     },
     lines: {
+      failCard: { short: { title: "NOT YET", text: "The board says try again later." }, long: { title: "NOT YET", text: "The board says try again later." } },
+      skillGain: ["You feel sharper."],
       beatLabels: Object.fromEntries(["short", "long", "reserve"].map((r) => [r, { assignment: "REPORT", air: "OUTBOUND", ground: r === "short" ? "TURNAROUND" : "LAYOVER", return: "INBOUND", home: "DAYS OFF" }])),
       check: { pass: "Cleared for command.", fail: "Try again later.", logPass: "passed the check.", logFail: "failed the check." },
       beats: {
