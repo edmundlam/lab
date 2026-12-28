@@ -51,7 +51,7 @@ function frame(E, v, movesText) {
   const h = v.header;
   const m = h.meters.map((x) => `${x.id.toUpperCase()} ${x.out ? "OUT" : x.value}${x.low && !x.out ? "!" : ""}${x.perk ? "*" : ""}`).join(" ");
   const roster = h.roster ? ` | ${h.roster.route.toUpperCase()} · PROTECTING ${h.roster.priority.toUpperCase()}` : "";
-  const legend = `(* perk on, ! low, SEN ${h.seniority.mostSenior} = most senior, DANGER = can end the run)`;
+  const legend = `(* perk on, ! low, SEN ${h.seniority.mostSenior} = most senior, DANGER = can end the run, ▲▼ = direction on career choices and low meters)`;
   // Same order as the browser: the card's result, the trip's beat lines, then TRIP ENDS.
   const tripEnd = v.tripEnd ? ["~ TRIP ENDS: " + (Object.entries(v.tripEnd).map(([m, d]) => `${m} ${d > 0 ? "+" : ""}${d}`).join(", ") || "no change") + (v.perkFlips || []).map((f) => ` | perk ${f.on ? "on" : "lost"}: ${f.name}`).join("")] : [];
   return ["moves: " + movesText, ...v.outcome, ...v.beats.map((l) => "~ " + l), ...tripEnd, `Y${h.years} AGE ${h.age} | ${h.level.toUpperCase()}${roster} | SEN ${h.seniority.n} of ${h.seniority.of} | TRIP ${h.trip}`, m, legend, ...body(v), legalLine(E, v)].join("\n");

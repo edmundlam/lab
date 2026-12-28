@@ -139,7 +139,7 @@
     const lines = [h("p", { class: "kick", text: r.kick }), ...r.outcome.map((l) => h("p", { class: "out", text: l })), ...r.beats.flatMap((b) => [b.tag && h("p", { class: "src", text: b.tag }), h("p", { class: "dim", text: b.text })].filter(Boolean))];
     const head = h("div", { class: "printer", "aria-hidden": "true" }, h("span", { class: "lbl", text: "CREWTRAK/87 LINE PRINTER" }), h("span", { class: "led" }), h("span", { class: "slot" }));
     const paper = h("div", { class: "paper receipt" }, lines), prt = h("div", { class: "prt" }, head, h("div", { class: "feed" }, paper, h("div", { class: "tear" })));
-    // When SKIP turns into CONTINUE mid-print, activation waits HOLD_MS, so a click or Enter aimed at SKIP does not also skip the slip.
+    // When SKIP turns into CONTINUE mid-print, activation waits HOLD_MS (TRIP ENDS waits it too, as its CONTINUE sits in the same spot), so a click or Enter aimed at SKIP does not also skip the slip.
     let done = false, holdUntil = 0;
     const finish = (flipped = true) => { G.timers.forEach(clearTimeout); G.timers = []; lines.forEach((p) => (p.hidden = false)); head.classList.remove("on"); prt.classList.remove("printing"); btn.textContent = "CONTINUE [ENTER]"; done = r.done = true; if (flipped) holdUntil = performance.now() + HOLD_MS; };
     const btn = h("button", { class: "go", id: "cont", type: "button", text: "SKIP [ENTER]", onclick: () => { if (!done) return finish(); if (performance.now() < holdUntil) return; G.result = null; G.prev = null; render(); } });
@@ -155,12 +155,12 @@
   }
 
   function tripEnds() {
-    const text = `${P.CONTENT.tuning.yearsPerTrip} years go by.`;
+    const text = `${P.CONTENT.tuning.yearsPerTrip} years go by.`, holdUntil = performance.now() + HOLD_MS;
     const flips = G.view.perkFlips || [], flipText = (f) => `${f.name} perk ${f.on ? "on" : "lost"}`;
     $("#live").textContent = "Trip ends. " + [...G.view.header.meters.filter((m) => G.view.tripEnd[m.id]).map((m) => `${m.name} ${G.view.tripEnd[m.id] > 0 ? "+" : ""}${G.view.tripEnd[m.id]}`), ...flips.map(flipText)].join(", ");
     return [h("h1", { class: "scr", id: "ttl", tabindex: "-1", text: "TRIP ENDS" }), h("p", { class: "ev", text }),
       ...flips.map((f) => h("p", { class: "flip-line " + (f.on ? "perk" : "bad"), text: (f.on ? "★ " : "") + flipText(f) })),
-      h("div", { class: "row" }, h("button", { class: "go", id: "cont", type: "button", text: "CONTINUE [ENTER]", onclick: () => { G.tripEnd = null; G.prev = null; render(); } }))];
+      h("div", { class: "row" }, h("button", { class: "go", id: "cont", type: "button", text: "CONTINUE [ENTER]", onclick: () => { if (performance.now() < holdUntil) return; G.tripEnd = null; G.prev = null; render(); } }))];
   }
 
   function beatsStrip(sc, labels) {
