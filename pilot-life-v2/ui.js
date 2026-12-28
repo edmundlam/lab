@@ -3,7 +3,7 @@
   "use strict";
   // The content version is the `?v=` on this script's own tag. Saves and replay links carry it, so a run made on other content is flagged instead of replaying into a different story.
   const VER = (document.currentScript && new URL(document.currentScript.src).searchParams.get("v")) || "";
-  const P = globalThis.PL2, E = P.engine.createEngine(P.CONTENT), M = P.moves, V = P.view;
+  const P = globalThis.PL2, E = P.engine.createEngine(P.CONTENT), M = P.moves, V = P.view, EN = P.endorsements;
   const $ = (s) => document.querySelector(s);
   const h = (t, a, ...k) => {
     const e = document.createElement(t);
@@ -35,7 +35,7 @@
   const yearsBucket = (n) => (n < 10 ? "<10" : n < 20 ? "10-19" : n < 30 ? "20-29" : "30+");
 
   const ABS = P.CONTENT.tuning.absurdity, MODES = P.CONTENT.tuning.modes, MODE0 = P.CONTENT.tuning.defaultMode;
-  const G = { seed: "", abs: ABS.default, mode: MODE0, moves: [], sandbox: false, state: null, view: null, prev: null, bid: {}, pick: null, result: null, tripEnd: null, newBest: false, bestBefore: 0, timers: [] };
+  const G = { seed: "", abs: ABS.default, mode: MODE0, moves: [], sandbox: false, state: null, view: null, prev: null, bid: {}, pick: null, result: null, tripEnd: null, newBest: false, bestBefore: 0, endorsed: [], timers: [] };
   const randomSeed = () => String(Math.floor(Math.random() * 1e6));
   const parseAbs = (x) => (ABS.levels.some((l) => String(l.id) === String(x)) ? Number(x) : null);
   // An old save has no mode and plays as the default; an unknown one does too, like an unknown absurdity.
@@ -46,7 +46,7 @@
     if (moves.some((m) => M.parseMove(m).t === "next")) throw new Error("illegal: a replay cannot contain next");
     let state = E.newGame(String(seed), { absurdity: abs, mode });
     for (const m of moves) state = E.act(state, M.parseMove(m)).state;
-    Object.assign(G, { seed: String(seed), abs, mode, moves: moves.slice(), sandbox, state, view: E.getView(state), prev: null, bid: {}, pick: null, result: null, tripEnd: null, newBest: false, bestBefore: store.get("best", 0) });
+    Object.assign(G, { seed: String(seed), abs, mode, moves: moves.slice(), sandbox, state, view: E.getView(state), prev: null, bid: {}, pick: null, result: null, tripEnd: null, newBest: false, bestBefore: store.get("best", 0), endorsed: [] });
   }
   const parseMoves = (s) => String(s || "").split(";").map((x) => x.trim()).filter(Boolean);
   function startFresh(seed, abs, mode) { load(seed || randomSeed(), abs || G.abs, mode || G.mode, [], false); save(); }
@@ -60,7 +60,7 @@
       result = action.t !== "next" ? resultOf(pv.screen, action, view) : null;
     } catch (e) { return flash(e.message); }
     if (action.t === "next") {
-      Object.assign(G, { sandbox: false, seed: state.seed, moves: [], prev: null, newBest: false, bestBefore: store.get("best", 0) });
+      Object.assign(G, { sandbox: false, seed: state.seed, moves: [], prev: null, newBest: false, bestBefore: store.get("best", 0), endorsed: [] });
       history.replaceState(null, "", location.pathname);
     } else { G.moves.push(M.formatMove(action)); G.prev = pv.header; }
     // A trip that ended prints its changes on their own TRIP ENDS screen after the slip; the engine knows nothing of that step.
@@ -76,7 +76,14 @@
     G.bestBefore = best;
     if (!G.sandbox && sc.years > best) { store.set("best", sc.years); G.newBest = true; }
     track("run_end", { ending: sc.ending.id, cause: sc.cause, years: yearsBucket(sc.years), mode: G.mode });
+    // A replay never writes the book, as it never writes BEST.
+    if (G.sandbox) return;
+    const { book, fresh } = EN.record(readBook(), G.state);
+    store.set("endorsements", book);
+    G.endorsed = fresh;
+    for (const d of fresh) track("endorsement", { id: d.id });
   }
+  const readBook = () => EN.parseBook(store.get("endorsements", null));
   // What the result page prints for `action` taken on screen `sc`, or null when the action printed nothing (setup).
   // The kick line names the screen and the option picked. A bid's own line (granted or refused) is its outcome, not a beat.
   // Each beat line is { tag, text }: the trip beat that drew no card and printed it instead. Trip-end changes are not on the slip.
@@ -133,11 +140,13 @@
     el.hidden = false;
   }
 
+  const printerHead = () => h("div", { class: "printer", "aria-hidden": "true" }, h("span", { class: "lbl", text: "CREWTRAK/87 LINE PRINTER" }), h("span", { class: "led" }), h("span", { class: "slot" }));
+
   // The result page: the choice's slip feeds out of the line printer one line at a time, then CONTINUE goes on to the next screen.
   // SKIP (the button, Enter or a tap on the paper) prints the rest at once. A slip that finished once (`r.done`) re-renders finished.
   function result(r) {
     const lines = [h("p", { class: "kick", text: r.kick }), ...r.outcome.map((l) => h("p", { class: "out", text: l })), ...r.beats.flatMap((b) => [b.tag && h("p", { class: "src", text: b.tag }), h("p", { class: "dim", text: b.text })].filter(Boolean))];
-    const head = h("div", { class: "printer", "aria-hidden": "true" }, h("span", { class: "lbl", text: "CREWTRAK/87 LINE PRINTER" }), h("span", { class: "led" }), h("span", { class: "slot" }));
+    const head = printerHead();
     const paper = h("div", { class: "paper receipt" }, lines), prt = h("div", { class: "prt" }, head, h("div", { class: "feed" }, paper, h("div", { class: "tear" })));
     let done = false, held = () => false;
     const finish = (fromSkip = true) => { G.timers.forEach(clearTimeout); G.timers = []; lines.forEach((p) => (p.hidden = false)); head.classList.remove("on"); prt.classList.remove("printing"); btn.textContent = "CONTINUE [ENTER]"; done = r.done = true; if (fromSkip) held = holdClick(); };
@@ -291,12 +300,16 @@
           h("h2", { text: sc.ending.name }), h("p", { class: "verdict" }, rich(sc.ending.verdict)),
           h("span", { class: "lab", text: "LOGBOOK" }), h("ul", {}, sc.logbook.map((l) => h("li", { text: l })))),
         h("div", { class: "stub" },
-          h("div", {}, h("span", { class: "lab", text: "YEARS FLOWN" }), h("div", { class: "big", text: String(sc.years) }), h("div", { class: "rank", text: G.newBest ? "NEW BEST" : `BEST ${best}` })),
+          h("div", {}, h("span", { class: "lab", text: "YEARS FLOWN" }), h("div", { class: "big", text: String(sc.years) }), h("div", { class: "rank", text: G.newBest ? "NEW BEST" : `BEST ${best}` }), h("div", { class: "rank", text: `ENDINGS ${EN.distinctEndings(readBook())} OF ${P.CONTENT.endings.length}` })),
           h("div", {}, h("span", { class: "lab", text: "SEED" }), h("div", { class: "seed", text: sc.seed })),
           h("a", { class: "replay", href: link, text: "REPLAY LINK" }))),
+      ...G.endorsed.map(endorsementSlip),
       h("div", { class: "row" }, h("button", { class: "go", type: "button", text: "NEW RUN", onclick: async () => (await okToReplaceSave()) && doAct(act((a) => a.t === "next")) })),
     ];
   }
+  // The line printer feeds one slip under the boarding pass for each endorsement this career earned.
+  const endorsementSlip = (d) => h("div", { class: "prt" }, printerHead(),
+    h("div", { class: "feed" }, h("div", { class: "paper receipt" }, h("p", { class: "kick", text: "ENDORSEMENT" }), h("p", { class: "out", text: d.name.toUpperCase() }), h("p", { class: "dim", text: d.text })), h("div", { class: "tear" })));
   const SCREENS = { setup, card, check, crossroads, bid, end };
 
   function replayLink() {
