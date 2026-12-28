@@ -2,7 +2,8 @@
 /* Endorsement tests. Run: node --test pilot-life-v2/test*.js */
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { emptyBook, parseBook, record, listOf } = require("./endorsements.js");
+const { ENDORSEMENTS, emptyBook, parseBook, record, listOf } = require("./endorsements.js");
+const CONTENT = require("./content/index.js");
 const { engineOf, start, drive } = require("./test-support.js");
 
 const ON = "2026-12-28";
@@ -30,6 +31,11 @@ test("Frequent Flyer tiers are separate endorsements at 10 and 20 endings", () =
 test("Dennis is earned by a career that named the seagull", () => {
   assert.deepEqual(record(emptyBook(), ended("a", { gull: true }), ON).fresh.map((d) => d.id), ["dennis"]);
   assert.deepEqual(record(emptyBook(), ended("a"), ON).fresh, []);
+});
+
+test("every flag an endorsement needs is set by some option in the real content", () => {
+  const set = new Set(Object.values(CONTENT.decks).flat().flatMap((c) => c.options || []).flatMap((o) => (o.fx && o.fx.flag) || []));
+  for (const d of ENDORSEMENTS) for (const f of d.flags || []) assert.ok(set.has(f), `${d.id} needs flag ${f}, which no option sets`);
 });
 
 test("the list shows every endorsement; a hidden one stays classified until earned", () => {

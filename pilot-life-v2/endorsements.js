@@ -8,6 +8,8 @@
 
   /** One tier of Frequent Flyer. Each tier is its own id, because stored ids are the save format. */
   const endingsTier = (id, name, goal, text) => ({ id, name, text, hint: `Reach ${goal} different endings.`, progress: (book) => [Math.min(distinctEndings(book), goal), goal], earned: (book) => distinctEndings(book) >= goal });
+  /** Earned by a career that ends with every one of `flags` set. The flags are data, so a test can check some card sets each one. */
+  const flagged = (...flags) => ({ flags, earned: (book, state) => flags.every((f) => state.flags[f]) });
   // Placeholders: these hidden ones fill the list until their conditions are built, and nobody can earn them yet.
   const notYetBuilt = () => false;
   /** Each `earned(book, state)` reads the book after this career is counted, and the career's final state.
@@ -17,7 +19,7 @@
     endingsTier("frequent_flyer", "Frequent Flyer", 5, "Five different endings. The peacock is still ahead of you."),
     endingsTier("frequent_flyer_10", "Frequent Flyer II", 10, "Ten different endings. Crewing has started a file."),
     endingsTier("frequent_flyer_20", "Frequent Flyer III", 20, "Twenty different endings. The peacock concedes."),
-    { id: "dennis", name: "Dennis", text: "He remembers you.", hidden: true, earned: (book, state) => !!state.flags.gull },
+    { id: "dennis", name: "Dennis", text: "He remembers you.", hidden: true, ...flagged("gull") },
     { id: "never_an_option", name: "This Was Never an Option", text: "You asked. Three times.", hidden: true, earned: notYetBuilt },
     { id: "same_toaster", name: "It Is the Same Toaster", text: "Three fire alarms. One appliance.", hidden: true, earned: notYetBuilt },
   ];

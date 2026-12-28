@@ -50,6 +50,18 @@ const PRINT = { "result-print": "normal" };
 const MODE = { "setup-mode": "full", "strip-full": "full" };
 // Result scenarios open on the screen before the choice; these clicks make it, the same way the player would.
 const firstChoice = (v) => v.actions.find((a) => a.t === "choose" && !v.screen.options.find((o) => o.i === a.i).locked);
+/** Clicks the first open choice on every screen until the end screen shows. */
+async function playToEnd(page) {
+  for (let n = 0; n < 400 && !(await page.$(".pass")); n++) {
+    if (await page.$("#cont")) { await page.click("#cont"); continue; }
+    if (await page.$("#confirm")) {
+      if (await page.$("[aria-labelledby=g-route]")) await submitBid(page);
+      else { await page.click("#screen .opt"); await page.click("#confirm"); }
+      continue;
+    }
+    await page.click("#screen .opt:not(.locked)");
+  }
+}
 async function submitBid(page) { await page.click("#screen [aria-labelledby=g-route] [data-id]"); await page.click("#screen [aria-labelledby=g-priority] [data-id]"); await page.click("#confirm"); }
 const clickOption = (page) => page.click("#screen .opt:not(.locked)");
 const CLICKS = { "setup-picked": (page) => page.click("#screen .opt >> nth=2"), "trip-ends": async (page) => {
@@ -230,15 +242,7 @@ async function main() {
   const ctx = await browser.newContext({ viewport: SIZES[0] }), page = await ctx.newPage();
   await page.addInitScript(() => localStorage.getItem("pilotlife2.settings") || localStorage.setItem("pilotlife2.settings", JSON.stringify({ print: "off" })));
   await page.goto(URL0 + "?seed=playthrough&abs=2");
-  for (let n = 0; n < 400 && !(await page.$(".pass")); n++) {
-    if (await page.$("#cont")) { await page.click("#cont"); continue; }
-    if (await page.$("#confirm")) {
-      if (await page.$("[aria-labelledby=g-route]")) await submitBid(page);
-      else { await page.click("#screen .opt"); await page.click("#confirm"); }
-      continue;
-    }
-    await page.click("#screen .opt:not(.locked)");
-  }
+  await playToEnd(page);
   if (!(await page.$(".pass"))) bad("playthrough did not reach the end screen");
   else {
     await pageChecks(page, "playthrough-end");
@@ -302,6 +306,16 @@ async function main() {
     await r5.evaluate(() => localStorage.setItem("pilotlife2.settings", JSON.stringify({ print: "off" })));
     await r5.close();
     await page.reload(); await page.waitForSelector(".pass");
+
+    // A replay played to its end, then NEW RUN, must not carry the replay's career into the stored book.
+    const r7 = await ctx.newPage();
+    await r7.goto(`${URL0}?seed=${encodeURIComponent(saved.seed)}&abs=${saved.absurdity}&mode=${saved.mode}&v=${VER}&moves=${encodeURIComponent(saved.moves.slice(0, -1).join("; "))}`);
+    await playToEnd(r7);
+    await r7.click("#screen >> text=NEW RUN");
+    await playToEnd(r7);
+    const careers = await r7.evaluate(() => JSON.parse(localStorage.getItem("pilotlife2.endorsements")).careers);
+    if (careers !== 2) bad(`after one career, a replay and one more career the book counts ${careers} careers, not 2`);
+    await r7.close();
   }
   await browser.close();
   for (const c of ["kick", "out", "src", "dim"]) if (!slipClasses.has(c)) bad(`no screen showed a .receipt p.${c} line, so its contrast went unchecked`);
