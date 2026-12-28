@@ -42,7 +42,7 @@
         meters: { rest: 0, home: 0, friends: 0, file: 0, morale: 0, career: 0, ...T.start }, moraleCap: U.METER_MAX, out: { home: false, friends: false },
         startAge: T.startAge, seniority: 0, skill: 0, years: 0, trip: 0, level: content.ladder.levels[0].id, checkFails: 0, roster: null, lastBid: 0, noCrossroadsThrough: 0,
         cast: {}, regard: Object.fromEntries(content.cast.map((c) => [c.id, c.regard || 0])), flags: {}, planted: [], seen: {}, used: {},
-        outcome: [], beats: [], beatOf: [], tripEnd: null, tripBefore: null, logbook: [], personalLogs: 0, logged: {}, ending: null, drain: clone(T.drain), perks: clone(T.perks),
+        stats: { bids: 0, standbyBids: 0, stays: 0, redCommand: false }, outcome: [], beats: [], beatOf: [], tripEnd: null, tripBefore: null, logbook: [], personalLogs: 0, logged: {}, ending: null, drain: clone(T.drain), perks: clone(T.perks),
       };
       bindCast(s);
       return s;
@@ -252,6 +252,8 @@
           const r = ix.routes[action.route], granted = R.next(s) < U.bidOdds(s, T, r);
           s.roster = { route: granted ? r.id : "reserve", priority: action.priority, granted };
           s.lastBid = s.trip;
+          s.stats.bids++;
+          if (action.route === "reserve") s.stats.standbyBids++;
           s.beats.push(bidLine(s)); s.beatOf.push(null);
           startTrip(s, tr);
           break;
@@ -271,7 +273,10 @@
           if (settleOrEnd(s, tr)) break;
           if (ph.step < 3) { ph.step++; break; }
           const L = content.lines.check;
+          // Counted after the last card's changes, since a pilot who passes in the red passes with the meters as they stand.
+          const red = U.BALANCE.filter((m) => s.out[m] || s.meters[m] <= T.lowAt).length;
           if (R.next(s) < U.passOdds(s, T, ph.score + V.recordPoints(content, s))) {
+            if (ph.to === "captain" && red >= 2) s.stats.redCommand = true;
             setLevel(s, ph.to);
             fx(s, tr, { morale: T.check.moraleOnPass, rest: T.check.restOnPass, career: T.career.afterMove - s.meters.career });
             s.outcome.push(fill(s, L.pass));
@@ -291,7 +296,7 @@
         case "crossroads": {
           const { it } = chooseOption(s, tr, action);
           const move = it.o;
-          if (move.stay) s.noCrossroadsThrough = s.trip + 1;
+          if (move.stay) { s.noCrossroadsThrough = s.trip + 1; s.stats.stays++; }
           if (settleOrEnd(s, tr)) break;
           if (move.check) {
             const pick = (step) => R.pick(s, special.check.filter((c) => c.step === step)).id;
