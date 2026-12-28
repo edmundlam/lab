@@ -112,7 +112,7 @@
       ] },
 
     { id: "ret_no_handling", beat: "return", title: "NO HANDLING AGENT", cast: "purser", when: { level: ["captain", "lhcaptain"] },
-      text: "You have diverted to a field where {airline} has no handling agent, and every passenger needs a hotel.",
+      text: "You have diverted to a field where {airline} has no handling agent, and every passenger needs a bed.",
       options: [
         { label: "Put the hotel deposit on your own card", fx: { file: 5, morale: -5, flag: ["money_trouble"] },
           out: "Yours is the only card at the desk. Ops repays it over three months, without interest or apology." },
@@ -248,6 +248,26 @@
         { label: "Read it anyway", fx: { career: 6, skill: 2, morale: -4, flag: ["captain_letter"] },
           out: "It says \"ready, and knows it\". You spend the taxi deciding which half to believe." }
       ] },
+
+    // W2 chains: a card here plants a callback in deck-special.js.
+    { id: "ret_complete", beat: "return", title: "IT SAID COMPLETE", cast: "fo", when: { level: ["short", "long", "captain", "lhcaptain"] }, cooldown: 99,
+      text: "The checklist says COMPLETE, in a clear voice, twice. {fo.name} asks whether the checklist is complete.",
+      options: [
+        { label: "Confirm it is complete", fx: { rest: -2, morale: -2, file: 2, plant: { card: "cb_checklist_wording", in: [2, 5] } },
+          out: "{fo.name} writes \"confirmed\" on a knee-board, and the time." },
+        { label: "Say that is what COMPLETE means", fx: { morale: 3, friends: -3, file: -1, plant: { card: "cb_checklist_wording", in: [2, 5] } },
+          out: "{fo.name} thinks about it for the length of a taxiway and says that is a fair reading." }
+      ] },
+
+    { id: "ret_hollis_study", beat: "return", title: "A REPRESENTATIVE LINE PILOT", cast: "examiner", cooldown: 99,
+      text: "{examiner.name} is recruiting a \"representative line pilot\" for a study of decision-making. Nobody else has volunteered, which makes you representative.",
+      options: [
+        { label: "Volunteer", fx: { rest: -4, morale: -2, friends: 2, flag: ["study_subject"], plant: { card: "cb_hollis_paper", in: [3, 6] } },
+          out: "You sit in a windowless room for two hours and are asked how you feel about a hypothetical. You say \"fine\", and it is written down." },
+        { label: "Volunteer a colleague", fx: { friends: -4, file: 2, rest: -1, plant: { card: "cb_hollis_paper", in: [3, 6] } },
+          out: "Your colleague is delighted, and so is {examiner.name}. The crew room finds out which of you suggested it." }
+      ] },
+
   ];
 
   if (typeof module === "object" && module.exports) module.exports = DECK;

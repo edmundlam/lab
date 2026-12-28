@@ -396,6 +396,26 @@
         { label: "Fly with your back to the jump seat", fx: { rest: 3, file: -3, regard: { examiner: -2 } },
           out: "You fly the sector without turning round once. {examiner.name} writes for most of it." }
       ] },
+
+    // W2 chains: a card here plants a callback in deck-special.js.
+    { id: "air_headset", beat: "air", title: "THE BOOM MIC IS DEAD", cast: "captain", when: { level: FO_LEVELS }, cooldown: 99,
+      text: "{captain.name}'s headset dies on the climb. ATC now hears a hum with opinions. The spare is in the cabinet, and the cabinet has a seal.",
+      options: [
+        { label: "Lend your own headset", fx: { file: 3, morale: -3, regard: { captain: 1 }, flag: ["lent_headset"], plant: { card: "cb_headset_back", in: [2, 4] } },
+          out: "{captain.name} adjusts the band by one notch and says nothing for the rest of the sector. It is the warmest thing {captain.name} has said." },
+        { label: "Work the radios yourself", fx: { rest: -5, file: 3, plant: { card: "cb_headset_back", in: [2, 4] } },
+          out: "You fly and talk until top of descent. Your voice is gone, and ATC has learned your name." }
+      ] },
+
+    { id: "air_fo_landing", beat: "air", title: "WITHIN MY LIMITS", cast: "fo", when: { level: ["captain", "lhcaptain"] }, cooldown: 99,
+      text: "{fo.name} asks to fly the landing in the crosswind. \"It is within limits,\" says {fo.name}, \"and mine.\"",
+      options: [
+        { label: "Let {fo.name} fly it", fx: { rest: -3, file: -3, morale: 4, flag: ["fo_trusted"], plant: { card: "cb_fo_report", in: [2, 4] } },
+          out: "The landing is firm, straight and wrong by four knots of drift. {fo.name} says \"stable\" twice, once to you and once to the aircraft." },
+        { label: "Take it yourself", fx: { rest: -4, file: 3, plant: { card: "cb_fo_report", in: [2, 4] } },
+          out: "You land it. {fo.name} writes something on a knee-board and does not look up." }
+      ] },
+
   ];
 
   if (typeof module === "object" && module.exports) module.exports = DECK;

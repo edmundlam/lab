@@ -323,6 +323,25 @@
           out: "You describe the bench to home, who has never seen it and says so. You remember which city you live in." }
       ] },
 
+    // W2 chains: a card here plants a callback in deck-special.js.
+    { id: "gnd_wrong_bag", beat: "ground", title: "TWO IDENTICAL BAGS", when: AWAY, cooldown: 99,
+      text: "The crew minibus unloads two identical black cases. You take one. It is not yours, and it is heavier than it should be.",
+      options: [
+        { label: "Open it to find the owner", fx: { file: -2, morale: 3, flag: ["opened_bag"], plant: { card: "cb_bag_owner", in: [2, 4] } },
+          out: "Inside are a pressed uniform, a thermos and a framed photo of a fuel graph. You close it quickly." },
+        { label: "Hand it to the front desk, sealed", fx: { rest: -3, file: 2, plant: { card: "cb_bag_owner", in: [2, 4] } },
+          out: "The desk logs it as \"bag, black\". The log goes missing on Tuesday." }
+      ] },
+
+    { id: "gnd_chicken_custody", beat: "ground", title: "THE CHICKEN, DISPUTED", cast: "purser", prop: "chicken", when: AWAY, cooldown: 99,
+      text: "{purser.name} has filed a one-page statement disputing custody of the rubber chicken. There is also a seating plan.",
+      options: [
+        { label: "Hand it over", fx: { morale: -4, friends: 3, regard: { purser: 1 }, flag: ["chicken_ceded"], plant: { card: "cb_chicken_inquiry", in: [2, 4] } },
+          out: "{purser.name} takes the chicken and says nothing, for forty seconds, which is a record." },
+        { label: "Contest custody", fx: { morale: 4, file: -2, flag: ["chicken_contested"], plant: { card: "cb_chicken_inquiry", in: [2, 4] } },
+          out: "You counter with the flight log of fourteen sectors and a photo of the chicken in a hi-vis vest. Both sides call it dignified." }
+      ] },
+
   ];
 
   if (typeof module === "object" && module.exports) module.exports = DECK;

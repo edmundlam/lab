@@ -259,6 +259,33 @@
           out: "{friend.name} writes \"biscuits\" next to your name and ticks the box, firmly." }
       ] },
 
+    // W2 chains: a card here plants a callback in deck-special.js.
+    { id: "home_goat_story", beat: "home", title: "THE GOAT STORY, IN FULL", cast: "friend", prop: "goat", burner: "friends", cooldown: 99,
+      text: "{friend.name} finally tells the goat story, all of it. It starts in 2011 at a base you have not heard of, and the goat is only the third most serious character.",
+      options: [
+        { label: "Listen to the whole thing", fx: { friends: 6, rest: -5, flag: ["goat_heard"], plant: { card: "cb_goat_postcard", in: [2, 4] } },
+          out: "It takes until midnight and has a sequel. You now know what the goat did to a catering truck." },
+        { label: "Ask for the short version", fx: { friends: 2, morale: -3, plant: { card: "cb_goat_postcard", in: [2, 4] } },
+          out: "The short version is eleven minutes. {friend.name} says the long one is better, and that you will find out." }
+      ] },
+
+    { id: "home_parent_ticket", beat: "home", title: "A STAFF TICKET FOR THE PARENT", cast: "parent", burner: "home", when: { homeSetup: ["single"] }, cooldown: 99,
+      text: "{parent.name} has seen the staff-travel page. \"I would like to see where you work,\" says {parent.name}. \"I have been told it is a very large room.\"",
+      options: [
+        { label: "Give {parent.name} a staff ticket", fx: { home: 6, file: -3, plant: { card: "cb_parent_aboard", in: [1, 3] } },
+          out: "{parent.name} asks what a standby is. You explain. {parent.name} says that is a queue, and you agree." },
+        { label: "Say the flights are full", fx: { home: -5, morale: -2, flag: ["parent_refused"], plant: { card: "cb_parent_aboard", in: [1, 3] } },
+          out: "{parent.name} says that is fine, and buys a ticket on the website for a flight you are on." }
+      ] },
+
+    { id: "home_fridge_pen", beat: "home", title: "THE FRIDGE, IN PEN", cast: "partner", prop: "roster", burner: "home", when: { homeSetup: ["partnered", "kids"] }, cooldown: 99,
+      text: "{partner.name} hands you a pen. \"Just the first week of next month,\" says {partner.name}. \"In pen.\"",
+      options: [
+        { label: "Write it in pen", fx: { home: 5, file: -3, flag: ["roster_in_pen"], plant: { card: "cb_pen_crossed", in: [2, 4] } },
+          out: "You write your own roster on the fridge in pen. The fridge has seen things, and this is among them." },
+        { label: "Keep it in pencil", fx: { home: -4, rest: 2, plant: { card: "cb_pen_crossed", in: [2, 4] } },
+          out: "{partner.name} says pencil is fine, and the sentence has an edge." }
+      ] },
 
   ];
 
