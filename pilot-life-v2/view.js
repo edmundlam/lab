@@ -104,11 +104,16 @@
   function getView(content, s) {
     const T = content.tuning, ix = index(content), ph = s.phase;
     const fill = (t) => U.fillText(s, t, content);
+    /** Balance meters the header flags low (as headerOf does): their dots show direction on every option. */
+    const lowMeters = new Set(U.METERS.filter((id) => id !== "career" && s.meters[id] <= T.lowAt && !s.out[id]));
     const optView = (v) => {
       const fx = optionFx(content, s, v.o), dots = U.previewOf(fx, T);
       for (const b of U.LIFE) if (s.out[b]) delete dots[b];
       if (ph.kind === "check" && fx.check) dots.check = U.dotsFor(fx.check, T.check.pointDots);
-      return { i: v.i, label: fill(v.o.label), dots, ...(v.locked ? { locked: fill(v.locked) } : {}), ...(endsRun(s, fx, T) ? { danger: true } : {}), ...(fx.retire ? { ends: "retire" } : {}) };
+      const careerDefining = ph.kind === "crossroads" || fx.retire;
+      const signs = {};
+      for (const m of Object.keys(dots)) if (m !== "check" && (careerDefining || lowMeters.has(m))) signs[m] = Math.sign(fx[m]);
+      return { i: v.i, label: fill(v.o.label), dots, ...(Object.keys(signs).length ? { signs } : {}), ...(v.locked ? { locked: fill(v.locked) } : {}), ...(endsRun(s, fx, T) ? { danger: true } : {}), ...(fx.retire ? { ends: "retire" } : {}) };
     };
     const headerOf = (s) => ({
       meters: U.METERS.map((id) => {

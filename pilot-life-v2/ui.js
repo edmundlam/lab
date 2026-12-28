@@ -129,7 +129,7 @@
       h("div", { class: "bars" }, hd.meters.filter((m) => m.id !== "career").map((m) => bar(m, pm[m.id], flipped.has(m.id)))),
       h("div", { class: "careerrow" }, bar(career, pm.career, flipped.has("career")),
         h("label", { class: "sen" }, gloss.term("seniority", "SENIORITY"), " ", h("output", { id: "sen", "aria-label": `Seniority number ${hd.seniority.n} of ${hd.seniority.of}, ${hd.seniority.mostSenior} is most senior${senD ? `, ${senD > 0 ? "up" : "down"} ${Math.abs(senD)}` : ""}`, text: `No. ${hd.seniority.n} of ${hd.seniority.of}` }), senD ? h("span", { class: "d " + (senD > 0 ? "up" : "down"), "aria-hidden": "true", text: ` ${senD > 0 ? "▲" : "▼"}${Math.abs(senD)}` }) : null)),
-      h("p", { class: "legend" }, h("span", { class: "perk", "aria-hidden": "true", text: "★" }), " bright bar: perk on · ", h("span", { class: "bad", text: "red bar" }), " low · changes: ", h("span", { class: "good", text: "green" }), " gain, ", h("span", { class: "bad", text: "red" }), " loss · ", h("span", { class: "bad", text: "⚠" }), " can end the run · No. ", String(hd.seniority.mostSenior), " = most senior"));
+      h("p", { class: "legend" }, h("span", { class: "perk", "aria-hidden": "true", text: "★" }), " bright bar: perk on · ", h("span", { class: "bad", text: "red bar" }), " low · changes: ", h("span", { class: "good", text: "green" }), " gain, ", h("span", { class: "bad", text: "red" }), " loss · ▲▼ direction shown on career choices and low meters · ", h("span", { class: "bad", text: "⚠" }), " can end the run · No. ", String(hd.seniority.mostSenior), " = most senior"));
     el.hidden = false;
   }
 
@@ -172,14 +172,17 @@
     }));
   }
 
-  const dotsRow = (d) => h("span", { class: "dots" }, Object.entries(d).map(([m, n]) => h("span", { class: "dm" }, P.rules.NAME[m], " ", h("span", { "aria-hidden": "true", text: dots(n) }), h("span", { class: "sr", text: ` ${n} of 3` }))));
+  const dotsRow = (d, signs = {}) => h("span", { class: "dots" }, Object.entries(d).map(([m, n]) => {
+    const sg = signs[m], word = sg ? (sg > 0 ? "gain" : "loss") : "";
+    return h("span", { class: "dm" }, P.rules.NAME[m], " ", h("span", { class: sg ? (sg > 0 ? "good" : "bad") : null, "aria-hidden": "true", text: sg ? (sg > 0 ? "▲" : "▼").repeat(n) : dots(n) }), h("span", { class: "sr", text: ` ${word ? word + ", " : ""}${n} of 3` }));
+  }));
 
   function optionButtons(options, onPick) {
     return h("div", { class: "opts" }, options.map((o) => {
       const ok = !o.locked;
       return h("button", { class: "opt" + (ok ? "" : " locked"), type: "button", "aria-disabled": ok ? null : "true", "data-i": o.i, onclick: () => ok && onPick(o) },
         h("span", { class: "k", "aria-hidden": "true", text: String(o.i + 1) }), h("span", { class: "t", text: o.label }),
-        dotsRow(o.dots),
+        dotsRow(o.dots, o.signs),
         o.danger ? h("span", { class: "x danger", text: "⚠ This could end your career." }) : null,
         o.ends === "retire" ? h("span", { class: "x danger", "data-ends": "retire" }, h("span", { "aria-hidden": "true", text: "⚠ " }), "Ends your flying career", h("span", { class: "sr", text: ". Choosing this retires you from flying and ends the run." })) : null,
         o.locked ? h("span", { class: "x", text: "LOCKED: " + o.locked }) : null);

@@ -27,7 +27,7 @@ function loadContent(useFixture) {
   }
 }
 
-const opt = (o) => ` ${o.i + 1}. ${o.label}${Object.keys(o.dots).length ? "  [" + Object.entries(o.dots).map(([m, n]) => m.toUpperCase().slice(0, 3) + ".".repeat(n)).join(" ") + "]" : ""}${o.check ? "  <UPGRADE CHECK: " + o.odds.label + ">" : ""}${o.danger ? "  !DANGER: could end the run" : ""}${o.locked ? "  (LOCKED: " + o.locked + ")" : ""}`;
+const opt = (o) => ` ${o.i + 1}. ${o.label}${Object.keys(o.dots).length ? "  [" + Object.entries(o.dots).map(([m, n]) => m.toUpperCase().slice(0, 3) + (o.signs && o.signs[m] ? (o.signs[m] > 0 ? "▲" : "▼").repeat(n) : ".".repeat(n))).join(" ") + "]" : ""}${o.check ? "  <UPGRADE CHECK: " + o.odds.label + ">" : ""}${o.danger ? "  !DANGER: could end the run" : ""}${o.locked ? "  (LOCKED: " + o.locked + ")" : ""}`;
 
 function body(v) {
   const sc = v.screen;

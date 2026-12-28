@@ -85,6 +85,10 @@ function find(want, steer = (v) => v.actions, mode) {
 const problems = [];
 const bad = (m) => { problems.push(m); console.log("  PROBLEM: " + m); };
 const CHECKS = {
+  async crossroads(page, label) {
+    const r = await page.evaluate(() => ({ signed: document.querySelectorAll("#screen .opt .dots .good, #screen .opt .dots .bad").length, text: [...document.querySelectorAll("#screen .opt .dots .dm")].map((e) => e.textContent).join(" ") }));
+    if (!r.signed || !/[▲▼]/.test(r.text) || !/gain|loss/.test(r.text)) bad(`${label}: the crossroads options show no signed dots`);
+  },
   async "setup-picked"(page, label) {
     const r = await page.evaluate(() => ({ announced: document.querySelector("#live")?.textContent, pressed: document.querySelector("#screen .opt[aria-pressed=true]")?.dataset.id, changes: document.querySelector("#changes")?.textContent, live: document.querySelector("#changes")?.getAttribute("aria-live"), disabled: document.querySelector("#confirm")?.getAttribute("aria-disabled"), focus: document.activeElement?.dataset?.id, dots: document.querySelectorAll("#screen .opt .dots .dm").length }));
     if (!r.pressed || !/WHAT CHANGES/.test(r.changes || "") || !/SENIORITY/.test(r.changes)) bad(`${label}: a selected setup option does not list its changes (${r.changes})`);

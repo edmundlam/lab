@@ -344,3 +344,43 @@ test("a retire option ends the run at once as the highest-priority retirement en
   assert.equal(s.phase.cause, "retired");
   assert.equal(s.years, 0);
 });
+
+const signsOf = (e, s) => e.getView(s).screen.options.map((x) => x.signs);
+const retireDecks = () => calmDecks({ assignment: [card("a0", "assignment", { options: [o("Ground job", { rest: +8, morale: -4, retire: true }, "g"), o("Fly on", { rest: -2, morale: +1 }, "f")] })] });
+
+test("every crossroads option, the fail card's included, signs each dotted meter, and a stay put loses CAREER", () => {
+  const { e } = withCheck();
+  const s = atCrossroads(e), opts = e.getView(s).screen.options;
+  const stay = opts.find((x) => /stay/i.test(x.label)) || opts[opts.length - 1];
+  assert.ok(opts.every((x) => Object.keys(x.dots).filter((m) => m !== "check").every((m) => x.signs[m] === 1 || x.signs[m] === -1)));
+  assert.equal(stay.signs.career, -1);
+  const check = opts.findIndex((x) => x.check);
+  let t = e.act(s, { t: "choose", i: check }).state;
+  while (t.phase.kind === "check") t = e.act(t, first(e, t)).state;
+  if (t.phase.kind === "crossroads") for (const x of e.getView(t).screen.options) assert.ok(Object.keys(x.dots).every((m) => x.signs[m]), "fail card options are signed");
+});
+
+test("an ordinary card with no low meter has no signs key", () => {
+  const { e } = engineOf({ decks: calmDecks() });
+  for (const x of e.getView(toTrip(e)).screen.options) assert.ok(!("signs" in x));
+});
+
+test("a low meter signs only that meter, on every option that moves it", () => {
+  const { e } = engineOf({ tuning: { start: { rest: 20, home: 60, friends: 60, file: 60, morale: 70, career: 0 } }, decks: calmDecks({ assignment: [card("a0", "assignment", { options: [o("A", { rest: +3, morale: -4 }, "a"), o("B", { rest: -3, morale: +4 }, "b"), o("C", { morale: +1, file: -2 }, "c")] })], air: [], ground: [], return: [] }) });
+  const s = toTrip(e);
+  assert.deepEqual(signsOf(e, s), [{ rest: 1 }, { rest: -1 }, undefined]);
+});
+
+test("a retire option is fully signed and its sibling is not", () => {
+  const { e } = engineOf({ decks: retireDecks() });
+  const s = drive(e, toTrip(e), { stop: (x) => x.phase.kind === "trip" && e.getView(x).screen.options.some((y) => y.ends) });
+  assert.deepEqual(signsOf(e, s), [{ rest: 1, morale: -1 }, undefined]);
+});
+
+test("CHECK is never signed, even on a check card", () => {
+  const { e } = withCheck();
+  let s = atCrossroads(e);
+  s = e.act(s, { t: "choose", i: e.getView(s).screen.options.findIndex((x) => x.check) }).state;
+  assert.equal(s.phase.kind, "check");
+  for (const x of e.getView(s).screen.options) assert.ok(!x.signs || !("check" in x.signs));
+});
