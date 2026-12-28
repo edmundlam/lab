@@ -145,7 +145,7 @@
         kind: "card", beat: cur.beat,
         beatsDone: ph.plan.slice(0, ph.at).map((x) => ({ beat: x.beat, line: x.line || x.out })),
         title: fill(cur.card.title), text: fill(cur.card.text),
-        ...(castEntry ? { cast: { name: fill(castEntry.name), role, blurb: fill(castEntry.blurb) } } : {}),
+        ...(castEntry ? { cast: { id: castEntry.id, name: fill(castEntry.name), role, blurb: fill(castEntry.blurb), ...(cur.card.prop ? { prop: cur.card.prop } : {}) } } : {}),
         options: visible(content, s, cur.list).map(optView),
       };
     } else if (ph.kind === "check") {

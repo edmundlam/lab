@@ -54,13 +54,13 @@
     function open(el) {
       const e = notes.get(el) || GLOSSARY[el.dataset.term], g = $("#gloss");
       from = el;
-      g.replaceChildren(h("div", { class: "gt", text: e.title }), ...[].concat(e.text).map((t) => h("p", { text: t })), h("button", { class: "ghost", type: "button", id: "glossX", text: "GOT IT [ESC]", onclick: () => close(true) }));
+      g.replaceChildren(h("div", { class: "gt", text: e.title }), ...(e.img ? [e.img.cloneNode()] : []), ...[].concat(e.text).map((t) => h("p", { text: t })), h("button", { class: "ghost", type: "button", id: "glossX", text: "GOT IT [ESC]", onclick: () => close(true) }));
       g.hidden = false; $("#glossX").focus({ preventScroll: true });
     }
     const term = (key, label) => h("span", { class: "gl", role: "button", tabindex: "0", "data-term": key, "aria-haspopup": "dialog", text: label });
     /** A trip-strip label as a glossary term: tappable but not a tab stop, since the glossary dialog lists every entry. */
     const labelTerm = (label) => { const el = term(labelKey(label), label); el.tabIndex = -1; return el; };
-    // A term whose note is not in the glossary, e.g. a cast member: `note` is { title, text } with text a string or a list of paragraphs.
+    // A term whose note is not in the glossary, e.g. a cast member: `note` is { title, text, img? } with text a string or a list of paragraphs and img an element shown under the title.
     const noteTerm = (label, note) => { const el = h("span", { class: "gl", role: "button", tabindex: "0", "aria-haspopup": "dialog", text: label }); notes.set(el, note); return el; };
     function rich(text) {
       const out = []; let last = 0; text = String(text);

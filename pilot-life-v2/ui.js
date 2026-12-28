@@ -244,9 +244,13 @@
     ];
   }
 
+  const face = (c) => h("img", { class: "face", src: `art/cast/${c.id}.png`, alt: c.name, width: 96, height: 96 });
   function castChip(c) {
     const role = P.gloss.GLOSSARY[c.role];
-    return h("div", { class: "cast" }, gloss.noteTerm(`${c.name} (${c.role})`, { title: c.name.toUpperCase(), text: [role && `${role.title}: ${role.text}`, c.blurb].filter(Boolean) }));
+    const note = { title: c.name.toUpperCase(), img: face(c), text: [role && `${role.title}: ${role.text}`, c.blurb].filter(Boolean) };
+    return h("div", { class: "who" },
+      h("div", { class: "portrait" }, face(c), c.prop ? h("img", { class: "face", src: `art/cast/props/${c.prop}.png`, alt: "", width: 96, height: 96 }) : null),
+      h("div", { class: "cast" }, gloss.noteTerm(`${c.name} (${c.role})`, note)));
   }
 
   function check(sc) {

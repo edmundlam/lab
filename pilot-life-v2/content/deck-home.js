@@ -26,7 +26,7 @@
           out: "You sleep until Tuesday, which you think is Thursday." }
       ] },
 
-    { id: "home_birthday", beat: "home", favour: { home: [0, 50] }, title: "DAY 3 IS A BIRTHDAY", cast: "partner", burner: "home", when: { homeSetup: COUPLED }, cooldown: 8,
+    { id: "home_birthday", beat: "home", favour: { home: [0, 50] }, title: "DAY 3 IS A BIRTHDAY", cast: "partner", prop: "roster", burner: "home", when: { homeSetup: COUPLED }, cooldown: 8,
       text: "{partner.name}'s birthday falls on day 3 of your next trip.",
       options: [
         { label: "Swap the trip", fx: { home: 8, file: -4, friends: -2 },
@@ -84,7 +84,7 @@
           out: "Thursday's run is done by a neighbour, who mentions it to everyone." }
       ] },
 
-    { id: "home_sunday_lunch", beat: "home", title: "SUNDAY LUNCH, 13:00 SHARP", cast: "parent", burner: "home", when: { homeSetup: ["single"] },
+    { id: "home_sunday_lunch", beat: "home", title: "SUNDAY LUNCH, 13:00 SHARP", cast: "parent", prop: "lunch", burner: "home", when: { homeSetup: ["single"] },
       text: "{parent.name} has made the lamb. Before the lamb is carved, the question is asked: when will you be a captain?",
       options: [
         { label: "Explain seniority, again", fx: { home: 6, morale: -4 },
@@ -248,7 +248,7 @@
           out: "You think about it for three sectors between Bilbao and Bilbao. The advert is still on the table when you land." }
       ] },
 
-    { id: "home_union_roped", beat: "home", title: "THE CLIPBOARD", cast: "friend", burner: "friends", when: { friends: [88, 100] }, favour: { friends: [88, 100] }, cooldown: 12,
+    { id: "home_union_roped", beat: "home", title: "THE CLIPBOARD", cast: "friend", prop: "clipboard", burner: "friends", when: { friends: [88, 100] }, favour: { friends: [88, 100] }, cooldown: 12,
       text: "{friend.name} has a clipboard. \"The base needs a rep,\" says {friend.name}, \"and you know everybody. You know everybody because I introduced you.\"",
       options: [
         { label: "Become the base rep", fx: { morale: 4, file: -5, rest: -6, flag: ["union"] },

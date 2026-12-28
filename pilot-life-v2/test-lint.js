@@ -25,6 +25,7 @@ test("lintContent catches each class of content mistake", () => {
   bad((c) => (c.decks.return[0].options[1].fx.plant.card = "ghost"), /plant\.card ghost/);
   bad((c) => (c.ladder.moves[0].to = "nowhere"), /unknown to nowhere/);
   bad((c) => (c.decks.air[0].cast = "pilot"), /unknown cast role/);
+  bad((c) => { c.decks.air[1].prop = "boat"; delete c.decks.air[1].cast; }, /a prop needs a cast role/);
   bad((c) => c.cast.splice(0, 2), /no captain in the cast/);
   bad((c) => c.decks.air[1].options.push(o("C", { rest: -1, morale: +1 }, "c"), o("D", { rest: -1, morale: +1 }, "d")), /2 or 3 options/);
   bad((c) => c.decks.air[1].options.forEach((x) => (x.when = { rest: [0, 100] })), /without `when`/);
@@ -139,4 +140,13 @@ test("lint: a low favour needs a raising option that can be picked while the met
   assert.match(withGate({ perk: ["rest"] }), /air_b\.favour: no option raises rest/);
   assert.match(withGate({ rest: [60, 100] }), /air_b\.favour: no option raises rest/);
   assert.doesNotMatch(withGate({ rest: [10, 100] }), /favour/);
+});
+
+test("with hasArt, lint reports a cast member without a portrait and a card prop without its file", () => {
+  const c = makeFixture();
+  c.decks.air[0].prop = "boat";
+  const p = lintContent(c, { hasArt: (f) => f !== "art/cast/cpt_moreau.png" && f !== "art/cast/props/boat.png" });
+  assert.ok(p.includes("cast cpt_moreau: no portrait art/cast/cpt_moreau.png"), JSON.stringify(p));
+  assert.ok(p.includes("card air_jumpseat: no prop art/cast/props/boat.png"), JSON.stringify(p));
+  assert.deepEqual(lintContent(c, { hasArt: () => true }), []);
 });

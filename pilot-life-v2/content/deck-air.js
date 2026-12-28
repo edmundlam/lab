@@ -75,7 +75,7 @@
           out: "The dog is fine. You check the hold temperature eleven times anyway." }
       ] },
 
-    { id: "air_boat", beat: "air", title: "TEN HOURS OF ONE BOAT", cast: "captain", when: { level: ["long"] }, routes: ["long"],
+    { id: "air_boat", beat: "air", title: "TEN HOURS OF ONE BOAT", cast: "captain", prop: "boat", when: { level: ["long"] }, routes: ["long"],
       text: "{captain.name} has a boat, and ten hours to explain it. The captain's tone sets the flight, and the tone is the tale of a boat.",
       options: [
         { label: "Become the audience", fx: { rest: -6, career: 6, regard: { captain: 2 } },
@@ -86,7 +86,7 @@
           out: "{captain.name} carries on to the side window. The window now knows about the boat." }
       ] },
 
-    { id: "air_silent", beat: "air", title: "FOUR WORDS SINCE FRANKFURT", cast: "captain", when: { level: FO_LEVELS }, abs: 1,
+    { id: "air_silent", beat: "air", title: "FOUR WORDS SINCE FRANKFURT", cast: "captain", prop: "silence", when: { level: FO_LEVELS }, abs: 1,
       text: "{captain.name} has said four words since Frankfurt, and two of them were \"gear up\".",
       options: [
         { label: "Enjoy the silence", fx: { rest: 6, friends: -4, morale: -2, regard: { captain: 1 } },
@@ -108,7 +108,7 @@
           out: "{captain.name} listens politely for forty minutes. You learn nothing about them at all." }
       ] },
 
-    { id: "air_checker", beat: "air", title: "READ-BACK OF A READ-BACK", cast: "captain", when: { level: FO_LEVELS },
+    { id: "air_checker", beat: "air", title: "READ-BACK OF A READ-BACK", cast: "captain", prop: "comma", when: { level: FO_LEVELS },
       text: "{captain.name} corrects your read-back of a read-back.",
       options: [
         { label: "SOP by the book", fx: { rest: -3, file: 5, regard: { captain: 1 } },
@@ -119,7 +119,7 @@
           out: "You say \"checks\" for the rest of the day. In the crew room, someone asks why you keep saying it." }
       ] },
 
-    { id: "air_checklist", beat: "air", favour: { file: [0, 40] }, title: "SKIP A CHECKLIST ITEM", cast: "captain", when: { level: FO_LEVELS }, cooldown: 99,
+    { id: "air_checklist", beat: "air", favour: { file: [0, 40] }, title: "SKIP A CHECKLIST ITEM", cast: "captain", prop: "checklist", when: { level: FO_LEVELS }, cooldown: 99,
       text: "{captain.name} wants to skip a checklist item \"to save the slot\".",
       options: [
         { label: "Read it anyway", fx: { file: 5, morale: -4, skill: 2, regard: { captain: -2 } },
@@ -164,7 +164,7 @@
           out: "The fish is fine. You both agree never to mention it, and the crew-meal policy gets a new paragraph anyway." }
       ] },
 
-    { id: "air_chicken", beat: "air", title: "RUBBER CHICKEN", cast: "purser", cooldown: 99,
+    { id: "air_chicken", beat: "air", title: "RUBBER CHICKEN", cast: "purser", prop: "chicken", cooldown: 99,
       text: "There is a rubber chicken in your flight bag. {purser.name} is looking elsewhere, loudly.",
       options: [
         { label: "Retaliate", fx: { morale: 6, friends: 4, file: -3, regard: { purser: 1 } },

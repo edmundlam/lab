@@ -87,6 +87,11 @@ h1.scr:focus{outline:none}
 h2{font-size:14px;color:var(--hi);margin:14px 0 2px;letter-spacing:.06em}
 .sub{color:var(--dim);margin:0 0 8px;max-width:72ch;font-size:14px}
 .ev{font-size:16px;max-width:68ch;margin:6px 0 10px}
+.who{display:flex;align-items:flex-end;gap:10px;margin:2px 0}
+.portrait{position:relative;width:96px;height:96px;flex:none}
+.portrait .face+.face{position:absolute;inset:0}
+.face{display:block;width:96px;height:96px;image-rendering:pixelated}
+#gloss .face{margin:2px 0 8px}
 .cast{display:inline-block;border:1px dashed var(--faint);padding:1px 8px;margin:2px 0;font-size:13px;color:var(--dim)}
 .odds{font-size:13px;color:var(--dim)}
 .b{font-size:12px;border:1px solid currentColor;padding:0 6px;white-space:nowrap}

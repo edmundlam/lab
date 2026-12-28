@@ -101,7 +101,7 @@
           out: "{friend.name}'s sofa is a metre too short and five minutes from the crew room. You report early and bent." }
       ] },
 
-    { id: "asg_fuel_table", beat: "assignment", title: "THE FUEL LEAGUE TABLE", cast: "chief", abs: 1,
+    { id: "asg_fuel_table", beat: "assignment", title: "THE FUEL LEAGUE TABLE", cast: "chief", prop: "fuelgraph", abs: 1,
       text: "{chief.name} emails the extra-fuel league table to every pilot, by sector flown. The captain signs for the fuel, and yours are the sectors highlighted in a colour.",
       options: [
         { label: "Keep asking for extra", fx: { career: -6, rest: 3, morale: 2, flag: ["fuel_outlier", "fuel_table"] }, log: "Kept asking for extra fuel, and made the league table.",
@@ -313,7 +313,7 @@
           out: "The line goes on the fridge. {chief.name} does not answer the next report, which is how you know it was real." }
       ] },
 
-    { id: "asg_crewing_roster", beat: "assignment", title: "BUILT BY HAND", cast: "crewing", when: { regard: { crewing: [1, 99] } }, weight: 4, cooldown: 10,
+    { id: "asg_crewing_roster", beat: "assignment", title: "BUILT BY HAND", cast: "crewing", prop: "biscuit", when: { regard: { crewing: [1, 99] } }, weight: 4, cooldown: 10,
       text: "{crewing.name} has moved you off Tuesday's night-stop by hand. There is a note on the change that says \"for you\".",
       options: [
         { label: "Take the good biscuits down to Crewing", fx: { home: 8, rest: -4, regard: { crewing: 1 } },
