@@ -188,7 +188,7 @@
           out: "You laugh at your own voice, which sounds like someone with a lanyard." }
       ] },
 
-    { id: "cb_birthday_owed", beat: "callback", title: "THE BIRTHDAY YOU PROMISED", cast: "partner", burner: "home",
+    { id: "cb_birthday_owed", beat: "callback", title: "THE BIRTHDAY YOU PROMISED", cast: "partner", prop: "roster", burner: "home",
       text: "It is {partner.name}'s birthday again, and you said last time that it would not happen again. The roster has it on day 3 of your next trip, and you wrote the birthday on the printout yourself.",
       options: [
         { label: "Swap the trip, whatever it costs", fx: { home: 10, file: -5, career: -4 },
@@ -199,7 +199,7 @@
           out: "{partner.name} says \"fine\" and means it in the way you have heard before. The jar still holds the phone." }
       ] },
 
-    { id: "cb_karaoke_video", beat: "callback", title: "THE VIDEO", cast: "fo",
+    { id: "cb_karaoke_video", beat: "callback", title: "THE VIDEO", cast: "fo", prop: "mic",
       text: "{fo.name} has found the video. It has 4,000 views, because it is playing on the crew-room screen at the Lisbon base.",
       options: [
         { label: "Ask {fo.name} to take it down", fx: { friends: -4, morale: -3, regard: { fo: -1 } },

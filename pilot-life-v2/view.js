@@ -6,6 +6,8 @@
   const R = node ? require("./rng.js") : globalThis.PL2.rng;
 
   const BEATS = ["assignment", "air", "ground", "return", "home"];
+  /** Where a cast member's portrait and a card's prop live, relative to pilot-life-v2/. */
+  const art = { face: (id) => `art/cast/${id}.png`, prop: (name) => `art/cast/props/${name}.png` };
   const special = (content) => Object.fromEntries(["check", "out", "skeleton"].map((k) => [k, content.decks.special.filter((c) => c.beat === k)]));
   const byId = (arr) => Object.fromEntries(arr.map((x) => [x.id, x]));
   const cache = new WeakMap();
@@ -145,7 +147,7 @@
         kind: "card", beat: cur.beat,
         beatsDone: ph.plan.slice(0, ph.at).map((x) => ({ beat: x.beat, line: x.line || x.out })),
         title: fill(cur.card.title), text: fill(cur.card.text),
-        ...(castEntry ? { cast: { name: fill(castEntry.name), role, blurb: fill(castEntry.blurb) } } : {}),
+        ...(castEntry ? { cast: { name: fill(castEntry.name), role, blurb: fill(castEntry.blurb), face: art.face(castEntry.id), ...(cur.card.prop ? { prop: art.prop(cur.card.prop) } : {}) } } : {}),
         options: visible(content, s, cur.list).map(optView),
       };
     } else if (ph.kind === "check") {
@@ -167,7 +169,7 @@
     return { header, outcome: s.outcome.slice(), beats: s.beats.slice(), beatOf: s.beatOf.slice(), tripEnd: s.tripEnd, ...(headerBefore ? { headerBefore } : {}), ...(perkFlips.length ? { perkFlips } : {}), beatLabels, screen, actions: legalActions(content, s) };
   }
 
-  const api = { BEATS, special, index, current, optionFx, recordPoints, checkOdds, visible, visibleRoutes, openPriorities, legalActions, getView };
+  const api = { BEATS, art, special, index, current, optionFx, recordPoints, checkOdds, visible, visibleRoutes, openPriorities, legalActions, getView };
   if (typeof module === "object" && module.exports) module.exports = api;
   else (globalThis.PL2 = globalThis.PL2 || {}).view = api;
 })();

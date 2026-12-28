@@ -25,7 +25,7 @@
           out: "The night is lime and soda after 21:00, a lot of laughing and a little more. Nobody mentions it at breakfast, least of all you." }
       ] },
 
-    { id: "gnd_karaoke", beat: "ground", title: "SUSPICIOUSLY COOL FO", when: AWAY, cast: "fo",
+    { id: "gnd_karaoke", beat: "ground", title: "SUSPICIOUSLY COOL FO", when: AWAY, cast: "fo", prop: "mic",
       text: "{fo.name} is cool. Suspiciously cool. They know a karaoke bar in this city, and this city does not have one.",
       options: [
         { label: "Go", fx: { friends: 6, morale: 6, rest: -8, plant: { card: "cb_karaoke_video", in: [2, 4] } },

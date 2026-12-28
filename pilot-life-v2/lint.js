@@ -190,10 +190,18 @@
     }
   }
 
+  /** Every cast member has a portrait and every card prop has its file. Skipped without `hasArt`, e.g. in the browser. */
+  function checkArt({ content, cards, bad, hasArt }) {
+    if (!hasArt) return;
+    for (const m of content.cast) if (!hasArt(V.art.face(m.id))) bad(`cast ${m.id}`, `no portrait ${V.art.face(m.id)}`);
+    for (const { c } of cards) if (c.prop !== undefined && !hasArt(V.art.prop(c.prop))) bad(`card ${c.id}`, `no prop ${V.art.prop(c.prop)}`);
+  }
+
   /** Every cast role a card uses is bound at every level the card can appear. */
   function checkCast({ content, cards, levelIds, bad }) {
     const checkFrom = content.ladder.moves.filter((m) => m.check).map((m) => m.from);
     for (const { c } of cards) {
+      if (c.prop !== undefined && !c.cast) bad(`card ${c.id}`, "a prop needs a cast role to sit on");
       if (!c.cast) continue;
       const levels = c.when && c.when.level ? c.when.level : c.beat === "check" ? checkFrom : levelIds;
       for (const l of levels) if (!U.castFor(content, c.cast, l).length) bad(`card ${c.id}`, `no ${c.cast} in the cast at level ${l}`);
@@ -271,7 +279,8 @@
     for (const [what, list] of named) for (const x of list) { slotsIn(x.name, `${what} ${x.id}.name`); slotsIn(x.blurb, `${what} ${x.id}.blurb`); }
   }
 
-  function lintAll(content) {
+  /** `hasArt(path)`, when given, says whether an art file exists relative to pilot-life-v2/; without it the art is not checked. */
+  function lintAll(content, { hasArt } = {}) {
     const problems = [], warnings = [];
     const bad = (where, msg) => problems.push(`${where}: ${msg}`);
     const warn = (where, msg) => warnings.push(`${where}: ${msg}`);
@@ -279,22 +288,26 @@
     if (problems.length) return { problems, warnings };
     const cards = [...BEATS.flatMap((b) => content.decks[b].map((c) => ({ c, deck: b }))), ...content.decks.special.map((c) => ({ c, deck: c.beat }))];
     const ctx = {
-      content, T: content.tuning, bad, warn, cards, ladder: content.ladder, special: V.special(content),
+      content, T: content.tuning, bad, warn, hasArt, cards, ladder: content.ladder, special: V.special(content),
       levelIds: content.ladder.levels.map((l) => l.id), roles: [...new Set(content.cast.map((c) => c.role))], cardIds: new Set(cards.map((x) => x.c.id)),
     };
     Object.assign(ctx, languageChecks(ctx));
-    for (const pass of [checkIds, checkBanned, checkCards, checkLadder, checkSetup, checkCast, checkCoverage, checkEndings, checkLines, checkSlots]) pass(ctx);
+    for (const pass of [checkIds, checkBanned, checkCards, checkLadder, checkSetup, checkCast, checkArt, checkCoverage, checkEndings, checkLines, checkSlots]) pass(ctx);
     return { problems, warnings };
   }
-  const lintContent = (content) => lintAll(content).problems;
-  const lintWarnings = (content) => lintAll(content).warnings;
+  const lintContent = (content, opts) => lintAll(content, opts).problems;
+  const lintWarnings = (content, opts) => lintAll(content, opts).warnings;
 
   const api = { lintContent, lintWarnings };
-  if (node) module.exports = api;
+  if (node) {
+    const fs = require("fs"), path = require("path");
+    api.hasArtOnDisk = (p) => fs.existsSync(path.join(__dirname, p));
+    module.exports = api;
+  }
   else (globalThis.PL2 = globalThis.PL2 || {}).lint = api;
 
   if (node && require.main === module) {
-    const { problems, warnings } = lintAll(require("./content/index.js"));
+    const { problems, warnings } = lintAll(require("./content/index.js"), { hasArt: api.hasArtOnDisk });
     warnings.forEach((w) => console.log("warning: " + w));
     console.log(problems.length ? problems.join("\n") : "lint: ok");
     process.exitCode = problems.length ? 1 : 0;
