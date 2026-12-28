@@ -173,8 +173,8 @@
   function result(r) {
     const lines = [h("p", { class: "kick", text: r.kick }), ...r.outcome.map((l) => h("p", { class: "out", text: l })), ...r.beats.flatMap((b) => [b.tag && h("p", { class: "src", text: b.tag }), h("p", { class: "dim", text: b.text })].filter(Boolean))];
     let done = false, held = () => false;
-    const printer = linePrinter([h("div", { class: "paper receipt" }, lines), h("div", { class: "tear" })], lines, (fromSkip) => { btn.textContent = "CONTINUE [ENTER]"; done = r.done = true; if (fromSkip) held = holdClick(); });
     const btn = h("button", { class: "go", id: "cont", type: "button", text: "SKIP [ENTER]", onclick: () => { if (!done) return printer.finish(); if (held()) return; G.result = null; G.prev = null; render(); } });
+    const printer = linePrinter([h("div", { class: "paper receipt" }, lines), h("div", { class: "tear" })], lines, (fromSkip) => { btn.textContent = "CONTINUE [ENTER]"; done = r.done = true; if (fromSkip) held = holdClick(); });
     if (!printer.printing || r.done) printer.finish(false); else printer.start();
     return [h("h1", { class: "scr", id: "ttl", tabindex: "-1", text: "RESULT" }), printer.prt, h("div", { class: "row" }, btn)];
   }
@@ -309,7 +309,7 @@
 
   function end(sc) {
     // A replay's ending counts on the stub, as its years count toward BEST there, without touching the book.
-    const shown = G.sandbox ? EN.record(G.book, G.state, "").book : G.book;
+    const shown = G.sandbox ? EN.withCareer(G.book, G.state) : G.book;
     const best = Math.max(store.get("best", 0), sc.years), link = replayLink();
     return [
       h("h1", { class: "scr", id: "ttl", tabindex: "-1", text: "END OF CAREER" }),

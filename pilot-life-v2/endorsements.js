@@ -48,11 +48,16 @@
     ...Object.keys(state.flags).filter((f) => state.flags[f]).map((f) => "flag:" + f),
   ];
 
-  function record(book, state, on) {
+  /** The book with one finished career counted, and nothing earned. */
+  function withCareer(book, state) {
     if (state.phase.kind !== "end") throw new Error("illegal: record needs a finished career, got phase " + state.phase.kind);
     const tally = { ...book.tally };
     for (const k of careerKeys(state)) tally[k] = (tally[k] || 0) + 1;
-    const next = { careers: book.careers + 1, earned: book.earned.slice(), tally };
+    return { careers: book.careers + 1, earned: book.earned.slice(), tally };
+  }
+
+  function record(book, state, on) {
+    const next = withCareer(book, state);
     const fresh = ENDORSEMENTS.filter((d) => !earnedOn(next, d.id) && d.earned(next, state));
     next.earned.push(...fresh.map((d) => ({ id: d.id, on })));
     return { book: next, fresh };
@@ -68,7 +73,7 @@
     });
   }
 
-  const api = { ENDORSEMENTS, emptyBook, parseBook, record, listOf, distinctEndings };
+  const api = { ENDORSEMENTS, emptyBook, parseBook, withCareer, record, listOf, distinctEndings };
   if (typeof module === "object" && module.exports) module.exports = api;
   else (globalThis.PL2 = globalThis.PL2 || {}).endorsements = api;
 })();
