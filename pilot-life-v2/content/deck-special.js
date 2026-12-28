@@ -92,37 +92,37 @@
           out: "The committee meets on Thursdays and has biscuits. It is not friends, but it is a room with people in it." }
       ] },
 
-    // Skeletons: reports let go, coming back as FILE cards.
+    // Skeletons: reports let go, coming back as FILE cards. Every option on them that costs FILE sets skeleton_caught, so a release that follows ends in The Filing Cabinet.
     { id: "skel_long_landing", beat: "skeleton", title: "FLIGHT DATA MONITORING", cast: "chief",
       text: "Safety would like a word about a landing you did not mention. {chief.name} has the trace printed in colour.",
       options: [
-        { label: "Own it fully", fx: { file: -5, morale: -4, rest: -2 },
+        { label: "Own it fully", fx: { flag: ["skeleton_caught"], file: -5, morale: -4, rest: -2 },
           out: "A retraining day in the sim, landing on wet runways until the instructor runs out of rain." },
-        { label: "Blame the runway lighting", fx: { morale: 5, career: 8, file: -2, regard: { chief: -1 }, plant: { card: "skel_caught", in: [2, 5] } },
+        { label: "Blame the runway lighting", fx: { flag: ["skeleton_caught"], morale: 5, career: 8, file: -2, regard: { chief: -1 }, plant: { card: "skel_caught", in: [2, 5] } },
           out: "Safety accepts the lighting theory for now and closes the file. Files can be reopened." }
       ] },
     { id: "skel_checklist", beat: "skeleton", title: "AN EVENT FROM LAST SUMMER", cast: "chief",
       text: "A line check on another crew found the same skipped item, and the crew said they learned it from a captain you flew with. {chief.name} would like your account.",
       options: [
-        { label: "Tell the whole story", fx: { file: -4, friends: -4, morale: -3 },
+        { label: "Tell the whole story", fx: { flag: ["skeleton_caught"], file: -4, friends: -4, morale: -3 },
           out: "You tell it plainly. The captain is retrained, and the crew room hears who told." },
-        { label: "Say you do not remember", fx: { morale: 5, career: 8, file: -2, plant: { card: "skel_caught", in: [2, 5] } },
+        { label: "Say you do not remember", fx: { flag: ["skeleton_caught"], morale: 5, career: 8, file: -2, plant: { card: "skel_caught", in: [2, 5] } },
           out: "{chief.name} writes \"does not recall\" and lets you go. The voice recorder recalls everything." }
       ] },
     { id: "skel_microsleep", beat: "skeleton", title: "THE FOUR MINUTES", cast: "chief",
       text: "The other pilot from that night filed a fatigue report after all. It mentions four minutes, and you.",
       options: [
-        { label: "Confess", fx: { file: -4, rest: 4, morale: -4 },
+        { label: "Confess", fx: { flag: ["skeleton_caught"], file: -4, rest: 4, morale: -4 },
           out: "You tell them everything. It takes an hour, and you are lighter at the end of it. You are also rostered fewer nights." },
-        { label: "Stonewall", fx: { morale: 5, rest: 3, file: -2, plant: { card: "skel_caught", in: [2, 5] } },
+        { label: "Stonewall", fx: { flag: ["skeleton_caught"], morale: 5, rest: 3, file: -2, plant: { card: "skel_caught", in: [2, 5] } },
           out: "They let it drop. They do not let it go." }
       ] },
     { id: "skel_laser", beat: "skeleton", title: "THE NEXT CREW", cast: "chief",
       text: "The next crew into that runway got the laser too, and reported it. Safety noticed your flight landed ten minutes earlier and reported nothing.",
       options: [
-        { label: "File it late, and apologise", fx: { file: -4, rest: -4 },
+        { label: "File it late, and apologise", fx: { flag: ["skeleton_caught"], file: -4, rest: -4 },
           out: "Your late report is accepted with a note about timeliness. The man with the cat is found anyway." },
-        { label: "Say you saw nothing", fx: { morale: 5, career: 6, file: -2, plant: { card: "skel_caught", in: [2, 5] } },
+        { label: "Say you saw nothing", fx: { flag: ["skeleton_caught"], morale: 5, career: 6, file: -2, plant: { card: "skel_caught", in: [2, 5] } },
           out: "Safety takes your word for it. The flight data shows a sudden head turn on short final, and nobody has looked yet." }
       ] },
     { id: "skel_nil_further", beat: "skeleton", title: "PLEASE ELABORATE",
@@ -130,7 +130,7 @@
       options: [
         { label: "Elaborate", fx: { rest: -6, file: 3 },
           out: "You elaborate over four paragraphs. Safety replies: \"Thank you. NIL FURTHER.\"" },
-        { label: "Reply \"See above\"", fx: { file: -10, morale: 4 },
+        { label: "Reply \"See above\"", fx: { flag: ["skeleton_caught"], file: -10, morale: 4 },
           out: "Safety sees above. Safety would now like to see you." }
       ] },
     { id: "skel_vip_letter", beat: "skeleton", title: "FOUR PAGES, BOLD", cast: "chief",
@@ -140,7 +140,7 @@
           out: "Your reply is one page. The fleet office pins it up in the crew room." },
         { label: "Apologise", fx: { morale: -8, file: 2 },
           out: "You apologise for an on-time departure. Customer relations files it behind his letter, which is longer." },
-        { label: "Frame it", fx: { morale: 8, file: -6 },
+        { label: "Frame it", fx: { flag: ["skeleton_caught"], morale: 8, file: -6 },
           out: "It hangs in the crew room above the kettle. Management would prefer it did not." }
       ] },
     { id: "skel_berth", beat: "skeleton", title: "A LOW RUMBLE, RECURRING", abs: 3,
@@ -148,7 +148,7 @@
       options: [
         { label: "Report it honestly", fx: { file: 3, morale: -8 },
           out: "You file it as CREW REST: ACOUSTIC. Safety reprints it under Human Factors." },
-        { label: "Blame turbulence", fx: { morale: 3, file: -4 },
+        { label: "Blame turbulence", fx: { flag: ["skeleton_caught"], morale: 3, file: -4 },
           out: "Customer relations sends 2A a voucher for the turbulence. The turbulence was you." }
       ] },
     { id: "skel_bar_photo", beat: "skeleton", title: "A PHOTO FROM THAT NIGHT", cast: "partner", burner: "home",
@@ -169,13 +169,13 @@
         { label: "Move into the crash pad", fx: { home: -20, rest: 4, morale: -6 },
           out: "You take a bag and the crash pad's last bunk. The fridge contains a lime." }
       ] },
-    // A lie told to Safety, caught later. Either answer sets skeleton_hit, so a release that follows ends in The Filing Cabinet. Planted by the lie options above 2-5 trips out, so a lie told late may outlast the career. One catch is pending at a time, so doubling down costs FILE enough to end a run on its own pressure.
+    // A lie told to Safety, caught later. Doubling down sets skeleton_hit, which also bars Required Reading. Planted by the lie options above 2-5 trips out, so a lie told late may outlast the career. One catch is pending at a time, so doubling down costs FILE enough to end a run on its own pressure.
     { id: "skel_caught", beat: "skeleton", title: "THE SECOND LOOK", cast: "chief",
       text: "Safety has reopened an old file of yours. The story you gave them has not survived contact with the flight data. {chief.name} has the printout and a fresh pen.",
       options: [
-        { label: "Come clean now", fx: { file: -10, morale: -4, flag: ["skeleton_hit"] },
+        { label: "Come clean now", fx: { file: -10, morale: -4, flag: ["skeleton_caught"] },
           out: "You tell the true version. {chief.name} writes it down without comment, which is worse than comment." },
-        { label: "Double down", fx: { file: -20, morale: 3, flag: ["skeleton_hit"] },
+        { label: "Double down", fx: { file: -20, morale: 3, flag: ["skeleton_hit", "skeleton_caught"] },
           out: "You tell the same story, slower. The flight data tells a different one, and the data does not get tired." }
       ] },
 

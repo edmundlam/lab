@@ -6,13 +6,13 @@
   const SETUP = {
     // The view puts "You are {startAge}." in front of the background text.
     prompts: {
-      background: { title: "WHO ARE YOU?", text: "How did you get to the right seat?" },
+      background: { title: "WHO ARE YOU?", text: "How did you get to the right seat? Whatever the answer, you start as a first officer at {sister}, the sister airline of {airline}." },
       home: { title: "WHAT IS WAITING AT HOME?", text: "Who do you go home to?" }
     },
     backgrounds: [
       {
         id: "cadet", name: "Bonded Cadet",
-        blurb: "{airline} paid for your training and placed you at {sister}, its sister airline, until it has a seat for you. {airline} remembers. Your file starts clean and supervised.",
+        blurb: "{airline} paid for your training, and {airline} remembers. Your file starts clean and supervised.",
         start: { file: 10, morale: -5 }, seniority: 12, skill: 42, flags: ["bonded"],
         perks: { file: { threshold: 65 } }
       },

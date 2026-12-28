@@ -18,7 +18,7 @@
         crossroads: [
           "Your CAREER is full and the fleet office has two doors: the A350 course and Cape Town, or the command course and Düsseldorf.",
           "The fleet office posts two notices on the same day: A350 conversions, and command upgrades. The crew room picks sides by lunch.",
-          "{chief.name} stops you in the corridor: \"Long haul or left seat? Don't answer now. Answer by Friday.\""
+          "The Chief Pilot, {chief.name}, stops you in the corridor: \"Long haul or left seat? Don't answer now. Answer by Friday.\""
         ] },
       { id: "long", name: "FO, {airline} long haul",
         crossroads: [
@@ -29,8 +29,8 @@
       { id: "captain", name: "Captain, {airline} short haul",
         crossroads: [
           "The fleet office has a long-haul command course starting in March. It is a conversion course with no upgrade board, and a roster with nights away in it.",
-          "A long-haul command slot has opened on the A350. {chief.name} says the word \"natural\" twice and does not say what happens to your weekends.",
-          "{chief.name} slides a bid sheet across the table: left seat, A350, twelve nights away a month. \"Sign by Friday, or I ask the next name on the list.\""
+          "A long-haul command slot has opened on the A350. The Chief Pilot, {chief.name}, says the word \"natural\" twice and does not say what happens to your weekends.",
+          "The Chief Pilot, {chief.name}, slides a bid sheet across the table: left seat, A350, twelve nights away a month. \"Sign by Friday, or I ask the next name on the list.\""
         ] },
       { id: "lhcaptain", name: "Captain, {airline} long haul" }
     ],
