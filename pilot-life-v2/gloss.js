@@ -41,13 +41,14 @@
   for (const [k, e] of Object.entries(GLOSSARY)) for (const m of e.match) FORM[m] = k;
   const TERM_RE = new RegExp("\\b(?:" + Object.keys(FORM).sort((a, b) => b.length - a.length).map(esc).join("|") + ")\\b", "g");
 
-  function createGloss({ $, h }) {
+  /** `refocusTo(opener)` picks the element that gets focus back when a note closes; by default its opener. */
+  function createGloss({ $, h, refocusTo = (from) => from }) {
     let from = null;
     const notes = new WeakMap();
     function close(refocus) {
       const g = $("#gloss"); if (g.hidden) return false;
       g.hidden = true; g.replaceChildren();
-      if (refocus && from && document.contains(from)) from.focus({ preventScroll: true });
+      if (refocus && from && document.contains(from)) refocusTo(from).focus({ preventScroll: true });
       from = null; return true;
     }
     function open(el) {

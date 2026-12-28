@@ -11,7 +11,7 @@
       verdict: "You reported for duty on the wrong Thursday, at the wrong airport. Your medical is suspended. Your houseplants report record attention." },
 
     // FILE at 0.
-    { id: "released_cabinet", cause: "released", priority: 20, when: { flags: ["skeleton_hit"] }, name: "The Filing Cabinet",
+    { id: "released_cabinet", cause: "released", priority: 20, when: { flags: ["skeleton_caught"] }, name: "The Filing Cabinet",
       verdict: "Safety opened the drawer. Everything you let go was in it, in date order." },
     { id: "released_bonded", cause: "released", priority: 10, when: { background: ["cadet"] }, name: "Bonded, Released",
       verdict: "{airline} paid for your training. The release letter reminds you, in the first paragraph." },

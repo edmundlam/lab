@@ -6,7 +6,7 @@
   const SETUP = {
     // The view puts "You are {startAge}." in front of the background text.
     prompts: {
-      background: { title: "WHO ARE YOU?", text: "How did you get to the right seat?" },
+      background: { title: "WHO ARE YOU?", text: "How did you get to the right seat? Whatever the answer, you start as a first officer at {sister}, the sister airline of {airline}." },
       home: { title: "WHAT IS WAITING AT HOME?", text: "Who do you go home to?" }
     },
     backgrounds: [

@@ -41,7 +41,11 @@ const SCENARIOS = {
   "trip-ends": (v, s) => v.screen.kind === "card" && v.screen.options.some((o) => !o.locked) && !!E.getView(E.act(s, firstChoice(v)).state).tripEnd,
   "setup-mode": (v) => v.screen.kind === "setup" && v.screen.step === "background",
   "strip-full": (v) => v.screen.kind === "card" && v.screen.beat === "ground" && v.screen.beatsDone.length === 2,
+  "result-keys": (v, s) => SCENARIOS.result(v, s) && !E.getView(E.act(s, firstChoice(v)).state).tripEnd,
+  "result-print": (v, s) => SCENARIOS.result(v, s),
 };
+// Scenarios played with a print setting other than "off".
+const PRINT = { "result-print": "normal" };
 // Scenarios played in a mode other than the default.
 const MODE = { "setup-mode": "full", "strip-full": "full" };
 // Result scenarios open on the screen before the choice; these clicks make it, the same way the player would.
@@ -53,7 +57,7 @@ const CLICKS = { "setup-picked": (page) => page.click("#screen .opt >> nth=2"), 
     if (/TRIP ENDS/.test(await page.textContent(".receipt"))) bad("trip-ends: the result slip still lists trip-end changes");
     await page.screenshot({ path: path.join(OUT, "trip-ends-slip.png"), fullPage: true });
     await page.click("#cont");
-  }, "result": clickOption, "result-long": clickOption, "result-bid": submitBid };
+  }, "result": clickOption, "result-keys": clickOption, "result-print": clickOption, "result-long": clickOption, "result-bid": submitBid };
 // Long haul needs the A350 move at a crossroads, which random play rarely survives to: steer toward it and away from danger.
 const towardLong = (v) => {
   const opt = (a) => v.screen.options.find((o) => o.i === a.i);
@@ -81,6 +85,10 @@ function find(want, steer = (v) => v.actions, mode) {
 const problems = [];
 const bad = (m) => { problems.push(m); console.log("  PROBLEM: " + m); };
 const CHECKS = {
+  async crossroads(page, label) {
+    const r = await page.evaluate(() => ({ signed: document.querySelectorAll("#screen .opt .dots .good, #screen .opt .dots .bad").length, text: [...document.querySelectorAll("#screen .opt .dots .dm")].map((e) => e.textContent).join(" ") }));
+    if (!r.signed || !/[▲▼]/.test(r.text) || !/gain|loss/.test(r.text)) bad(`${label}: the crossroads options show no signed dots`);
+  },
   async "setup-picked"(page, label) {
     const r = await page.evaluate(() => ({ announced: document.querySelector("#live")?.textContent, pressed: document.querySelector("#screen .opt[aria-pressed=true]")?.dataset.id, changes: document.querySelector("#changes")?.textContent, live: document.querySelector("#changes")?.getAttribute("aria-live"), disabled: document.querySelector("#confirm")?.getAttribute("aria-disabled"), focus: document.activeElement?.dataset?.id, dots: document.querySelectorAll("#screen .opt .dots .dm").length }));
     if (!r.pressed || !/WHAT CHANGES/.test(r.changes || "") || !/SENIORITY/.test(r.changes)) bad(`${label}: a selected setup option does not list its changes (${r.changes})`);
@@ -101,6 +109,26 @@ const CHECKS = {
     if (!r.deltas) bad(`${label}: TRIP ENDS header shows no +/- numbers`);
     if (!r.coloured && r.deltas) console.log(`  note: ${label}: no whole cell changed, so the bar colour part is empty`);
     if (r.focus !== "cont") bad(`${label}: focus is not on CONTINUE`);
+    const solidLoss = await page.evaluate(() => [...document.querySelectorAll("#hdr .bar .m .l")].filter((e) => /█/.test(e.textContent)).length);
+    if (solidLoss) bad(`${label}: a lost span is drawn as filled cells, so the bar reads fuller than its value`);
+  },
+  async "result-keys"(page, label) {
+    const title = () => page.evaluate(() => document.querySelector("#ttl")?.textContent);
+    await page.click("#hdr .gl[data-term=years]");
+    await page.click("#glossX");
+    await page.keyboard.press("Enter");
+    if ((await title()) === "RESULT") bad(`${label}: Enter after GOT IT on the YEARS note reopens it instead of continuing`);
+    const deltas = await page.evaluate(() => document.querySelectorAll("#hdr .bar .d").length);
+    if (!["RESULT", "TRIP ENDS"].includes(await title()) && deltas) bad(`${label}: the slip's meter changes carry over to ${await title()}`);
+  },
+  async "result-print"(page, label) {
+    const title = () => page.evaluate(() => document.querySelector("#ttl")?.textContent);
+    await page.waitForFunction(() => /CONTINUE/.test(document.querySelector("#cont")?.textContent || ""));
+    await page.click("#cont");
+    if ((await title()) !== "RESULT") bad(`${label}: a click just after SKIP became CONTINUE left the result unread`);
+    await page.waitForTimeout(400);
+    await page.click("#cont");
+    if ((await title()) === "RESULT") bad(`${label}: CONTINUE does nothing once the hold is over`);
   },
 };
 
@@ -179,10 +207,10 @@ async function main() {
       const sc = find(want, STEER[name], MODE[name]), page = await ctx.newPage();
       page.on("pageerror", (e) => errors.push(name + ": " + e.message));
       page.on("console", (m) => m.type() === "error" && !/umami|net::ERR/.test(m.text()) && errors.push(name + ": " + m.text()));
-      await page.addInitScript(([seed, mode, moves, v]) => {
-        localStorage.setItem("pilotlife2.settings", JSON.stringify({ print: "off" }));
+      await page.addInitScript(([seed, mode, moves, v, print]) => {
+        localStorage.setItem("pilotlife2.settings", JSON.stringify({ print }));
         localStorage.setItem("pilotlife2.save", JSON.stringify({ v, seed, absurdity: 2, mode, moves }));
-      }, [sc.seed, sc.mode, sc.moves, VER]);
+      }, [sc.seed, sc.mode, sc.moves, VER, PRINT[name] || "off"]);
       await page.goto(URL0);
       await page.waitForSelector("#ttl");
       const foot = await page.textContent("#seedline"), modeName = CONTENT.tuning.modes[sc.mode].name;

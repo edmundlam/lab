@@ -207,7 +207,7 @@
       const drain = {};
       for (const b of U.BALANCE) if (!s.out[b] && s.drain[b]) drain[b] = -s.drain[b] * (s.roster && s.roster.priority === b ? s.drain.priorityMult : 1);
       const before = { ...s.meters, seniority: s.seniority };
-      s.tripBefore = { meters: { ...s.meters }, seniority: s.seniority, moraleCap: s.moraleCap, out: { ...s.out } };
+      s.tripBefore = { meters: { ...s.meters }, seniority: s.seniority, moraleCap: s.moraleCap, out: { ...s.out }, years: s.years - T.yearsPerTrip, trip: s.trip - 1 };
       fx(s, tr, refill);
       fx(s, tr, drain);
       fx(s, tr, { seniority: T.seniorityPerTrip });
@@ -291,7 +291,6 @@
         case "crossroads": {
           const { it } = chooseOption(s, tr, action);
           const move = it.o;
-          fx(s, tr, { career: (move.stay ? T.career.afterStay : move.check || move.failOnly ? s.meters.career : T.career.afterMove) - s.meters.career });
           if (move.stay) s.noCrossroadsThrough = s.trip + 1;
           if (settleOrEnd(s, tr)) break;
           if (move.check) {

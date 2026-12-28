@@ -15,7 +15,8 @@
     for (const c of k.flat()) if (c != null && c !== false) e.append(c);
     return e;
   };
-  const gloss = P.gloss.createGloss({ $, h });
+  // A note opened from the header hands focus to CONTINUE when it closes, so Enter goes on instead of reopening the note.
+  const gloss = P.gloss.createGloss({ $, h, refocusTo: (from) => (from.closest("#hdr") && $("#cont")) || from });
   const rich = gloss.rich;
 
   const store = {
@@ -93,20 +94,21 @@
   const chooseAction = (i) => act((a) => a.t === "choose" && a.i === i);
   function flash(msg) { const e = $("#screen").appendChild(h("p", { class: "err", role: "alert", text: msg })); setTimeout(() => e.remove(), 4000); }
 
+  const HOLD_MS = 300;
   const dots = (n) => "●".repeat(n) + "○".repeat(3 - n);
 
-  // Ten cells. The changed span is coloured, at least one cell so a 1-point change shows: green for a gain, red (still full) for a loss.
+  // Ten cells. The changed span is coloured, at least one cell so a 1-point change shows: green filled for a gain, red hollow for a loss, so the filled cells always match the value.
   function barCells(m, prev) {
     const cap = Math.round(m.max / 10), run = (from, to, ch, cls) => (to > from ? [h("span", { class: cls, text: ch.repeat(to - from) })] : []);
     if (prev == null || prev === m.value) { const filled = Math.round(m.value / 10); return [...run(0, filled, "█"), ...run(filled, cap, "░"), ...run(Math.max(cap, filled), 10, "·")]; }
     const lo = Math.min(m.value, prev), hi = Math.max(m.value, prev), a = Math.min(Math.round(lo / 10), 9), b = Math.max(Math.round(hi / 10), a + 1);
-    return [...run(0, a, "█"), ...run(a, b, "█", m.value > prev ? "g" : "l"), ...run(b, cap, "░"), ...run(Math.max(b, cap), 10, "·")];
+    return [...run(0, a, "█"), ...run(a, b, m.value > prev ? "█" : "░", m.value > prev ? "g" : "l"), ...run(b, cap, "░"), ...run(Math.max(b, cap), 10, "·")];
   }
 
-  function bar(m, prev) {
+  function bar(m, prev, flip) {
     const d = prev == null ? 0 : m.value - prev;
     const label = h("span", { class: "n" }, gloss.term(m.id, m.name), m.perk ? h("span", { class: "perk", title: "Perk active", "aria-label": "perk active", text: "★" }) : null);
-    return h("div", { class: "bar" + (m.low && !m.out ? " low" : "") + (m.out ? " out" : "") + (m.perk ? " perk" : ""), "data-meter": m.id },
+    return h("div", { class: "bar" + (m.low && !m.out ? " low" : "") + (m.out ? " out" : "") + (m.perk ? " perk" : "") + (flip ? " flip" : ""), "data-meter": m.id },
       label,
       m.out ? h("span", { class: "m", text: "OUT" })
         : [h("span", { class: "m", role: "meter", "aria-label": `${m.name}${m.perk ? ", perk active" : ""}${m.low ? ", low" : ""}`, "aria-valuemin": 0, "aria-valuemax": m.max, "aria-valuenow": m.value }, barCells(m, prev)),
@@ -117,17 +119,17 @@
   // The slip shows the header before the trip ended, with the choice's own changes; TRIP ENDS shows the drain against that.
   function renderHeader() {
     const v = G.view, el = $("#hdr"), pm = {}, onTripEnds = G.tripEnd && !G.result, hd = G.result && v.headerBefore ? v.headerBefore : v.header;
-    const was = onTripEnds ? v.headerBefore : G.prev;
+    const was = onTripEnds ? v.headerBefore : G.prev, flipped = new Set(onTripEnds && v.perkFlips ? v.perkFlips.map((f) => f.id) : []);
     for (const m of was ? was.meters : []) pm[m.id] = m.value;
     const senD = was ? was.seniority.n - hd.seniority.n : 0;
     const [career] = hd.meters.filter((m) => m.id === "career");
     el.replaceChildren(
       h("div", { class: "hl1" }, h("span", {}, gloss.term("years", "YEARS"), " ", h("b", { class: "hi", text: String(hd.years) })), h("span", { class: "pos", text: hd.level }), h("span", { class: "dim", text: `AGE ${hd.age} · TRIP ${hd.trip}` })),
       ...(hd.roster ? [h("div", { class: "roster", id: "roster", text: `${hd.roster.route.toUpperCase()} · PROTECTING ${hd.roster.priority.toUpperCase()}` })] : []),
-      h("div", { class: "bars" }, hd.meters.filter((m) => m.id !== "career").map((m) => bar(m, pm[m.id]))),
-      h("div", { class: "careerrow" }, bar(career, pm.career),
+      h("div", { class: "bars" }, hd.meters.filter((m) => m.id !== "career").map((m) => bar(m, pm[m.id], flipped.has(m.id)))),
+      h("div", { class: "careerrow" }, bar(career, pm.career, flipped.has("career")),
         h("label", { class: "sen" }, gloss.term("seniority", "SENIORITY"), " ", h("output", { id: "sen", "aria-label": `Seniority number ${hd.seniority.n} of ${hd.seniority.of}, ${hd.seniority.mostSenior} is most senior${senD ? `, ${senD > 0 ? "up" : "down"} ${Math.abs(senD)}` : ""}`, text: `No. ${hd.seniority.n} of ${hd.seniority.of}` }), senD ? h("span", { class: "d " + (senD > 0 ? "up" : "down"), "aria-hidden": "true", text: ` ${senD > 0 ? "▲" : "▼"}${Math.abs(senD)}` }) : null)),
-      h("p", { class: "legend" }, h("span", { class: "perk", "aria-hidden": "true", text: "★" }), " bright bar: perk on · ", h("span", { class: "bad", text: "red bar" }), " low · changes: ", h("span", { class: "good", text: "green" }), " gain, ", h("span", { class: "bad", text: "red" }), " loss · ", h("span", { class: "bad", text: "⚠" }), " can end the run · No. ", String(hd.seniority.mostSenior), " = most senior"));
+      h("p", { class: "legend" }, h("span", { class: "perk", "aria-hidden": "true", text: "★" }), " bright bar: perk on · ", h("span", { class: "bad", text: "red bar" }), " low · changes: ", h("span", { class: "good", text: "green" }), " gain, ", h("span", { class: "bad", text: "red" }), " loss · ▲▼ direction shown on career choices and low meters · ", h("span", { class: "bad", text: "⚠" }), " can end the run · No. ", String(hd.seniority.mostSenior), " = most senior"));
     el.hidden = false;
   }
 
@@ -137,12 +139,12 @@
     const lines = [h("p", { class: "kick", text: r.kick }), ...r.outcome.map((l) => h("p", { class: "out", text: l })), ...r.beats.flatMap((b) => [b.tag && h("p", { class: "src", text: b.tag }), h("p", { class: "dim", text: b.text })].filter(Boolean))];
     const head = h("div", { class: "printer", "aria-hidden": "true" }, h("span", { class: "lbl", text: "CREWTRAK/87 LINE PRINTER" }), h("span", { class: "led" }), h("span", { class: "slot" }));
     const paper = h("div", { class: "paper receipt" }, lines), prt = h("div", { class: "prt" }, head, h("div", { class: "feed" }, paper, h("div", { class: "tear" })));
-    let done = false;
-    const finish = () => { G.timers.forEach(clearTimeout); G.timers = []; lines.forEach((p) => (p.hidden = false)); head.classList.remove("on"); prt.classList.remove("printing"); btn.textContent = "CONTINUE [ENTER]"; done = r.done = true; };
-    const btn = h("button", { class: "go", id: "cont", type: "button", text: "SKIP [ENTER]", onclick: () => { if (!done) return finish(); G.result = null; render(); } });
+    let done = false, held = () => false;
+    const finish = (fromSkip = true) => { G.timers.forEach(clearTimeout); G.timers = []; lines.forEach((p) => (p.hidden = false)); head.classList.remove("on"); prt.classList.remove("printing"); btn.textContent = "CONTINUE [ENTER]"; done = r.done = true; if (fromSkip) held = holdClick(); };
+    const btn = h("button", { class: "go", id: "cont", type: "button", text: "SKIP [ENTER]", onclick: () => { if (!done) return finish(); if (held()) return; G.result = null; G.prev = null; render(); } });
     prt.addEventListener("click", () => done || finish());
     const pace = P.printer.paceFor(S.print), { at, total } = P.printer.plan(lines.length, pace);
-    if (!pace || r.done) finish();
+    if (!pace || r.done) finish(false);
     else {
       head.classList.add("on"); prt.classList.add("printing");
       lines.forEach((p, i) => { p.hidden = true; G.timers.push(setTimeout(() => (p.hidden = false), at[i])); });
@@ -151,11 +153,16 @@
     return [h("h1", { class: "scr", id: "ttl", tabindex: "-1", text: "RESULT" }), prt, h("div", { class: "row" }, btn)];
   }
 
+  /** Starts a HOLD_MS window; the returned check is true inside it. CONTINUE sits where SKIP was (and where the last choice was), so a click or Enter aimed at that spot must not also activate it. */
+  const holdClick = () => { const until = performance.now() + HOLD_MS; return () => performance.now() < until; };
+
   function tripEnds() {
-    const text = `${P.CONTENT.tuning.yearsPerTrip} years go by.`;
-    $("#live").textContent = "Trip ends. " + G.view.header.meters.filter((m) => G.view.tripEnd[m.id]).map((m) => `${m.name} ${G.view.tripEnd[m.id] > 0 ? "+" : ""}${G.view.tripEnd[m.id]}`).join(", ");
+    const text = `${P.CONTENT.tuning.yearsPerTrip} years go by.`, held = holdClick();
+    const flips = G.view.perkFlips || [];
+    $("#live").textContent = "Trip ends. " + [...G.view.header.meters.filter((m) => G.view.tripEnd[m.id]).map((m) => `${m.name} ${P.rules.signed(G.view.tripEnd[m.id])}`), ...flips.map((f) => f.text)].join(", ");
     return [h("h1", { class: "scr", id: "ttl", tabindex: "-1", text: "TRIP ENDS" }), h("p", { class: "ev", text }),
-      h("div", { class: "row" }, h("button", { class: "go", id: "cont", type: "button", text: "CONTINUE [ENTER]", onclick: () => { G.tripEnd = null; G.prev = null; render(); } }))];
+      ...flips.map((f) => h("p", { class: "flip-line " + (f.on ? "perk" : "bad"), text: (f.on ? "★ " : "") + f.text })),
+      h("div", { class: "row" }, h("button", { class: "go", id: "cont", type: "button", text: "CONTINUE [ENTER]", onclick: () => { if (held()) return; G.tripEnd = null; G.prev = null; render(); } }))];
   }
 
   function beatsStrip(sc, labels) {
@@ -167,14 +174,17 @@
     }));
   }
 
-  const dotsRow = (d) => h("span", { class: "dots" }, Object.entries(d).map(([m, n]) => h("span", { class: "dm" }, P.rules.NAME[m], " ", h("span", { "aria-hidden": "true", text: dots(n) }), h("span", { class: "sr", text: ` ${n} of 3` }))));
+  const dotsRow = (d, signs = {}) => h("span", { class: "dots" }, Object.entries(d).map(([m, n]) => {
+    const g = P.rules.dotGlyph(n, signs[m], dots(n));
+    return h("span", { class: "dm" }, P.rules.NAME[m], " ", h("span", { class: g.tone, "aria-hidden": "true", text: g.text }), h("span", { class: "sr", text: ` ${g.word ? g.word + ", " : ""}${n} of 3` }));
+  }));
 
   function optionButtons(options, onPick) {
     return h("div", { class: "opts" }, options.map((o) => {
       const ok = !o.locked;
       return h("button", { class: "opt" + (ok ? "" : " locked"), type: "button", "aria-disabled": ok ? null : "true", "data-i": o.i, onclick: () => ok && onPick(o) },
         h("span", { class: "k", "aria-hidden": "true", text: String(o.i + 1) }), h("span", { class: "t", text: o.label }),
-        dotsRow(o.dots),
+        dotsRow(o.dots, o.signs),
         o.danger ? h("span", { class: "x danger", text: "⚠ This could end your career." }) : null,
         o.ends === "retire" ? h("span", { class: "x danger", "data-ends": "retire" }, h("span", { "aria-hidden": "true", text: "⚠ " }), "Ends your flying career", h("span", { class: "sr", text: ". Choosing this retires you from flying and ends the run." })) : null,
         o.locked ? h("span", { class: "x", text: "LOCKED: " + o.locked }) : null);

@@ -39,6 +39,13 @@
     return !!(c.any && c.any.length && c.any.every((a) => readsOut(s, a)));
   }
 
+  /** True when no state this run can reach meets the condition: it reads an out burner or fails a setup key. Such an option is hidden, not locked. */
+  function neverHolds(s, c) {
+    if (!c) return false;
+    if (readsOut(s, c) || SETUP_KEYS.some((k) => k in c && !COND[k].test(s, c[k]))) return true;
+    return !!(c.any && c.any.length && c.any.every((a) => neverHolds(s, a)));
+  }
+
   const rng = (r) => (r[0] === r[1] ? `${r[0]}` : r[1] >= 100 ? `${r[0]}+` : r[0] <= 0 ? `up to ${r[1]}` : `${r[0]}-${r[1]}`);
   const words = (id) => String(id).replace(/_/g, " ");
   const or = (ids) => ids.map(words).join(" or ");
@@ -53,8 +60,8 @@
     ...Object.fromEntries(RANGE_KEYS.map((k) => [k, range(k)])),
     level: { test: (s, v) => v.includes(s.level), text: (v) => "rank " + or(v), check: known("level") },
     route: { test: (s, v) => !!s.roster && v.includes(s.roster.route), text: (v) => "a " + or(v) + " roster", check: known("route") },
-    background: { test: (s, v) => v.includes(s.background), text: (v) => "a " + or(v) + " background", check: known("background") },
-    homeSetup: { test: (s, v) => v.includes(s.homeSetup), text: (v) => "a " + or(v) + " home", check: known("homeSetup") },
+    background: { fixed: true, test: (s, v) => v.includes(s.background), text: (v) => "a " + or(v) + " background", check: known("background") },
+    homeSetup: { fixed: true, test: (s, v) => v.includes(s.homeSetup), text: (v) => "a " + or(v) + " home", check: known("homeSetup") },
     flags: { test: (s, v) => v.every((f) => s.flags[f]), text: (v) => v.map(words).join(", "), check: none },
     noFlags: { test: (s, v) => !v.some((f) => s.flags[f]), text: (v) => v.map((f) => "no " + words(f)).join(", "), check: none },
     out: { test: (s, v) => v.every((b) => s.out[b]), text: (v) => v.map((b) => `${NAME[b]} gone`).join(", "), check: burnersOnly("out") },
@@ -67,6 +74,7 @@
     },
     strongest: { test: (s, v) => strongest(s) === v, text: (v) => `${NAME[v]} as your strongest meter`, check: (v) => (BALANCE.includes(v) ? [] : [`unknown strongest ${v}`]) },
     absurdity: {
+      fixed: true,
       test: (s, v) => s.absurdity >= v,
       text: (v, T) => { const ls = T.absurdity.levels, i = ls.findIndex((l) => l.id === v); return `the ${ls[i].name} setting${i < ls.length - 1 ? " or wilder" : ""}`; },
       check: (v, ref) => (ref.absurdity.includes(v) ? [] : [`unknown absurdity level ${v}`]),
@@ -77,6 +85,8 @@
       check: (v, ref) => (v.length ? v.flatMap((a, i) => ref.sub(a, i)) : ["empty `any` (it can never hold and has no lock text)"]),
     },
   };
+  /** Condition keys fixed once setup is done: the run can never change their answer. */
+  const SETUP_KEYS = Object.keys(COND).filter((k) => COND[k].fixed);
   const COND_KEYS = Object.keys(COND);
   const phrases = (c, T) => Object.keys(c).map((k) => COND[k].text(c[k], T)).join(", ");
   const lockedText = (c, T) => "Needs " + phrases(c, T);
@@ -118,11 +128,14 @@
     return out;
   }
 
-  /** Preview dots (1-3) for each header meter an effect moves, from tuning.dots = [smallMax, mediumMax]. */
+  /** Preview dots (1-3) for each header meter and for seniority an effect moves, from tuning.dots = [smallMax, mediumMax]. */
   const dotsFor = (delta, [a, b]) => (Math.abs(delta) <= a ? 1 : Math.abs(delta) <= b ? 2 : 3);
+  const signed = (d) => (d > 0 ? "+" : "") + d;
+  /** How a meter's dots read: signed ones are ▲/▼ (tone good/bad, word gain/loss), unsigned ones show `plain` with no tone or word. */
+  const dotGlyph = (n, sign, plain) => (sign ? { text: (sign > 0 ? "▲" : "▼").repeat(n), tone: sign > 0 ? "good" : "bad", word: sign > 0 ? "gain" : "loss" } : { text: plain, tone: null, word: "" });
   function previewOf(fx, tuning) {
     const dots = {};
-    for (const m of METERS) if (fx[m]) dots[m] = dotsFor(fx[m], tuning.dots);
+    for (const m of [...METERS, "seniority"]) if (fx[m]) dots[m] = dotsFor(fx[m], tuning.dots);
     return dots;
   }
 
@@ -172,7 +185,7 @@
   /** First label in tuning.oddsLabels (highest `min` first) whose min the chance reaches. */
   const oddsLabel = (p, tuning) => { const { id, label } = tuning.oddsLabels.find((l) => p >= l.min); return { id, label }; };
 
-  const api = { COND, rangeOk, castFor, bidOdds, passOdds, oddsLabel, settle, dotsFor, ENDERS, CAUSES, BURNERS, LIFE, METER_MAX, BALANCE, METERS, RANGE_KEYS, COND_KEYS, FX_KEYS, NAME, clamp, perksActive, strongest, holds, routeAt, readsOut, lockedText, applyFx, plantOnce, scaleFx, previewOf, fillText, nameOf, SLOTS };
+  const api = { signed, dotGlyph, COND, rangeOk, castFor, bidOdds, passOdds, oddsLabel, settle, dotsFor, ENDERS, CAUSES, BURNERS, LIFE, METER_MAX, BALANCE, METERS, RANGE_KEYS, COND_KEYS, FX_KEYS, NAME, clamp, perksActive, strongest, holds, routeAt, readsOut, neverHolds, lockedText, applyFx, plantOnce, scaleFx, previewOf, fillText, nameOf, SLOTS };
   if (typeof module === "object" && module.exports) module.exports = api;
   else (globalThis.PL2 = globalThis.PL2 || {}).rules = api;
 })();

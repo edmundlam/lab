@@ -44,9 +44,9 @@ test("applyFx scales positive skill by ctx.skillMult only", () => {
   assert.equal(s.skill, 4);
 });
 
-test("previewOf buckets by size and ignores direction; lockedText names what is needed", () => {
+test("previewOf buckets meters and seniority by size and ignores direction; lockedText names what is needed", () => {
   const t = { dots: [3, 7] };
-  assert.deepEqual(U.previewOf({ rest: -2, home: +5, morale: -20, skill: 3, seniority: 4 }, t), { rest: 1, home: 2, morale: 3 });
+  assert.deepEqual(U.previewOf({ rest: -2, home: +5, morale: -20, skill: 3, seniority: 4 }, t), { rest: 1, home: 2, morale: 3, seniority: 2 });
   assert.match(U.lockedText({ friends: [40, 100], perk: ["rest"] }, makeFixture().tuning), /FRIENDS 40\+.*REST perk/);
 });
 
@@ -157,6 +157,15 @@ test("an option that reads an out burner is hidden, not locked: it has no index"
   const labels = sc.options.map((x) => x.label);
   assert.ok(!labels.includes("Call a friend"));
   assert.deepEqual(sc.options.map((x) => x.i), labels.map((_, i) => i));
+});
+
+test("an option gated on a setup choice the run did not make (home, background, absurdity) is hidden, not locked", () => {
+  const gated = card("a_gated", "assignment", { options: [o("Plain", { rest: -1, morale: +1 }, "p"), o("Ask the kids", { home: -1, morale: +1 }, "k", { when: { homeSetup: ["kids"] } }), o("Cadet move", { rest: -1, file: +1 }, "c", { when: { any: [{ background: ["cadet"] }, { absurdity: 3 }] } }), o("Rested", { rest: -1, file: +1 }, "r", { when: { homeSetup: ["single"], rest: [99, 100] } })] });
+  const { e } = engineOf({ tuning: every5, decks: calmDecks({ assignment: [gated] }) });
+  const sc = e.getView(toTrip(e)).screen;
+  assert.deepEqual(sc.options.map((x) => [x.label, x.i, !!x.locked]), [["Plain", 0, false], ["Rested", 1, true]]);
+  const kids = e.getView(toTrip(e, ["bg cadet", "home kids"])).screen;
+  assert.deepEqual(kids.options.map((x) => x.label), ["Plain", "Ask the kids", "Cadet move"]);
 });
 
 test("the FRIENDS perk unlocks a covering option; below the threshold it is locked", () => {
@@ -333,6 +342,17 @@ test("a full CAREER bar opens a crossroads whose move changes the level, resets 
   assert.equal(e.getView(s).screen.checkOdds, undefined);
 });
 
+test("crossroads dots include the CAREER reset and the seniority cost the move applies", () => {
+  const { e } = engineOf(ladderContent());
+  const s = drive(e, toTrip(e), stopAt("crossroads"));
+  assert.equal(s.meters.career, 100);
+  const byLabel = Object.fromEntries(e.getView(s).screen.options.map((x) => [x.label, x.dots]));
+  assert.deepEqual(byLabel["Stay put"], { rest: 1, morale: 1, career: 3 });
+  assert.deepEqual(byLabel["Move to the main airline"], { rest: 1, home: 2, morale: 3, career: 3, seniority: 2 });
+  const stay = e.act(s, pickMove(e, "stay")(e.getView(s))).state;
+  assert.equal(stay.meters.career, 50);
+});
+
 function atFork(e) {
   let s = drive(e, toTrip(e), { ...stopAt("crossroads") });
   s = e.act(s, pickMove(e, "to_short")(e.getView(s))).state;
@@ -375,6 +395,23 @@ test("a failed check keeps the level, counts the failure, costs moraleOnFail and
   assert.equal(s.years, years + 1);
   s = drive(e, s, stopAt("crossroads"));
   assert.ok(e.getView(s).screen.options.some((x) => x.check), "command is on offer again at the next crossroads");
+});
+
+test("cli frame prints the check odds badge, the fail card title, and TRIP ENDS after the result lines", () => {
+  const { frame } = require("./cli.js");
+  const { e } = engineOf(ladderContent({ careerPerTrip: 60, careerFromSeniority: 0, check: { base: 0, pivot: 0, perPoint: 0, min: 0, max: 0, careerAfterFail: 10, moraleOnFail: -15 } }));
+  let s = atFork(e);
+  s = e.act(s, pickMove(e, "to_captain")(e.getView(s))).state;
+  const check = e.getView(s);
+  assert.match(frame(e, check, "").split("\n").find((l) => l.startsWith("== UPGRADE CHECK")), new RegExp(`ODDS: ${check.screen.odds.label}`));
+  s = drive(e, s, { stop: (x) => x.phase.kind !== "check" });
+  assert.match(frame(e, e.getView(s), ""), /^== NOT YET ==$/m);
+  s = e.act(s, pickMove(e, "after_fail")(e.getView(s))).state;
+  const v = e.getView(s), lines = frame(e, v, "").split("\n");
+  assert.ok(v.tripEnd && v.outcome.length);
+  const ends = lines.findIndex((l) => l.startsWith("~ TRIP ENDS"));
+  assert.ok(ends > lines.indexOf(v.outcome[v.outcome.length - 1]), "TRIP ENDS follows the card's result");
+  for (const b of v.beats) assert.ok(lines.indexOf("~ " + b) < ends, "and the trip's beat lines");
 });
 
 test("a failed check takes moraleOnFail MORALE, and the fail can end the run", () => {

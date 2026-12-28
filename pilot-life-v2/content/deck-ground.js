@@ -111,10 +111,10 @@
       ] },
 
     { id: "gnd_ash_cloud", beat: "ground", title: "ASH CLOUD", cooldown: 99, abs: 2, weight: 0.5,
-      text: "An Icelandic volcano closes European airspace for six days. You are in Lisbon with one shirt.",
+      text: "An Icelandic volcano closes European airspace for six days. You are in Naples with one shirt.",
       options: [
         { label: "Enjoy it", fx: { morale: 10, home: -8, file: -2 },
-          out: "Six days of custard tarts on the company. Home gets a postcard, then you." },
+          out: "Six days of sfogliatelle on the company. Home gets a postcard, then you." },
         { label: "Take the heroic train home", fx: { home: 8, rest: -8, endTrip: true },
           out: "Five trains and 41 hours to get home. Half of Europe is on the same trains." },
         { label: "Volunteer for repositioning", fx: { file: 6, career: 6, rest: -6 },
