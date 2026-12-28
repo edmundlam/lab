@@ -88,13 +88,14 @@ const bad = (m) => { problems.push(m); console.log("  PROBLEM: " + m); };
 const CHECKS = {
   // A missing image under file:// logs net::ERR, which the console filter drops, so check the pixels arrived.
   async "card-prop"(page, label) {
-    const imgs = () => page.evaluate(() => [...document.querySelectorAll(".portrait img, #gloss img")].map((i) => ({ w: i.naturalWidth, alt: i.alt })));
-    const card = await imgs();
-    if (card.length !== 2 || card.some((i) => i.w !== 48)) bad(`${label}: the portrait and its prop did not both load (${JSON.stringify(card)})`);
-    if (!card[0] || !card[0].alt || card[1].alt !== "") bad(`${label}: the face needs the character's name as alt and the prop an empty alt`);
+    const imgs = (sel) => page.evaluate((sel) => [...document.querySelectorAll(sel)].map((i) => ({ w: i.naturalWidth, alt: i.alt })), sel);
+    const loaded = (list, alts) => list.every((i) => i.w === 48) && JSON.stringify(list.map((i) => i.alt)) === JSON.stringify(alts);
+    const name = await page.textContent(".cast .gl").then((t) => t.replace(/ \(.*\)$/, ""));
+    const card = await imgs(".portrait img");
+    if (!loaded(card, [name, ""])) bad(`${label}: the face (alt "${name}") and its prop (alt "") did not both load (${JSON.stringify(card)})`);
     await page.click(".cast .gl"); await page.waitForSelector("#gloss .face");
-    const note = (await imgs()).slice(2);
-    if (note.length !== 1 || note[0].w !== 48 || note[0].alt !== card[0].alt) bad(`${label}: the cast note does not show the plain face (${JSON.stringify(note)})`);
+    const note = await imgs("#gloss img");
+    if (!loaded(note, [name])) bad(`${label}: the cast note does not show the plain face (${JSON.stringify(note)})`);
     await page.screenshot({ path: path.join(OUT, `${label.replace("@", "-")}-note.png`), fullPage: true });
     await page.keyboard.press("Escape");
   },

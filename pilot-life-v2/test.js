@@ -7,7 +7,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const { spawnSync } = require("node:child_process");
 const { createEngine } = require("./engine.js");
-const { lintContent } = require("./lint.js");
+const { lintContent, hasArtOnDisk } = require("./lint.js");
 const { parseMove, formatMove } = require("./moves.js");
 const U = require("./rules.js");
 const R = require("./rng.js");
@@ -189,7 +189,7 @@ test("cast: roles bind per level, fill text slots, set met_ flags and move regar
   assert.equal(s.cast.captain, "cpt_moreau");
   s = drive(e, s, { stop: (x) => e.getView(x).screen.beat === "air" });
   assert.match(e.getView(s).screen.text, /Capt\. Moreau has a friend/);
-  assert.deepEqual(e.getView(s).screen.cast, { id: "cpt_moreau", name: "Capt. Moreau", role: "captain", blurb: "Loud." });
+  assert.deepEqual(e.getView(s).screen.cast, { name: "Capt. Moreau", role: "captain", blurb: "Loud.", face: "art/cast/cpt_moreau.png" });
   s = e.act(s, { t: "choose", i: 1 }).state;
   assert.equal(s.flags.met_cpt_moreau, true);
   assert.equal(s.regard.cpt_moreau, -1);
@@ -576,7 +576,7 @@ const contentFile = path.join(__dirname, "content", "index.js");
 
 test("real content lints clean and a seeded smoke run reaches an ending", { skip: fs.existsSync(contentFile) ? false : "content/index.js not present yet" }, () => {
   const CONTENT = require(contentFile);
-  assert.deepEqual(lintContent(CONTENT, { hasArt: (p) => fs.existsSync(path.join(__dirname, p)) }), []);
+  assert.deepEqual(lintContent(CONTENT, { hasArt: hasArtOnDisk }), []);
   const e = createEngine(CONTENT);
   for (let seed = 0; seed < 20; seed++) {
     let s = e.newGame("smoke" + seed);
