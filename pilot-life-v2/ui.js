@@ -35,7 +35,7 @@
   const yearsBucket = (n) => (n < 10 ? "<10" : n < 20 ? "10-19" : n < 30 ? "20-29" : "30+");
 
   const ABS = P.CONTENT.tuning.absurdity, MODES = P.CONTENT.tuning.modes, MODE0 = P.CONTENT.tuning.defaultMode;
-  const G = { seed: "", abs: ABS.default, mode: MODE0, moves: [], sandbox: false, state: null, view: null, prev: null, bid: {}, pick: null, result: null, tripEnd: null, newBest: false, bestBefore: 0, book: null, slip: null, watch: null, timers: [] };
+  const G = { seed: "", abs: ABS.default, mode: MODE0, moves: [], sandbox: false, title: false, state: null, view: null, prev: null, bid: {}, pick: null, result: null, tripEnd: null, newBest: false, bestBefore: 0, book: null, slip: null, watch: null, timers: [] };
   const randomSeed = () => String(Math.floor(Math.random() * 1e6));
   const parseAbs = (x) => (ABS.levels.some((l) => String(l.id) === String(x)) ? Number(x) : null);
   // An old save has no mode and plays as the default; an unknown one does too, like an unknown absurdity.
@@ -328,19 +328,25 @@
           h("a", { class: "replay", href: link, text: "REPLAY LINK" }))),
       G.slip ? endorsementSlips(G.slip) : null,
       h("div", { class: "row" }, h("button", { class: "go", type: "button", text: "NEW RUN", onclick: async () => (await okToReplaceSave()) && doAct(act((a) => a.t === "next")) }),
-        h("button", { class: "ghost", type: "button", "aria-haspopup": "dialog", text: "ENDORSEMENTS", onclick: endorsementList })),
+        h("button", { class: "ghost", type: "button", "aria-haspopup": "dialog", text: "ENDORSEMENTS", onclick: endorsementList }),
+        h("button", { class: "ghost", type: "button", text: "MENU", onclick: toMenu })),
     ];
   }
   const MONTHS = "JAN FEB MAR APR MAY JUN JUL AUG SEP OCT NOV DEC".split(" ");
   const dateText = (on) => { const [y, m, d] = on.split("-").map(Number); return `${d} ${MONTHS[m - 1]} ${y}`; };
+  /** Opens #dlg titled `title` over `body`, with a CLOSE button that takes focus. */
+  function showDialog(title, ...body) {
+    const d = $("#dlg"), close = h("button", { class: "go", type: "button", text: "CLOSE", onclick: () => d.close() });
+    d.replaceChildren(h("h2", { id: "dlgT", text: title }), ...body, h("div", { class: "row" }, close));
+    d.returnValue = "";
+    d.showModal(); close.focus();
+  }
   function endorsementList() {
-    const d = $("#dlg"), list = EN.listOf(G.book), close = h("button", { class: "go", type: "button", text: "CLOSE", onclick: () => d.close() });
+    const list = EN.listOf(G.book);
     const entry = (x) => h("li", { class: x.on ? "got" : "" }, x.classified
       ? [h("b", { text: "CLASSIFIED" }), h("span", { class: "x", text: "Safety is aware." })]
       : [h("b", { text: x.name.toUpperCase() }), h("span", { class: "x", text: x.text }), h("span", { class: "on", text: x.on ? "ENDORSED " + dateText(x.on) : x.progress ? `${x.progress[0]} OF ${x.progress[1]}` : "NOT YET" })]);
-    d.replaceChildren(h("h2", { id: "dlgT", text: `ENDORSEMENTS ${list.filter((x) => x.on).length} OF ${list.length}` }), h("ul", { class: "endorsements" }, list.map(entry)), h("div", { class: "row" }, close));
-    d.returnValue = "";
-    d.showModal(); close.focus();
+    showDialog(`ENDORSEMENTS ${list.filter((x) => x.on).length} OF ${list.length}`, h("ul", { class: "endorsements" }, list.map(entry)));
   }
   // Under the boarding pass one printer feeds a slip for each endorsement this career earned, at the PRINT pace, once.
   // It starts when the printer scrolls into view, since on a phone it sits below the pass. A tap on the paper prints the rest at once; a re-render shows them printed.
@@ -352,6 +358,50 @@
     if (!printer.printing || slip.printed) printer.finish(false); else { G.watch = watch; watch.observe(printer.prt); }
     return printer.prt;
   }
+  // The title screen sits over the saved run: CONTINUE shows it, NEW GAME replaces it (asking first when it is in progress).
+  const runInProgress = () => G.moves.length > 0 && G.view.screen.kind !== "end";
+  const leaveTitle = () => { G.title = false; render(); };
+  function toMenu() {
+    // A replay is not the player's run, so the menu reloads the page onto their own save.
+    if (G.sandbox) return location.assign(location.pathname);
+    G.title = true; render();
+  }
+  async function newGame() {
+    if (!G.moves.length) return leaveTitle();
+    if (runInProgress() && !(await ask("Abandon your run in progress and start a new one?", "ABANDON RUN"))) return;
+    startFresh(randomSeed(), G.abs, G.mode); leaveTitle();
+  }
+  function title() {
+    const best = store.get("best", 0), menu = [
+      runInProgress() && ["CONTINUE", leaveTitle],
+      ["NEW GAME", newGame],
+      ["HOW TO PLAY", () => showDialog("HOW TO PLAY", ...P.gloss.HOW_TO_PLAY.map((t) => h("p", { text: t }))), "dialog"],
+      ["ENDORSEMENTS", endorsementList, "dialog"],
+      ["SETTINGS", settingsDialog, "dialog"],
+      ["ABOUT", aboutDialog, "dialog"],
+    ].filter(Boolean);
+    return [
+      h("picture", { class: "cover" }, h("source", { media: "(min-width:641px)", srcset: "art/pilot-life-og-1200x630.png", width: 1200, height: 630 }),
+        h("img", { src: "art/pilot-life-square-1080.png", width: 1080, height: 1080, alt: "Pixel art: a small jet climbing away over a runway toward a setting sun, under the title PILOT LIFE" })),
+      h("h1", { class: "scr", id: "ttl", tabindex: "-1" }, h("span", { class: "sr", text: "Pilot Life 2: " }), "FIFTEEN TRIPS"),
+      G.book.careers ? h("p", { class: "stats", text: `BEST ${best} · ENDINGS ${EN.distinctEndings(G.book)} OF ${P.CONTENT.endings.length} · CAREERS ${G.book.careers}` }) : null,
+      h("div", { class: "opts menu" }, menu.map(([label, onclick, popup], i) => h("button", { class: "opt", type: "button", "data-i": i, onclick, "aria-haspopup": popup },
+        h("span", { class: "k", "aria-hidden": "true", text: String(i + 1) }), h("span", { class: "t", text: label })))),
+    ];
+  }
+  function settingsDialog() {
+    const seg = h("div", { class: "seg", role: "group", "aria-labelledby": "printl" }, PRINTS.map((p) => h("button", { type: "button", "data-print": p, "aria-pressed": String(S.print === p), text: p.toUpperCase(), onclick: () => {
+      setPrint(p); render(true);
+      for (const b of seg.children) b.setAttribute("aria-pressed", String(b.dataset.print === p));
+    } })));
+    showDialog("SETTINGS", h("div", { class: "field" }, h("span", { class: "dim", id: "printl", text: "PRINT" }), seg),
+      h("p", { class: "sub", text: "How fast result slips print. FAST is quicker, OFF shows each slip at once. PRINT in the top bar changes it too." }));
+  }
+  function aboutDialog() {
+    showDialog("ABOUT", h("p", { text: "Pilot Life 2: Fifteen Trips. A game by Edmund Lam." }),
+      h("p", {}, h("a", { href: "https://edmundlam.github.io/", text: "edmundlam.github.io" }), " · ", h("a", { href: "https://edmundlam.github.io/lab/", text: "More from the lab" })),
+      h("p", { class: "dim", text: `Version ${VER || "local"}` }));
+  }
   const SCREENS = { setup, card, check, crossroads, bid, end };
 
   function replayLink() {
@@ -359,31 +409,31 @@
     return `${base}?seed=${encodeURIComponent(G.seed)}&abs=${G.abs}&mode=${G.mode}&v=${encodeURIComponent(VER)}&moves=${encodeURIComponent(G.moves.join("; "))}`;
   }
 
+  /** True while a result slip or TRIP ENDS is the screen, where Enter means CONTINUE. */
+  const onSlip = () => !G.title && !!(G.result || G.tripEnd);
   function render(keepFocus) {
     const v = G.view, sc = v.screen;
     G.timers.forEach(clearTimeout); G.timers = [];
     if (G.watch) { G.watch.disconnect(); G.watch = null; }
-    renderHeader();
-    $("#screen").replaceChildren(...(G.result ? result(G.result) : G.tripEnd ? tripEnds() : SCREENS[sc.kind](sc)).filter(Boolean));
+    if (G.title) $("#hdr").hidden = true; else renderHeader();
+    $("#screen").replaceChildren(...(G.title ? title() : G.result ? result(G.result) : G.tripEnd ? tripEnds() : SCREENS[sc.kind](sc)).filter(Boolean));
+    $("#btnMenu").hidden = G.title;
     $("#seedline").textContent = `SEED ${G.seed} · ABS ${G.abs} · ${MODES[G.mode].name}`;
     $("#btnPrint").textContent = "PRINT: " + S.print.toUpperCase();
     $("#banner").hidden = !G.sandbox;
     if (G.sandbox) $("#banner").replaceChildren("REPLAY of seed " + G.seed + ". Your saved run is untouched. ", h("a", { href: location.href.split(/[?#]/)[0], text: "PLAY YOUR OWN" }));
-    if (!keepFocus) { const t = $(G.result || G.tripEnd ? "#cont" : "#ttl"); if (t) t.focus({ preventScroll: false }); }
+    if (!keepFocus) { const t = $(onSlip() ? "#cont" : "#ttl"); if (t) t.focus({ preventScroll: false }); }
   }
 
   $("#btnGloss").onclick = gloss.glossaryDialog;
-  $("#btnPrint").onclick = () => { if (G.result) G.result.done = true; if (G.slip) G.slip.printed = true; S.print = PRINTS[(PRINTS.indexOf(S.print) + 1) % PRINTS.length]; store.set("settings", S); render(false); };
-  $("#btnNew").onclick = async () => {
-    const mid = G.moves.length && (G.view.screen.kind !== "end" || G.result);
-    if (G.sandbox ? !(await okToReplaceSave()) : mid && !(await ask("Abandon this run and start a new one?", "ABANDON RUN"))) return;
-    history.replaceState(null, "", location.pathname);
-    startFresh(randomSeed(), G.abs); render();
-  };
+  // A slip already printing finishes at once rather than restarting at the new pace.
+  function setPrint(p) { if (G.result) G.result.done = true; if (G.slip) G.slip.printed = true; S.print = p; store.set("settings", S); }
+  $("#btnPrint").onclick = () => { setPrint(PRINTS[(PRINTS.indexOf(S.print) + 1) % PRINTS.length]); render(false); };
+  $("#btnMenu").onclick = toMenu;
   document.addEventListener("keydown", (ev) => {
-    if ((G.result || G.tripEnd) && ev.key === "Enter" && ev.repeat) return ev.preventDefault();
+    if (onSlip() && ev.key === "Enter" && ev.repeat) return ev.preventDefault();
     if (ev.ctrlKey || ev.metaKey || ev.altKey || ev.isComposing || ev.defaultPrevented || ev.target.matches("input") || $("#dlg").open || !$("#gloss").hidden) return;
-    if ((G.result || G.tripEnd) && ev.key === "Enter" && !ev.target.matches("button,a,[role=button]")) { ev.preventDefault(); $("#cont").click(); return; }
+    if (onSlip() && ev.key === "Enter" && !ev.target.matches("button,a,[role=button]")) { ev.preventDefault(); $("#cont").click(); return; }
     if (!/^[1-9]$/.test(ev.key)) return;
     const b = document.querySelector(`#screen .opt[data-i="${Number(ev.key) - 1}"]`);
     if (b) b.click();
@@ -420,6 +470,8 @@
       try { if (saved.v !== VER) throw new Error("another content version"); load(saved.seed, parseAbs(saved.absurdity) || ABS.default, parseMode(saved.mode), saved.moves || [], false); }
       catch (e) { store.set("save.broken", saved); startFresh(randomSeed(), ABS.default, MODE0); notice = "Your saved run no longer matches the game, so a new run has started."; }
     } else startFresh(randomSeed(), qAbs || ABS.default, qMode);
+    // A link opens its run directly; every other visit starts on the title screen.
+    G.title = !q.get("seed");
     render();
     if (notice) flash(notice);
   }

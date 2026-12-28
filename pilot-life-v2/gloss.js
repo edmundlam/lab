@@ -35,6 +35,16 @@
     fdm: { title: "Flight data monitoring", text: "The airline reads the flight recorder for anything the crew did not report.", match: ["Flight Data Monitoring", "FLIGHT DATA MONITORING"] },
     upgrade: { title: "Upgrade check", text: "The command course for promotion to captain: a simulator check from the left seat, then line training and a final line check. Your odds depend on your skill and the choices you make during it.", match: ["upgrade", "command upgrade", "COMMAND UPGRADE"] },
   };
+  // HOW TO PLAY on the title screen, one paragraph a line. Draft copy for the author to rewrite.
+  const HOW_TO_PLAY = [
+    "You fly fifteen trips, from age 30 to retirement at 60. Each trip adds two years, and YEARS flown is your score.",
+    "Before the first trip you pick a background and a home life. ABSURDITY sets how strange the cards get. TRIP sets how many cards each trip deals.",
+    "Five meters ride along: REST, HOME, FRIENDS, FILE and MORALE. They drain a little every trip and cards move them. A run ends when REST, FILE or MORALE reaches 0. HOME and FRIENDS go OUT for good instead.",
+    "A card gives you options. Pick one with its number key or a tap. The dots under an option show which meters it touches and how hard. A meter kept high turns on its perk, marked with a star.",
+    "Every few trips you make roster requests: a route, and one meter to protect. Seniority and FILE decide your odds.",
+    "CAREER fills as the years go by. At 100 a crossroads opens: take the next move or stay put. The road to captain runs through a three-part upgrade check.",
+    "Tap any dotted word for a short explanation. GLOSSARY in the top bar lists them all.",
+  ];
   const labelKey = (label) => Object.keys(GLOSSARY).find((k) => GLOSSARY[k].title.toUpperCase() === label);
   const esc = (x) => x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
   const FORM = {};
@@ -83,7 +93,7 @@
     return { rich, term, labelTerm, noteTerm, glossaryDialog, close };
   }
 
-  const api = { GLOSSARY, labelKey, createGloss };
+  const api = { GLOSSARY, HOW_TO_PLAY, labelKey, createGloss };
   if (typeof module === "object" && module.exports) module.exports = api;
   else (globalThis.PL2 = globalThis.PL2 || {}).gloss = api;
 })();
