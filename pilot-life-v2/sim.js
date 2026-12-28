@@ -29,7 +29,12 @@ function best(acts, ctx, score) {
   return pickRandom(tied, ctx);
 }
 // The option as it plays in this mode: `fx` is the effect choosing it applies (scaled in FULL TRIP).
-const optOf = (ctx, a) => { const o = V.visible(ctx.content, ctx.state, V.current(ctx.content, ctx.state).list)[a.i].o; return { ...o, fx: V.optionFx(ctx.content, ctx.state, o) }; };
+// A risk adds its effect times its odds, so an oracle policy weighs a gamble by its expected value.
+const optOf = (ctx, a) => {
+  const o = V.visible(ctx.content, ctx.state, V.current(ctx.content, ctx.state).list)[a.i].o, fx = { ...V.optionFx(ctx.content, ctx.state, o) };
+  if (o.risk) for (const [k, d] of Object.entries(V.riskFx(ctx.content, ctx.state, o))) if (typeof d === "number") fx[k] = (fx[k] || 0) + o.risk.p * d;
+  return { ...o, fx };
+};
 const after = (ctx, o) => Object.fromEntries(BAL.map((m) => [m, ctx.state.out[m] ? 100 : clamp100(ctx.state.meters[m] + (o.fx[m] || 0))]));
 const lowestOpen = (view) => view.header.meters.filter((m) => BAL.includes(m.id) && !m.out).sort((a, b) => a.value - b.value)[0].id;
 const fx = (o, m) => o.fx[m] || 0;

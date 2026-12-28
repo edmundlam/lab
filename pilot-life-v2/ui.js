@@ -101,13 +101,14 @@
       : action.t === "bid" ? `${name(sc.routes, action.route)}, ${name(sc.priorities, action.priority)}` : null;
     if (sc.kind === "bid") [outcome, beats] = [[beats[0].text, ...outcome], beats.slice(1)];
     const title = { card: sc.title, check: `UPGRADE CHECK ${sc.step}/3`, crossroads: sc.title || "CROSSROADS", bid: "ROSTER REQUESTS" }[sc.kind];
-    return { kick: picked ? `${title}: ${picked}` : title, outcome, beats, done: false };
+    const rolled = v.risk && sc.options && sc.options.find((o) => o.i === action.i).risk;
+    return { kick: picked ? `${title}: ${picked}` : title, outcome, beats, done: false, ...(rolled ? { risk: { ...v.risk, odds: rolled.odds.label } } : {}) };
   }
   const act = (pred) => G.view.actions.find(pred);
   const chooseAction = (i) => act((a) => a.t === "choose" && a.i === i);
   function flash(msg) { const e = $("#screen").appendChild(h("p", { class: "err", role: "alert", text: msg })); setTimeout(() => e.remove(), 4000); }
 
-  const HOLD_MS = 300;
+  const HOLD_MS = 300, RISK_PAUSE_MS = 700;
   const dots = (n) => "●".repeat(n) + "○".repeat(3 - n);
 
   // Ten cells. The changed span is coloured, at least one cell so a 1-point change shows: green filled for a gain, red hollow for a loss, so the filled cells always match the value.
@@ -163,8 +164,10 @@
       if (done) return;
       const { at, total } = P.printer.plan(lines.length, pace);
       head.classList.add("on");
-      lines.forEach((p, i) => later(() => (p.hidden = false), at[i]));
-      later(() => finish(), total);
+      // A line marked data-pause holds the paper a beat before the next one prints: the suspense of a risk roll.
+      let shift = 0;
+      lines.forEach((p, i) => { later(() => (p.hidden = false), at[i] + shift); if (p.dataset.pause) shift += RISK_PAUSE_MS; });
+      later(() => finish(), total + shift);
     };
     if (pace) { lines.forEach((p) => (p.hidden = true)); prt.classList.add("printing"); prt.addEventListener("click", () => finish()); }
     return { prt, start, finish, printing: !!pace };
@@ -173,7 +176,10 @@
   // The result page: the choice's slip feeds out of the line printer one line at a time, then CONTINUE goes on to the next screen.
   // SKIP (the button, Enter or a tap on the paper) prints the rest at once. A slip that finished once (`r.done`) re-renders finished.
   function result(r) {
-    const lines = [h("p", { class: "kick", text: r.kick }), ...r.outcome.map((l) => h("p", { class: "out", text: l })), ...r.beats.flatMap((b) => [b.tag && h("p", { class: "src", text: b.tag }), h("p", { class: "dim", text: b.text })].filter(Boolean))];
+    // A risk roll: the lines up to the roll print, a pause, then the verdict, either the risk text in red or a CLOSE CALL stamp.
+    const rk = r.risk, hit = rk && rk.hit, plain = hit ? r.outcome.filter((_, i) => i !== rk.at) : r.outcome;
+    const roll = rk ? [h("p", { class: "roll", "data-pause": "1", text: `RISK: ${rk.odds}. ROLLING...` }), hit ? h("p", { class: "out risk-hit", text: r.outcome[rk.at] }) : h("p", { class: "stampline" }, h("span", { class: "stamp ok", text: "CLOSE CALL" }))] : [];
+    const lines = [h("p", { class: "kick", text: r.kick }), ...plain.map((l) => h("p", { class: "out", text: l })), ...roll, ...r.beats.flatMap((b) => [b.tag && h("p", { class: "src", text: b.tag }), h("p", { class: "dim", text: b.text })].filter(Boolean))];
     let done = false, held = () => false;
     const btn = h("button", { class: "go", id: "cont", type: "button", text: "SKIP [ENTER]", onclick: () => { if (!done) return printer.finish(); if (held()) return; G.result = null; G.prev = null; render(); } });
     const printer = linePrinter([h("div", { class: "paper receipt" }, lines), h("div", { class: "tear" })], lines, (fromSkip) => { btn.textContent = "CONTINUE [ENTER]"; done = r.done = true; if (fromSkip) held = holdClick(); });
@@ -213,6 +219,7 @@
       return h("button", { class: "opt" + (ok ? "" : " locked"), type: "button", "aria-disabled": ok ? null : "true", "data-i": o.i, onclick: () => (ok ? onPick(o) : o.label === "Stay and fly anyway" && G.lockedTaps++) },
         h("span", { class: "k", "aria-hidden": "true", text: String(o.i + 1) }), h("span", { class: "t", text: o.label }),
         dotsRow(o.dots, o.signs),
+        o.risk ? h("span", { class: "x risk" }, h("span", { class: "rl", text: "RISK: " + o.risk.odds.label }), " ", dotsRow(o.risk.dots, o.risk.signs)) : null,
         o.danger ? h("span", { class: "x danger", text: "⚠ This could end your career." }) : null,
         o.ends === "retire" ? h("span", { class: "x danger", "data-ends": "retire" }, h("span", { "aria-hidden": "true", text: "⚠ " }), "Ends your flying career", h("span", { class: "sr", text: ". Choosing this retires you from flying and ends the run." })) : null,
         o.locked ? h("span", { class: "x", text: "LOCKED: " + o.locked }) : null);

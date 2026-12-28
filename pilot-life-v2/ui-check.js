@@ -43,7 +43,15 @@ const SCENARIOS = {
   "strip-full": (v) => v.screen.kind === "card" && v.screen.beat === "ground" && v.screen.beatsDone.length === 2,
   "result-keys": (v, s) => SCENARIOS.result(v, s) && !E.getView(E.act(s, firstChoice(v)).state).tripEnd,
   "result-print": (v, s) => SCENARIOS.result(v, s),
+  "card-risk": (v) => v.screen.kind === "card" && v.screen.options.some((o) => o.risk && !o.locked),
+  "result-risk-hit": (v, s) => riskRolls(v, s) === true,
+  "result-risk-miss": (v, s) => riskRolls(v, s) === false,
   "card-prop": (v) => v.screen.kind === "card" && v.screen.cast && v.screen.cast.prop,
+};
+// What a card's first open risk option rolls when picked: true (it bites), false (close call), or null (no such option).
+const riskRolls = (v, s) => {
+  const o = v.screen.kind === "card" && v.screen.options.find((x) => x.risk && !x.locked);
+  return o ? E.getView(E.act(s, { t: "choose", i: o.i }).state).risk.hit : null;
 };
 // Scenarios played with a print setting other than "off".
 const PRINT = { "result-print": "normal" };
@@ -65,12 +73,13 @@ async function playToEnd(page) {
 }
 async function submitBid(page) { await page.click("#screen [aria-labelledby=g-route] [data-id]"); await page.click("#screen [aria-labelledby=g-priority] [data-id]"); await page.click("#confirm"); }
 const clickOption = (page) => page.click("#screen .opt:not(.locked)");
+const clickRisk = (page) => page.click("#screen .opt:has(.risk):not(.locked)");
 const CLICKS = { "setup-picked": (page) => page.click("#screen .opt >> nth=2"), "trip-ends": async (page) => {
     await clickOption(page); await page.waitForSelector("#cont");
     if (/TRIP ENDS/.test(await page.textContent(".receipt"))) bad("trip-ends: the result slip still lists trip-end changes");
     await page.screenshot({ path: path.join(OUT, "trip-ends-slip.png"), fullPage: true });
     await page.click("#cont");
-  }, "result": clickOption, "result-keys": clickOption, "result-print": clickOption, "result-long": clickOption, "result-bid": submitBid };
+  }, "result-risk-hit": clickRisk, "result-risk-miss": clickRisk, "result": clickOption, "result-keys": clickOption, "result-print": clickOption, "result-long": clickOption, "result-bid": submitBid };
 // Long haul needs the A350 move at a crossroads, which random play rarely survives to: steer toward it and away from danger.
 const towardLong = (v) => {
   const opt = (a) => v.screen.options.find((o) => o.i === a.i);
@@ -197,6 +206,14 @@ const CHECKS = {
     if ((await title()) === "RESULT") bad(`${label}: Enter after GOT IT on the YEARS note reopens it instead of continuing`);
     const deltas = await page.evaluate(() => document.querySelectorAll("#hdr .bar .d").length);
     if (!["RESULT", "TRIP ENDS"].includes(await title()) && deltas) bad(`${label}: the slip's meter changes carry over to ${await title()}`);
+  },
+  async "result-risk-hit"(page, label) {
+    if (!(await page.$(".receipt .risk-hit"))) bad(`${label}: a risk that bit prints no red risk line on the slip`);
+    if (await page.$(".receipt .stamp")) bad(`${label}: a risk that bit still shows CLOSE CALL`);
+  },
+  async "result-risk-miss"(page, label) {
+    if (!/CLOSE CALL/.test(await page.textContent(".receipt"))) bad(`${label}: a risk that missed shows no CLOSE CALL stamp`);
+    if (await page.$(".receipt .risk-hit")) bad(`${label}: a risk that missed still prints the risk line`);
   },
   async "result-print"(page, label) {
     const title = () => page.evaluate(() => document.querySelector("#ttl")?.textContent);

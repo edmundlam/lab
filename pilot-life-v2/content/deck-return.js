@@ -28,7 +28,9 @@
     { id: "ret_two_more_hours", beat: "return", title: "TWO MORE HOURS", cast: "captain", when: { level: FO_LEVELS },
       text: "Heraklion, 34 degrees, 180 boarded, and the delay will take you into commander's discretion. {captain.name} asks how you feel about two more hours.",
       options: [
-        { label: "\"Fine\"", fx: { rest: -10, file: -3, career: 8, regard: { captain: 1 } },
+        { label: "\"Fine\"", fx: { rest: -7, file: -3, career: 8, regard: { captain: 1 } },
+          risk: { p: 0.35, fx: { rest: -8, morale: -4 },
+            out: "Hour thirteen is a go-around, flown on habit. The captain does not mention it, which is how you know." },
           out: "It is not fine by hour twelve. The discretion report goes in at hour fourteen with both your names on it. Yours is next to the word \"fine\"." },
         { label: "\"I'm fatigued\"", fx: { rest: 5, file: 2, home: -4, career: -2, regard: { captain: 1 } },
           out: "{captain.name} refuses for you both, with visible relief. They were waiting for someone to say it. You nightstop in Heraklion, get home a day late, and ops counts the cancelled rotation." }
@@ -37,7 +39,9 @@
     { id: "ret_discretion", beat: "return", title: "COMMANDER'S DISCRETION", cast: "crewing", when: { level: ["captain"] },
       text: "Your inbound reached Bari ninety minutes late, and the sector home now ends past your maximum FDP. {crewing.name} asks for commander's discretion: two more hours, \"if you're comfortable\". Crewing is comfortable. Crewing is at home.",
       options: [
-        { label: "Extend, after asking the crew", fx: { rest: -10, file: 2, career: 6, regard: { crewing: 1 } },
+        { label: "Extend, after asking the crew", fx: { rest: -7, file: 3, career: 6, regard: { crewing: 1 } },
+          risk: { p: 0.35, fx: { rest: -8, file: -4 },
+            out: "Nobody asked the crew in writing. The crew remember it as an order." },
           out: "The crew agree, some of them out loud. You file the discretion report from the crew room at 02:40." },
         { label: "Refuse", fx: { rest: 5, file: -3, regard: { crewing: -1 } },
           out: "{crewing.name} finds a standby crew, and a tone of voice." }
@@ -49,6 +53,8 @@
         { label: "Declare minimum fuel and divert", fx: { rest: -6, home: -5, skill: 2, file: 4 },
           out: "You land in Brussels with your reserve intact and 180 people who wanted Paris." },
         { label: "One more lap", fx: { career: 8, rest: -4, morale: -4 },
+          risk: { p: 0.3, fx: { file: -6, rest: -3 },
+            out: "The landing fuel is read aloud at the debrief. It is a small number." },
           out: "The approach comes on the last lap. FDM flags the fuel, and the gatekeeper rings to ask about it, in minutes." }
       ] },
 
@@ -75,7 +81,9 @@
       options: [
         { label: "Apologise with airport flowers", fx: { home: -4, morale: -3 },
           out: "The flowers still have the price on. Whoever receives them reads it aloud." },
-        { label: "Pretend you knew", fx: { home: -8, rest: 3, morale: -2 },
+        { label: "Pretend you knew", fx: { home: -4, rest: 3, morale: -2 },
+          risk: { p: 0.4, fx: { home: -8 },
+            out: "She knew. She has known since the airport. There is a list." },
           out: "Everyone pretends to believe you, which is worse." },
         { label: "Buy a weekday pill organiser", fx: { morale: 5, home: -4, rest: -2, flag: ["organiser"] },
           out: "It holds no pills. It is the only thing in your house that knows it is Thursday." }
