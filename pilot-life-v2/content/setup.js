@@ -12,7 +12,7 @@
     backgrounds: [
       {
         id: "cadet", name: "Bonded Cadet",
-        blurb: "{airline} paid for your training, and {airline} remembers. Your file starts clean and supervised.",
+        blurb: "{airline} paid for your training and placed you at {sister}, its sister airline, until it has a seat for you. {airline} remembers. Your file starts clean and supervised.",
         start: { file: 10, morale: -5 }, seniority: 12, skill: 42, flags: ["bonded"],
         perks: { file: { threshold: 65 } }
       },

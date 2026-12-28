@@ -21,8 +21,8 @@
       blurb: "Twenty-two years in the forward galley, which she considers hers. Custodian of a disputed rubber chicken." },
     { id: "crw_gerald", role: "crewing", name: "Gerald in Crewing", levels: ALL, regard: 0,
       blurb: "Remembers when the roster was a whiteboard and preferred it. Guards the good biscuits." },
-    { id: "chf_duval", role: "chief", name: "Cdt. Duval, Chief Pilot", levels: ALL, regard: 0,
-      blurb: "Reads every report personally and replies to none of them. Has a framed photo of a fuel graph." },
+    { id: "chf_duval", role: "chief", name: "Cdt. Duval", levels: ALL, regard: 0,
+      blurb: "Chief Pilot. Reads every report personally and replies to none of them. Has a framed photo of a fuel graph." },
     { id: "exm_hollis", role: "examiner", name: "Dr Hollis", levels: ALL, regard: 0,
       blurb: "Examiner. The doctorate is in human factors, and you are a human factor. Says \"interesting\" in five tones." },
 

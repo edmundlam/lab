@@ -169,11 +169,11 @@
         { label: "Move into the crash pad", fx: { home: -20, rest: 4, morale: -6 },
           out: "You take a bag and the crash pad's last bunk. The fridge contains a lime." }
       ] },
-    // A lie told to Safety, caught later. Planted by the lie options above 2-5 trips out, so a lie told late may outlast the career. One catch is pending at a time, so doubling down costs FILE enough to end a run on its own pressure.
+    // A lie told to Safety, caught later. Either answer sets skeleton_hit, so a release that follows ends in The Filing Cabinet. Planted by the lie options above 2-5 trips out, so a lie told late may outlast the career. One catch is pending at a time, so doubling down costs FILE enough to end a run on its own pressure.
     { id: "skel_caught", beat: "skeleton", title: "THE SECOND LOOK", cast: "chief",
       text: "Safety has reopened an old file of yours. The story you gave them has not survived contact with the flight data. {chief.name} has the printout and a fresh pen.",
       options: [
-        { label: "Come clean now", fx: { file: -10, morale: -4 },
+        { label: "Come clean now", fx: { file: -10, morale: -4, flag: ["skeleton_hit"] },
           out: "You tell the true version. {chief.name} writes it down without comment, which is worse than comment." },
         { label: "Double down", fx: { file: -20, morale: 3, flag: ["skeleton_hit"] },
           out: "You tell the same story, slower. The flight data tells a different one, and the data does not get tired." }

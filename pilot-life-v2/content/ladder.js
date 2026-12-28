@@ -60,8 +60,8 @@
         out: "The board's letter goes in the drawer. The roster has you flying again on Monday, and nobody mentions it." },
 
       { id: "stay", from: "*", stay: true, label: "Stay put for now",
-        fx: { rest: 8, home: 8, friends: 4, morale: -10 }, log: "Stayed put when the fleet office asked.",
-        out: "Somebody junior to you takes the move. You are home for dinner, rested, and the fleet office will ask again soon." }
+        fx: { rest: 8, home: 8, friends: 4, morale: -10 }, log: "Stayed put when a move was on offer.",
+        out: "Somebody junior to you takes the move. You are home for dinner, rested, and the offer will come round again soon." }
     ],
 
     // Routes for bid season. `when` limits who may bid it; Reserve has none, so the bid screen always has a pick.
