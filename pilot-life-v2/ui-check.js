@@ -248,6 +248,10 @@ async function main() {
     const book = await page.evaluate(() => JSON.parse(localStorage.getItem("pilotlife2.endorsements")));
     if (!book || Object.values(book.endings).reduce((a, b) => a + b, 0) !== 1) bad("endorsement book did not count the run's ending");
     if (!/ENDINGS 1 OF \d+/.test(await page.textContent(".pass .stub"))) bad("stub does not show ENDINGS 1 OF N");
+    await page.click("text=ENDORSEMENTS");
+    await pageChecks(page, "endorsement-list");
+    if (!/CLASSIFIED/.test(await page.textContent("#dlg[open]"))) bad("endorsement list did not open with its classified entries");
+    await page.keyboard.press("Escape");
     const link = await page.getAttribute(".replay", "href");
     const r2 = await ctx.newPage();
     await r2.goto(link);

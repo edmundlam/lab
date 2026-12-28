@@ -77,9 +77,9 @@
     if (!G.sandbox && sc.years > best) { store.set("best", sc.years); G.newBest = true; }
     track("run_end", { ending: sc.ending.id, cause: sc.cause, years: yearsBucket(sc.years), mode: G.mode });
     // A replay counts its ending on the stub, as BEST counts its years, but never writes the book or earns an endorsement.
-    const { book, fresh } = EN.record(G.book, G.state);
+    const { book, fresh } = EN.record(G.book, G.state, new Date().toLocaleDateString("en-CA"));
+    if (G.sandbox) { G.book = { ...book, earned: G.book.earned }; return; }
     G.book = book;
-    if (G.sandbox) return;
     store.set("endorsements", book);
     G.endorsed = fresh;
     for (const d of fresh) track("endorsement", { id: d.id });
@@ -305,8 +305,20 @@
           h("div", {}, h("span", { class: "lab", text: "SEED" }), h("div", { class: "seed", text: sc.seed })),
           h("a", { class: "replay", href: link, text: "REPLAY LINK" }))),
       ...G.endorsed.map(endorsementSlip),
-      h("div", { class: "row" }, h("button", { class: "go", type: "button", text: "NEW RUN", onclick: async () => (await okToReplaceSave()) && doAct(act((a) => a.t === "next")) })),
+      h("div", { class: "row" }, h("button", { class: "go", type: "button", text: "NEW RUN", onclick: async () => (await okToReplaceSave()) && doAct(act((a) => a.t === "next")) }),
+        h("button", { class: "ghost", type: "button", "aria-haspopup": "dialog", text: "ENDORSEMENTS", onclick: endorsementList })),
     ];
+  }
+  const MONTHS = "JAN FEB MAR APR MAY JUN JUL AUG SEP OCT NOV DEC".split(" ");
+  const dateText = (on) => { const [y, m, d] = on.split("-").map(Number); return `${d} ${MONTHS[m - 1]} ${y}`; };
+  function endorsementList() {
+    const d = $("#dlg"), list = EN.listOf(G.book), close = h("button", { class: "go", type: "button", text: "CLOSE", onclick: () => d.close() });
+    const entry = (x) => h("li", { class: x.on ? "got" : "" }, x.classified
+      ? [h("b", { text: "CLASSIFIED" }), h("span", { class: "x", text: "Safety is aware." })]
+      : [h("b", { text: x.name.toUpperCase() }), h("span", { class: "x", text: x.text }), h("span", { class: "on", text: x.on ? "ENDORSED " + dateText(x.on) : "NOT YET" })]);
+    d.replaceChildren(h("h2", { id: "dlgT", text: `ENDORSEMENTS ${list.filter((x) => x.on).length} OF ${list.length}` }), h("ul", { class: "endorsements" }, list.map(entry)), h("div", { class: "row" }, close));
+    d.returnValue = "";
+    d.showModal(); close.focus();
   }
   // The line printer feeds one slip under the boarding pass for each endorsement this career earned.
   const endorsementSlip = (d) => h("div", { class: "prt" }, printerHead(),
