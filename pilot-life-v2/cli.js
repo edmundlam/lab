@@ -3,6 +3,7 @@
 /* Stateless frontend: replays --moves from --seed, then prints the screen and the legal moves.
    node pilot-life-v2/cli.js --seed 42 --moves "bg cadet; home kids; bid short rest; c 1" [--abs 1-3] [--mode highlights|full] [--json] [--fixture] */
 const { createEngine } = require("./engine.js");
+const U = require("./rules.js");
 
 function parseArgs(argv) {
   const o = { moves: "", abs: undefined, mode: undefined, json: false, fixture: false };
@@ -27,7 +28,8 @@ function loadContent(useFixture) {
   }
 }
 
-const opt = (o) => ` ${o.i + 1}. ${o.label}${Object.keys(o.dots).length ? "  [" + Object.entries(o.dots).map(([m, n]) => m.toUpperCase().slice(0, 3) + (o.signs && o.signs[m] ? (o.signs[m] > 0 ? "▲" : "▼").repeat(n) : ".".repeat(n))).join(" ") + "]" : ""}${o.check ? "  <UPGRADE CHECK: " + o.odds.label + ">" : ""}${o.danger ? "  !DANGER: could end the run" : ""}${o.locked ? "  (LOCKED: " + o.locked + ")" : ""}`;
+const dotsText = (o) => Object.entries(o.dots).map(([m, n]) => m.toUpperCase().slice(0, 3) + U.dotGlyph(n, o.signs && o.signs[m], ".".repeat(n)).text).join(" ");
+const opt = (o) => ` ${o.i + 1}. ${o.label}${Object.keys(o.dots).length ? `  [${dotsText(o)}]` : ""}${o.check ? "  <UPGRADE CHECK: " + o.odds.label + ">" : ""}${o.danger ? "  !DANGER: could end the run" : ""}${o.locked ? "  (LOCKED: " + o.locked + ")" : ""}`;
 
 function body(v) {
   const sc = v.screen;
@@ -53,7 +55,7 @@ function frame(E, v, movesText) {
   const roster = h.roster ? ` | ${h.roster.route.toUpperCase()} · PROTECTING ${h.roster.priority.toUpperCase()}` : "";
   const legend = `(* perk on, ! low, SEN ${h.seniority.mostSenior} = most senior, DANGER = can end the run, ▲▼ = direction on career choices and low meters)`;
   // Same order as the browser: the card's result, the trip's beat lines, then TRIP ENDS.
-  const tripEnd = v.tripEnd ? ["~ TRIP ENDS: " + (Object.entries(v.tripEnd).map(([m, d]) => `${m} ${d > 0 ? "+" : ""}${d}`).join(", ") || "no change") + (v.perkFlips || []).map((f) => ` | perk ${f.on ? "on" : "lost"}: ${f.name}`).join("")] : [];
+  const tripEnd = v.tripEnd ? ["~ TRIP ENDS: " + (Object.entries(v.tripEnd).map(([m, d]) => `${m} ${U.signed(d)}`).join(", ") || "no change") + (v.perkFlips || []).map((f) => ` | perk ${f.on ? "on" : "lost"}: ${f.name}`).join("")] : [];
   return ["moves: " + movesText, ...v.outcome, ...v.beats.map((l) => "~ " + l), ...tripEnd, `Y${h.years} AGE ${h.age} | ${h.level.toUpperCase()}${roster} | SEN ${h.seniority.n} of ${h.seniority.of} | TRIP ${h.trip}`, m, legend, ...body(v), legalLine(E, v)].join("\n");
 }
 

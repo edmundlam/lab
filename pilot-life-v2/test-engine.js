@@ -162,7 +162,7 @@ test("a perk the trip-end drain switches off is named in perkFlips, and perks th
   assert.equal(e.getView(s).perkFlips, undefined);
   const t0 = s.trip;
   while (s.trip === t0) s = e.act(s, first(e, s)).state;
-  assert.deepEqual(e.getView(s).perkFlips, [{ id: "friends", name: "FRIENDS", on: false }]);
+  assert.deepEqual(e.getView(s).perkFlips, [{ id: "friends", name: "FRIENDS", on: false, text: "FRIENDS perk lost" }]);
 });
 
 test("a burner that goes out on the trip-end drain is not also reported as a lost perk", () => {

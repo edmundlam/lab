@@ -84,7 +84,7 @@
     }
   }
 
-  const signed = (n) => (n > 0 ? "+" : "") + n;
+  const signed = U.signed;
   const seniorityNo = (T, sen) => T.seniorityListSize - Math.round((sen / T.seniorityMax) * (T.seniorityListSize - 1));
   /** What picking setup entry `e` changes, as player-facing lines: meters, seniority, age, drain and perk differences against the state now.
    *  Skill is left out on purpose: it stays hidden. */
@@ -104,15 +104,12 @@
   function getView(content, s) {
     const T = content.tuning, ix = index(content), ph = s.phase;
     const fill = (t) => U.fillText(s, t, content);
-    /** Balance meters the header flags low (as headerOf does): their dots show direction on every option. */
-    const lowMeters = new Set(U.METERS.filter((id) => id !== "career" && s.meters[id] <= T.lowAt && !s.out[id]));
     const optView = (v) => {
       const fx = optionFx(content, s, v.o), dots = U.previewOf(fx, T);
       for (const b of U.LIFE) if (s.out[b]) delete dots[b];
       if (ph.kind === "check" && fx.check) dots.check = U.dotsFor(fx.check, T.check.pointDots);
       const careerDefining = ph.kind === "crossroads" || fx.retire;
-      const signs = {};
-      for (const m of Object.keys(dots)) if (m !== "check" && (careerDefining || lowMeters.has(m))) signs[m] = Math.sign(fx[m]);
+      const signs = Object.fromEntries(Object.keys(dots).filter((m) => m !== "check" && (careerDefining || lowMeters.has(m))).map((m) => [m, Math.sign(fx[m])]));
       return { i: v.i, label: fill(v.o.label), dots, ...(Object.keys(signs).length ? { signs } : {}), ...(v.locked ? { locked: fill(v.locked) } : {}), ...(endsRun(s, fx, T) ? { danger: true } : {}), ...(fx.retire ? { ends: "retire" } : {}) };
     };
     const headerOf = (s) => ({
@@ -126,6 +123,8 @@
       years: s.years, age: s.startAge + s.years, level: fill(ix.levels[s.level].name), trip: s.trip,
     });
     const header = headerOf(s);
+    /** Balance meters the header flags low and not out: their dots show direction on every option. */
+    const lowMeters = new Set(header.meters.filter((m) => m.low && !m.out).map((m) => m.id));
     let screen;
     if (ph.kind === "setup") {
       const list = ph.step === "background" ? content.setup.backgrounds : content.setup.homeSetups;
@@ -162,7 +161,7 @@
     }
     const tb = s.tripBefore, headerBefore = tb && headerOf({ ...s, meters: tb.meters, seniority: tb.seniority, moraleCap: tb.moraleCap, out: tb.out, years: tb.years, trip: tb.trip });
     // A burner that went out loses its perk too, but OUT on the bar already says so.
-    const perkFlips = headerBefore ? header.meters.filter((m, i) => !m.out && m.perk !== headerBefore.meters[i].perk).map((m) => ({ id: m.id, name: m.name, on: m.perk })) : [];
+    const perkFlips = headerBefore ? header.meters.filter((m, i) => !m.out && m.perk !== headerBefore.meters[i].perk).map((m) => ({ id: m.id, name: m.name, on: m.perk, text: `${m.name} perk ${m.perk ? "on" : "lost"}` })) : [];
     // Labels for the five beats on the route flown this trip; null before the first bid.
     const beatLabels = s.roster ? { ...content.lines.beatLabels[s.roster.route] } : null;
     return { header, outcome: s.outcome.slice(), beats: s.beats.slice(), beatOf: s.beatOf.slice(), tripEnd: s.tripEnd, ...(headerBefore ? { headerBefore } : {}), ...(perkFlips.length ? { perkFlips } : {}), beatLabels, screen, actions: legalActions(content, s) };

@@ -139,10 +139,9 @@
     const lines = [h("p", { class: "kick", text: r.kick }), ...r.outcome.map((l) => h("p", { class: "out", text: l })), ...r.beats.flatMap((b) => [b.tag && h("p", { class: "src", text: b.tag }), h("p", { class: "dim", text: b.text })].filter(Boolean))];
     const head = h("div", { class: "printer", "aria-hidden": "true" }, h("span", { class: "lbl", text: "CREWTRAK/87 LINE PRINTER" }), h("span", { class: "led" }), h("span", { class: "slot" }));
     const paper = h("div", { class: "paper receipt" }, lines), prt = h("div", { class: "prt" }, head, h("div", { class: "feed" }, paper, h("div", { class: "tear" })));
-    // When SKIP turns into CONTINUE mid-print, activation waits HOLD_MS (TRIP ENDS waits it too, as its CONTINUE sits in the same spot), so a click or Enter aimed at SKIP does not also skip the slip.
-    let done = false, holdUntil = 0;
-    const finish = (flipped = true) => { G.timers.forEach(clearTimeout); G.timers = []; lines.forEach((p) => (p.hidden = false)); head.classList.remove("on"); prt.classList.remove("printing"); btn.textContent = "CONTINUE [ENTER]"; done = r.done = true; if (flipped) holdUntil = performance.now() + HOLD_MS; };
-    const btn = h("button", { class: "go", id: "cont", type: "button", text: "SKIP [ENTER]", onclick: () => { if (!done) return finish(); if (performance.now() < holdUntil) return; G.result = null; G.prev = null; render(); } });
+    let done = false, held = () => false;
+    const finish = (fromSkip = true) => { G.timers.forEach(clearTimeout); G.timers = []; lines.forEach((p) => (p.hidden = false)); head.classList.remove("on"); prt.classList.remove("printing"); btn.textContent = "CONTINUE [ENTER]"; done = r.done = true; if (fromSkip) held = holdClick(); };
+    const btn = h("button", { class: "go", id: "cont", type: "button", text: "SKIP [ENTER]", onclick: () => { if (!done) return finish(); if (held()) return; G.result = null; G.prev = null; render(); } });
     prt.addEventListener("click", () => done || finish());
     const pace = P.printer.paceFor(S.print), { at, total } = P.printer.plan(lines.length, pace);
     if (!pace || r.done) finish(false);
@@ -154,13 +153,16 @@
     return [h("h1", { class: "scr", id: "ttl", tabindex: "-1", text: "RESULT" }), prt, h("div", { class: "row" }, btn)];
   }
 
+  /** Starts a HOLD_MS window; the returned check is true inside it. CONTINUE sits where SKIP was (and where the last choice was), so a click or Enter aimed at that spot must not also activate it. */
+  const holdClick = () => { const until = performance.now() + HOLD_MS; return () => performance.now() < until; };
+
   function tripEnds() {
-    const text = `${P.CONTENT.tuning.yearsPerTrip} years go by.`, holdUntil = performance.now() + HOLD_MS;
-    const flips = G.view.perkFlips || [], flipText = (f) => `${f.name} perk ${f.on ? "on" : "lost"}`;
-    $("#live").textContent = "Trip ends. " + [...G.view.header.meters.filter((m) => G.view.tripEnd[m.id]).map((m) => `${m.name} ${G.view.tripEnd[m.id] > 0 ? "+" : ""}${G.view.tripEnd[m.id]}`), ...flips.map(flipText)].join(", ");
+    const text = `${P.CONTENT.tuning.yearsPerTrip} years go by.`, held = holdClick();
+    const flips = G.view.perkFlips || [];
+    $("#live").textContent = "Trip ends. " + [...G.view.header.meters.filter((m) => G.view.tripEnd[m.id]).map((m) => `${m.name} ${P.rules.signed(G.view.tripEnd[m.id])}`), ...flips.map((f) => f.text)].join(", ");
     return [h("h1", { class: "scr", id: "ttl", tabindex: "-1", text: "TRIP ENDS" }), h("p", { class: "ev", text }),
-      ...flips.map((f) => h("p", { class: "flip-line " + (f.on ? "perk" : "bad"), text: (f.on ? "★ " : "") + flipText(f) })),
-      h("div", { class: "row" }, h("button", { class: "go", id: "cont", type: "button", text: "CONTINUE [ENTER]", onclick: () => { if (performance.now() < holdUntil) return; G.tripEnd = null; G.prev = null; render(); } }))];
+      ...flips.map((f) => h("p", { class: "flip-line " + (f.on ? "perk" : "bad"), text: (f.on ? "★ " : "") + f.text })),
+      h("div", { class: "row" }, h("button", { class: "go", id: "cont", type: "button", text: "CONTINUE [ENTER]", onclick: () => { if (held()) return; G.tripEnd = null; G.prev = null; render(); } }))];
   }
 
   function beatsStrip(sc, labels) {
@@ -173,8 +175,8 @@
   }
 
   const dotsRow = (d, signs = {}) => h("span", { class: "dots" }, Object.entries(d).map(([m, n]) => {
-    const sg = signs[m], word = sg ? (sg > 0 ? "gain" : "loss") : "";
-    return h("span", { class: "dm" }, P.rules.NAME[m], " ", h("span", { class: sg ? (sg > 0 ? "good" : "bad") : null, "aria-hidden": "true", text: sg ? (sg > 0 ? "▲" : "▼").repeat(n) : dots(n) }), h("span", { class: "sr", text: ` ${word ? word + ", " : ""}${n} of 3` }));
+    const g = P.rules.dotGlyph(n, signs[m], dots(n));
+    return h("span", { class: "dm" }, P.rules.NAME[m], " ", h("span", { class: g.tone, "aria-hidden": "true", text: g.text }), h("span", { class: "sr", text: ` ${g.word ? g.word + ", " : ""}${n} of 3` }));
   }));
 
   function optionButtons(options, onPick) {
