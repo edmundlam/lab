@@ -3,7 +3,7 @@
   "use strict";
   // The content version is the `?v=` on this script's own tag. Saves and replay links carry it, so a run made on other content is flagged instead of replaying into a different story.
   const VER = (document.currentScript && new URL(document.currentScript.src).searchParams.get("v")) || "";
-  const P = globalThis.PL2, E = P.engine.createEngine(P.CONTENT), M = P.moves, V = P.view;
+  const P = globalThis.PL2, E = P.engine.createEngine(P.CONTENT), M = P.moves, V = P.view, EN = P.endorsements;
   const $ = (s) => document.querySelector(s);
   const h = (t, a, ...k) => {
     const e = document.createElement(t);
@@ -35,7 +35,7 @@
   const yearsBucket = (n) => (n < 10 ? "<10" : n < 20 ? "10-19" : n < 30 ? "20-29" : "30+");
 
   const ABS = P.CONTENT.tuning.absurdity, MODES = P.CONTENT.tuning.modes, MODE0 = P.CONTENT.tuning.defaultMode;
-  const G = { seed: "", abs: ABS.default, mode: MODE0, moves: [], sandbox: false, state: null, view: null, prev: null, bid: {}, pick: null, result: null, tripEnd: null, newBest: false, bestBefore: 0, timers: [] };
+  const G = { seed: "", abs: ABS.default, mode: MODE0, moves: [], sandbox: false, state: null, view: null, prev: null, bid: {}, pick: null, result: null, tripEnd: null, newBest: false, bestBefore: 0, book: null, slip: null, watch: null, timers: [] };
   const randomSeed = () => String(Math.floor(Math.random() * 1e6));
   const parseAbs = (x) => (ABS.levels.some((l) => String(l.id) === String(x)) ? Number(x) : null);
   // An old save has no mode and plays as the default; an unknown one does too, like an unknown absurdity.
@@ -46,8 +46,10 @@
     if (moves.some((m) => M.parseMove(m).t === "next")) throw new Error("illegal: a replay cannot contain next");
     let state = E.newGame(String(seed), { absurdity: abs, mode });
     for (const m of moves) state = E.act(state, M.parseMove(m)).state;
-    Object.assign(G, { seed: String(seed), abs, mode, moves: moves.slice(), sandbox, state, view: E.getView(state), prev: null, bid: {}, pick: null, result: null, tripEnd: null, newBest: false, bestBefore: store.get("best", 0) });
+    Object.assign(G, { seed: String(seed), abs, mode, moves: moves.slice(), sandbox, state, view: E.getView(state), ...freshCareer() });
   }
+  /** The per-career screen state both a load and NEW RUN start from. `book` is always the stored one, never a replay's. */
+  const freshCareer = () => ({ prev: null, bid: {}, pick: null, result: null, tripEnd: null, newBest: false, bestBefore: store.get("best", 0), book: readBook(), slip: null });
   const parseMoves = (s) => String(s || "").split(";").map((x) => x.trim()).filter(Boolean);
   function startFresh(seed, abs, mode) { load(seed || randomSeed(), abs || G.abs, mode || G.mode, [], false); save(); }
 
@@ -60,7 +62,7 @@
       result = action.t !== "next" ? resultOf(pv.screen, action, view) : null;
     } catch (e) { return flash(e.message); }
     if (action.t === "next") {
-      Object.assign(G, { sandbox: false, seed: state.seed, moves: [], prev: null, newBest: false, bestBefore: store.get("best", 0) });
+      Object.assign(G, { sandbox: false, seed: state.seed, moves: [], ...freshCareer() });
       history.replaceState(null, "", location.pathname);
     } else { G.moves.push(M.formatMove(action)); G.prev = pv.header; }
     // A trip that ended prints its changes on their own TRIP ENDS screen after the slip; the engine knows nothing of that step.
@@ -76,7 +78,16 @@
     G.bestBefore = best;
     if (!G.sandbox && sc.years > best) { store.set("best", sc.years); G.newBest = true; }
     track("run_end", { ending: sc.ending.id, cause: sc.cause, years: yearsBucket(sc.years), mode: G.mode });
+    // A replay never writes the book or earns an endorsement, as it never writes BEST.
+    if (G.sandbox) return;
+    const { book, fresh } = EN.record(G.book, G.state, new Date().toLocaleDateString("en-CA"));
+    G.book = book;
+    store.set("endorsements", book);
+    if (!fresh.length) return;
+    G.slip = { endorsements: fresh, printed: false };
+    for (const d of fresh) track("endorsement", { id: d.id, careers: book.careers });
   }
+  const readBook = () => EN.parseBook(store.get("endorsements", null));
   // What the result page prints for `action` taken on screen `sc`, or null when the action printed nothing (setup).
   // The kick line names the screen and the option picked. A bid's own line (granted or refused) is its outcome, not a beat.
   // Each beat line is { tag, text }: the trip beat that drew no card and printed it instead. Trip-end changes are not on the slip.
@@ -133,24 +144,39 @@
     el.hidden = false;
   }
 
+  /** The CREWTRAK line printer feeding `feed` (papers and tears), whose `lines` it reveals one at a time at the PRINT pace.
+   *  `start()` prints; `finish(fromSkip)` shows every line at once and calls `onDone(fromSkip)`, once. A tap on the paper skips.
+   *  Its timers sit in G.timers too, so a re-render cancels a printer it threw away. */
+  function linePrinter(feed, lines, onDone) {
+    const head = h("div", { class: "printer", "aria-hidden": "true" }, h("span", { class: "lbl", text: "CREWTRAK/87 LINE PRINTER" }), h("span", { class: "led" }), h("span", { class: "slot" }));
+    const prt = h("div", { class: "prt" }, head, h("div", { class: "feed" }, feed)), own = [], pace = P.printer.paceFor(S.print);
+    let done = false;
+    const later = (fn, ms) => { const t = setTimeout(fn, ms); own.push(t); G.timers.push(t); };
+    const finish = (fromSkip = true) => {
+      if (done) return;
+      done = true; own.forEach(clearTimeout); lines.forEach((p) => (p.hidden = false)); head.classList.remove("on"); prt.classList.remove("printing");
+      onDone(fromSkip);
+    };
+    const start = () => {
+      if (done) return;
+      const { at, total } = P.printer.plan(lines.length, pace);
+      head.classList.add("on");
+      lines.forEach((p, i) => later(() => (p.hidden = false), at[i]));
+      later(() => finish(), total);
+    };
+    if (pace) { lines.forEach((p) => (p.hidden = true)); prt.classList.add("printing"); prt.addEventListener("click", () => finish()); }
+    return { prt, start, finish, printing: !!pace };
+  }
+
   // The result page: the choice's slip feeds out of the line printer one line at a time, then CONTINUE goes on to the next screen.
   // SKIP (the button, Enter or a tap on the paper) prints the rest at once. A slip that finished once (`r.done`) re-renders finished.
   function result(r) {
     const lines = [h("p", { class: "kick", text: r.kick }), ...r.outcome.map((l) => h("p", { class: "out", text: l })), ...r.beats.flatMap((b) => [b.tag && h("p", { class: "src", text: b.tag }), h("p", { class: "dim", text: b.text })].filter(Boolean))];
-    const head = h("div", { class: "printer", "aria-hidden": "true" }, h("span", { class: "lbl", text: "CREWTRAK/87 LINE PRINTER" }), h("span", { class: "led" }), h("span", { class: "slot" }));
-    const paper = h("div", { class: "paper receipt" }, lines), prt = h("div", { class: "prt" }, head, h("div", { class: "feed" }, paper, h("div", { class: "tear" })));
     let done = false, held = () => false;
-    const finish = (fromSkip = true) => { G.timers.forEach(clearTimeout); G.timers = []; lines.forEach((p) => (p.hidden = false)); head.classList.remove("on"); prt.classList.remove("printing"); btn.textContent = "CONTINUE [ENTER]"; done = r.done = true; if (fromSkip) held = holdClick(); };
-    const btn = h("button", { class: "go", id: "cont", type: "button", text: "SKIP [ENTER]", onclick: () => { if (!done) return finish(); if (held()) return; G.result = null; G.prev = null; render(); } });
-    prt.addEventListener("click", () => done || finish());
-    const pace = P.printer.paceFor(S.print), { at, total } = P.printer.plan(lines.length, pace);
-    if (!pace || r.done) finish(false);
-    else {
-      head.classList.add("on"); prt.classList.add("printing");
-      lines.forEach((p, i) => { p.hidden = true; G.timers.push(setTimeout(() => (p.hidden = false), at[i])); });
-      G.timers.push(setTimeout(finish, total));
-    }
-    return [h("h1", { class: "scr", id: "ttl", tabindex: "-1", text: "RESULT" }), prt, h("div", { class: "row" }, btn)];
+    const btn = h("button", { class: "go", id: "cont", type: "button", text: "SKIP [ENTER]", onclick: () => { if (!done) return printer.finish(); if (held()) return; G.result = null; G.prev = null; render(); } });
+    const printer = linePrinter([h("div", { class: "paper receipt" }, lines), h("div", { class: "tear" })], lines, (fromSkip) => { btn.textContent = "CONTINUE [ENTER]"; done = r.done = true; if (fromSkip) held = holdClick(); });
+    if (!printer.printing || r.done) printer.finish(false); else printer.start();
+    return [h("h1", { class: "scr", id: "ttl", tabindex: "-1", text: "RESULT" }), printer.prt, h("div", { class: "row" }, btn)];
   }
 
   /** Starts a HOLD_MS window; the returned check is true inside it. CONTINUE sits where SKIP was (and where the last choice was), so a click or Enter aimed at that spot must not also activate it. */
@@ -286,6 +312,8 @@
   }
 
   function end(sc) {
+    // A replay's ending counts on the stub, as its years count toward BEST there, without touching the book.
+    const shown = G.sandbox ? EN.withCareer(G.book, G.state) : G.book;
     const best = Math.max(store.get("best", 0), sc.years), link = replayLink();
     return [
       h("h1", { class: "scr", id: "ttl", tabindex: "-1", text: "END OF CAREER" }),
@@ -295,11 +323,34 @@
           h("h2", { text: sc.ending.name }), h("p", { class: "verdict" }, rich(sc.ending.verdict)),
           h("span", { class: "lab", text: "LOGBOOK" }), h("ul", {}, sc.logbook.map((l) => h("li", { text: l })))),
         h("div", { class: "stub" },
-          h("div", {}, h("span", { class: "lab", text: "YEARS FLOWN" }), h("div", { class: "big", text: String(sc.years) }), h("div", { class: "rank", text: G.newBest ? "NEW BEST" : `BEST ${best}` })),
+          h("div", {}, h("span", { class: "lab", text: "YEARS FLOWN" }), h("div", { class: "big", text: String(sc.years) }), h("div", { class: "rank", text: G.newBest ? "NEW BEST" : `BEST ${best}` }), h("div", { class: "rank", text: `ENDINGS ${EN.distinctEndings(shown)} OF ${P.CONTENT.endings.length}` })),
           h("div", {}, h("span", { class: "lab", text: "SEED" }), h("div", { class: "seed", text: sc.seed })),
           h("a", { class: "replay", href: link, text: "REPLAY LINK" }))),
-      h("div", { class: "row" }, h("button", { class: "go", type: "button", text: "NEW RUN", onclick: async () => (await okToReplaceSave()) && doAct(act((a) => a.t === "next")) })),
+      G.slip ? endorsementSlips(G.slip) : null,
+      h("div", { class: "row" }, h("button", { class: "go", type: "button", text: "NEW RUN", onclick: async () => (await okToReplaceSave()) && doAct(act((a) => a.t === "next")) }),
+        h("button", { class: "ghost", type: "button", "aria-haspopup": "dialog", text: "ENDORSEMENTS", onclick: endorsementList })),
     ];
+  }
+  const MONTHS = "JAN FEB MAR APR MAY JUN JUL AUG SEP OCT NOV DEC".split(" ");
+  const dateText = (on) => { const [y, m, d] = on.split("-").map(Number); return `${d} ${MONTHS[m - 1]} ${y}`; };
+  function endorsementList() {
+    const d = $("#dlg"), list = EN.listOf(G.book), close = h("button", { class: "go", type: "button", text: "CLOSE", onclick: () => d.close() });
+    const entry = (x) => h("li", { class: x.on ? "got" : "" }, x.classified
+      ? [h("b", { text: "CLASSIFIED" }), h("span", { class: "x", text: "Safety is aware." })]
+      : [h("b", { text: x.name.toUpperCase() }), h("span", { class: "x", text: x.text }), h("span", { class: "on", text: x.on ? "ENDORSED " + dateText(x.on) : x.progress ? `${x.progress[0]} OF ${x.progress[1]}` : "NOT YET" })]);
+    d.replaceChildren(h("h2", { id: "dlgT", text: `ENDORSEMENTS ${list.filter((x) => x.on).length} OF ${list.length}` }), h("ul", { class: "endorsements" }, list.map(entry)), h("div", { class: "row" }, close));
+    d.returnValue = "";
+    d.showModal(); close.focus();
+  }
+  // Under the boarding pass one printer feeds a slip for each endorsement this career earned, at the PRINT pace, once.
+  // It starts when the printer scrolls into view, since on a phone it sits below the pass. A tap on the paper prints the rest at once; a re-render shows them printed.
+  function endorsementSlips(slip) {
+    if (!slip.announced) { slip.announced = true; $("#live").textContent = slip.endorsements.map((d) => `Endorsement earned: ${d.name}. ${d.text}`).join(" "); }
+    const papers = slip.endorsements.map((d) => [h("p", { class: "kick", text: d.hidden ? "ENDORSEMENT · DECLASSIFIED" : "ENDORSEMENT" }), h("p", { class: "out", text: d.name.toUpperCase() }), h("p", { class: "dim", text: d.text })]);
+    const watch = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) { watch.disconnect(); printer.start(); } }, { threshold: 0.3 });
+    const printer = linePrinter(papers.flatMap((ls) => [h("div", { class: "paper receipt" }, ls), h("div", { class: "tear" })]), papers.flat(), () => { slip.printed = true; watch.disconnect(); });
+    if (!printer.printing || slip.printed) printer.finish(false); else { G.watch = watch; watch.observe(printer.prt); }
+    return printer.prt;
   }
   const SCREENS = { setup, card, check, crossroads, bid, end };
 
@@ -311,6 +362,7 @@
   function render(keepFocus) {
     const v = G.view, sc = v.screen;
     G.timers.forEach(clearTimeout); G.timers = [];
+    if (G.watch) { G.watch.disconnect(); G.watch = null; }
     renderHeader();
     $("#screen").replaceChildren(...(G.result ? result(G.result) : G.tripEnd ? tripEnds() : SCREENS[sc.kind](sc)).filter(Boolean));
     $("#seedline").textContent = `SEED ${G.seed} · ABS ${G.abs} · ${MODES[G.mode].name}`;
@@ -321,7 +373,7 @@
   }
 
   $("#btnGloss").onclick = gloss.glossaryDialog;
-  $("#btnPrint").onclick = () => { if (G.result) G.result.done = true; S.print = PRINTS[(PRINTS.indexOf(S.print) + 1) % PRINTS.length]; store.set("settings", S); render(false); };
+  $("#btnPrint").onclick = () => { if (G.result) G.result.done = true; if (G.slip) G.slip.printed = true; S.print = PRINTS[(PRINTS.indexOf(S.print) + 1) % PRINTS.length]; store.set("settings", S); render(false); };
   $("#btnNew").onclick = async () => {
     const mid = G.moves.length && (G.view.screen.kind !== "end" || G.result);
     if (G.sandbox ? !(await okToReplaceSave()) : mid && !(await ask("Abandon this run and start a new one?", "ABANDON RUN"))) return;
