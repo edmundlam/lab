@@ -95,6 +95,57 @@ function find(want, steer = (v) => v.actions, mode) {
   throw new Error("no scenario found");
 }
 
+/** A visit opens on the title screen; its first entry is CONTINUE for a saved run with moves, else NEW GAME onto a fresh run's setup. */
+async function enterFromTitle(page, name, saved) {
+  await page.waitForSelector("#screen .menu");
+  const first = await page.textContent("#screen .menu .opt .t");
+  if (first !== (saved ? "CONTINUE" : "NEW GAME")) bad(`${name}: the title screen's first entry is ${first}`);
+  await page.click("#screen .menu .opt >> nth=0");
+  await page.waitForSelector("#hdr:not([hidden])");
+}
+
+async function titleChecks(ctx, size) {
+  const mid = find(SCENARIOS["card-perk"]), page = await ctx.newPage(), label = `title@${size.name}`;
+  await page.addInitScript(([v, s]) => {
+    localStorage.setItem("pilotlife2.save", JSON.stringify({ v, seed: s.seed, absurdity: 2, mode: s.mode, moves: s.moves }));
+    localStorage.setItem("pilotlife2.endorsements", JSON.stringify({ careers: 3, earned: [], tally: { "ending:x": 1 } }));
+    localStorage.setItem("pilotlife2.best", "24");
+  }, [VER, mid]);
+  await page.goto(URL0);
+  await page.waitForSelector("#screen .menu");
+  const r = await page.evaluate(() => ({ menu: [...document.querySelectorAll("#screen .menu .opt .t")].map((e) => e.textContent), hdr: document.querySelector("#hdr").hidden, menuBtn: document.querySelector("#btnMenu").hidden, stats: document.querySelector("#screen .stats")?.textContent, art: document.querySelector(".cover img").naturalWidth, focus: document.activeElement?.id }));
+  if (r.menu.join() !== "CONTINUE,NEW GAME,HOW TO PLAY,ENDORSEMENTS,SETTINGS,ABOUT") bad(`${label}: menu is ${r.menu.join()}`);
+  if (!r.hdr || !r.menuBtn) bad(`${label}: the status header or the top-bar MENU shows on the title screen`);
+  if (!/^BEST 24 · ENDINGS 1 OF \d+ · CAREERS 3$/.test(r.stats || "")) bad(`${label}: stats line reads "${r.stats}"`);
+  if (!r.art) bad(`${label}: the cover art did not load`);
+  if (r.focus !== "ttl") bad(`${label}: focus is not on the title heading`);
+  await page.screenshot({ path: path.join(OUT, `title-${size.name}.png`), fullPage: true });
+  await pageChecks(page, label);
+  for (const [n, want] of [["3", "HOW TO PLAY"], ["5", "SETTINGS"], ["6", "ABOUT"], ["4", "ENDORSEMENTS"]]) {
+    await page.keyboard.press(n);
+    const t = await page.waitForSelector("#dlg[open]", { timeout: 2000 }).then(() => page.textContent("#dlgT"), () => "");
+    if (!t.startsWith(want)) bad(`${label}: key ${n} opened "${t}", not ${want}`);
+    if (n === "5") {
+      await page.click("#dlg [data-print=fast]");
+      const set = await page.evaluate(() => [JSON.parse(localStorage.getItem("pilotlife2.settings")).print, document.querySelector("#dlg [data-print=fast]").getAttribute("aria-pressed"), document.querySelector("#btnPrint").textContent]);
+      if (set.join() !== "fast,true,PRINT: FAST") bad(`${label}: SETTINGS PRINT FAST left ${set.join()}`);
+      await page.screenshot({ path: path.join(OUT, `title-settings-${size.name}.png`) });
+    }
+    await page.keyboard.press("Escape");
+  }
+  await page.click("#screen >> text=NEW GAME");
+  const asked = await page.waitForSelector("#dlg[open]", { timeout: 2000 }).then(() => page.textContent("#dlgT"), () => "");
+  if (!/Abandon/.test(asked)) bad(`${label}: NEW GAME over a run in progress did not ask first`);
+  await page.click("#dlg >> text=CANCEL");
+  await page.keyboard.press("1");
+  await page.waitForSelector("#hdr:not([hidden])");
+  const saveKept = await page.evaluate(() => JSON.parse(localStorage.getItem("pilotlife2.save")).moves.length);
+  if (saveKept !== mid.moves.length) bad(`${label}: CONTINUE did not resume the saved run (${saveKept} moves, want ${mid.moves.length})`);
+  await page.click("#btnMenu");
+  if (!(await page.$("#screen .menu"))) bad(`${label}: the top-bar MENU does not return to the title screen`);
+  await page.close();
+}
+
 const problems = [];
 const bad = (m) => { problems.push(m); console.log("  PROBLEM: " + m); };
 const CHECKS = {
@@ -229,6 +280,7 @@ async function main() {
   for (const size of SIZES) {
     const ctx = await browser.newContext({ viewport: { width: size.width, height: size.height } });
     const errors = [];
+    await titleChecks(ctx, size);
     for (const [name, want] of Object.entries(SCENARIOS)) {
       const sc = find(want, STEER[name], MODE[name]), page = await ctx.newPage();
       page.on("pageerror", (e) => errors.push(name + ": " + e.message));
@@ -238,7 +290,7 @@ async function main() {
         localStorage.setItem("pilotlife2.save", JSON.stringify({ v, seed, absurdity: 2, mode, moves }));
       }, [sc.seed, sc.mode, sc.moves, VER, PRINT[name] || "off"]);
       await page.goto(URL0);
-      await page.waitForSelector("#ttl");
+      await enterFromTitle(page, name, sc.moves.length > 0);
       const foot = await page.textContent("#seedline"), modeName = CONTENT.tuning.modes[sc.mode].name;
       if (!foot.endsWith(modeName)) bad(`${name}: footer "${foot}" does not name the ${modeName} mode`);
       if (CLICKS[name]) { await CLICKS[name](page); if (!/^setup/.test(name)) await page.waitForSelector("#cont"); }
@@ -295,7 +347,7 @@ async function main() {
     await r4.evaluate((v) => localStorage.setItem("pilotlife2.save", v), midSave);
     await r4.goto(link);
     await r4.waitForSelector(".pass");
-    await r4.click("text=NEW RUN >> nth=-1");
+    await r4.click("text=NEW RUN");
     const asked = await r4.waitForSelector("#dlg[open]", { timeout: 2000 }).then(() => true, () => false);
     if (asked) await r4.click("#dlg >> text=CANCEL");
     const midAfter = await r4.evaluate(() => localStorage.getItem("pilotlife2.save"));
@@ -319,7 +371,11 @@ async function main() {
     if (r5errors.length) bad("a bad print setting throws: " + r5errors.join("; "));
     await r5.evaluate(() => localStorage.setItem("pilotlife2.settings", JSON.stringify({ print: "off" })));
     await r5.close();
-    await page.reload(); await page.waitForSelector(".pass");
+    await page.reload(); await enterFromTitle(page, "finished-run", true);
+    if (!(await page.$(".pass"))) bad("CONTINUE on a finished run does not return to its end screen");
+    await page.click("#btnMenu"); await page.click("#screen >> text=NEW GAME");
+    const next = await page.evaluate(() => ({ asked: document.querySelector("#dlg").open, title: document.querySelector("#ttl")?.textContent, seed: JSON.parse(localStorage.getItem("pilotlife2.save")).seed }));
+    if (next.asked || next.title !== "WHO ARE YOU?" || next.seed !== saved.seed + "+") bad(`NEW GAME on a finished run did not move on to the next career without asking (${JSON.stringify(next)})`);
 
     // A replay played to its end, then NEW RUN, must not carry the replay's career into the stored book.
     const r7 = await ctx.newPage();

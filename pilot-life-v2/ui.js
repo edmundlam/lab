@@ -5,6 +5,8 @@
   const VER = (document.currentScript && new URL(document.currentScript.src).searchParams.get("v")) || "";
   const P = globalThis.PL2, E = P.engine.createEngine(P.CONTENT), M = P.moves, V = P.view, EN = P.endorsements;
   const $ = (s) => document.querySelector(s);
+  // This page without its query or hash: where replay links point and where the menu sends a replay.
+  const BASE = location.href.split(/[?#]/)[0];
   const h = (t, a, ...k) => {
     const e = document.createElement(t);
     if (a) for (const [n, v] of Object.entries(a)) {
@@ -35,7 +37,7 @@
   const yearsBucket = (n) => (n < 10 ? "<10" : n < 20 ? "10-19" : n < 30 ? "20-29" : "30+");
 
   const ABS = P.CONTENT.tuning.absurdity, MODES = P.CONTENT.tuning.modes, MODE0 = P.CONTENT.tuning.defaultMode;
-  const G = { seed: "", abs: ABS.default, mode: MODE0, moves: [], sandbox: false, state: null, view: null, prev: null, bid: {}, pick: null, result: null, tripEnd: null, newBest: false, bestBefore: 0, book: null, slip: null, watch: null, timers: [] };
+  const G = { seed: "", abs: ABS.default, mode: MODE0, moves: [], sandbox: false, title: false, state: null, view: null, prev: null, bid: {}, pick: null, result: null, tripEnd: null, newBest: false, bestBefore: 0, book: null, slip: null, watch: null, timers: [] };
   const randomSeed = () => String(Math.floor(Math.random() * 1e6));
   const parseAbs = (x) => (ABS.levels.some((l) => String(l.id) === String(x)) ? Number(x) : null);
   // An old save has no mode and plays as the default; an unknown one does too, like an unknown absurdity.
@@ -63,7 +65,7 @@
     } catch (e) { return flash(e.message); }
     if (action.t === "next") {
       Object.assign(G, { sandbox: false, seed: state.seed, moves: [], ...freshCareer() });
-      history.replaceState(null, "", location.pathname);
+      history.replaceState(null, "", BASE);
     } else { G.moves.push(M.formatMove(action)); G.prev = pv.header; }
     // A trip that ended prints its changes on their own TRIP ENDS screen after the slip; the engine knows nothing of that step.
     Object.assign(G, { state, view, result, bid: {}, pick: null, tripEnd: view.tripEnd && Object.keys(view.tripEnd).length ? view.tripEnd : null });
@@ -129,7 +131,7 @@
 
   // The slip shows the header before the trip ended, with the choice's own changes; TRIP ENDS shows the drain against that.
   function renderHeader() {
-    const v = G.view, el = $("#hdr"), pm = {}, onTripEnds = G.tripEnd && !G.result, hd = G.result && v.headerBefore ? v.headerBefore : v.header;
+    const v = G.view, el = $("#hdr"), pm = {}, onTripEnds = screenKind() === "tripEnds", hd = G.result && v.headerBefore ? v.headerBefore : v.header;
     const was = onTripEnds ? v.headerBefore : G.prev, flipped = new Set(onTripEnds && v.perkFlips ? v.perkFlips.map((f) => f.id) : []);
     for (const m of was ? was.meters : []) pm[m.id] = m.value;
     const senD = was ? was.seniority.n - hd.seniority.n : 0;
@@ -242,14 +244,15 @@
     const b = document.querySelector(focusSel);
     if (b) b.focus();
   }
+  /** A labelled row of toggle buttons; `group` adds attributes to the button group. */
+  const segField = (id, label, buttons, group = {}) => h("div", { class: "field" }, h("span", { class: "dim", id, text: label }), h("div", { class: "seg", role: "group", "aria-labelledby": id, ...group }, buttons));
+  const segButton = (attrs, text, on, onclick) => h("button", { type: "button", ...attrs, "aria-pressed": String(on), text, onclick });
   function absPicker(abs) {
-    return h("div", { class: "field" }, h("span", { class: "dim", id: "absl", text: "ABSURDITY" }), h("div", { class: "seg", role: "group", "aria-labelledby": "absl" },
-      abs.levels.map(({ id, name }) => h("button", { type: "button", "data-abs": id, "aria-pressed": String(abs.current === id), text: `${id} ${name}`, onclick: () => abs.current !== id && restart(G.seed, id, G.mode, `[data-abs="${id}"]`) }))));
+    return segField("absl", "ABSURDITY", abs.levels.map(({ id, name }) => segButton({ "data-abs": id }, `${id} ${name}`, abs.current === id, () => abs.current !== id && restart(G.seed, id, G.mode, `[data-abs="${id}"]`))));
   }
   function modePicker(mode) {
     return [
-      h("div", { class: "field" }, h("span", { class: "dim", id: "tripl", text: "TRIP" }), h("div", { class: "seg", role: "group", "aria-labelledby": "tripl", "aria-describedby": "triph" },
-        mode.modes.map(({ id, name }) => h("button", { type: "button", "data-mode": id, "aria-pressed": String(mode.current === id), text: name, onclick: () => mode.current !== id && restart(G.seed, G.abs, id, `[data-mode="${id}"]`) })))),
+      segField("tripl", "TRIP", mode.modes.map(({ id, name }) => segButton({ "data-mode": id }, name, mode.current === id, () => mode.current !== id && restart(G.seed, G.abs, id, `[data-mode="${id}"]`))), { "aria-describedby": "triph" }),
       h("p", { class: "sub", id: "triph", text: "Highlights: 2-3 cards a trip. Full trip: a card for every part." }),
     ];
   }
@@ -328,19 +331,27 @@
           h("a", { class: "replay", href: link, text: "REPLAY LINK" }))),
       G.slip ? endorsementSlips(G.slip) : null,
       h("div", { class: "row" }, h("button", { class: "go", type: "button", text: "NEW RUN", onclick: async () => (await okToReplaceSave()) && doAct(act((a) => a.t === "next")) }),
-        h("button", { class: "ghost", type: "button", "aria-haspopup": "dialog", text: "ENDORSEMENTS", onclick: endorsementList })),
+        h("button", { class: "ghost", type: "button", "aria-haspopup": "dialog", text: "ENDORSEMENTS", onclick: endorsementList }),
+        h("button", { class: "ghost", type: "button", text: "MENU", onclick: toMenu })),
     ];
   }
   const MONTHS = "JAN FEB MAR APR MAY JUN JUL AUG SEP OCT NOV DEC".split(" ");
   const dateText = (on) => { const [y, m, d] = on.split("-").map(Number); return `${d} ${MONTHS[m - 1]} ${y}`; };
+  /** Opens #dlg titled `title` over `body`, with `buttons` in a row; the last button takes focus. */
+  function openDialog(title, body, buttons) {
+    const d = $("#dlg");
+    d.replaceChildren(h("h2", { id: "dlgT", text: title }), ...body, h("div", { class: "row" }, buttons));
+    d.returnValue = "";
+    d.showModal(); buttons[buttons.length - 1].focus();
+    return d;
+  }
+  const showDialog = (title, ...body) => openDialog(title, body, [h("button", { class: "go", type: "button", text: "CLOSE", onclick: () => $("#dlg").close() })]);
   function endorsementList() {
-    const d = $("#dlg"), list = EN.listOf(G.book), close = h("button", { class: "go", type: "button", text: "CLOSE", onclick: () => d.close() });
+    const list = EN.listOf(G.book);
     const entry = (x) => h("li", { class: x.on ? "got" : "" }, x.classified
       ? [h("b", { text: "CLASSIFIED" }), h("span", { class: "x", text: "Safety is aware." })]
       : [h("b", { text: x.name.toUpperCase() }), h("span", { class: "x", text: x.text }), h("span", { class: "on", text: x.on ? "ENDORSED " + dateText(x.on) : x.progress ? `${x.progress[0]} OF ${x.progress[1]}` : "NOT YET" })]);
-    d.replaceChildren(h("h2", { id: "dlgT", text: `ENDORSEMENTS ${list.filter((x) => x.on).length} OF ${list.length}` }), h("ul", { class: "endorsements" }, list.map(entry)), h("div", { class: "row" }, close));
-    d.returnValue = "";
-    d.showModal(); close.focus();
+    showDialog(`ENDORSEMENTS ${list.filter((x) => x.on).length} OF ${list.length}`, h("ul", { class: "endorsements" }, list.map(entry)));
   }
   // Under the boarding pass one printer feeds a slip for each endorsement this career earned, at the PRINT pace, once.
   // It starts when the printer scrolls into view, since on a phone it sits below the pass. A tap on the paper prints the rest at once; a re-render shows them printed.
@@ -352,38 +363,88 @@
     if (!printer.printing || slip.printed) printer.finish(false); else { G.watch = watch; watch.observe(printer.prt); }
     return printer.prt;
   }
-  const SCREENS = { setup, card, check, crossroads, bid, end };
+  // The title screen sits over the saved run: CONTINUE shows it, NEW GAME replaces it (asking first when it is in progress).
+  // A finished run continues onto its end screen, so MENU never loses the boarding pass.
+  const runInProgress = () => G.moves.length > 0 && G.view.screen.kind !== "end";
+  const leaveTitle = () => { G.title = false; render(); };
+  function toMenu() {
+    // A replay is not the player's run, so the menu reloads the page onto their own save.
+    if (G.sandbox) return location.assign(BASE);
+    G.title = true; render();
+  }
+  // A finished career moves on as NEW RUN does on its end screen; an abandoned one starts over on a random seed.
+  async function newGame() {
+    if (runInProgress() && !(await ask("Abandon your run in progress and start a new one?", "ABANDON RUN"))) return;
+    G.title = false;
+    if (G.view.screen.kind === "end") return doAct(act((a) => a.t === "next"));
+    if (G.moves.length) startFresh(randomSeed(), G.abs, G.mode);
+    render();
+  }
+  function title() {
+    const best = store.get("best", 0), menu = [
+      ...(G.moves.length ? [{ label: "CONTINUE", run: leaveTitle }] : []),
+      { label: "NEW GAME", run: newGame },
+      { label: "HOW TO PLAY", run: () => showDialog("HOW TO PLAY", ...P.gloss.HOW_TO_PLAY.map((t) => h("p", { text: t }))), dialog: true },
+      { label: "ENDORSEMENTS", run: endorsementList, dialog: true },
+      { label: "SETTINGS", run: settingsDialog, dialog: true },
+      { label: "ABOUT", run: aboutDialog, dialog: true },
+    ];
+    return [
+      h("picture", { class: "cover" }, h("source", { media: "(min-width:641px)", srcset: "art/pilot-life-og-1200x630.png", width: 1200, height: 630 }),
+        h("img", { src: "art/pilot-life-square-1080.png", width: 1080, height: 1080, alt: "Pixel art: a small jet climbing away over a runway toward a setting sun, under the title PILOT LIFE" })),
+      h("h1", { class: "scr", id: "ttl", tabindex: "-1" }, h("span", { class: "sr", text: "Pilot Life 2: " }), "FIFTEEN TRIPS"),
+      G.book.careers ? h("p", { class: "stats", text: `BEST ${best} · ENDINGS ${EN.distinctEndings(G.book)} OF ${P.CONTENT.endings.length} · CAREERS ${G.book.careers}` }) : null,
+      h("div", { class: "opts menu" }, menu.map(({ label, run, dialog }, i) => h("button", { class: "opt", type: "button", "data-i": i, onclick: run, "aria-haspopup": dialog && "dialog" },
+        h("span", { class: "k", "aria-hidden": "true", text: String(i + 1) }), h("span", { class: "t", text: label })))),
+    ];
+  }
+  function settingsDialog() {
+    const buttons = PRINTS.map((p) => segButton({ "data-print": p }, p.toUpperCase(), S.print === p, () => {
+      setPrint(p);
+      for (const b of buttons) b.setAttribute("aria-pressed", String(b.dataset.print === p));
+    }));
+    showDialog("SETTINGS", segField("printl", "PRINT", buttons),
+      h("p", { class: "sub", text: "PRINT sets how fast result slips print. OFF shows each slip at once. The PRINT button in the top bar changes it too." }));
+  }
+  function aboutDialog() {
+    showDialog("ABOUT", h("p", { text: "Pilot Life 2: Fifteen Trips. A game by Edmund Lam." }),
+      h("p", {}, h("a", { href: "https://edmundlam.github.io/", text: "edmundlam.github.io" }), " · ", h("a", { href: "https://edmundlam.github.io/lab/", text: "More from the lab" })),
+      h("p", { class: "dim", text: `Version ${VER}` }));
+  }
+  const SCREENS = { setup, card, check, crossroads, bid, end, title, tripEnds, result: () => result(G.result) };
+  /** The SCREENS key showing now: the title, a slip over the run (a result or TRIP ENDS), or the run's own screen. */
+  const screenKind = () => (G.title ? "title" : G.result ? "result" : G.tripEnd ? "tripEnds" : G.view.screen.kind);
 
   function replayLink() {
-    const base = location.href.split(/[?#]/)[0];
-    return `${base}?seed=${encodeURIComponent(G.seed)}&abs=${G.abs}&mode=${G.mode}&v=${encodeURIComponent(VER)}&moves=${encodeURIComponent(G.moves.join("; "))}`;
+    return `${BASE}?seed=${encodeURIComponent(G.seed)}&abs=${G.abs}&mode=${G.mode}&v=${encodeURIComponent(VER)}&moves=${encodeURIComponent(G.moves.join("; "))}`;
   }
 
+  /** True while a result slip or TRIP ENDS is the screen, where Enter means CONTINUE. */
+  const onSlip = () => ["result", "tripEnds"].includes(screenKind());
   function render(keepFocus) {
-    const v = G.view, sc = v.screen;
+    const kind = screenKind();
     G.timers.forEach(clearTimeout); G.timers = [];
     if (G.watch) { G.watch.disconnect(); G.watch = null; }
-    renderHeader();
-    $("#screen").replaceChildren(...(G.result ? result(G.result) : G.tripEnd ? tripEnds() : SCREENS[sc.kind](sc)).filter(Boolean));
+    if (kind === "title") $("#hdr").hidden = true; else renderHeader();
+    $("#screen").replaceChildren(...SCREENS[kind](G.view.screen).filter(Boolean));
+    $("#btnMenu").hidden = kind === "title";
     $("#seedline").textContent = `SEED ${G.seed} · ABS ${G.abs} · ${MODES[G.mode].name}`;
-    $("#btnPrint").textContent = "PRINT: " + S.print.toUpperCase();
+    printLabel();
     $("#banner").hidden = !G.sandbox;
-    if (G.sandbox) $("#banner").replaceChildren("REPLAY of seed " + G.seed + ". Your saved run is untouched. ", h("a", { href: location.href.split(/[?#]/)[0], text: "PLAY YOUR OWN" }));
-    if (!keepFocus) { const t = $(G.result || G.tripEnd ? "#cont" : "#ttl"); if (t) t.focus({ preventScroll: false }); }
+    if (G.sandbox) $("#banner").replaceChildren("REPLAY of seed " + G.seed + ". Your saved run is untouched. ", h("a", { href: BASE, text: "PLAY YOUR OWN" }));
+    if (!keepFocus) { const t = $(onSlip() ? "#cont" : "#ttl"); if (t) t.focus({ preventScroll: false }); }
   }
 
   $("#btnGloss").onclick = gloss.glossaryDialog;
-  $("#btnPrint").onclick = () => { if (G.result) G.result.done = true; if (G.slip) G.slip.printed = true; S.print = PRINTS[(PRINTS.indexOf(S.print) + 1) % PRINTS.length]; store.set("settings", S); render(false); };
-  $("#btnNew").onclick = async () => {
-    const mid = G.moves.length && (G.view.screen.kind !== "end" || G.result);
-    if (G.sandbox ? !(await okToReplaceSave()) : mid && !(await ask("Abandon this run and start a new one?", "ABANDON RUN"))) return;
-    history.replaceState(null, "", location.pathname);
-    startFresh(randomSeed(), G.abs); render();
-  };
+  // A slip already printing finishes at once rather than restarting at the new pace.
+  function setPrint(p) { if (G.result) G.result.done = true; if (G.slip) G.slip.printed = true; S.print = p; store.set("settings", S); printLabel(); }
+  function printLabel() { $("#btnPrint").textContent = "PRINT: " + S.print.toUpperCase(); }
+  $("#btnPrint").onclick = () => { setPrint(PRINTS[(PRINTS.indexOf(S.print) + 1) % PRINTS.length]); render(false); };
+  $("#btnMenu").onclick = toMenu;
   document.addEventListener("keydown", (ev) => {
-    if ((G.result || G.tripEnd) && ev.key === "Enter" && ev.repeat) return ev.preventDefault();
+    if (onSlip() && ev.key === "Enter" && ev.repeat) return ev.preventDefault();
     if (ev.ctrlKey || ev.metaKey || ev.altKey || ev.isComposing || ev.defaultPrevented || ev.target.matches("input") || $("#dlg").open || !$("#gloss").hidden) return;
-    if ((G.result || G.tripEnd) && ev.key === "Enter" && !ev.target.matches("button,a,[role=button]")) { ev.preventDefault(); $("#cont").click(); return; }
+    if (onSlip() && ev.key === "Enter" && !ev.target.matches("button,a,[role=button]")) { ev.preventDefault(); $("#cont").click(); return; }
     if (!/^[1-9]$/.test(ev.key)) return;
     const b = document.querySelector(`#screen .opt[data-i="${Number(ev.key) - 1}"]`);
     if (b) b.click();
@@ -391,10 +452,7 @@
 
   /** Resolves true only on the confirm button; CANCEL and Escape resolve false. Focus starts on CANCEL. */
   function ask(text, okLabel) {
-    const d = $("#dlg"), cancel = h("button", { class: "ghost", type: "button", text: "CANCEL", onclick: () => d.close() });
-    d.replaceChildren(h("h2", { id: "dlgT", text }), h("div", { class: "row" }, h("button", { class: "go", type: "button", text: okLabel, onclick: () => d.close("ok") }), cancel));
-    d.returnValue = "";
-    d.showModal(); cancel.focus();
+    const d = openDialog(text, [], [h("button", { class: "go", type: "button", text: okLabel, onclick: () => d.close("ok") }), h("button", { class: "ghost", type: "button", text: "CANCEL", onclick: () => d.close() })]);
     return new Promise((res) => d.addEventListener("close", () => res(d.returnValue === "ok"), { once: true }));
   }
 
@@ -415,11 +473,13 @@
     if (q.get("seed") && q.get("moves") != null) {
       try { if (q.get("v") !== VER) throw new Error("another content version"); load(q.get("seed"), qAbs || ABS.default, qMode, parseMoves(q.get("moves")), true); }
       catch (e) { load(q.get("seed"), qAbs || ABS.default, qMode, [], true); notice = "This replay link no longer matches the game, so it starts from the beginning."; }
-    } else if (q.get("seed")) { startFresh(q.get("seed"), qAbs || ABS.default, qMode); history.replaceState(null, "", location.pathname); }
+    } else if (q.get("seed")) { startFresh(q.get("seed"), qAbs || ABS.default, qMode); history.replaceState(null, "", BASE); }
     else if (saved && saved.seed) {
       try { if (saved.v !== VER) throw new Error("another content version"); load(saved.seed, parseAbs(saved.absurdity) || ABS.default, parseMode(saved.mode), saved.moves || [], false); }
       catch (e) { store.set("save.broken", saved); startFresh(randomSeed(), ABS.default, MODE0); notice = "Your saved run no longer matches the game, so a new run has started."; }
     } else startFresh(randomSeed(), qAbs || ABS.default, qMode);
+    // A link opens its run directly; every other visit starts on the title screen.
+    G.title = !q.get("seed");
     render();
     if (notice) flash(notice);
   }
