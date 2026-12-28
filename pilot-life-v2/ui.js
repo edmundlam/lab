@@ -37,7 +37,7 @@
   const yearsBucket = (n) => (n < 10 ? "<10" : n < 20 ? "10-19" : n < 30 ? "20-29" : "30+");
 
   const ABS = P.CONTENT.tuning.absurdity, MODES = P.CONTENT.tuning.modes, MODE0 = P.CONTENT.tuning.defaultMode;
-  const G = { seed: "", abs: ABS.default, mode: MODE0, moves: [], sandbox: false, title: false, state: null, view: null, prev: null, bid: {}, pick: null, result: null, tripEnd: null, newBest: false, bestBefore: 0, book: null, slip: null, watch: null, timers: [] };
+  const G = { seed: "", abs: ABS.default, mode: MODE0, moves: [], sandbox: false, title: false, state: null, view: null, prev: null, bid: {}, pick: null, result: null, tripEnd: null, newBest: false, bestBefore: 0, book: null, slip: null, lockedTaps: 0, watch: null, timers: [] };
   const randomSeed = () => String(Math.floor(Math.random() * 1e6));
   const parseAbs = (x) => (ABS.levels.some((l) => String(l.id) === String(x)) ? Number(x) : null);
   // An old save has no mode and plays as the default; an unknown one does too, like an unknown absurdity.
@@ -51,7 +51,7 @@
     Object.assign(G, { seed: String(seed), abs, mode, moves: moves.slice(), sandbox, state, view: E.getView(state), ...freshCareer() });
   }
   /** The per-career screen state both a load and NEW RUN start from. `book` is always the stored one, never a replay's. */
-  const freshCareer = () => ({ prev: null, bid: {}, pick: null, result: null, tripEnd: null, newBest: false, bestBefore: store.get("best", 0), book: readBook(), slip: null });
+  const freshCareer = () => ({ prev: null, bid: {}, pick: null, result: null, tripEnd: null, newBest: false, bestBefore: store.get("best", 0), book: readBook(), slip: null, lockedTaps: 0 });
   const parseMoves = (s) => String(s || "").split(";").map((x) => x.trim()).filter(Boolean);
   function startFresh(seed, abs, mode) { load(seed || randomSeed(), abs || G.abs, mode || G.mode, [], false); save(); }
 
@@ -82,11 +82,11 @@
     track("run_end", { ending: sc.ending.id, cause: sc.cause, years: yearsBucket(sc.years), mode: G.mode });
     // A replay never writes the book or earns an endorsement, as it never writes BEST.
     if (G.sandbox) return;
-    const { book, fresh } = EN.record(G.book, G.state, new Date().toLocaleDateString("en-CA"));
+    const goal = EN.goalOf(G.book);
+    const { book, fresh } = EN.record(G.book, G.state, new Date().toLocaleDateString("en-CA"), { lockedTaps: G.lockedTaps });
     G.book = book;
     store.set("endorsements", book);
-    if (!fresh.length) return;
-    G.slip = { endorsements: fresh, printed: false };
+    G.slip = { endorsements: fresh, printed: false, goal, met: !!goal && fresh.some((d) => d.id === goal.id) };
     for (const d of fresh) track("endorsement", { id: d.id, careers: book.careers });
   }
   const readBook = () => EN.parseBook(store.get("endorsements", null));
@@ -210,7 +210,7 @@
   function optionButtons(options, onPick) {
     return h("div", { class: "opts" }, options.map((o) => {
       const ok = !o.locked;
-      return h("button", { class: "opt" + (ok ? "" : " locked"), type: "button", "aria-disabled": ok ? null : "true", "data-i": o.i, onclick: () => ok && onPick(o) },
+      return h("button", { class: "opt" + (ok ? "" : " locked"), type: "button", "aria-disabled": ok ? null : "true", "data-i": o.i, onclick: () => (ok ? onPick(o) : o.label === "Stay and fly anyway" && G.lockedTaps++) },
         h("span", { class: "k", "aria-hidden": "true", text: String(o.i + 1) }), h("span", { class: "t", text: o.label }),
         dotsRow(o.dots, o.signs),
         o.danger ? h("span", { class: "x danger", text: "⚠ This could end your career." }) : null,
@@ -228,6 +228,7 @@
     return [
       h("h1", { class: "scr", id: "ttl", tabindex: "-1", text: sc.title }),
       h("p", { class: "ev", text: sc.text }),
+      first ? crewingNote() : null,
       first ? absPicker(sc.absurdity) : null,
       ...(first ? modePicker(sc.mode) : []),
       first ? seedPicker() : null,
@@ -329,7 +330,8 @@
           h("div", {}, h("span", { class: "lab", text: "YEARS FLOWN" }), h("div", { class: "big", text: String(sc.years) }), h("div", { class: "rank", text: G.newBest ? "NEW BEST" : `BEST ${best}` }), h("div", { class: "rank", text: `ENDINGS ${EN.distinctEndings(shown)} OF ${P.CONTENT.endings.length}` })),
           h("div", {}, h("span", { class: "lab", text: "SEED" }), h("div", { class: "seed", text: sc.seed })),
           h("a", { class: "replay", href: link, text: "REPLAY LINK" }))),
-      G.slip ? endorsementSlips(G.slip) : null,
+      G.slip && G.slip.endorsements.length ? endorsementSlips(G.slip) : null,
+      G.slip && G.slip.goal ? h("p", { class: "note" + (G.slip.met ? " met" : ""), text: `CREWING NOTE: ${G.slip.goal.name.toUpperCase()}. ${G.slip.goal.text} ${G.slip.met ? "MET." : "NOT MET."}` }) : null,
       h("div", { class: "row" }, h("button", { class: "go", type: "button", text: "NEW RUN", onclick: async () => (await okToReplaceSave()) && doAct(act((a) => a.t === "next")) }),
         h("button", { class: "ghost", type: "button", "aria-haspopup": "dialog", text: "ENDORSEMENTS", onclick: endorsementList }),
         h("button", { class: "ghost", type: "button", text: "MENU", onclick: toMenu })),
@@ -348,9 +350,10 @@
   const showDialog = (title, ...body) => openDialog(title, body, [h("button", { class: "go", type: "button", text: "CLOSE", onclick: () => $("#dlg").close() })]);
   function endorsementList() {
     const list = EN.listOf(G.book);
+    const fresh = new Set(G.slip ? G.slip.endorsements.map((d) => d.id) : []);
     const entry = (x) => h("li", { class: x.on ? "got" : "" }, x.classified
       ? [h("b", { text: "CLASSIFIED" }), h("span", { class: "x", text: "Safety is aware." })]
-      : [h("b", { text: x.name.toUpperCase() }), h("span", { class: "x", text: x.text }), h("span", { class: "on", text: x.on ? "ENDORSED " + dateText(x.on) : x.progress ? `${x.progress[0]} OF ${x.progress[1]}` : "NOT YET" })]);
+      : [h("b", { text: x.name.toUpperCase() }), h("span", { class: "x", text: x.text }), h("span", { class: "on" }, fresh.has(x.id) ? h("b", { class: "new", text: "NEW " }) : null, x.on ? "ENDORSED " + dateText(x.on) : x.progress ? `${x.progress[0]} OF ${x.progress[1]}` : "NOT YET")]);
     showDialog(`ENDORSEMENTS ${list.filter((x) => x.on).length} OF ${list.length}`, h("ul", { class: "endorsements" }, list.map(entry)));
   }
   // Under the boarding pass one printer feeds a slip for each endorsement this career earned, at the PRINT pace, once.
@@ -380,6 +383,8 @@
     if (G.moves.length) startFresh(randomSeed(), G.abs, G.mode);
     render();
   }
+  /** The CREWING NOTE: the one unearned endorsement the book suggests for the next career, or nothing once all are earned. */
+  const crewingNote = () => { const g = EN.goalOf(G.book); return g ? h("p", { class: "note" }, h("b", { text: "CREWING NOTE: " }), `${g.name.toUpperCase()}: ${g.text}`) : null; };
   function title() {
     const best = store.get("best", 0), menu = [
       ...(G.moves.length ? [{ label: "CONTINUE", run: leaveTitle }] : []),
@@ -394,6 +399,7 @@
         h("img", { src: "art/pilot-life-square-1080.png", width: 1080, height: 1080, alt: "Pixel art: a small jet climbing away over a runway toward a setting sun, under the title PILOT LIFE" })),
       h("h1", { class: "scr", id: "ttl", tabindex: "-1" }, h("span", { class: "sr", text: "Pilot Life 2: " }), "FIFTEEN TRIPS"),
       G.book.careers ? h("p", { class: "stats", text: `BEST ${best} · ENDINGS ${EN.distinctEndings(G.book)} OF ${P.CONTENT.endings.length} · CAREERS ${G.book.careers}` }) : null,
+      crewingNote(),
       h("div", { class: "opts menu" }, menu.map(({ label, run, dialog }, i) => h("button", { class: "opt", type: "button", "data-i": i, onclick: run, "aria-haspopup": dialog && "dialog" },
         h("span", { class: "k", "aria-hidden": "true", text: String(i + 1) }), h("span", { class: "t", text: label })))),
     ];

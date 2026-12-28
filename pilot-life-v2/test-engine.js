@@ -384,3 +384,18 @@ test("CHECK is never signed, even on a check card", () => {
   assert.equal(s.phase.kind, "check");
   for (const x of e.getView(s).screen.options) assert.ok(!x.signs || !("check" in x.signs));
 });
+
+test("a stay put counts as a stay, and a command check passed with two meters at 25 or lower records a red command", () => {
+  const { e } = withCheck({ base: 1, min: 1, max: 1 });
+  const labelAt = (s, label) => e.getView(s).screen.options.findIndex((x) => x.label === label);
+  const stayed = e.act(atCrossroads(e), { t: "choose", i: labelAt(atCrossroads(e), "Stay put") }).state;
+  assert.equal(stayed.stats.stays, 1);
+  for (const [meters, red] of [[{ rest: 10, home: 10 }, true], [{ rest: 10 }, false]]) {
+    let s = atCrossroads(e);
+    s = e.act(s, { t: "choose", i: labelAt(s, "Take the upgrade check") }).state;
+    Object.assign(s.meters, { rest: 60, home: 60, friends: 60, file: 60, morale: 60 }, meters);
+    while (s.phase.kind === "check") s = e.act(s, first(e, s)).state;
+    assert.equal(s.level, "captain");
+    assert.equal(s.stats.redCommand, red);
+  }
+});

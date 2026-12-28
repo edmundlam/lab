@@ -312,6 +312,8 @@ async function main() {
   if (!(await page.$(".pass"))) bad("playthrough did not reach the end screen");
   else {
     await pageChecks(page, "playthrough-end");
+    if (!/CREWING NOTE: [A-Z]/.test(await page.textContent(".pass ~ .note"))) bad("end screen has no CREWING NOTE verdict");
+    await page.screenshot({ path: path.join(OUT, "end-playthrough.png"), fullPage: true });
     const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("pilotlife2.save")));
     const best = await page.evaluate(() => JSON.parse(localStorage.getItem("pilotlife2.best")));
     if (!saved.moves.length || !best) bad("save or best missing after a run");
@@ -320,6 +322,8 @@ async function main() {
     if (!/ENDINGS 1 OF \d+/.test(await page.textContent(".pass .stub"))) bad("stub does not show ENDINGS 1 OF N");
     await page.click("text=ENDORSEMENTS");
     await pageChecks(page, "endorsement-list");
+    if (!/NEW ENDORSED/.test(await page.textContent("#dlg[open]"))) bad("endorsement list does not mark this career's endorsement NEW");
+    await page.screenshot({ path: path.join(OUT, "endorsement-list.png") });
     if (!/CLASSIFIED/.test(await page.textContent("#dlg[open]"))) bad("endorsement list did not open with its classified entries");
     await page.keyboard.press("Escape");
     const link = await page.getAttribute(".replay", "href");

@@ -165,3 +165,5 @@ dialog h2{margin-bottom:10px}
   .ev{font-size:15px}
 }
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+.note{color:var(--dim);font-size:13px;letter-spacing:.04em;margin:0 0 10px} .note b{color:var(--ph)} .note.met{color:var(--good)}
+.endorsements .new{color:var(--good)}
