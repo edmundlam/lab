@@ -15,7 +15,8 @@
     for (const c of k.flat()) if (c != null && c !== false) e.append(c);
     return e;
   };
-  const gloss = P.gloss.createGloss({ $, h });
+  // A note opened from the header hands focus to CONTINUE when it closes, so Enter goes on instead of reopening the note.
+  const gloss = P.gloss.createGloss({ $, h, refocusTo: (from) => (from.closest("#hdr") && $("#cont")) || from });
   const rich = gloss.rich;
 
   const store = {
@@ -93,14 +94,15 @@
   const chooseAction = (i) => act((a) => a.t === "choose" && a.i === i);
   function flash(msg) { const e = $("#screen").appendChild(h("p", { class: "err", role: "alert", text: msg })); setTimeout(() => e.remove(), 4000); }
 
+  const HOLD_MS = 300;
   const dots = (n) => "●".repeat(n) + "○".repeat(3 - n);
 
-  // Ten cells. The changed span is coloured, at least one cell so a 1-point change shows: green for a gain, red (still full) for a loss.
+  // Ten cells. The changed span is coloured, at least one cell so a 1-point change shows: green filled for a gain, red hollow for a loss, so the filled cells always match the value.
   function barCells(m, prev) {
     const cap = Math.round(m.max / 10), run = (from, to, ch, cls) => (to > from ? [h("span", { class: cls, text: ch.repeat(to - from) })] : []);
     if (prev == null || prev === m.value) { const filled = Math.round(m.value / 10); return [...run(0, filled, "█"), ...run(filled, cap, "░"), ...run(Math.max(cap, filled), 10, "·")]; }
     const lo = Math.min(m.value, prev), hi = Math.max(m.value, prev), a = Math.min(Math.round(lo / 10), 9), b = Math.max(Math.round(hi / 10), a + 1);
-    return [...run(0, a, "█"), ...run(a, b, "█", m.value > prev ? "g" : "l"), ...run(b, cap, "░"), ...run(Math.max(b, cap), 10, "·")];
+    return [...run(0, a, "█"), ...run(a, b, m.value > prev ? "█" : "░", m.value > prev ? "g" : "l"), ...run(b, cap, "░"), ...run(Math.max(b, cap), 10, "·")];
   }
 
   function bar(m, prev, flip) {
@@ -137,12 +139,13 @@
     const lines = [h("p", { class: "kick", text: r.kick }), ...r.outcome.map((l) => h("p", { class: "out", text: l })), ...r.beats.flatMap((b) => [b.tag && h("p", { class: "src", text: b.tag }), h("p", { class: "dim", text: b.text })].filter(Boolean))];
     const head = h("div", { class: "printer", "aria-hidden": "true" }, h("span", { class: "lbl", text: "CREWTRAK/87 LINE PRINTER" }), h("span", { class: "led" }), h("span", { class: "slot" }));
     const paper = h("div", { class: "paper receipt" }, lines), prt = h("div", { class: "prt" }, head, h("div", { class: "feed" }, paper, h("div", { class: "tear" })));
-    let done = false;
-    const finish = () => { G.timers.forEach(clearTimeout); G.timers = []; lines.forEach((p) => (p.hidden = false)); head.classList.remove("on"); prt.classList.remove("printing"); btn.textContent = "CONTINUE [ENTER]"; done = r.done = true; };
-    const btn = h("button", { class: "go", id: "cont", type: "button", text: "SKIP [ENTER]", onclick: () => { if (!done) return finish(); G.result = null; render(); } });
+    // When SKIP turns into CONTINUE mid-print, activation waits HOLD_MS, so a click or Enter aimed at SKIP does not also skip the slip.
+    let done = false, holdUntil = 0;
+    const finish = (flipped = true) => { G.timers.forEach(clearTimeout); G.timers = []; lines.forEach((p) => (p.hidden = false)); head.classList.remove("on"); prt.classList.remove("printing"); btn.textContent = "CONTINUE [ENTER]"; done = r.done = true; if (flipped) holdUntil = performance.now() + HOLD_MS; };
+    const btn = h("button", { class: "go", id: "cont", type: "button", text: "SKIP [ENTER]", onclick: () => { if (!done) return finish(); if (performance.now() < holdUntil) return; G.result = null; G.prev = null; render(); } });
     prt.addEventListener("click", () => done || finish());
     const pace = P.printer.paceFor(S.print), { at, total } = P.printer.plan(lines.length, pace);
-    if (!pace || r.done) finish();
+    if (!pace || r.done) finish(false);
     else {
       head.classList.add("on"); prt.classList.add("printing");
       lines.forEach((p, i) => { p.hidden = true; G.timers.push(setTimeout(() => (p.hidden = false), at[i])); });
@@ -156,7 +159,7 @@
     const flips = G.view.perkFlips || [], flipText = (f) => `${f.name} perk ${f.on ? "on" : "lost"}`;
     $("#live").textContent = "Trip ends. " + [...G.view.header.meters.filter((m) => G.view.tripEnd[m.id]).map((m) => `${m.name} ${G.view.tripEnd[m.id] > 0 ? "+" : ""}${G.view.tripEnd[m.id]}`), ...flips.map(flipText)].join(", ");
     return [h("h1", { class: "scr", id: "ttl", tabindex: "-1", text: "TRIP ENDS" }), h("p", { class: "ev", text }),
-      ...flips.map((f) => h("p", { class: "flip-line " + (f.on ? "perk" : "dim"), text: (f.on ? "★ " : "") + flipText(f) })),
+      ...flips.map((f) => h("p", { class: "flip-line " + (f.on ? "perk" : "bad"), text: (f.on ? "★ " : "") + flipText(f) })),
       h("div", { class: "row" }, h("button", { class: "go", id: "cont", type: "button", text: "CONTINUE [ENTER]", onclick: () => { G.tripEnd = null; G.prev = null; render(); } }))];
   }
 
