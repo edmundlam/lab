@@ -33,9 +33,14 @@
   function optionFx(content, s, o) {
     const ph = s.phase, c = ph.kind === "trip" && index(content).cards[ph.plan[ph.at].card], T = content.tuning;
     if (ph.kind === "crossroads") return { ...o.fx, career: (o.stay ? T.career.afterStay : o.check || o.failOnly ? s.meters.career : T.career.afterMove) - s.meters.career };
-    const m = T.modes[s.mode];
-    return c && c.beat !== "out" ? U.scaleFx(o.fx, m.fxScale, m.careerScale) : o.fx;
+    return scaledFx(content, s, o.fx, c);
   }
+  function scaledFx(content, s, fx, c) {
+    const m = content.tuning.modes[s.mode];
+    return c && c.beat !== "out" ? U.scaleFx(fx, m.fxScale, m.careerScale) : fx;
+  }
+  /** The effect an option's `risk` applies when its roll hits, scaled like the option's own. */
+  const riskFx = (content, s, o) => scaledFx(content, s, o.risk.fx, s.phase.kind === "trip" && index(content).cards[s.phase.plan[s.phase.at].card]);
 
   /** Options the player sees. Hidden ones (reading an out burner or failing a setup choice) are dropped before indexing; locked ones keep their place. */
   function visible(content, s, list) {
@@ -62,9 +67,9 @@
     return U.passOdds(s, T, banked + recordPoints(content, s, fileDelta) + ahead);
   }
 
-  function endsRun(s, fx, T) {
+  function endsRun(s, fxs, T) {
     const t = { ...s, meters: { ...s.meters }, flags: { ...s.flags }, regard: { ...s.regard }, planted: s.planted.slice() };
-    U.applyFx(t, fx);
+    for (const fx of fxs) U.applyFx(t, fx);
     return !!U.settle(t, T).cause;
   }
 
@@ -107,12 +112,12 @@
     const T = content.tuning, ix = index(content), ph = s.phase;
     const fill = (t) => U.fillText(s, t, content);
     const optView = (v) => {
-      const fx = optionFx(content, s, v.o), dots = U.previewOf(fx, T);
+      const fx = optionFx(content, s, v.o), dots = U.previewOf(fx, T), rfx = v.o.risk && riskFx(content, s, v.o);
       for (const b of U.LIFE) if (s.out[b]) delete dots[b];
       if (ph.kind === "check" && fx.check) dots.check = U.dotsFor(fx.check, T.check.pointDots);
       const careerDefining = ph.kind === "crossroads" || fx.retire;
       const signs = Object.fromEntries(Object.keys(dots).filter((m) => m !== "check" && (careerDefining || lowMeters.has(m))).map((m) => [m, Math.sign(fx[m])]));
-      return { i: v.i, label: fill(v.o.label), dots, ...(Object.keys(signs).length ? { signs } : {}), ...(v.locked ? { locked: fill(v.locked) } : {}), ...(endsRun(s, fx, T) ? { danger: true } : {}), ...(fx.retire ? { ends: "retire" } : {}) };
+      return { i: v.i, label: fill(v.o.label), dots, ...(Object.keys(signs).length ? { signs } : {}), ...(v.locked ? { locked: fill(v.locked) } : {}), ...(rfx ? { risk: { odds: U.oddsLabel(v.o.risk.p, T), dots: Object.fromEntries(Object.entries(U.previewOf(rfx, T)).filter(([m]) => !s.out[m])), signs: Object.fromEntries(Object.keys(U.previewOf(rfx, T)).map((m) => [m, Math.sign(rfx[m])])) } } : {}), ...(endsRun(s, rfx ? [fx, rfx] : [fx], T) ? { danger: true } : {}), ...(fx.retire ? { ends: "retire" } : {}) };
     };
     const headerOf = (s) => ({
       meters: U.METERS.map((id) => {
@@ -166,10 +171,10 @@
     const perkFlips = headerBefore ? header.meters.filter((m, i) => !m.out && m.perk !== headerBefore.meters[i].perk).map((m) => ({ id: m.id, name: m.name, on: m.perk, text: `${m.name} perk ${m.perk ? "on" : "lost"}` })) : [];
     // Labels for the five beats on the route flown this trip; null before the first bid.
     const beatLabels = s.roster ? { ...content.lines.beatLabels[s.roster.route] } : null;
-    return { header, outcome: s.outcome.slice(), beats: s.beats.slice(), beatOf: s.beatOf.slice(), tripEnd: s.tripEnd, ...(headerBefore ? { headerBefore } : {}), ...(perkFlips.length ? { perkFlips } : {}), beatLabels, screen, actions: legalActions(content, s) };
+    return { header, outcome: s.outcome.slice(), ...(s.risk ? { risk: s.risk } : {}), beats: s.beats.slice(), beatOf: s.beatOf.slice(), tripEnd: s.tripEnd, ...(headerBefore ? { headerBefore } : {}), ...(perkFlips.length ? { perkFlips } : {}), beatLabels, screen, actions: legalActions(content, s) };
   }
 
-  const api = { BEATS, art, special, index, current, optionFx, recordPoints, checkOdds, visible, visibleRoutes, openPriorities, legalActions, getView };
+  const api = { BEATS, art, special, index, current, optionFx, riskFx, recordPoints, checkOdds, visible, visibleRoutes, openPriorities, legalActions, getView };
   if (typeof module === "object" && module.exports) module.exports = api;
   else (globalThis.PL2 = globalThis.PL2 || {}).view = api;
 })();

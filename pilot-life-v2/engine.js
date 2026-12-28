@@ -42,7 +42,7 @@
         meters: { rest: 0, home: 0, friends: 0, file: 0, morale: 0, career: 0, ...T.start }, moraleCap: U.METER_MAX, out: { home: false, friends: false },
         startAge: T.startAge, seniority: 0, skill: 0, years: 0, trip: 0, level: content.ladder.levels[0].id, checkFails: 0, roster: null, lastBid: 0, noCrossroadsThrough: 0,
         cast: {}, regard: Object.fromEntries(content.cast.map((c) => [c.id, c.regard || 0])), flags: {}, planted: [], seen: {}, used: {},
-        outcome: [], beats: [], beatOf: [], tripEnd: null, tripBefore: null, logbook: [], personalLogs: 0, logged: {}, ending: null, drain: clone(T.drain), perks: clone(T.perks),
+        outcome: [], risk: null, beats: [], beatOf: [], tripEnd: null, tripBefore: null, logbook: [], personalLogs: 0, logged: {}, ending: null, drain: clone(T.drain), perks: clone(T.perks),
       };
       bindCast(s);
       return s;
@@ -230,6 +230,12 @@
       fx(s, tr, applied);
       const line = fill(s, it.o.out);
       s.outcome.push(line);
+      // A risk rolls the run's own rng after the option's effect, so a replay rolls the same dice.
+      if (it.o.risk) {
+        const hit = R.next(s) < it.o.risk.p;
+        s.risk = { hit };
+        if (hit) { fx(s, tr, V.riskFx(content, s, it.o)); s.risk.at = s.outcome.length; s.outcome.push(fill(s, it.o.risk.out)); }
+      }
       // A move (it has an id) logs once a run, so a repeated "Stayed put" does not fill the personal-log cap.
       if (it.o.log && s.personalLogs < T.log.cap && !(it.o.id && s.logged[it.o.id])) { s.personalLogs++; if (it.o.id) s.logged[it.o.id] = true; s.logbook.push(`Year ${s.years}: ${fill(s, it.o.log)}`); }
       if (applied.skill > 0) s.outcome.push(fill(s, fresh(s, "skillGain", content.lines.skillGain)));
@@ -242,7 +248,7 @@
       if (!legal.includes(key)) throw new Error(`illegal: "${key}" is not available. Legal: ${legal.join(" | ")}`);
       if (action.t === "next") return { state: newGame(state.seed + "+", { absurdity: state.absurdity, mode: state.mode }), trace: [] };
       const s = clone(state), tr = [], ph = s.phase;
-      s.outcome = []; s.beats = []; s.beatOf = []; s.tripEnd = null; s.tripBefore = null;
+      s.outcome = []; s.risk = null; s.beats = []; s.beatOf = []; s.tripEnd = null; s.tripBefore = null;
       switch (ph.kind) {
         case "setup":
           if (action.t === "background") { s.background = action.id; applySetup(s, tr, content.setup.backgrounds.find((b) => b.id === action.id)); s.phase = { kind: "setup", step: "home" }; }

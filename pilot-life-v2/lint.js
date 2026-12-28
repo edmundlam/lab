@@ -119,7 +119,16 @@
         if (!U.METERS.some((m) => !outs.includes(m) && o.fx[m] < 0)) bad(where, `free option when ${outs.join("+")} is out (no negative delta left)`);
       }
     }
-    return { checkCond, checkOption };
+    /** A risk is a second roll on the run's rng after the option's own effect: `{ p, fx, out }`. */
+    function checkRisk(r, where) {
+      if (!(typeof r.p === "number" && r.p > 0 && r.p < 1)) bad(where, "risk.p must be a number in (0,1)");
+      if (!r.fx || typeof r.fx !== "object") return bad(where, "risk.fx must be an effect object");
+      checkFx(r.fx, `${where}.risk.fx`);
+      for (const k of ["retire", "endTrip", "check"]) if (k in r.fx) bad(where, `risk.fx cannot carry ${k}`);
+      if (!U.METERS.some((m) => r.fx[m] < 0)) bad(where, "risk.fx must move at least one header meter down");
+      if (!(typeof r.out === "string" && r.out.trim())) bad(where, "risk.out must be a non-empty string");
+    }
+    return { checkCond, checkOption, checkRisk };
   }
 
   /** Decks whose cards may carry `endTrip`: it skips the flying beats still to come, never the home beat (DAYS OFF), so a return or home card has nothing to skip. */
@@ -138,7 +147,7 @@
     }
   }
 
-  function checkCards({ T, cards, special, roles, bad, warn, checkCond, checkOption }) {
+  function checkCards({ T, cards, special, roles, bad, warn, checkCond, checkOption, checkRisk }) {
     for (const { c, deck } of cards) {
       const w = `card ${c.id}`;
       if (c.beat !== deck) bad(w, `beat "${c.beat}" does not match its deck "${deck}"`);
@@ -154,6 +163,7 @@
       if (!c.options.some((o) => !o.when)) bad(w, "needs an option without `when`");
       c.options.forEach((o, i) => {
         checkOption(o, `${w}.options[${i}]`, deck === "out" ? null : c.burner);
+        if (o.risk) { if (deck === "check" || deck === "out") bad(`${w}.options[${i}]`, "a risk belongs on a trip card, not a check or out card"); else checkRisk(o.risk, `${w}.options[${i}]`); }
         if (o.fx.retire && deck === "check") bad(`${w}.options[${i}]`, "retire is read only on trip cards, so a check card cannot carry it");
         if (o.fx.endTrip && !CAN_END_TRIP.includes(deck)) bad(`${w}.options[${i}]`, `endTrip only skips the beats between this card and DAYS OFF, so it belongs on a ${CAN_END_TRIP.join(", ")} card`);
       });
@@ -170,6 +180,7 @@
       if (!m.to && !m.stay && !m.check && !m.failOnly) bad(w, "needs to, stay, check or failOnly");
       if (m.check && !m.to) bad(w, "a check move needs `to`");
       checkOption(m, w);
+      if (m.risk) bad(w, "a ladder move cannot carry a risk");
       if (m.fx.retire) bad(w, "retire is read only on trip cards, so a ladder move cannot carry it");
     }
     for (const l of ladder.levels) if ((l.crossroads !== undefined || ladder.moves.some((m) => m.from === l.id)) && !textList(l.crossroads)) bad(`level ${l.id}`, "crossroads must be a non-empty list of non-empty strings");
@@ -263,7 +274,7 @@
     };
     for (const { c } of cards) {
       slotsIn(c.title, `card ${c.id}.title`); slotsIn(c.text, `card ${c.id}.text`);
-      c.options.forEach((o, i) => { slotsIn(o.label, `card ${c.id}.options[${i}].label`); slotsIn(o.out, `card ${c.id}.options[${i}].out`); slotsIn(o.log, `card ${c.id}.options[${i}].log`); slotsIn(o.why, `card ${c.id}.options[${i}].why`); });
+      c.options.forEach((o, i) => { slotsIn(o.label, `card ${c.id}.options[${i}].label`); slotsIn(o.out, `card ${c.id}.options[${i}].out`); if (o.risk) slotsIn(o.risk.out, `card ${c.id}.options[${i}].risk.out`); slotsIn(o.log, `card ${c.id}.options[${i}].log`); slotsIn(o.why, `card ${c.id}.options[${i}].why`); });
     }
     for (const m of content.ladder.moves) { slotsIn(m.label, `move ${m.id}.label`); slotsIn(m.out, `move ${m.id}.out`); slotsIn(m.log, `move ${m.id}.log`); }
     for (const l of content.ladder.levels) asList(l.crossroads).forEach((t) => slotsIn(t, `level ${l.id}.crossroads`));

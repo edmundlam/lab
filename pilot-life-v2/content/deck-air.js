@@ -72,6 +72,8 @@
         { label: "Have the dog offloaded to wait in the cool", fx: { file: -5, morale: 6 },
           out: "The dog waits in the cargo office with the air conditioning on. Loading it again costs the slot, and ops sends you the cost of the slot, itemised." },
         { label: "Board it and go, hold ventilation on", fx: { morale: -2, career: 10 },
+          risk: { p: 0.25, fx: { morale: -3, file: -4 },
+            out: "The hold temperature log shows a four-degree spike. Ops would like a word." },
           out: "The dog is fine. You check the hold temperature eleven times anyway." }
       ] },
 
@@ -113,7 +115,9 @@
       options: [
         { label: "SOP by the book", fx: { rest: -3, file: 5, regard: { captain: 1 } },
           out: "Six sectors of perfect read-backs. On the last one {captain.name} says \"better\", unprompted." },
-        { label: "Push back on the nitpick", fx: { morale: 6, file: -5, regard: { captain: -1 } },
+        { label: "Push back on the nitpick", fx: { morale: 6, file: -2, regard: { captain: -1 } },
+          risk: { p: 0.4, fx: { file: -8, regard: { captain: -1 } },
+            out: "The checker adds a line to the sheet, under \"attitude\"." },
           out: "You cite the manual and get the paragraph slightly wrong. {captain.name} reads you the right one, aloud." },
         { label: "Grey-rock them", fx: { morale: -6, rest: 3 },
           out: "You say \"checks\" for the rest of the day. In the crew room, someone asks why you keep saying it." }
@@ -142,7 +146,9 @@
       options: [
         { label: "Go around and divert", fx: { rest: -6, file: 8, morale: -2 },
           out: "The stream's chat calls you a coward. Training sends a two-word email: \"Nice decision.\"" },
-        { label: "Land it", fx: { morale: 6, career: 10, file: -6 },
+        { label: "Land it", fx: { morale: 7, career: 10, file: -3 },
+          risk: { p: 0.3, fx: { file: -10, morale: -4 },
+            out: "The second bounce is the one the cabin remembers. The tower asks if you need assistance." },
           out: "It is the smoothest landing of your week. The stream gives it a seven. FDM gets the numbers, de-identified, and gives it a different one." }
       ] },
 
@@ -191,7 +197,9 @@
       options: [
         { label: "PA: \"That was the captain\"", fx: { morale: -3, file: 3, regard: { captain: -1 } },
           out: "The passengers thank {captain.name} at the door, one by one. {captain.name} smiles at every one of them and none at you." },
-        { label: "Bow at the door", fx: { morale: 8, file: -4 },
+        { label: "Bow at the door", fx: { morale: 8, file: -1 },
+          risk: { p: 0.35, fx: { file: -8, morale: -3 },
+            out: "The bow is on video, and the video is on the company's internal channel." },
           out: "Row 12 asks for a selfie. Row 13 asks if the bump was normal." },
         { label: "Debrief it honestly", fx: { skill: 3, morale: -4, file: 3 },
           out: "You both agree it was firm. A week later the FDM gatekeeper rings, and agrees more firmly." }
@@ -235,7 +243,9 @@
           out: "You are de-iced with eight minutes of duty to spare. The cabin applauds the fluid." },
         { label: "Cancel and nightstop", fx: { home: -6, rest: 4, file: -2 },
           out: "The airport hotel has one room left, next to the snowplough depot." },
-        { label: "Take a one-step spray and go", fx: { career: 10, file: -8 },
+        { label: "Take a one-step spray and go", fx: { career: 10, file: -3 },
+          risk: { p: 0.35, fx: { file: -14 },
+            out: "There is frost on the tail. Ops write it up, and you read the write-up." },
           out: "One coat, airborne with three minutes of duty to spare. The holdover table and Safety both have opinions." }
       ] },
 
@@ -255,7 +265,9 @@
       options: [
         { label: "PA the real number", fx: { morale: -4, file: 4 },
           out: "The cabin groans once and settles. The two transfers' bags come out of the hold, you push back at 11:32, and nobody writes in." },
-        { label: "PA: \"moving shortly\"", fx: { morale: 4, file: -5 },
+        { label: "PA: \"moving shortly\"", fx: { morale: 4, file: -2 },
+          risk: { p: 0.4, fx: { file: -8 },
+            out: "Moving shortly was twelve minutes ago. A passenger in 4A has the CTOT on his phone." },
           out: "You say \"shortly\" four times in 85 minutes. Row 14 has timed each one." },
         { label: "Hold the door for the transfers", fx: { morale: 3, rest: -5, file: -5 },
           out: "They board at 11:46. You reach the runway outside the slot window, and the new slot is 13:20." }
@@ -275,7 +287,9 @@
     { id: "air_my_leg", beat: "air", title: "IT'S MY LEG", cast: "captain", when: { level: FO_LEVELS },
       text: "You are pilot flying, with storms across track at Toulouse. {captain.name} asks ATC for an early diversion without asking you.",
       options: [
-        { label: "\"It's my leg\"", fx: { morale: 5, file: -5, regard: { captain: -2 } },
+        { label: "\"It's my leg\"", fx: { morale: 5, file: -2, regard: { captain: -2 } },
+          risk: { p: 0.4, fx: { file: -8 },
+            out: "The captain logs the exchange as a \"crew dynamic\". The words are in capitals." },
           out: "{captain.name} agrees it is your leg and points out it is their aircraft. You divert to Bordeaux and discuss it on the ground, at length." },
         { label: "Fly the diversion, raise it later", fx: { morale: -4, file: 4, career: 5, regard: { captain: 1 } },
           out: "A tidy diversion. In the debrief {captain.name} says they should have asked first, and you should have said so first." },
@@ -324,7 +338,9 @@
     { id: "air_funny_pa", beat: "air", favour: { morale: [0, 40] }, title: "A FUNNY PA", cast: "chief",
       text: "Fifty minutes late and the cabin is sulking. You have a PA joke about de-icing fluid that always gets a laugh.",
       options: [
-        { label: "Do the joke", fx: { morale: 6, file: -5 },
+        { label: "Do the joke", fx: { morale: 6, file: -2 },
+          risk: { p: 0.35, fx: { file: -8 },
+            out: "Row 12 files a comment card. It is a long comment card, and it quotes you." },
           out: "Row 30 laughs too. Two weeks later {chief.name} calls you in over two complaints that it was unprofessional. Nobody wrote in to say it was funny." },
         { label: "Read the script", fx: { morale: -4, file: 3, career: 3 },
           out: "\"We apologise for any inconvenience.\" The cabin goes on sulking, in compliance." },

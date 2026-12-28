@@ -6,7 +6,9 @@
       options: [
         { label: "Read it now", fx: { rest: -4, file: 2, career: 4, regard: { crewing: 1 } },
           out: "Your standby is now a Zurich return. {crewing.name} logs your acknowledgement at 23:05, with thanks." },
-        { label: "Leave it until 09:00", fx: { morale: 5, rest: 3, file: -5 },
+        { label: "Leave it until 09:00", fx: { morale: 5, rest: 3, file: -2 },
+          risk: { p: 0.4, fx: { file: -8 },
+            out: "Crewing rang twice before 09:00. Both calls are on your phone, which was on silent." },
           out: "At 09:00 you learn you report at 10:10. You make it, unshaved, and crewing notes the unshaved." }
       ] },
 
@@ -115,7 +117,9 @@
       options: [
         { label: "Take it seriously", fx: { morale: 6, file: -4, flag: ["gulf_dream"] },
           out: "You download the contract. Page nine is mostly about the pool." },
-        { label: "Use it as leverage", fx: { career: 14, file: -6, regard: { chief: -1 } },
+        { label: "Use it as leverage", fx: { career: 14, file: -3, regard: { chief: -1 } },
+          risk: { p: 0.3, fx: { file: -8, regard: { chief: -1 } },
+            out: "The chief calls the bluff and asks for a start date. Crewing has heard." },
           out: "The fleet office finds a training slot that was not there yesterday, and a note for your file." },
         { label: "Delete it", fx: { file: 3, morale: -4 },
           out: "You delete it and feel principled. You check the deleted folder twice." }
@@ -128,7 +132,9 @@
           out: "The phone rings once. It is a survey about your last flight." },
         { label: "Breakfast out, phone face up", fx: { home: 6, morale: 3, file: -4 },
           out: "The call comes as the toast arrives. You eat it in the car on the way to the airport and report eleven minutes late." },
-        { label: "Change into jeans and hope", fx: { morale: 6, rest: 2, file: -6 },
+        { label: "Change into jeans and hope", fx: { morale: 6, rest: 2, file: -2 },
+          risk: { p: 0.4, fx: { file: -10 },
+            out: "Crewing notes that jeans are not uniform. The note goes on your file." },
           out: "Ten minutes later crewing calls with a Bilbao turn. You put the uniform back on with the buttons wrong." }
       ] },
 
@@ -171,7 +177,9 @@
           out: "You apologise for eleven things, three of which were not you. {chief.name} accepts all eleven." },
         { label: "Bring your union rep", when: { flags: ["union"] }, why: "You are not in the union.", fx: { file: 6, friends: 3, career: -6 },
           out: "Your rep quotes the agreement from memory. {chief.name} closes the file, and also the door to the command course." },
-        { label: "Argue your case", fx: { file: -4, morale: 5, regard: { chief: -1 } },
+        { label: "Argue your case", fx: { file: -1, morale: 5, regard: { chief: -1 } },
+          risk: { p: 0.4, fx: { file: -8, regard: { chief: -1 } },
+            out: "The chief adds \"defensive\" under \"robust\" and underlines both." },
           out: "You win the argument. {chief.name} writes \"robust\" in the margin, which is not a compliment here." }
       ] },
 
@@ -182,7 +190,9 @@
           out: "You lie in the dark listening to the neighbours eat. You are asleep by 21:00, and five and a half hours is a good night on earlies." },
         { label: "Dinner, home by 22:00", fx: { friends: 4, morale: 2, rest: -4 },
           out: "You leave before the main course is cleared, which everyone notices. You sleep four hours, which nobody notices." },
-        { label: "Stay to the end", fx: { friends: 7, morale: 4, rest: -10, file: -2 },
+        { label: "Stay to the end", fx: { friends: 7, morale: 4, rest: -6, file: -2 },
+          risk: { p: 0.4, fx: { rest: -10 },
+            out: "You sleep through the 02:30 alarm and the 02:35. The taxi driver rings your room." },
           out: "Dinner ends at 00:40 with a cheese course nobody needed. You sign on at 04:30 on two hours' sleep, slowly." }
       ] },
 
@@ -191,7 +201,9 @@
       options: [
         { label: "Take fifteen minutes' holding fuel", fx: { file: -3, morale: 4 },
           out: "You hold for eleven minutes and land with fuel to spare. Yours is the only flight deck of the five not doing sums on the descent." },
-        { label: "Trust the plan", fx: { file: 3, morale: -6 },
+        { label: "Trust the plan", fx: { file: 4, morale: -3 },
+          risk: { p: 0.3, fx: { morale: -8, file: -5 },
+            out: "Flight planning calls back about your tidy day. Your fuel is now an item on the agenda." },
           out: "You hold for nineteen minutes and land with the contingency gone and the alternate fuel started. Flight planning calls it a tidy day." },
         { label: "Agree a figure with the other four crews", fx: { friends: 4, file: -2 },
           out: "Five crews agree on twenty minutes in the time it takes one of them to find a pen. Your own brief gets four minutes." }

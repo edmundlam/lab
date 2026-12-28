@@ -74,6 +74,9 @@ a{color:var(--hi)}
 .receipt p{margin:0 0 10px}
 .receipt .kick{font-size:12px;letter-spacing:.04em;color:var(--inkdim)}
 .receipt .out{color:var(--ink);font-weight:bold;font-size:19px;line-height:1.4;margin:14px 0}
+.receipt .roll{font-size:12px;letter-spacing:.12em;color:var(--inkdim);margin:14px 0 6px}
+.receipt .out.risk-hit{color:var(--stamp)}
+.receipt .stampline{margin:8px 0 14px}
 .receipt .dim{color:var(--inkdim)}
 .receipt .src{font-size:11px;letter-spacing:.08em;color:var(--inkdim);margin:12px 0 2px}
 /* trip strip */
@@ -108,6 +111,9 @@ h2{font-size:14px;color:var(--hi);margin:14px 0 2px;letter-spacing:.06em}
 .opt .dots{grid-column:2/4;display:flex;flex-wrap:wrap;gap:0 12px;font-size:12px;color:var(--dim)}
 .opt .dm span{letter-spacing:.1em;color:var(--ph)}
 .opt .dm span.good{color:var(--good)} .opt .dm span.bad{color:var(--bad)}
+.opt .x.risk{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 10px;border-top:1px dashed var(--faint);padding-top:3px;margin-top:3px}
+.opt .x.risk .rl{color:var(--hi);letter-spacing:.06em}
+.opt .x.risk .dots{grid-column:auto;font-style:italic;opacity:.85}
 .opt.locked{cursor:not-allowed;border-style:dashed}
 .opt.locked,.opt.locked *{color:var(--faint);text-shadow:none}
 .opt.sel,.opt.sel:hover{background:var(--ph);text-shadow:none}

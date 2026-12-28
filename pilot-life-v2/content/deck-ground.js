@@ -10,7 +10,9 @@
           out: "You are asleep by 21:30. The group chat reports a karaoke version of the safety briefing, and you miss it." },
         { label: "One drink, then bed", fx: { friends: 4, morale: 3, rest: -3 },
           out: "One drink, one good story, last sip at 20:55 and bed by 21:45. That is ten hours bottle to throttle, and nobody can fault the plan." },
-        { label: "See where the night goes", fx: { friends: 8, morale: 6, rest: -10, career: -3 },
+        { label: "See where the night goes", fx: { friends: 8, morale: 6, rest: -7, career: -2 },
+          risk: { p: 0.4, fx: { rest: -8, career: -4 },
+            out: "The second bar had a karaoke machine. Your voice has not come back, and the photo has." },
           out: "You switch to lime and soda at 21:00, as the rule says, and the night goes on anyway: a second bar, a taxi and a kebab. You arrive at 07:00 in sunglasses and a good mood." }
       ] },
 
@@ -93,7 +95,9 @@
     { id: "gnd_influencer", beat: "ground", title: "A DAY IN THE LIFE", when: AWAY,
       text: "An influencer with two million followers wants \"a day in the life\" of a pilot. The life is mostly a hotel corridor.",
       options: [
-        { label: "Allow it", fx: { morale: 6, career: 8, file: -6, flag: ["famous"] },
+        { label: "Allow it", fx: { morale: 6, career: 8, file: -3, flag: ["famous"] },
+          risk: { p: 0.35, fx: { file: -9 },
+            out: "Comms forwards the video to Security with a polite subject line. Security replies to all." },
           out: "The video is eleven minutes of you ironing a shirt. Comms calls it authentic. Security notices the door code behind you." },
         { label: "Decline", fx: { file: 3, friends: -4, morale: -2 },
           out: "You decline. The cabin crew, who had done their hair, decline to speak to you at breakfast." },
@@ -144,7 +148,9 @@
       options: [
         { label: "Wait for the trolleys", fx: { rest: -4, file: 3 },
           out: "The trolleys arrive with four minutes to spare. The sandwiches are from yesterday; the paperwork is from today." },
-        { label: "Go without hot meals", fx: { career: 6, friends: -3, morale: -2 },
+        { label: "Go without hot meals", fx: { career: 6, friends: -2, morale: -1 },
+          risk: { p: 0.3, fx: { morale: -4, friends: -2 },
+            out: "Row 4 asks for the vegetarian, again. The cabin crew explain, at length, whose fault that is." },
           out: "The cabin crew serve crisps to 180 people and look at you as if you chose the crisps." },
         { label: "Carry the crew meals up yourself", fx: { friends: 4, rest: -4 },
           out: "You carry two boxes up the airstairs in the rain. The purser decides you are one of the good ones." }
@@ -155,7 +161,9 @@
       options: [
         { label: "Check the uplift line by line", fx: { rest: -5, skill: 2, file: 5 },
           out: "The SG is 0.80, so 5,250 litres is 4,200 kilos. You lose the slot by six minutes and keep a clean docket." },
-        { label: "Sign it and go", fx: { career: 8, file: -5 },
+        { label: "Sign it and go", fx: { career: 8, file: -2 },
+          risk: { p: 0.4, fx: { file: -8 },
+            out: "Litres, not kilos. The load sheet is out by a tonne, and the ramp agent is polite about it." },
           out: "The sum works out, this time. Fuel ops would like a word about \"this time\"." }
       ] },
 
@@ -233,7 +241,9 @@
     { id: "gnd_downtown_bus", beat: "ground", title: "THE CITY-CENTRE HOTEL", when: { level: ["long", "lhcaptain"] },
       text: "The company moved the crew hotel to the city centre, for the longer layovers. The bus from the airport takes an hour and forty minutes each way, in traffic.",
       options: [
-        { label: "Go out, you are in the centre now", fx: { morale: 6, rest: -6 },
+        { label: "Go out, you are in the centre now", fx: { morale: 6, rest: -4 },
+          risk: { p: 0.35, fx: { rest: -6, friends: -2 },
+            out: "The centre is loud until 05:00. The bus leaves at 05:30." },
           out: "You see the river and eat late. The move was meant to give you more rest, and you spend it on the river." },
         { label: "Sleep on the bus and in the room", fx: { rest: 5, morale: -3 },
           out: "You sleep on the bus, in the lobby and in the room. The city centre is a view from the eighth floor." },
@@ -244,7 +254,9 @@
     { id: "gnd_ski_train", beat: "ground", title: "36 HOURS AND A SKI TRAIN", when: { level: ["long", "lhcaptain"] }, cast: "fo",
       text: "36 hours off. Half the crew will not leave their rooms. {fo.name} has found a train to the mountains that gets back an hour before pickup.",
       options: [
-        { label: "Take the train", fx: { morale: 8, friends: 4, rest: -9, regard: { fo: 1 } },
+        { label: "Take the train", fx: { morale: 8, friends: 4, rest: -6, regard: { fo: 1 } },
+          risk: { p: 0.3, fx: { rest: -10 },
+            out: "The earlier train does not exist. The later one has a ski group in it." },
           out: "Two runs, a hot chocolate and a sprint for the 15:12. You make pickup with snow in your crew bag." },
         { label: "Go, but catch the earlier train back", fx: { morale: 4, rest: -4 },
           out: "You leave after lunch. {fo.name} makes pickup with seven minutes to spare and does not mention it." },
@@ -277,7 +289,9 @@
     { id: "gnd_sick_cover", beat: "ground", title: "THE MORNING CREW IS ONE PILOT SHORT", when: AWAY, cast: "crewing",
       text: "A pilot on the morning crew has gone sick and the nearest standby is in another city. {crewing.name} rings your room at 19:20 to ask if you could, possibly, report early.",
       options: [
-        { label: "Cover it on minimum rest", fx: { file: 6, career: 3, rest: -8, regard: { crewing: 1 } },
+        { label: "Cover it on minimum rest", fx: { file: 6, career: 3, rest: -5, regard: { crewing: 1 } },
+          risk: { p: 0.35, fx: { rest: -9 },
+            out: "Minimum rest was a generous description. You land with the 04:00 feeling at 14:00." },
           out: "You report at 05:30, ten hours after the call, with six hours' sleep in them. The flight goes, and {crewing.name} uses the word \"hero\" once, flatly." },
         { label: "Protect your rest", fx: { rest: 4, morale: -3, regard: { crewing: -1 } },
           out: "You say no. A full aircraft of passengers spends the night in the hotel next door, and breakfast is crowded." }
