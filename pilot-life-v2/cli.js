@@ -35,8 +35,8 @@ function body(v) {
     case "setup": return [`== ${sc.title} == ${sc.text}`, ...sc.options.map((o) => `${o.id}: ${o.name}. ${o.blurb} [${o.changes.map((c) => c.text).join("; ")}]`)];
     case "bid": return ["== ROSTER REQUESTS ==", ...sc.routes.map((r) => `${r.id}: ${r.name} (${r.odds.label}). ${r.blurb}`), "priority: " + sc.priorities.map((p) => p.id).join("|")];
     case "card": return [`== ${v.beatLabels[sc.beat]}: ${sc.title} ==${sc.cast ? " " + sc.cast.name + " (" + sc.cast.role + ")" : ""}`, sc.text, ...sc.options.map(opt)];
-    case "check": return [`== UPGRADE CHECK ${sc.step}/3: ${sc.title} ==`, sc.text, ...sc.options.map(opt)];
-    case "crossroads": return [`== CROSSROADS ==`, sc.text, ...sc.options.map(opt)];
+    case "check": return [`== UPGRADE CHECK ${sc.step}/3: ${sc.title} == ODDS: ${sc.odds.label}`, sc.text, ...sc.options.map(opt)];
+    case "crossroads": return [`== ${sc.failed ? sc.title : "CROSSROADS"} ==`, sc.text, ...sc.options.map(opt)];
     default: return [`== END: ${sc.ending.name} (${sc.cause}) == ${sc.ending.verdict}`, `Years flown ${sc.years}. Seed ${sc.seed}`, "Logbook: " + sc.logbook.join(" ")];
   }
 }
@@ -52,7 +52,9 @@ function frame(E, v, movesText) {
   const m = h.meters.map((x) => `${x.id.toUpperCase()} ${x.out ? "OUT" : x.value}${x.low && !x.out ? "!" : ""}${x.perk ? "*" : ""}`).join(" ");
   const roster = h.roster ? ` | ${h.roster.route.toUpperCase()} · PROTECTING ${h.roster.priority.toUpperCase()}` : "";
   const legend = `(* perk on, ! low, SEN ${h.seniority.mostSenior} = most senior, DANGER = can end the run)`;
-  return ["moves: " + movesText, ...(v.tripEnd ? ["~ TRIP ENDS: " + (Object.entries(v.tripEnd).map(([m, d]) => `${m} ${d > 0 ? "+" : ""}${d}`).join(", ") || "no change") + (v.perkFlips || []).map((f) => ` | perk ${f.on ? "on" : "lost"}: ${f.name}`).join("")] : []), ...v.beats.map((l) => "~ " + l), ...v.outcome, `Y${h.years} AGE ${h.age} | ${h.level.toUpperCase()}${roster} | SEN ${h.seniority.n} of ${h.seniority.of} | TRIP ${h.trip}`, m, legend, ...body(v), legalLine(E, v)].join("\n");
+  // Same order as the browser: the card's result, the trip's beat lines, then TRIP ENDS.
+  const tripEnd = v.tripEnd ? ["~ TRIP ENDS: " + (Object.entries(v.tripEnd).map(([m, d]) => `${m} ${d > 0 ? "+" : ""}${d}`).join(", ") || "no change") + (v.perkFlips || []).map((f) => ` | perk ${f.on ? "on" : "lost"}: ${f.name}`).join("")] : [];
+  return ["moves: " + movesText, ...v.outcome, ...v.beats.map((l) => "~ " + l), ...tripEnd, `Y${h.years} AGE ${h.age} | ${h.level.toUpperCase()}${roster} | SEN ${h.seniority.n} of ${h.seniority.of} | TRIP ${h.trip}`, m, legend, ...body(v), legalLine(E, v)].join("\n");
 }
 
 function main() {
@@ -77,4 +79,5 @@ function main() {
   const v = E.getView(s);
   console.log(o.json ? JSON.stringify({ view: v, moves: moves.join("; ") }) : frame(E, v, moves.join("; ")));
 }
-main();
+if (require.main === module) main();
+module.exports = { frame };

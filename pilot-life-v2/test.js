@@ -386,6 +386,23 @@ test("a failed check keeps the level, counts the failure, costs moraleOnFail and
   assert.ok(e.getView(s).screen.options.some((x) => x.check), "command is on offer again at the next crossroads");
 });
 
+test("cli frame prints the check odds badge, the fail card title, and TRIP ENDS after the result lines", () => {
+  const { frame } = require("./cli.js");
+  const { e } = engineOf(ladderContent({ careerPerTrip: 60, careerFromSeniority: 0, check: { base: 0, pivot: 0, perPoint: 0, min: 0, max: 0, careerAfterFail: 10, moraleOnFail: -15 } }));
+  let s = atFork(e);
+  s = e.act(s, pickMove(e, "to_captain")(e.getView(s))).state;
+  const check = e.getView(s);
+  assert.match(frame(e, check, "").split("\n").find((l) => l.startsWith("== UPGRADE CHECK")), new RegExp(`ODDS: ${check.screen.odds.label}`));
+  s = drive(e, s, { stop: (x) => x.phase.kind !== "check" });
+  assert.match(frame(e, e.getView(s), ""), /^== NOT YET ==$/m);
+  s = e.act(s, pickMove(e, "after_fail")(e.getView(s))).state;
+  const v = e.getView(s), lines = frame(e, v, "").split("\n");
+  assert.ok(v.tripEnd && v.outcome.length);
+  const ends = lines.findIndex((l) => l.startsWith("~ TRIP ENDS"));
+  assert.ok(ends > lines.indexOf(v.outcome[v.outcome.length - 1]), "TRIP ENDS follows the card's result");
+  for (const b of v.beats) assert.ok(lines.indexOf("~ " + b) < ends, "and the trip's beat lines");
+});
+
 test("a failed check takes moraleOnFail MORALE, and the fail can end the run", () => {
   const afterRoll = (base) => {
     const { e } = engineOf(ladderContent({ start: { rest: 70, home: 60, friends: 60, file: 60, morale: 40, career: 0 }, check: { base, pivot: 0, perPoint: 0, min: base, max: base, careerAfterFail: 50, moraleOnPass: 15, moraleOnFail: -15 } }));
