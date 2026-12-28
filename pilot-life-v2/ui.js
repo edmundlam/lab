@@ -103,10 +103,10 @@
     return [...run(0, a, "█"), ...run(a, b, "█", m.value > prev ? "g" : "l"), ...run(b, cap, "░"), ...run(Math.max(b, cap), 10, "·")];
   }
 
-  function bar(m, prev) {
+  function bar(m, prev, flip) {
     const d = prev == null ? 0 : m.value - prev;
     const label = h("span", { class: "n" }, gloss.term(m.id, m.name), m.perk ? h("span", { class: "perk", title: "Perk active", "aria-label": "perk active", text: "★" }) : null);
-    return h("div", { class: "bar" + (m.low && !m.out ? " low" : "") + (m.out ? " out" : "") + (m.perk ? " perk" : ""), "data-meter": m.id },
+    return h("div", { class: "bar" + (m.low && !m.out ? " low" : "") + (m.out ? " out" : "") + (m.perk ? " perk" : "") + (flip ? " flip" : ""), "data-meter": m.id },
       label,
       m.out ? h("span", { class: "m", text: "OUT" })
         : [h("span", { class: "m", role: "meter", "aria-label": `${m.name}${m.perk ? ", perk active" : ""}${m.low ? ", low" : ""}`, "aria-valuemin": 0, "aria-valuemax": m.max, "aria-valuenow": m.value }, barCells(m, prev)),
@@ -117,15 +117,15 @@
   // The slip shows the header before the trip ended, with the choice's own changes; TRIP ENDS shows the drain against that.
   function renderHeader() {
     const v = G.view, el = $("#hdr"), pm = {}, onTripEnds = G.tripEnd && !G.result, hd = G.result && v.headerBefore ? v.headerBefore : v.header;
-    const was = onTripEnds ? v.headerBefore : G.prev;
+    const was = onTripEnds ? v.headerBefore : G.prev, flipped = new Set(onTripEnds && v.perkFlips ? v.perkFlips.map((f) => f.id) : []);
     for (const m of was ? was.meters : []) pm[m.id] = m.value;
     const senD = was ? was.seniority.n - hd.seniority.n : 0;
     const [career] = hd.meters.filter((m) => m.id === "career");
     el.replaceChildren(
       h("div", { class: "hl1" }, h("span", {}, gloss.term("years", "YEARS"), " ", h("b", { class: "hi", text: String(hd.years) })), h("span", { class: "pos", text: hd.level }), h("span", { class: "dim", text: `AGE ${hd.age} · TRIP ${hd.trip}` })),
       ...(hd.roster ? [h("div", { class: "roster", id: "roster", text: `${hd.roster.route.toUpperCase()} · PROTECTING ${hd.roster.priority.toUpperCase()}` })] : []),
-      h("div", { class: "bars" }, hd.meters.filter((m) => m.id !== "career").map((m) => bar(m, pm[m.id]))),
-      h("div", { class: "careerrow" }, bar(career, pm.career),
+      h("div", { class: "bars" }, hd.meters.filter((m) => m.id !== "career").map((m) => bar(m, pm[m.id], flipped.has(m.id)))),
+      h("div", { class: "careerrow" }, bar(career, pm.career, flipped.has("career")),
         h("label", { class: "sen" }, gloss.term("seniority", "SENIORITY"), " ", h("output", { id: "sen", "aria-label": `Seniority number ${hd.seniority.n} of ${hd.seniority.of}, ${hd.seniority.mostSenior} is most senior${senD ? `, ${senD > 0 ? "up" : "down"} ${Math.abs(senD)}` : ""}`, text: `No. ${hd.seniority.n} of ${hd.seniority.of}` }), senD ? h("span", { class: "d " + (senD > 0 ? "up" : "down"), "aria-hidden": "true", text: ` ${senD > 0 ? "▲" : "▼"}${Math.abs(senD)}` }) : null)),
       h("p", { class: "legend" }, h("span", { class: "perk", "aria-hidden": "true", text: "★" }), " bright bar: perk on · ", h("span", { class: "bad", text: "red bar" }), " low · changes: ", h("span", { class: "good", text: "green" }), " gain, ", h("span", { class: "bad", text: "red" }), " loss · ", h("span", { class: "bad", text: "⚠" }), " can end the run · No. ", String(hd.seniority.mostSenior), " = most senior"));
     el.hidden = false;
@@ -153,8 +153,10 @@
 
   function tripEnds() {
     const text = `${P.CONTENT.tuning.yearsPerTrip} years go by.`;
-    $("#live").textContent = "Trip ends. " + G.view.header.meters.filter((m) => G.view.tripEnd[m.id]).map((m) => `${m.name} ${G.view.tripEnd[m.id] > 0 ? "+" : ""}${G.view.tripEnd[m.id]}`).join(", ");
+    const flips = G.view.perkFlips || [], flipText = (f) => `${f.name} perk ${f.on ? "on" : "lost"}`;
+    $("#live").textContent = "Trip ends. " + [...G.view.header.meters.filter((m) => G.view.tripEnd[m.id]).map((m) => `${m.name} ${G.view.tripEnd[m.id] > 0 ? "+" : ""}${G.view.tripEnd[m.id]}`), ...flips.map(flipText)].join(", ");
     return [h("h1", { class: "scr", id: "ttl", tabindex: "-1", text: "TRIP ENDS" }), h("p", { class: "ev", text }),
+      ...flips.map((f) => h("p", { class: "flip-line " + (f.on ? "perk" : "dim"), text: (f.on ? "★ " : "") + flipText(f) })),
       h("div", { class: "row" }, h("button", { class: "go", id: "cont", type: "button", text: "CONTINUE [ENTER]", onclick: () => { G.tripEnd = null; G.prev = null; render(); } }))];
   }
 

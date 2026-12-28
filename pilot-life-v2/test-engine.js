@@ -156,6 +156,18 @@ test("the action that ends a trip reports the trip-end meter changes apart from 
   }
 });
 
+test("a perk the trip-end drain switches off is named in perkFlips, and perks that hold are not", () => {
+  const { e } = engineOf({ tuning: { ...every5, retireAge: 99, drain: { ...noDrain, friends: 4 } }, decks: calmDecks({ home: [homeNeutral("h1", "home"), homeNeutral("h2", "home")] }) });
+  let s = toTrip(e);
+  assert.equal(e.getView(s).perkFlips, undefined);
+  const t0 = s.trip;
+  while (s.trip === t0) {
+    s.meters.friends = s.perks.friends.threshold; s.meters.rest = 90;
+    s = e.act(s, first(e, s)).state;
+  }
+  assert.deepEqual(e.getView(s).perkFlips, [{ id: "friends", name: "FRIENDS", on: false }]);
+});
+
 test("a burner that goes out on the trip-end drain is in the trip-end changes, and the slip header still shows it alive at the pre-drain cap", () => {
   const { e } = engineOf({ tuning: { ...every5, retireAge: 99, drain: { ...noDrain, home: 4 } }, decks: calmDecks({ home: [homeNeutral("h1", "home"), homeNeutral("h2", "home")] }) });
   let s = toTrip(e);

@@ -60,6 +60,8 @@ a{color:var(--hi)}
 .prt .led{position:absolute;right:14px;top:10px;width:7px;height:7px;border-radius:4px;background:#3a2a10}
 .prt .printer.on .led{background:var(--good);animation:led .25s steps(2) infinite}
 @keyframes led{to{opacity:.3}}
+@keyframes flip{50%{background:var(--line)}}
+.bar.flip{animation:flip .5s 2}
 .prt .slot{position:absolute;left:10px;right:10px;bottom:0;height:7px;background:#000;border-radius:3px 3px 0 0}
 .feed{position:relative;margin:0 14px;overflow:hidden}
 .feed::after{content:"";position:absolute;left:0;right:0;top:0;height:10px;background:linear-gradient(180deg,rgba(0,0,0,.35),transparent);pointer-events:none}
