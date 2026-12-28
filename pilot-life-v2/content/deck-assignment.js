@@ -321,6 +321,35 @@
         { label: "Ask for the same next week", fx: { home: 4, career: 6, morale: -3, regard: { crewing: -2 } },
           out: "{crewing.name} puts the night-stop back. \"For you,\" says {crewing.name}, \"means once.\"" }
       ] },
+
+    // W2 chains: a card here plants a callback in deck-special.js.
+    { id: "asg_biscuit_tin", beat: "assignment", title: "THE TIN IS FULL", cast: "crewing", prop: "biscuit", cooldown: 99,
+      text: "A note on your pigeonhole, in {crewing.name}'s capitals: \"THE TIN IS FULL. 14:00. TELL NO ONE.\" The tin lives in the locked drawer.",
+      options: [
+        { label: "Go at 14:00, empty-handed", fx: { morale: 4, file: -3, regard: { crewing: 1 }, flag: ["in_the_tin"], plant: { card: "cb_biscuit_ledger", in: [2, 5] } },
+          out: "You get one biscuit and a stare. {crewing.name} writes something in a book you cannot see." },
+        { label: "Go at 14:00 with a packet from the shop", fx: { morale: 2, rest: -2, regard: { crewing: -1 }, plant: { card: "cb_biscuit_ledger", in: [2, 5] } },
+          out: "{crewing.name} looks at the packet, then at you, then closes the drawer a little." }
+      ] },
+
+    { id: "asg_kev_shades", beat: "assignment", title: "SUNGLASSES AT 07:00", cast: "fo", cooldown: 99,
+      text: "{fo.name} reports for duty in sunglasses, indoors, in January. Ops has asked whether it is a medical matter. You were the nearest pilot when they asked.",
+      options: [
+        { label: "Say it is a style choice", fx: { file: 2, friends: -3, morale: -1, plant: { card: "cb_shades_reveal", in: [2, 4] } },
+          out: "Ops writes \"style\" in the box marked \"medical\". {fo.name} is not told, and finds out." },
+        { label: "Say nothing and hold the coffee", fx: { rest: -2, friends: 3, flag: ["covered_for_fo"], plant: { card: "cb_shades_reveal", in: [2, 4] } },
+          out: "You say you did not see anything. {fo.name} does not take the sunglasses off, and looks grateful through them." }
+      ] },
+
+    { id: "asg_graph_frame", beat: "assignment", title: "THE SECTOR ON THE WALL", cast: "chief", prop: "fuelgraph", cooldown: 99,
+      text: "{chief.name} would like to frame one of your sectors in the fuel graph on the office wall. It is the one furthest under the line.",
+      options: [
+        { label: "Agree", fx: { file: 3, morale: -3, flag: ["on_the_wall"], plant: { card: "cb_graph_plaque", in: [3, 6] } },
+          out: "{chief.name} shakes your hand twice and sends a photographer. The photographer is also {chief.name}." },
+        { label: "Ask not to be named", fx: { rest: -2, file: 1, plant: { card: "cb_graph_plaque", in: [3, 6] } },
+          out: "The sector goes up as \"A PILOT\". Everyone in the building knows which one." }
+      ] },
+
   ];
 
   if (typeof module === "object" && module.exports) module.exports = DECK;
