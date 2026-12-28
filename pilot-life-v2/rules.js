@@ -127,11 +127,11 @@
     return out;
   }
 
-  /** Preview dots (1-3) for each header meter an effect moves, from tuning.dots = [smallMax, mediumMax]. */
+  /** Preview dots (1-3) for each header meter and for seniority an effect moves, from tuning.dots = [smallMax, mediumMax]. */
   const dotsFor = (delta, [a, b]) => (Math.abs(delta) <= a ? 1 : Math.abs(delta) <= b ? 2 : 3);
   function previewOf(fx, tuning) {
     const dots = {};
-    for (const m of METERS) if (fx[m]) dots[m] = dotsFor(fx[m], tuning.dots);
+    for (const m of [...METERS, "seniority"]) if (fx[m]) dots[m] = dotsFor(fx[m], tuning.dots);
     return dots;
   }
 

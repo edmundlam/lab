@@ -44,9 +44,9 @@ test("applyFx scales positive skill by ctx.skillMult only", () => {
   assert.equal(s.skill, 4);
 });
 
-test("previewOf buckets by size and ignores direction; lockedText names what is needed", () => {
+test("previewOf buckets meters and seniority by size and ignores direction; lockedText names what is needed", () => {
   const t = { dots: [3, 7] };
-  assert.deepEqual(U.previewOf({ rest: -2, home: +5, morale: -20, skill: 3, seniority: 4 }, t), { rest: 1, home: 2, morale: 3 });
+  assert.deepEqual(U.previewOf({ rest: -2, home: +5, morale: -20, skill: 3, seniority: 4 }, t), { rest: 1, home: 2, morale: 3, seniority: 2 });
   assert.match(U.lockedText({ friends: [40, 100], perk: ["rest"] }, makeFixture().tuning), /FRIENDS 40\+.*REST perk/);
 });
 
@@ -340,6 +340,17 @@ test("a full CAREER bar opens a crossroads whose move changes the level, resets 
   assert.match(opts.find((x) => x.check).odds.label, /LIKELY|EVEN|LONG SHOT/);
   assert.ok(opts.filter((x) => !x.check).every((x) => x.odds === undefined));
   assert.equal(e.getView(s).screen.checkOdds, undefined);
+});
+
+test("crossroads dots include the CAREER reset and the seniority cost the move applies", () => {
+  const { e } = engineOf(ladderContent());
+  const s = drive(e, toTrip(e), stopAt("crossroads"));
+  assert.equal(s.meters.career, 100);
+  const byLabel = Object.fromEntries(e.getView(s).screen.options.map((x) => [x.label, x.dots]));
+  assert.deepEqual(byLabel["Stay put"], { rest: 1, morale: 1, career: 3 });
+  assert.deepEqual(byLabel["Move to the main airline"], { rest: 1, home: 2, morale: 3, career: 3, seniority: 2 });
+  const stay = e.act(s, pickMove(e, "stay")(e.getView(s))).state;
+  assert.equal(stay.meters.career, 50);
 });
 
 function atFork(e) {

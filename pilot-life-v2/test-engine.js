@@ -157,15 +157,32 @@ test("the action that ends a trip reports the trip-end meter changes apart from 
 });
 
 test("a perk the trip-end drain switches off is named in perkFlips, and perks that hold are not", () => {
-  const { e } = engineOf({ tuning: { ...every5, retireAge: 99, drain: { ...noDrain, friends: 4 } }, decks: calmDecks({ home: [homeNeutral("h1", "home"), homeNeutral("h2", "home")] }) });
+  const { e } = engineOf({ tuning: { ...every5, retireAge: 99, start: { friends: 52, rest: 90 }, drain: { ...noDrain, friends: 4 } }, decks: calmDecks({ home: [homeNeutral("h1", "home"), homeNeutral("h2", "home")] }) });
   let s = toTrip(e);
   assert.equal(e.getView(s).perkFlips, undefined);
   const t0 = s.trip;
-  while (s.trip === t0) {
-    s.meters.friends = s.perks.friends.threshold; s.meters.rest = 90;
-    s = e.act(s, first(e, s)).state;
-  }
+  while (s.trip === t0) s = e.act(s, first(e, s)).state;
   assert.deepEqual(e.getView(s).perkFlips, [{ id: "friends", name: "FRIENDS", on: false }]);
+});
+
+test("a burner that goes out on the trip-end drain is not also reported as a lost perk", () => {
+  const { e } = engineOf({ tuning: { ...every5, retireAge: 99, start: { home: 72, morale: 90 }, drain: { ...noDrain, home: 80 } }, decks: calmDecks({ home: [homeNeutral("h1", "home"), homeNeutral("h2", "home")] }) });
+  let s = toTrip(e);
+  assert.ok(e.getView(s).header.meters.find((m) => m.id === "home").perk);
+  const t0 = s.trip;
+  while (s.trip === t0) s = e.act(s, first(e, s)).state;
+  assert.equal(s.out.home, true);
+  assert.equal(e.getView(s).perkFlips, undefined);
+});
+
+test("the slip header before TRIP ENDS keeps the years, age and trip of the trip just flown", () => {
+  const { e } = engineOf({ tuning: { ...every5, retireAge: 99 }, decks: calmDecks({ home: [homeNeutral("h1", "home"), homeNeutral("h2", "home")] }) });
+  let s = toTrip(e);
+  const before = e.getView(s).header, t0 = s.trip;
+  while (s.trip === t0) s = e.act(s, first(e, s)).state;
+  const v = e.getView(s);
+  assert.deepEqual([v.headerBefore.years, v.headerBefore.age, v.headerBefore.trip], [before.years, before.age, before.trip]);
+  assert.ok(v.header.years > before.years && v.header.trip === before.trip + 1);
 });
 
 test("a burner that goes out on the trip-end drain is in the trip-end changes, and the slip header still shows it alive at the pre-drain cap", () => {

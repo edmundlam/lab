@@ -26,10 +26,12 @@
   }
 
   /** The effect choosing option `o` applies now. A trip card's meter deltas scale by the run's mode, planted callbacks included,
-   *  since more cards a trip also plant more. Out cards (one per burner going out, in any mode), check and crossroads options keep theirs. */
+   *  since more cards a trip also plant more. Out cards (one per burner going out, in any mode) and check options keep theirs.
+   *  A crossroads move also resets CAREER: a stay to career.afterStay, a move to career.afterMove; the check and the fail card's way back leave it. */
   function optionFx(content, s, o) {
-    const ph = s.phase, c = ph.kind === "trip" && index(content).cards[ph.plan[ph.at].card];
-    const m = content.tuning.modes[s.mode];
+    const ph = s.phase, c = ph.kind === "trip" && index(content).cards[ph.plan[ph.at].card], T = content.tuning;
+    if (ph.kind === "crossroads") return { ...o.fx, career: (o.stay ? T.career.afterStay : o.check || o.failOnly ? s.meters.career : T.career.afterMove) - s.meters.career };
+    const m = T.modes[s.mode];
     return c && c.beat !== "out" ? U.scaleFx(o.fx, m.fxScale, m.careerScale) : o.fx;
   }
 
@@ -123,7 +125,7 @@
     if (ph.kind === "setup") {
       const list = ph.step === "background" ? content.setup.backgrounds : content.setup.homeSetups;
       const prompt = content.setup.prompts[ph.step];
-      screen = { kind: "setup", step: ph.step, title: prompt.title, text: (ph.step === "background" ? `You are ${T.startAge}. ` : "") + prompt.text,
+      screen = { kind: "setup", step: ph.step, title: prompt.title, text: (ph.step === "background" ? `You are ${T.startAge}. ` : "") + fill(prompt.text),
         options: list.map((e) => ({ id: e.id, name: fill(e.name), blurb: fill(e.blurb), dots: U.previewOf(e.start || {}, T), changes: setupChanges(content, s, e) })), absurdity: { levels: T.absurdity.levels.map(({ id, name }) => ({ id, name })), current: s.absurdity },
         mode: { modes: Object.entries(T.modes).map(([id, { name }]) => ({ id, name })), current: s.mode } };
     } else if (ph.kind === "bid") {
@@ -153,8 +155,9 @@
       const e = ix.endings[s.ending];
       screen = { kind: "end", ending: { id: e.id, name: fill(e.name), verdict: fill(e.verdict) }, years: s.years, cause: ph.cause, logbook: s.logbook.slice(), seed: s.seed };
     }
-    const tb = s.tripBefore, headerBefore = tb && headerOf({ ...s, meters: tb.meters, seniority: tb.seniority, moraleCap: tb.moraleCap, out: tb.out });
-    const perkFlips = headerBefore ? header.meters.filter((m, i) => m.perk !== headerBefore.meters[i].perk).map((m) => ({ id: m.id, name: m.name, on: m.perk })) : [];
+    const tb = s.tripBefore, headerBefore = tb && headerOf({ ...s, meters: tb.meters, seniority: tb.seniority, moraleCap: tb.moraleCap, out: tb.out, years: tb.years, trip: tb.trip });
+    // A burner that went out loses its perk too, but OUT on the bar already says so.
+    const perkFlips = headerBefore ? header.meters.filter((m, i) => !m.out && m.perk !== headerBefore.meters[i].perk).map((m) => ({ id: m.id, name: m.name, on: m.perk })) : [];
     // Labels for the five beats on the route flown this trip; null before the first bid.
     const beatLabels = s.roster ? { ...content.lines.beatLabels[s.roster.route] } : null;
     return { header, outcome: s.outcome.slice(), beats: s.beats.slice(), beatOf: s.beatOf.slice(), tripEnd: s.tripEnd, ...(headerBefore ? { headerBefore } : {}), ...(perkFlips.length ? { perkFlips } : {}), beatLabels, screen, actions: legalActions(content, s) };
