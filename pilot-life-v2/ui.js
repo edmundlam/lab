@@ -395,12 +395,12 @@
       for (const b of seg.children) b.setAttribute("aria-pressed", String(b.dataset.print === p));
     } })));
     showDialog("SETTINGS", h("div", { class: "field" }, h("span", { class: "dim", id: "printl", text: "PRINT" }), seg),
-      h("p", { class: "sub", text: "How fast result slips print. FAST is quicker, OFF shows each slip at once. PRINT in the top bar changes it too." }));
+      h("p", { class: "sub", text: "PRINT sets how fast result slips print. OFF shows each slip at once. The PRINT button in the top bar changes it too." }));
   }
   function aboutDialog() {
     showDialog("ABOUT", h("p", { text: "Pilot Life 2: Fifteen Trips. A game by Edmund Lam." }),
       h("p", {}, h("a", { href: "https://edmundlam.github.io/", text: "edmundlam.github.io" }), " · ", h("a", { href: "https://edmundlam.github.io/lab/", text: "More from the lab" })),
-      h("p", { class: "dim", text: `Version ${VER || "local"}` }));
+      h("p", { class: "dim", text: `Version ${VER}` }));
   }
   const SCREENS = { setup, card, check, crossroads, bid, end };
 

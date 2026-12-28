@@ -39,10 +39,10 @@
   const HOW_TO_PLAY = [
     "You fly fifteen trips, from age 30 to retirement at 60. Each trip adds two years, and YEARS flown is your score.",
     "Before the first trip you pick a background and a home life. ABSURDITY sets how strange the cards get. TRIP sets how many cards each trip deals.",
-    "Five meters ride along: REST, HOME, FRIENDS, FILE and MORALE. They drain a little every trip and cards move them. A run ends when REST, FILE or MORALE reaches 0. HOME and FRIENDS go OUT for good instead.",
-    "A card gives you options. Pick one with its number key or a tap. The dots under an option show which meters it touches and how hard. A meter kept high turns on its perk, marked with a star.",
-    "Every few trips you make roster requests: a route, and one meter to protect. Seniority and FILE decide your odds.",
-    "CAREER fills as the years go by. At 100 a crossroads opens: take the next move or stay put. The road to captain runs through a three-part upgrade check.",
+    "You have five meters: REST, HOME, FRIENDS, FILE and MORALE. They drain a little every trip, and cards move them. The run ends when REST, FILE or MORALE reaches 0. When HOME or FRIENDS reaches 0, it goes OUT for good and the run goes on.",
+    "A card gives you options. Pick one with its number key or a tap. The dots under an option show which meters it touches and by how much. A meter kept high turns on its perk, marked with a star.",
+    "Before the first trip and every four trips after, you make roster requests: a route, and one meter to protect. Seniority and FILE decide your odds.",
+    "CAREER fills as the years go by. At 100 a crossroads opens, where you take the next move or stay put. To become captain, you must pass a three-part upgrade check.",
     "Tap any dotted word for a short explanation. GLOSSARY in the top bar lists them all.",
   ];
   const labelKey = (label) => Object.keys(GLOSSARY).find((k) => GLOSSARY[k].title.toUpperCase() === label);
