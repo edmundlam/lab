@@ -30,8 +30,13 @@ test("record refuses a career that has not ended", () => {
 });
 
 test("a missing or malformed stored book reads as empty", () => {
-  for (const bad of [null, 7, [], { earned: "x", endings: {} }, { earned: [], endings: [] }, { earned: [1], endings: {} }]) assert.deepEqual(parseBook(bad), emptyBook());
+  for (const bad of [null, 7, [], { earned: "x", endings: [] }]) assert.deepEqual(parseBook(bad), emptyBook());
   assert.deepEqual(parseBook({ earned: ["frequent_flyer"], endings: { a: 1 } }), { earned: ["frequent_flyer"], endings: { a: 1 } });
+});
+
+test("each book field parses on its own: a bad one never wipes the others", () => {
+  assert.deepEqual(parseBook({ earned: ["frequent_flyer", 3], endings: "x" }), { earned: ["frequent_flyer"], endings: {} });
+  assert.deepEqual(parseBook({ earned: null, endings: { a: 2, b: "x", c: 0, d: 1.5 } }), { earned: [], endings: { a: 2 } });
 });
 
 test("a finished engine career records its ending id", () => {

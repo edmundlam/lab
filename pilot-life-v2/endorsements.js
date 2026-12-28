@@ -12,10 +12,15 @@
 
   const emptyBook = () => ({ earned: [], endings: {} });
 
-  /** A stored book that is missing or malformed reads as empty, so bad storage never blocks a career from ending. */
+  const isCount = (n) => Number.isInteger(n) && n > 0;
+  const isMap = (x) => !!x && typeof x === "object" && !Array.isArray(x);
+  /** Each field of a stored book parses on its own and a bad one reads as empty, so a field added later never wipes what a player has earned. */
   function parseBook(x) {
-    const ok = x && Array.isArray(x.earned) && x.earned.every((id) => typeof id === "string") && x.endings && typeof x.endings === "object" && !Array.isArray(x.endings);
-    return ok ? { earned: x.earned.slice(), endings: { ...x.endings } } : emptyBook();
+    const b = isMap(x) ? x : {};
+    return {
+      earned: Array.isArray(b.earned) ? b.earned.filter((id) => typeof id === "string") : [],
+      endings: isMap(b.endings) ? Object.fromEntries(Object.entries(b.endings).filter(([, n]) => isCount(n))) : {},
+    };
   }
 
   function record(book, state) {
