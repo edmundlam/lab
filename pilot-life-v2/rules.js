@@ -39,6 +39,15 @@
     return !!(c.any && c.any.length && c.any.every((a) => readsOut(s, a)));
   }
 
+  /** Condition keys fixed once setup is done: the run can never change their answer. */
+  const SETUP_KEYS = ["background", "homeSetup", "absurdity"];
+  /** True when no state this run can reach meets the condition: it reads an out burner or fails a setup key. Such an option is hidden, not locked. */
+  function neverHolds(s, c) {
+    if (!c) return false;
+    if (readsOut(s, c) || SETUP_KEYS.some((k) => k in c && !COND[k].test(s, c[k]))) return true;
+    return !!(c.any && c.any.length && c.any.every((a) => neverHolds(s, a)));
+  }
+
   const rng = (r) => (r[0] === r[1] ? `${r[0]}` : r[1] >= 100 ? `${r[0]}+` : r[0] <= 0 ? `up to ${r[1]}` : `${r[0]}-${r[1]}`);
   const words = (id) => String(id).replace(/_/g, " ");
   const or = (ids) => ids.map(words).join(" or ");
@@ -172,7 +181,7 @@
   /** First label in tuning.oddsLabels (highest `min` first) whose min the chance reaches. */
   const oddsLabel = (p, tuning) => { const { id, label } = tuning.oddsLabels.find((l) => p >= l.min); return { id, label }; };
 
-  const api = { COND, rangeOk, castFor, bidOdds, passOdds, oddsLabel, settle, dotsFor, ENDERS, CAUSES, BURNERS, LIFE, METER_MAX, BALANCE, METERS, RANGE_KEYS, COND_KEYS, FX_KEYS, NAME, clamp, perksActive, strongest, holds, routeAt, readsOut, lockedText, applyFx, plantOnce, scaleFx, previewOf, fillText, nameOf, SLOTS };
+  const api = { COND, rangeOk, castFor, bidOdds, passOdds, oddsLabel, settle, dotsFor, ENDERS, CAUSES, BURNERS, LIFE, METER_MAX, BALANCE, METERS, RANGE_KEYS, COND_KEYS, FX_KEYS, NAME, clamp, perksActive, strongest, holds, routeAt, readsOut, neverHolds, lockedText, applyFx, plantOnce, scaleFx, previewOf, fillText, nameOf, SLOTS };
   if (typeof module === "object" && module.exports) module.exports = api;
   else (globalThis.PL2 = globalThis.PL2 || {}).rules = api;
 })();

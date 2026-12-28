@@ -33,9 +33,9 @@
     return c && c.beat !== "out" ? U.scaleFx(o.fx, m.fxScale, m.careerScale) : o.fx;
   }
 
-  /** Options the player sees. Hidden ones (reading an out burner) are dropped before indexing; locked ones keep their place. */
+  /** Options the player sees. Hidden ones (reading an out burner or failing a setup choice) are dropped before indexing; locked ones keep their place. */
   function visible(content, s, list) {
-    return list.filter((o) => !U.readsOut(s, o.when)).map((o, i) => ({ i, o, locked: U.holds(s, o.when) ? null : o.why || U.lockedText(o.when, content.tuning) }));
+    return list.filter((o) => !U.neverHolds(s, o.when)).map((o, i) => ({ i, o, locked: U.holds(s, o.when) ? null : o.why || U.lockedText(o.when, content.tuning) }));
   }
 
   const skeletonsPending = (content, s) => s.planted.filter((p) => (index(content).cards[p.card] || {}).beat === "skeleton").length;

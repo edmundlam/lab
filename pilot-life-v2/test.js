@@ -159,6 +159,15 @@ test("an option that reads an out burner is hidden, not locked: it has no index"
   assert.deepEqual(sc.options.map((x) => x.i), labels.map((_, i) => i));
 });
 
+test("an option gated on a setup choice the run did not make (home, background, absurdity) is hidden, not locked", () => {
+  const gated = card("a_gated", "assignment", { options: [o("Plain", { rest: -1, morale: +1 }, "p"), o("Ask the kids", { home: -1, morale: +1 }, "k", { when: { homeSetup: ["kids"] } }), o("Cadet move", { rest: -1, file: +1 }, "c", { when: { any: [{ background: ["cadet"] }, { absurdity: 3 }] } }), o("Rested", { rest: -1, file: +1 }, "r", { when: { homeSetup: ["single"], rest: [99, 100] } })] });
+  const { e } = engineOf({ tuning: every5, decks: calmDecks({ assignment: [gated] }) });
+  const sc = e.getView(toTrip(e)).screen;
+  assert.deepEqual(sc.options.map((x) => [x.label, x.i, !!x.locked]), [["Plain", 0, false], ["Rested", 1, true]]);
+  const kids = e.getView(toTrip(e, ["bg cadet", "home kids"])).screen;
+  assert.deepEqual(kids.options.map((x) => x.label), ["Plain", "Ask the kids", "Cadet move"]);
+});
+
 test("the FRIENDS perk unlocks a covering option; below the threshold it is locked", () => {
   const jump = makeFixture().decks.air[0];
   const opts = (friends) => { const { e } = engineOf({ tuning: { ...every5, start: { friends } }, decks: calmDecks({ air: [jump] }) }); let s = toTrip(e); s = drive(e, s, { stop: (x) => e.getView(x).screen.beat === "air" }); return e.getView(s).screen.options; };
