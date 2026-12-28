@@ -95,11 +95,11 @@ function find(want, steer = (v) => v.actions, mode) {
   throw new Error("no scenario found");
 }
 
-/** A visit opens on the title screen; its first entry is CONTINUE for a run in progress, else NEW GAME onto a fresh run's setup. */
-async function enterFromTitle(page, name, inProgress) {
+/** A visit opens on the title screen; its first entry is CONTINUE for a saved run with moves, else NEW GAME onto a fresh run's setup. */
+async function enterFromTitle(page, name, saved) {
   await page.waitForSelector("#screen .menu");
   const first = await page.textContent("#screen .menu .opt .t");
-  if (first !== (inProgress ? "CONTINUE" : "NEW GAME")) bad(`${name}: the title screen's first entry is ${first}`);
+  if (first !== (saved ? "CONTINUE" : "NEW GAME")) bad(`${name}: the title screen's first entry is ${first}`);
   await page.click("#screen .menu .opt >> nth=0");
   await page.waitForSelector("#hdr:not([hidden])");
 }
@@ -289,9 +289,8 @@ async function main() {
         localStorage.setItem("pilotlife2.settings", JSON.stringify({ print }));
         localStorage.setItem("pilotlife2.save", JSON.stringify({ v, seed, absurdity: 2, mode, moves }));
       }, [sc.seed, sc.mode, sc.moves, VER, PRINT[name] || "off"]);
-      // A finished run offers no CONTINUE, so an end screen opens from its replay link.
-      if (name.startsWith("end-")) { await page.goto(`${URL0}?seed=${sc.seed}&abs=2&mode=${sc.mode}&v=${VER}&moves=${encodeURIComponent(sc.moves.join("; "))}`); await page.waitForSelector(".pass"); }
-      else { await page.goto(URL0); await enterFromTitle(page, name, sc.moves.length > 0); }
+      await page.goto(URL0);
+      await enterFromTitle(page, name, sc.moves.length > 0);
       const foot = await page.textContent("#seedline"), modeName = CONTENT.tuning.modes[sc.mode].name;
       if (!foot.endsWith(modeName)) bad(`${name}: footer "${foot}" does not name the ${modeName} mode`);
       if (CLICKS[name]) { await CLICKS[name](page); if (!/^setup/.test(name)) await page.waitForSelector("#cont"); }
@@ -348,7 +347,7 @@ async function main() {
     await r4.evaluate((v) => localStorage.setItem("pilotlife2.save", v), midSave);
     await r4.goto(link);
     await r4.waitForSelector(".pass");
-    await r4.click("text=NEW RUN >> nth=-1");
+    await r4.click("text=NEW RUN");
     const asked = await r4.waitForSelector("#dlg[open]", { timeout: 2000 }).then(() => true, () => false);
     if (asked) await r4.click("#dlg >> text=CANCEL");
     const midAfter = await r4.evaluate(() => localStorage.getItem("pilotlife2.save"));
@@ -372,8 +371,11 @@ async function main() {
     if (r5errors.length) bad("a bad print setting throws: " + r5errors.join("; "));
     await r5.evaluate(() => localStorage.setItem("pilotlife2.settings", JSON.stringify({ print: "off" })));
     await r5.close();
-    await page.reload(); await page.waitForSelector("#screen .menu");
-    if (await page.$("#screen >> text=CONTINUE")) bad("a finished run offers CONTINUE on the title screen");
+    await page.reload(); await enterFromTitle(page, "finished-run", true);
+    if (!(await page.$(".pass"))) bad("CONTINUE on a finished run does not return to its end screen");
+    await page.click("#btnMenu"); await page.click("#screen >> text=NEW GAME");
+    const next = await page.evaluate(() => ({ asked: document.querySelector("#dlg").open, title: document.querySelector("#ttl")?.textContent, seed: JSON.parse(localStorage.getItem("pilotlife2.save")).seed }));
+    if (next.asked || next.title !== "WHO ARE YOU?" || next.seed !== saved.seed + "+") bad(`NEW GAME on a finished run did not move on to the next career without asking (${JSON.stringify(next)})`);
 
     // A replay played to its end, then NEW RUN, must not carry the replay's career into the stored book.
     const r7 = await ctx.newPage();
