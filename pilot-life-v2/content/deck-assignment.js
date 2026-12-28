@@ -278,7 +278,9 @@
     { id: "asg_stranger_crew", beat: "assignment", title: "WHO FLIES WHICH SECTOR", when: { route: ["short", "overtime"], level: ["sister", "short", "captain"] }, abs: 1,
       text: "You have never met the other pilot today. You have forty minutes, one flight pack and a Valencia there-and-back to share out. Then one of you walks round the aircraft while the other sets up the flight deck.",
       options: [
-        { label: "Ten minutes of small talk first", fx: { friends: 4, morale: 3, file: -3 },
+        { label: "Ten minutes of small talk first", fx: { friends: 3, morale: 3, file: -3 },
+          risk: { p: 0.3, good: true, fx: { friends: 4, file: 2 },
+            out: "The FO flew with your old captain. By Bordeaux you are the story." },
           out: "You learn about their allotment and their views on autobrake. You push back four minutes late and are friends by Valencia." },
         { label: "Straight to the flight pack", fx: { file: 3, friends: -3, morale: -2 },
           out: "You split the sectors in ninety seconds and say about forty words all day. Every one of them is on a checklist." },

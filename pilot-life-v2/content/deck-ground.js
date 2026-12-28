@@ -53,7 +53,9 @@
     { id: "gnd_ramen", beat: "ground", title: "WIDE AWAKE AT 03:00", when: { level: ["long", "lhcaptain"] }, routes: ["long"],
       text: "You are wide awake at 03:00 local time. The ramen shop across the road is open.",
       options: [
-        { label: "24-hour ramen", fx: { morale: 6, rest: -5 },
+        { label: "24-hour ramen", fx: { morale: 4, rest: -5 },
+          risk: { p: 0.35, good: true, fx: { morale: 6 },
+            out: "The owner brings a second bowl. It is not a mistake, and nobody explains it." },
           out: "The chef nods at your lanyard. Three other pilots are already at the counter, not speaking." },
         { label: "Melatonin and blackout blinds", fx: { rest: 6, morale: -3 },
           out: "You sleep from 04:00 to 06:00, then from 06:10 to 11:00. That counts." },
@@ -108,7 +110,9 @@
     { id: "gnd_spare_room", beat: "ground", title: "A SPARE ROOM IN LISBON", when: { route: ["overtime", "reserve"], level: ["sister", "short", "captain"] }, cast: "friend", burner: "friends",
       text: "{friend.name} lives in Lisbon now and has a spare room on your layover. The crew hotel is by the ring road.",
       options: [
-        { label: "Stay at {friend.name}'s", fx: { friends: 8, rest: -4, regard: { friend: 1 } },
+        { label: "Stay at {friend.name}'s", fx: { friends: 6, rest: -4, regard: { friend: 1 } },
+          risk: { p: 0.3, good: true, fx: { friends: 6, morale: 2 },
+            out: "There is a fourth person at dinner, and she is the best part of the trip." },
           out: "You talk until two and wake to custard tarts. The crew bus collects you from the wrong street." },
         { label: "Crew hotel, ring road", fx: { rest: 4, friends: -4, morale: -2 },
           out: "The ring road is loud and the room is beige. {friend.name} sends a photo of the custard tarts." }
@@ -137,7 +141,9 @@
     { id: "gnd_market", beat: "ground", title: "CHRISTMAS MARKET LAYOVER", when: AWAY, cooldown: 8,
       text: "Hot apple juice in paper cups for the whole crew, mulled wine for everyone else at the market, and a crew dinner that runs to 22:00. Nobody mentions the report time.",
       options: [
-        { label: "Stay out with the crew", fx: { friends: 6, morale: 4, rest: -6 },
+        { label: "Stay out with the crew", fx: { friends: 6, morale: 2, rest: -6 },
+          risk: { p: 0.35, good: true, fx: { morale: 5, friends: 2 },
+            out: "Someone finds the one stall selling hot wine without cloves. It is the crew's stall now." },
           out: "You learn the purser's life story and a song in German. Report is at 06:00, and you are there, mostly." },
         { label: "Buy presents and go to bed", fx: { home: 5, rest: 3, morale: -3 },
           out: "The presents are wooden and overpriced. You are asleep by 21:00, which nobody in the crew believes." }
@@ -267,7 +273,9 @@
     { id: "gnd_room_service", beat: "ground", title: "ROOM SERVICE, PYJAMAS, 20:15", when: AWAY, cast: "purser",
       text: "Room-service fries, pyjamas and a hotel film. Your feed says crew everywhere are on rooftop bars tonight. {purser.name} messages: \"rooftop?\"",
       options: [
-        { label: "Go up to the rooftop", fx: { friends: 4, morale: 4, rest: -6 },
+        { label: "Go up to the rooftop", fx: { friends: 3, morale: 3, rest: -6 },
+          risk: { p: 0.35, good: true, fx: { friends: 3, morale: 2 },
+            out: "The barman knows the crew rate. He also knows which table has the view." },
           out: "The rooftop is windy and the drinks cost more than the room-service fries. You get the photo, and nobody in it looks as relaxed as their feed." },
         { label: "Post the fries", fx: { morale: 4, friends: 2, rest: -2 },
           out: "You post the fries, captioned \"glamour\". It is your most-liked post. {purser.name} replies from the rooftop with a photo of a cocktail, captioned \"also glamour\"." },

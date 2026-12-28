@@ -117,7 +117,7 @@
       if (ph.kind === "check" && fx.check) dots.check = U.dotsFor(fx.check, T.check.pointDots);
       const careerDefining = ph.kind === "crossroads" || fx.retire;
       const signs = Object.fromEntries(Object.keys(dots).filter((m) => m !== "check" && (careerDefining || lowMeters.has(m))).map((m) => [m, Math.sign(fx[m])]));
-      return { i: v.i, label: fill(v.o.label), dots, ...(Object.keys(signs).length ? { signs } : {}), ...(v.locked ? { locked: fill(v.locked) } : {}), ...(rfx ? { risk: { odds: U.oddsLabel(v.o.risk.p, T), dots: Object.fromEntries(Object.entries(U.previewOf(rfx, T)).filter(([m]) => !s.out[m])), signs: Object.fromEntries(Object.keys(U.previewOf(rfx, T)).map((m) => [m, Math.sign(rfx[m])])) } } : {}), ...(endsRun(s, rfx ? [fx, rfx] : [fx], T) ? { danger: true } : {}), ...(fx.retire ? { ends: "retire" } : {}) };
+      return { i: v.i, label: fill(v.o.label), dots, ...(Object.keys(signs).length ? { signs } : {}), ...(v.locked ? { locked: fill(v.locked) } : {}), ...(rfx ? { risk: { odds: U.oddsLabel(v.o.risk.p, T), ...(v.o.risk.good ? { good: true } : {}), dots: Object.fromEntries(Object.entries(U.previewOf(rfx, T)).filter(([m]) => !s.out[m])), signs: Object.fromEntries(Object.keys(U.previewOf(rfx, T)).map((m) => [m, Math.sign(rfx[m])])) } } : {}), ...(endsRun(s, rfx && !v.o.risk.good ? [fx, rfx] : [fx], T) ? { danger: true } : {}), ...(fx.retire ? { ends: "retire" } : {}) };
     };
     const headerOf = (s) => ({
       meters: U.METERS.map((id) => {

@@ -119,13 +119,14 @@
         if (!U.METERS.some((m) => !outs.includes(m) && o.fx[m] < 0)) bad(where, `free option when ${outs.join("+")} is out (no negative delta left)`);
       }
     }
-    /** A risk is a second roll on the run's rng after the option's own effect: `{ p, fx, out }`. */
+    /** A risk is a second roll on the run's rng after the option's own effect: `{ p, fx, out, good? }`. A `good` risk is luck: its fx pays out instead of costing. */
     function checkRisk(r, where) {
       if (!(typeof r.p === "number" && r.p > 0 && r.p < 1)) bad(where, "risk.p must be a number in (0,1)");
       if (!r.fx || typeof r.fx !== "object") return bad(where, "risk.fx must be an effect object");
       checkFx(r.fx, `${where}.risk.fx`);
       for (const k of ["retire", "endTrip", "check"]) if (k in r.fx) bad(where, `risk.fx cannot carry ${k}`);
-      if (!U.METERS.some((m) => r.fx[m] < 0)) bad(where, "risk.fx must move at least one header meter down");
+      if (r.good) { if (!U.METERS.some((m) => r.fx[m] > 0)) bad(where, "luck risk.fx must move at least one header meter up"); }
+      else if (!U.METERS.some((m) => r.fx[m] < 0)) bad(where, "risk.fx must move at least one header meter down");
       if (!(typeof r.out === "string" && r.out.trim())) bad(where, "risk.out must be a non-empty string");
     }
     return { checkCond, checkOption, checkRisk };

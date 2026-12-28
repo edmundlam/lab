@@ -159,3 +159,10 @@ test("with hasArt, lint reports a cast member without a portrait and a card prop
   assert.ok(p.includes("card air_jumpseat: no prop art/cast/props/boat.png"), JSON.stringify(p));
   assert.deepEqual(lintContent(c, { hasArt: () => true }), []);
 });
+
+test("a luck risk must raise a meter, and a bad risk still must lower one", () => {
+  const withRisk = (r) => { const c = makeFixture(); c.decks.air[1].options[0].risk = { p: 0.3, out: "x", ...r }; return lintContent(c); };
+  assert.deepEqual(withRisk({ good: true, fx: { morale: 5 } }), []);
+  assert.ok(withRisk({ good: true, fx: { morale: -5 } }).some((x) => /luck risk\.fx must move at least one header meter up/.test(x)));
+  assert.ok(withRisk({ fx: { morale: 5 } }).some((x) => /must move at least one header meter down/.test(x)));
+});

@@ -26,6 +26,7 @@
     set(k, v) { try { localStorage.setItem("pilotlife2." + k, JSON.stringify(v)); } catch (e) { } },
   };
   const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const sfx = P.sound.createSound(store, globalThis.AudioContext || globalThis.webkitAudioContext);
   const PRINTS = ["normal", "fast", "off"];
   const S = { print: "normal", ...(reduced ? { print: "off" } : {}), ...store.get("settings", {}) };
   if (!PRINTS.includes(S.print)) S.print = reduced ? "off" : "normal";
@@ -137,6 +138,10 @@
     for (const m of was ? was.meters : []) pm[m.id] = m.value;
     const senD = was ? was.seniority.n - hd.seniority.n : 0;
     const [career] = hd.meters.filter((m) => m.id === "career");
+    // A large single loss (past the three-dot size) shakes the header once, on the slip that shows it.
+    const big = !!(G.result && !onTripEnds && !G.result.shook && was && hd.meters.some((m) => pm[m.id] != null && pm[m.id] - m.value > P.CONTENT.tuning.dots[1]));
+    if (big) G.result.shook = true;
+    el.classList.toggle("shake", big);
     el.replaceChildren(
       h("div", { class: "hl1" }, h("span", {}, gloss.term("years", "YEARS"), " ", h("b", { class: "hi", text: String(hd.years) })), h("span", { class: "pos", text: hd.level }), h("span", { class: "dim", text: `AGE ${hd.age} · TRIP ${hd.trip}` })),
       ...(hd.roster ? [h("div", { class: "roster", id: "roster", text: `${hd.roster.route.toUpperCase()} · PROTECTING ${hd.roster.priority.toUpperCase()}` })] : []),
@@ -166,7 +171,7 @@
       head.classList.add("on");
       // A line marked data-pause holds the paper a beat before the next one prints: the suspense of a risk roll.
       let shift = 0;
-      lines.forEach((p, i) => { later(() => (p.hidden = false), at[i] + shift); if (p.dataset.pause) shift += RISK_PAUSE_MS; });
+      lines.forEach((p, i) => { later(() => { p.hidden = false; sfx.play(p.dataset.sfx || "tick"); }, at[i] + shift); if (p.dataset.pause) shift += RISK_PAUSE_MS; });
       later(() => finish(), total + shift);
     };
     if (pace) { lines.forEach((p) => (p.hidden = true)); prt.classList.add("printing"); prt.addEventListener("click", () => finish()); }
@@ -176,9 +181,11 @@
   // The result page: the choice's slip feeds out of the line printer one line at a time, then CONTINUE goes on to the next screen.
   // SKIP (the button, Enter or a tap on the paper) prints the rest at once. A slip that finished once (`r.done`) re-renders finished.
   function result(r) {
-    // A risk roll: the lines up to the roll print, a pause, then the verdict, either the risk text in red or a CLOSE CALL stamp.
-    const rk = r.risk, hit = rk && rk.hit, plain = hit ? r.outcome.filter((_, i) => i !== rk.at) : r.outcome;
-    const roll = rk ? [h("p", { class: "roll", "data-pause": "1", text: `RISK: ${rk.odds}. ROLLING...` }), hit ? h("p", { class: "out risk-hit", text: r.outcome[rk.at] }) : h("p", { class: "stampline" }, h("span", { class: "stamp ok", text: "CLOSE CALL" }))] : [];
+    // A risk roll: the lines up to the roll print, a pause, then the verdict. Bad risk: the risk text in red, or a CLOSE CALL stamp. Luck: the text in green and a LUCKY stamp, or nothing at all.
+    const rk = r.risk, hit = rk && rk.hit, plain = hit ? r.outcome.filter((_, i) => i !== rk.at) : r.outcome, tag = rk && (rk.good ? "LUCK" : "RISK");
+    const stamp = (text) => h("p", { class: "stampline", "data-sfx": "thunk" }, h("span", { class: "stamp ok", text }));
+    const roll = !rk || (rk.good && !hit) ? [] : [h("p", { class: "roll", "data-pause": "1", text: `${tag}: ${rk.odds}. ROLLING...` }),
+      ...(hit ? [h("p", { class: "out " + (rk.good ? "luck-hit" : "risk-hit"), "data-sfx": rk.good ? "tick" : "low", text: r.outcome[rk.at] }), ...(rk.good ? [stamp("LUCKY")] : [])] : [stamp("CLOSE CALL")])];
     const lines = [h("p", { class: "kick", text: r.kick }), ...plain.map((l) => h("p", { class: "out", text: l })), ...roll, ...r.beats.flatMap((b) => [b.tag && h("p", { class: "src", text: b.tag }), h("p", { class: "dim", text: b.text })].filter(Boolean))];
     let done = false, held = () => false;
     const btn = h("button", { class: "go", id: "cont", type: "button", text: "SKIP [ENTER]", onclick: () => { if (!done) return printer.finish(); if (held()) return; G.result = null; G.prev = null; render(); } });
@@ -193,6 +200,7 @@
   function tripEnds() {
     const text = `${P.CONTENT.tuning.yearsPerTrip} years go by.`, held = holdClick();
     const flips = G.view.perkFlips || [];
+    if (flips.some((f) => f.on)) G.timers.push(setTimeout(() => sfx.play("thunk"), 250));
     $("#live").textContent = "Trip ends. " + [...G.view.header.meters.filter((m) => G.view.tripEnd[m.id]).map((m) => `${m.name} ${P.rules.signed(G.view.tripEnd[m.id])}`), ...flips.map((f) => f.text)].join(", ");
     return [h("h1", { class: "scr", id: "ttl", tabindex: "-1", text: "TRIP ENDS" }), h("p", { class: "ev", text }),
       ...flips.map((f) => h("p", { class: "flip-line " + (f.on ? "perk" : "bad"), text: (f.on ? "★ " : "") + f.text })),
@@ -219,7 +227,7 @@
       return h("button", { class: "opt" + (ok ? "" : " locked"), type: "button", "aria-disabled": ok ? null : "true", "data-i": o.i, onclick: () => (ok ? onPick(o) : o.label === "Stay and fly anyway" && G.lockedTaps++) },
         h("span", { class: "k", "aria-hidden": "true", text: String(o.i + 1) }), h("span", { class: "t", text: o.label }),
         dotsRow(o.dots, o.signs),
-        o.risk ? h("span", { class: "x risk" }, h("span", { class: "rl", text: "RISK: " + o.risk.odds.label }), " ", dotsRow(o.risk.dots, o.risk.signs)) : null,
+        o.risk ? h("span", { class: "x risk" + (o.risk.good ? " luck" : "") }, h("span", { class: "rl", text: (o.risk.good ? "LUCK: " : "RISK: ") + o.risk.odds.label }), " ", dotsRow(o.risk.dots, o.risk.signs)) : null,
         o.danger ? h("span", { class: "x danger", text: "⚠ This could end your career." }) : null,
         o.ends === "retire" ? h("span", { class: "x danger", "data-ends": "retire" }, h("span", { "aria-hidden": "true", text: "⚠ " }), "Ends your flying career", h("span", { class: "sr", text: ". Choosing this retires you from flying and ends the run." })) : null,
         o.locked ? h("span", { class: "x", text: "LOCKED: " + o.locked }) : null);
@@ -326,6 +334,7 @@
     // A replay's ending counts on the stub, as its years count toward BEST there, without touching the book.
     const shown = G.sandbox ? EN.withCareer(G.book, G.state) : G.book;
     const best = Math.max(store.get("best", 0), sc.years), link = replayLink();
+    G.timers.push(setTimeout(() => sfx.play("thunk"), 250));
     return [
       h("h1", { class: "scr", id: "ttl", tabindex: "-1", text: "END OF CAREER" }),
       h("div", { class: "pass" },
@@ -453,6 +462,11 @@
   function setPrint(p) { if (G.result) G.result.done = true; if (G.slip) G.slip.printed = true; S.print = p; store.set("settings", S); printLabel(); }
   function printLabel() { $("#btnPrint").textContent = "PRINT: " + S.print.toUpperCase(); }
   $("#btnPrint").onclick = () => { setPrint(PRINTS[(PRINTS.indexOf(S.print) + 1) % PRINTS.length]); render(false); };
+  // A small speaker toggle in the header, not in SETTINGS. The click that turns sound on also creates the AudioContext.
+  function soundLabel() { const b = $("#btnSound"); b.textContent = sfx.on ? "♪ ON" : "♪ OFF"; b.setAttribute("aria-pressed", String(sfx.on)); b.setAttribute("aria-label", "Sound " + (sfx.on ? "on" : "off")); }
+  $("#btnSound").onclick = () => { sfx.toggle(); soundLabel(); };
+  soundLabel();
+  for (const ev of ["pointerdown", "keydown"]) document.addEventListener(ev, () => sfx.unlock(), { once: true, capture: true });
   $("#btnMenu").onclick = toMenu;
   document.addEventListener("keydown", (ev) => {
     if (onSlip() && ev.key === "Enter" && ev.repeat) return ev.preventDefault();

@@ -459,3 +459,30 @@ test("full mode scales a risk's effect like the option's own", () => {
   const next = e.act(s, { t: "choose", i: 0 }).state;
   assert.equal(next.meters.morale, s.meters.morale - 1 - 5);
 });
+
+const lucky = (p) => card("gamble", "assignment", { cooldown: 0, options: [o("Chance it", { rest: -2, morale: -1 }, "Done.", { risk: { p, good: true, fx: { morale: +6 }, out: "It paid." } }), o("Safe", { rest: -1, morale: +1 }, "Safe.")] });
+const luckEngine = (p) => engineOf({ tuning: { ...every5, retireAge: 99, drain: noDrain }, decks: calmDecks({ assignment: [lucky(p)] }) });
+
+test("a luck roll that hits pays its effect and flags the roll as good", () => {
+  const { e } = luckEngine(1);
+  const s = atGamble(e, "l1"), next = e.act(s, { t: "choose", i: 0 }).state, view = e.getView(next);
+  assert.equal(next.meters.morale, s.meters.morale + 5);
+  assert.deepEqual(view.outcome, ["Done.", "It paid."]);
+  assert.deepEqual(view.risk, { hit: true, good: true, at: 1 });
+});
+
+test("a luck roll that misses changes nothing and says nothing", () => {
+  const { e } = luckEngine(0.0000001);
+  const s = atGamble(e, "l2"), next = e.act(s, { t: "choose", i: 0 }).state, view = e.getView(next);
+  assert.equal(next.meters.morale, s.meters.morale - 1);
+  assert.deepEqual(view.outcome, ["Done."]);
+  assert.deepEqual(view.risk, { hit: false, good: true });
+});
+
+test("the view marks a luck option so the card can show LUCK, never a danger flag", () => {
+  const { e } = luckEngine(0.5);
+  const opt = e.getView(atGamble(e, "l3")).screen.options[0];
+  assert.equal(opt.risk.good, true);
+  assert.deepEqual(opt.risk.signs, { morale: 1 });
+  assert.equal(opt.danger, undefined);
+});

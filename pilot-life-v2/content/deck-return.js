@@ -152,7 +152,9 @@
     { id: "ret_chorus", beat: "return", title: "WELCOME TO", cast: "purser", abs: 2, burner: "friends", when: { level: SHORT_LEVELS },
       text: "Fourth sector of six, the same there-and-back all day. On the arrival PA you say \"Welcome to\" and the city is not there. Ninety passengers say it for you.",
       options: [
-        { label: "Laugh, and thank them", fx: { morale: 6, file: -3 },
+        { label: "Laugh, and thank them", fx: { morale: 4, file: -3 },
+          risk: { p: 0.3, good: true, fx: { morale: 5, file: 2 },
+            out: "A passenger writes in to say the PA was lovely. It is the only letter this month." },
           out: "You thank them as the best crew you have flown with today. Someone films it, and the fleet office gets the link with the subject line \"Is this ours?\"" },
         { label: "Hand the PAs to {purser.name}", fx: { morale: 2, friends: -2, regard: { purser: -1 } },
           out: "{purser.name} does the last two arrivals, naming each city slowly and twice, and looks at the flight deck door each time." }

@@ -233,7 +233,7 @@
       // A risk rolls the run's own rng after the option's effect, so a replay rolls the same dice.
       if (it.o.risk) {
         const hit = R.next(s) < it.o.risk.p;
-        s.risk = { hit };
+        s.risk = { hit, ...(it.o.risk.good ? { good: true } : {}) };
         if (hit) { fx(s, tr, V.riskFx(content, s, it.o)); s.risk.at = s.outcome.length; s.outcome.push(fill(s, it.o.risk.out)); }
       }
       // A move (it has an id) logs once a run, so a repeated "Stayed put" does not fill the personal-log cap.

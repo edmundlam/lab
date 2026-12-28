@@ -9,7 +9,9 @@
       options: [
         { label: "Back {purser.name}", fx: { file: -4, friends: 3, regard: { purser: 2 } }, log: "Backed {purser.name} over a seat upgrade.",
           out: "14C stays in 14C and writes to head office from there. {purser.name} remembers this at Christmas." },
-        { label: "Explain in person", fx: { rest: -4, morale: 6 },
+        { label: "Explain in person", fx: { rest: -4, morale: 4 },
+          risk: { p: 0.35, good: true, fx: { morale: 6 },
+            out: "14C sits down and tells row 15 it was handled well." },
           out: "You explain, slowly, that this is a different airline. 14C, astonished, sits down." },
         { label: "Send 14C the flight-deck chocolates", fx: { morale: -4, file: 4, regard: { purser: -1 } },
           out: "14C eats the chocolates in 14C. The cabin crew have noted who rewards what." }
@@ -102,7 +104,9 @@
     { id: "air_legend", beat: "air", title: "A LEGEND IN THE LEFT SEAT", cast: "captain", when: { level: FO_LEVELS },
       text: "{captain.name} is a legend. The purser brings their coffee without asking how they take it.",
       options: [
-        { label: "Ask for advice", fx: { skill: 4, morale: 4, rest: -3, regard: { captain: 1 } },
+        { label: "Ask for advice", fx: { skill: 4, morale: 2, rest: -3, regard: { captain: 1 } },
+          risk: { p: 0.35, good: true, fx: { morale: 6, skill: 1 },
+            out: "He tells the Innsbruck story. It has a second half, and you were not told about it." },
           out: "\"Fly the aircraft, then the passengers, then the company.\" You write it on the back of the loadsheet." },
         { label: "Ask about the command course", fx: { career: 10, rest: -4, regard: { captain: 1 }, flag: ["napkin"] },
           out: "{captain.name} draws the sim profile on a napkin. It is the most useful napkin of your career." },
@@ -157,7 +161,9 @@
       options: [
         { label: "Shoo it", fx: { rest: -5, file: 3 },
           out: "It leaves through the cabin with a sandwich from 4C. You reload the departure twice." },
-        { label: "Name it", fx: { morale: 8, file: -3, flag: ["gull"] },
+        { label: "Name it", fx: { morale: 6, file: -3, flag: ["gull"] },
+          risk: { p: 0.3, good: true, fx: { morale: 7 },
+            out: "The cabin crew name its replacement. The flight deck coffee machine gets a card." },
           out: "You name it Dennis. Dennis meets every Palma turnaround from then on, on the same lamp post." }
       ] },
 
@@ -173,7 +179,9 @@
     { id: "air_chicken", beat: "air", title: "RUBBER CHICKEN", cast: "purser", prop: "chicken", cooldown: 99,
       text: "There is a rubber chicken in your flight bag. {purser.name} is looking elsewhere, loudly.",
       options: [
-        { label: "Retaliate", fx: { morale: 6, friends: 4, file: -3, regard: { purser: 1 } },
+        { label: "Retaliate", fx: { morale: 4, friends: 4, file: -3, regard: { purser: 1 } },
+          risk: { p: 0.3, good: true, fx: { morale: 6 },
+            out: "The chicken returns on the next sector, wearing a captain's hat. {purser.name} looks innocent." },
           out: "The chicken turns up in {purser.name}'s crew bag, wearing a hi-vis vest." },
         { label: "Report it to engineering", fx: { file: 3, friends: -5, morale: -2, regard: { purser: -2 } },
           out: "Engineering replies: NO FAULT FOUND. {purser.name} has the reply laminated." },

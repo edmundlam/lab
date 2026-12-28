@@ -46,11 +46,14 @@ const SCENARIOS = {
   "card-risk": (v) => v.screen.kind === "card" && v.screen.options.some((o) => o.risk && !o.locked),
   "result-risk-hit": (v, s) => riskRolls(v, s) === true,
   "result-risk-miss": (v, s) => riskRolls(v, s) === false,
+  "card-luck": (v) => v.screen.kind === "card" && v.screen.options.some((o) => o.risk && o.risk.good && !o.locked),
+  "result-luck-hit": (v, s) => riskRolls(v, s, true) === true,
+  "result-luck-miss": (v, s) => riskRolls(v, s, true) === false,
   "card-prop": (v) => v.screen.kind === "card" && v.screen.cast && v.screen.cast.prop,
 };
 // What a card's first open risk option rolls when picked: true (it bites), false (close call), or null (no such option).
-const riskRolls = (v, s) => {
-  const o = v.screen.kind === "card" && v.screen.options.find((x) => x.risk && !x.locked);
+const riskRolls = (v, s, good = false) => {
+  const o = v.screen.kind === "card" && v.screen.options.find((x) => x.risk && !!x.risk.good === good && !x.locked);
   return o ? E.getView(E.act(s, { t: "choose", i: o.i }).state).risk.hit : null;
 };
 // Scenarios played with a print setting other than "off".
@@ -73,13 +76,14 @@ async function playToEnd(page) {
 }
 async function submitBid(page) { await page.click("#screen [aria-labelledby=g-route] [data-id]"); await page.click("#screen [aria-labelledby=g-priority] [data-id]"); await page.click("#confirm"); }
 const clickOption = (page) => page.click("#screen .opt:not(.locked)");
-const clickRisk = (page) => page.click("#screen .opt:has(.risk):not(.locked)");
+const clickRisk = (page) => page.click("#screen .opt:has(.risk:not(.luck)):not(.locked)");
+const clickLuck = (page) => page.click("#screen .opt:has(.risk.luck):not(.locked)");
 const CLICKS = { "setup-picked": (page) => page.click("#screen .opt >> nth=2"), "trip-ends": async (page) => {
     await clickOption(page); await page.waitForSelector("#cont");
     if (/TRIP ENDS/.test(await page.textContent(".receipt"))) bad("trip-ends: the result slip still lists trip-end changes");
     await page.screenshot({ path: path.join(OUT, "trip-ends-slip.png"), fullPage: true });
     await page.click("#cont");
-  }, "result-risk-hit": clickRisk, "result-risk-miss": clickRisk, "result": clickOption, "result-keys": clickOption, "result-print": clickOption, "result-long": clickOption, "result-bid": submitBid };
+  }, "result-risk-hit": clickRisk, "result-risk-miss": clickRisk, "result-luck-hit": clickLuck, "result-luck-miss": clickLuck, "result": clickOption, "result-keys": clickOption, "result-print": clickOption, "result-long": clickOption, "result-bid": submitBid };
 // Long haul needs the A350 move at a crossroads, which random play rarely survives to: steer toward it and away from danger.
 const towardLong = (v) => {
   const opt = (a) => v.screen.options.find((o) => o.i === a.i);
@@ -160,7 +164,8 @@ const bad = (m) => { problems.push(m); console.log("  PROBLEM: " + m); };
 const CHECKS = {
   // A missing image under file:// logs net::ERR, which the console filter drops, so check the pixels arrived.
   async "card-prop"(page, label) {
-    const imgs = (sel) => page.evaluate((sel) => [...document.querySelectorAll(sel)].map((i) => ({ w: i.naturalWidth, alt: i.alt })), sel);
+    // Wait for each image to finish loading (a broken one finishes too, at width 0), so a slow decode is not read as a missing file.
+    const imgs = async (sel) => { await page.waitForFunction((sel) => [...document.querySelectorAll(sel)].every((i) => i.complete), sel); return page.evaluate((sel) => [...document.querySelectorAll(sel)].map((i) => ({ w: i.naturalWidth, alt: i.alt })), sel); };
     const loaded = (list, alts) => list.every((i) => i.w === 48) && JSON.stringify(list.map((i) => i.alt)) === JSON.stringify(alts);
     const name = await page.textContent(".cast .gl").then((t) => t.replace(/ \(.*\)$/, ""));
     const card = await imgs(".portrait img");
@@ -214,6 +219,21 @@ const CHECKS = {
   async "result-risk-miss"(page, label) {
     if (!/CLOSE CALL/.test(await page.textContent(".receipt"))) bad(`${label}: a risk that missed shows no CLOSE CALL stamp`);
     if (await page.$(".receipt .risk-hit")) bad(`${label}: a risk that missed still prints the risk line`);
+  },
+  async "card-risk"(page, label) {
+    const pressed = () => page.getAttribute("#btnSound", "aria-pressed");
+    if ((await pressed()) !== "false") bad(`${label}: sound is not off by default`);
+    await page.click("#btnSound");
+    if ((await pressed()) !== "true" || (await page.evaluate(() => localStorage.getItem("pilotlife2.sound"))) !== "true") bad(`${label}: the speaker button does not turn sound on and save it`);
+    await page.click("#btnSound");
+    if ((await pressed()) !== "false") bad(`${label}: the speaker button does not turn sound off again`);
+  },
+  async "result-luck-hit"(page, label) {
+    if (!(await page.$(".receipt .luck-hit"))) bad(`${label}: a luck roll that paid prints no green line on the slip`);
+    if (!/LUCKY/.test(await page.textContent(".receipt"))) bad(`${label}: a luck roll that paid shows no LUCKY stamp`);
+  },
+  async "result-luck-miss"(page, label) {
+    if (/LUCK|CLOSE CALL/.test(await page.textContent(".receipt"))) bad(`${label}: a luck roll that missed is not quiet`);
   },
   async "result-print"(page, label) {
     const title = () => page.evaluate(() => document.querySelector("#ttl")?.textContent);
@@ -314,6 +334,7 @@ async function main() {
       if (CHECKS[name]) await CHECKS[name](page, `${name}@${size.name}`);
       const label = `${name}@${size.name}`;
       console.log(label, sc.seed, sc.moves.length + " moves");
+      await page.waitForTimeout(/^end/.test(name) ? 1800 : 700); // let the stamp-in and fade animations settle
       await page.screenshot({ path: path.join(OUT, `${name}-${size.name}.png`), fullPage: true });
       await pageChecks(page, label);
       await page.close();
