@@ -131,7 +131,7 @@
 
   // The slip shows the header before the trip ended, with the choice's own changes; TRIP ENDS shows the drain against that.
   function renderHeader() {
-    const v = G.view, el = $("#hdr"), pm = {}, onTripEnds = G.tripEnd && !G.result, hd = G.result && v.headerBefore ? v.headerBefore : v.header;
+    const v = G.view, el = $("#hdr"), pm = {}, onTripEnds = screenKind() === "tripEnds", hd = G.result && v.headerBefore ? v.headerBefore : v.header;
     const was = onTripEnds ? v.headerBefore : G.prev, flipped = new Set(onTripEnds && v.perkFlips ? v.perkFlips.map((f) => f.id) : []);
     for (const m of was ? was.meters : []) pm[m.id] = m.value;
     const senD = was ? was.seniority.n - hd.seniority.n : 0;
