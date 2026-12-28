@@ -246,7 +246,7 @@ async function main() {
     const best = await page.evaluate(() => JSON.parse(localStorage.getItem("pilotlife2.best")));
     if (!saved.moves.length || !best) bad("save or best missing after a run");
     const book = await page.evaluate(() => JSON.parse(localStorage.getItem("pilotlife2.endorsements")));
-    if (!book || Object.values(book.endings).reduce((a, b) => a + b, 0) !== 1) bad("endorsement book did not count the run's ending");
+    if (!book || book.careers !== 1 || !Object.keys(book.tally).some((k) => k.startsWith("ending:"))) bad("endorsement book did not count the run's ending");
     if (!/ENDINGS 1 OF \d+/.test(await page.textContent(".pass .stub"))) bad("stub does not show ENDINGS 1 OF N");
     await page.click("text=ENDORSEMENTS");
     await pageChecks(page, "endorsement-list");

@@ -69,6 +69,7 @@ a{color:var(--hi)}
 .paper::before,.paper::after{content:"";position:absolute;top:0;bottom:0;width:14px;background:radial-gradient(circle at 7px 10px,var(--bg) 2.5px,transparent 3.5px) 0 0/14px 20px repeat-y}
 .paper::before{left:0} .paper::after{right:0}
 .tear{height:12px;background:linear-gradient(135deg,var(--paper) 50%,transparent 50%) 0 0/12px 12px repeat-x,linear-gradient(225deg,var(--paper) 50%,transparent 50%) 0 0/12px 12px repeat-x}
+.tear + .paper{margin-top:8px}
 .receipt{font-size:14px}
 .receipt p{margin:0 0 10px}
 .receipt .kick{font-size:12px;letter-spacing:.04em;color:var(--inkdim)}
