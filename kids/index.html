@@ -3,151 +3,195 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>🎮 Kids Game Arcade!</title>
+  <title>Kids Game Lab!</title>
   <script defer src="https://umami-taupe-gamma.vercel.app/script.js" data-website-id="a1be0c78-139e-413a-bb3c-e28b3b9dbe5c"></script>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;700&display=swap">
   <style>
-    * {
-      margin: 0;
-      padding: 0;
-      box-sizing: border-box;
+    * { box-sizing: border-box; min-width: 0; margin: 0; }
+    body { background: #ffd23f; color: #17324d; font: 700 16px/1.5 Rubik, system-ui, sans-serif; overflow-x: hidden; min-height: 100vh; display: flex; flex-direction: column; }
+    a { color: inherit; text-decoration: none; }
+    a:focus-visible { outline: 5px solid #14121a; outline-offset: 4px; border-radius: 12px; }
+    svg { display: block; width: 100%; height: auto; overflow: visible; }
+
+    /* Title: each letter is a tile, with its place in the alphabet */
+    h1 { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px 18px; padding: 24px 12px 0; font-size: 34px; line-height: 1; }
+    h1 span { display: flex; gap: 4px; }
+    h1 b { position: relative; width: 54px; height: 62px; padding-top: 16px; text-align: center; border: 4px solid #17324d; border-radius: 9px; box-shadow: 0 5px 0 #17324d; }
+    h1 small { position: absolute; top: 3px; left: 5px; font-size: 13px; line-height: 1; }
+    .kids b { background: #ff8a78; }
+    .game b { background: #8fc0ff; }
+    .lab b { background: #7fe0bd; }
+    .sub { text-align: center; font-size: 18px; margin-top: 18px; }
+
+    /* Shelf: two jars to a row, each jar standing on a ledge with its label */
+    .shelf { padding-top: 20px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 22px; }
+    .cell { display: flex; flex-direction: column; }
+    .cell svg { padding: 0 12px; max-width: 290px; margin: 0 auto; position: relative; transition: transform .2s; }
+    a.cell:hover svg, a.cell:active svg { transform: translateY(-8px); }
+    .ledge { flex: 1 0 auto; min-height: 104px; margin-top: -5px; padding: 12px 8px 14px; display: flex; align-items: center; justify-content: center; text-align: center; background: #ff6f59; border-block: 5px solid #17324d; }
+    .tag { width: 100%; max-width: 230px; padding: 9px 8px; font-size: 18px; line-height: 1.12; background: #fffdf3; border: 3px solid #17324d; border-radius: 8px; }
+    .tag i { display: none; margin-top: 5px; font: 400 15px/1.35 Rubik, sans-serif; }
+
+    /* Footer: white lab tiles */
+    footer { flex: 1; padding: 34px 16px 38px; text-align: center; font-size: 15px; font-weight: 400; border-top: 5px solid #17324d; background: linear-gradient(#cfe3ee 3px, transparent 3px) 0 0/46px 46px, linear-gradient(90deg, #cfe3ee 3px, transparent 3px) 0 0/46px 46px, #fff; }
+    footer p { display: inline-block; padding: 4px 12px; background: #fff; border-radius: 6px; }
+
+    @media (min-width: 680px) {
+      h1 { font-size: 54px; gap: 14px 34px; padding-top: 36px; }
+      h1 span { gap: 6px; }
+      h1 b { width: 84px; height: 94px; padding-top: 24px; }
+      h1 small { font-size: 17px; top: 6px; left: 8px; }
+      .sub { font-size: 22px; margin-top: 24px; }
+      .shelf { grid-template-columns: repeat(4, minmax(0, 1fr)); padding-top: 26px; }
+      .ledge { min-height: 152px; }
+    }
+    @media (min-width: 1000px) {
+      .tag { font-size: 20px; max-width: 260px; padding: 12px; }
+      .tag i { display: block; }
     }
 
-    body {
-      font-family: 'Segoe UI', 'Comic Sans MS', 'Chalkboard SE', sans-serif;
-      background: linear-gradient(135deg, #667eea 0%, #764ba2 50%, #f093fb 100%);
-      min-height: 100vh;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      padding: 40px 20px;
+    /* Gentle movement, switched off for people who ask for less motion */
+    .sway, .ear, .bub { transform-box: fill-box; }
+    @media (prefers-reduced-motion: no-preference) {
+      .sway { transform-origin: 50% 100%; animation: sway 3.4s ease-in-out infinite alternate; }
+      .ear { transform-origin: 60% 100%; animation: ear 4s ease-in-out infinite; }
+      .bub { animation: bub 2.6s ease-in-out infinite alternate; }
+      .b1 { animation-delay: -.9s; }
+      .b2 { animation-delay: -1.7s; }
     }
-
-    .header {
-      text-align: center;
-      margin-bottom: 50px;
-    }
-
-    .header h1 {
-      font-size: 3rem;
-      color: #fff;
-      text-shadow: 3px 3px 0 rgba(0,0,0,0.2);
-      margin-bottom: 10px;
-    }
-
-    .header p {
-      font-size: 1.3rem;
-      color: rgba(255,255,255,0.85);
-    }
-
-    .stars {
-      font-size: 2rem;
-      letter-spacing: 8px;
-      margin-bottom: 20px;
-      animation: twinkle 2s ease-in-out infinite alternate;
-    }
-
-    @keyframes twinkle {
-      0% { opacity: 0.7; }
-      100% { opacity: 1; }
-    }
-
-    .games-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
-      gap: 30px;
-      max-width: 900px;
-      width: 100%;
-    }
-
-    .game-card {
-      background: #fff;
-      border-radius: 20px;
-      padding: 30px;
-      text-align: center;
-      text-decoration: none;
-      color: #333;
-      box-shadow: 0 8px 30px rgba(0,0,0,0.15);
-      transition: transform 0.3s ease, box-shadow 0.3s ease;
-      cursor: pointer;
-      border: 4px solid transparent;
-    }
-
-    .game-card:hover {
-      transform: translateY(-8px) scale(1.02);
-      box-shadow: 0 16px 40px rgba(0,0,0,0.25);
-      border-color: #f093fb;
-    }
-
-    .game-card .emoji {
-      font-size: 4rem;
-      display: block;
-      margin-bottom: 15px;
-    }
-
-    .game-card h2 {
-      font-size: 1.5rem;
-      color: #764ba2;
-      margin-bottom: 8px;
-    }
-
-    .game-card p {
-      font-size: 1rem;
-      color: #666;
-      line-height: 1.4;
-    }
-
-    .game-card .play-badge {
-      display: inline-block;
-      margin-top: 15px;
-      background: linear-gradient(135deg, #667eea, #764ba2);
-      color: #fff;
-      padding: 8px 24px;
-      border-radius: 25px;
-      font-weight: bold;
-      font-size: 0.95rem;
-    }
-
-    .game-card:hover .play-badge {
-      background: linear-gradient(135deg, #764ba2, #f093fb);
-    }
-
-    .footer {
-      margin-top: 60px;
-      color: rgba(255,255,255,0.6);
-      font-size: 0.9rem;
-      text-align: center;
-    }
+    @media (prefers-reduced-motion: reduce) { .cell svg { transition: none; } }
+    @keyframes sway { from { transform: rotate(-4deg); } to { transform: rotate(4deg); } }
+    @keyframes ear { 0%, 86%, 100% { transform: rotate(0); } 91% { transform: rotate(-9deg); } 95% { transform: rotate(3deg); } }
+    @keyframes bub { from { transform: translateY(5px); } to { transform: translateY(-6px); } }
   </style>
 </head>
 <body>
 
-  <div class="header">
-    <div class="stars">⭐ 🌟 ✨ 🌟 ⭐</div>
-    <h1>🎮 Kids Game Lab!</h1>
-    <p>Pick a game and let's play!</p>
-  </div>
+  <!-- The jar shape, drawn once and reused by every game -->
+  <svg width="0" height="0" style="position:absolute;width:0;height:0" aria-hidden="true">
+    <defs>
+      <path id="jar" d="M96 58H204C204 78 270 78 270 128V292C270 326 254 344 220 344H80C46 344 30 326 30 292V128C30 78 96 78 96 58z"/>
+      <clipPath id="inside-jar"><use href="#jar"/></clipPath>
+    </defs>
+  </svg>
 
-  <div class="games-grid">
+  <h1 aria-label="Kids Game Lab!"><span class="kids"><b><small>11</small>K</b><b><small>9</small>I</b><b><small>4</small>D</b><b><small>19</small>S</b></span><span class="game"><b><small>7</small>G</b><b><small>1</small>A</b><b><small>13</small>M</b><b><small>5</small>E</b></span><span class="lab"><b><small>12</small>L</b><b><small>1</small>A</b><b><small>2</small>B</b></span></h1>
+  <p class="sub">Pick a game and let's play!</p>
 
-    <a href="./typing/flower-game/" class="game-card">
-      <span class="emoji">🌻</span>
-      <h2>Flower Typing Garden</h2>
-      <p>Type letters to pick beautiful flowers in your garden!</p>
-      <span class="play-badge">▶ Play Now</span>
+  <main class="shelf">
+
+    <!-- To add a game: copy one <a class="cell"> block, change the link, the label,
+         the lid colours and what's inside the jar. -->
+
+    <a class="cell" href="./typing/flower-game/" aria-label="Play Flower Typing Garden">
+        <svg viewBox="0 0 300 356" aria-hidden="true">
+          <ellipse cx="150" cy="346" rx="128" ry="8" fill="#17324d" opacity=".25"/>
+          <use href="#jar" fill="#e4f6fb"/>
+          <!-- what's inside the jar -->
+          <g clip-path="url(#inside-jar)">
+            <path d="M20 286q60-20 130-10t130-6v90H20z" fill="#6b3f22"/><path d="M20 306h260v50H20z" fill="#54301a"/>
+            <path d="M70 296h18M190 292h24M120 318h20M220 322h16" stroke="#9a6a42" stroke-width="6" stroke-linecap="round"/>
+            <path d="M150 286Q162 238 150 190" fill="none" stroke="#2f8f3f" stroke-width="7" stroke-linecap="round"/>
+            <path d="M155.4 252q24-4 32-24q-28-2-32 24z" fill="#4fb257"/><path d="M155.4 266q-24-4-30-22q26-2 30 22z" fill="#2f8f3f"/>
+            <g class="sway">
+              <g fill="#ff6b6b"><ellipse cx="150" cy="127.4" rx="22.3" ry="31" transform="rotate(0 150 172)"/><ellipse cx="150" cy="127.4" rx="22.3" ry="31" transform="rotate(45 150 172)"/><ellipse cx="150" cy="127.4" rx="22.3" ry="31" transform="rotate(90 150 172)"/><ellipse cx="150" cy="127.4" rx="22.3" ry="31" transform="rotate(135 150 172)"/><ellipse cx="150" cy="127.4" rx="22.3" ry="31" transform="rotate(180 150 172)"/><ellipse cx="150" cy="127.4" rx="22.3" ry="31" transform="rotate(225 150 172)"/><ellipse cx="150" cy="127.4" rx="22.3" ry="31" transform="rotate(270 150 172)"/><ellipse cx="150" cy="127.4" rx="22.3" ry="31" transform="rotate(315 150 172)"/></g>
+              <g fill="#fff" opacity=".28"><ellipse cx="150" cy="136" rx="8.1" ry="18.6" transform="rotate(0 150 172)"/><ellipse cx="150" cy="136" rx="8.1" ry="18.6" transform="rotate(45 150 172)"/><ellipse cx="150" cy="136" rx="8.1" ry="18.6" transform="rotate(90 150 172)"/><ellipse cx="150" cy="136" rx="8.1" ry="18.6" transform="rotate(135 150 172)"/><ellipse cx="150" cy="136" rx="8.1" ry="18.6" transform="rotate(180 150 172)"/><ellipse cx="150" cy="136" rx="8.1" ry="18.6" transform="rotate(225 150 172)"/><ellipse cx="150" cy="136" rx="8.1" ry="18.6" transform="rotate(270 150 172)"/><ellipse cx="150" cy="136" rx="8.1" ry="18.6" transform="rotate(315 150 172)"/></g>
+              <circle cx="150" cy="172" r="29.1" fill="#e8a50f"/><circle cx="150" cy="169.5" r="26.7" fill="#ffd84a"/>
+              <text x="150" y="184.4" text-anchor="middle" font-size="38.4" fill="#4a2f12">F</text>
+            </g>
+            <g class="bub "><circle cx="78" cy="232" r="17" fill="#ffe066" stroke="#17324d" stroke-width="4"/><text x="78" y="238.1" text-anchor="middle" font-size="18" fill="#17324d">J</text></g>
+            <g class="bub b1"><circle cx="228" cy="226" r="20" fill="#a8d4ff" stroke="#17324d" stroke-width="4"/><text x="228" y="233.2" text-anchor="middle" font-size="21" fill="#17324d">K</text></g>
+            <g class="bub b2"><circle cx="222" cy="110" r="15" fill="#ffc2dd" stroke="#17324d" stroke-width="4"/><text x="222" y="115.4" text-anchor="middle" font-size="16" fill="#17324d">D</text></g>
+            <path d="M232 60h60v300h-80q34-20 30-80V130q0-40-30-60z" fill="#17324d" opacity=".1"/>
+          </g>
+          <!-- glass outline, shine and lid -->
+          <use href="#jar" fill="none" stroke="#17324d" stroke-width="7" stroke-linejoin="round"/>
+          <path d="M50 140v96M50 256v14" stroke="#fff" stroke-width="10" stroke-linecap="round" opacity=".95"/>
+          <rect x="76" y="14" width="148" height="46" rx="10" fill="#ff6f59" stroke="#17324d" stroke-width="7"/>
+          <path d="M80 44h140v6q0 6-7 6H87q-7 0-7-6z" fill="#d94f3c"/>
+          <path d="M104 24v14M128 24v14M152 24v14M176 24v14M200 24v14" stroke="#d94f3c" stroke-width="6" stroke-linecap="round"/>
+        </svg>
+        <span class="ledge"><span class="tag">Flower Typing Garden<i>Type letters to pick beautiful flowers in your garden!</i></span></span>
     </a>
 
-    <a href="./math/multiplying-rabbits/" class="game-card">
-      <span class="emoji">🐰</span>
-      <h2>Multiplying Rabbits</h2>
-      <p>Solve multiplication problems to help the bunny poop!</p>
-      <span class="play-badge">▶ Play Now</span>
+    <a class="cell" href="./math/multiplying-rabbits/" aria-label="Play Multiplying Rabbits">
+        <svg viewBox="0 0 300 356" aria-hidden="true">
+          <ellipse cx="150" cy="346" rx="128" ry="8" fill="#17324d" opacity=".25"/>
+          <use href="#jar" fill="#e4f6fb"/>
+          <!-- what's inside the jar -->
+          <g clip-path="url(#inside-jar)">
+            <path d="M20 306q70-16 130-8t130-4v70H20z" fill="#f2c14e"/>
+            <path d="M40 314l30-8M90 326l34 4M190 320l36-10M150 334l30-4M60 334l20-6M232 334l22-6" stroke="#c9932b" stroke-width="5" stroke-linecap="round"/>
+            <g transform="translate(74 104) scale(.86)">
+              <circle cx="160" cy="205" r="20" fill="#e6d9c8"/>
+              <g class="ear"><path d="M66 92C40 66 38 12 58 6c20-5 32 44 30 80z" fill="#fffaf2"/><path d="M67 80C52 58 50 26 59 22c11-3 18 30 17 56z" fill="#ffb3c1"/></g>
+              <path d="M112 86C110 50 124 2 144 8c20 7 14 60-10 86z" fill="#e6d9c8"/><path d="M121 80c0-24 8-56 19-53 10 4 5 38-8 57z" fill="#f59fb1"/>
+              <ellipse cx="100" cy="186" rx="64" ry="56" fill="#fffaf2"/><path d="M130 137c24 9 34 28 34 49 0 31-29 56-64 56-14 0-27-4-38-10 60 4 86-40 68-95z" fill="#e6d9c8"/>
+              <ellipse cx="60" cy="240" rx="30" ry="13" fill="#fffaf2"/><ellipse cx="142" cy="240" rx="30" ry="13" fill="#e6d9c8"/>
+              <ellipse cx="100" cy="112" rx="54" ry="45" fill="#fffaf2"/><path d="M140 82c9 8 14 19 14 30 0 25-24 45-54 45-10 0-20-2-28-6 48 2 76-32 68-69z" fill="#e6d9c8"/>
+              <circle cx="66" cy="126" r="11" fill="#ffb3c1" opacity=".8"/><circle cx="134" cy="126" r="11" fill="#f59fb1" opacity=".8"/>
+              <circle cx="78" cy="106" r="8" fill="#4a3428"/><circle cx="122" cy="106" r="8" fill="#4a3428"/><circle cx="81" cy="103" r="2.8" fill="#fff"/><circle cx="125" cy="103" r="2.8" fill="#fff"/>
+              <path d="M93 119h14l-7 8z" fill="#e8708a" stroke="#e8708a" stroke-width="3" stroke-linejoin="round"/>
+              <path d="M100 128v5m0 0q-7 7-14 1m14-1q7 7 14 1" fill="none" stroke="#4a3428" stroke-width="3.2" stroke-linecap="round"/>
+              <path d="M95 136h10v9q-5 3-10 0z" fill="#fff" stroke="#4a3428" stroke-width="2"/>
+              <circle cx="100" cy="193" r="29" fill="#fff" stroke="#ff8a5b" stroke-width="6"/><text x="100" y="206" text-anchor="middle" font-size="38" fill="#4a3428">7</text>
+            </g>
+            <!-- the poop -->
+            <g transform="translate(76 322) scale(.62)">
+              <ellipse cx="4" cy="0" rx="58" ry="9" opacity=".16"/>
+              <rect x="-52" y="-30" width="104" height="31" rx="15.5" fill="#8a5a33"/><rect x="-38" y="-52" width="76" height="28" rx="14" fill="#9a683d"/><path d="M-22-46q-6-14 8-20 14-5 12-18 24 8 24 26 0 14-22 14-16 0-22-2z" fill="#aa7748"/>
+              <path d="M-40-15h34M-28-39h22" stroke="#c99a68" stroke-width="5" stroke-linecap="round"/>
+              <circle cx="-12" cy="-20" r="4" fill="#3b2412"/><circle cx="14" cy="-20" r="4" fill="#3b2412"/><path d="M-5-13q6 6 12 0" fill="none" stroke="#3b2412" stroke-width="3" stroke-linecap="round"/>
+            </g>
+            <g class="bub b1"><circle cx="232" cy="232" r="21" fill="#ffe066" stroke="#17324d" stroke-width="4"/><text x="232" y="239.6" text-anchor="middle" font-size="22" fill="#17324d">×</text></g>
+            <g class="bub "><circle cx="82" cy="124" r="16" fill="#a8d4ff" stroke="#17324d" stroke-width="4"/><text x="82" y="129.8" text-anchor="middle" font-size="17" fill="#17324d">2</text></g>
+            <path d="M232 60h60v300h-80q34-20 30-80V130q0-40-30-60z" fill="#17324d" opacity=".1"/>
+          </g>
+          <!-- glass outline, shine and lid -->
+          <use href="#jar" fill="none" stroke="#17324d" stroke-width="7" stroke-linejoin="round"/>
+          <path d="M50 140v96M50 256v14" stroke="#fff" stroke-width="10" stroke-linecap="round" opacity=".95"/>
+          <rect x="76" y="14" width="148" height="46" rx="10" fill="#4f8df7" stroke="#17324d" stroke-width="7"/>
+          <path d="M80 44h140v6q0 6-7 6H87q-7 0-7-6z" fill="#2f68cc"/>
+          <path d="M104 24v14M128 24v14M152 24v14M176 24v14M200 24v14" stroke="#2f68cc" stroke-width="6" stroke-linecap="round"/>
+        </svg>
+        <span class="ledge"><span class="tag">Multiplying Rabbits<i>Solve multiplication problems to help the bunny poop!</i></span></span>
     </a>
 
-  </div>
+    <!-- Not games yet: swap these out as new games arrive -->
+    <div class="cell">
+        <svg viewBox="0 0 300 356" aria-hidden="true">
+          <ellipse cx="150" cy="346" rx="128" ry="8" fill="#17324d" opacity=".25"/>
+          <use href="#jar" fill="#e4f6fb"/>
+          <!-- what's inside the jar -->
+          <g clip-path="url(#inside-jar)">
+            <path d="M20 316h260v40H20z" fill="#c9ecd9"/>
+            <circle class="bub" cx="96" cy="290" r="9" fill="#fff" stroke="#17324d" stroke-width="4"/><circle class="bub b1" cx="210" cy="262" r="12" fill="#fff" stroke="#17324d" stroke-width="4"/>
+            <text x="150" y="250" text-anchor="middle" font-size="120" fill="#17324d" opacity=".85">?</text>
+            <path d="M232 60h60v300h-80q34-20 30-80V130q0-40-30-60z" fill="#17324d" opacity=".1"/>
+          </g>
+          <!-- glass outline, shine and lid -->
+          <use href="#jar" fill="none" stroke="#17324d" stroke-width="7" stroke-linejoin="round"/>
+          <path d="M50 140v96M50 256v14" stroke="#fff" stroke-width="10" stroke-linecap="round" opacity=".95"/>
+          <rect x="76" y="14" width="148" height="46" rx="10" fill="#c9a06a" stroke="#17324d" stroke-width="7"/>
+          <path d="M80 44h140v6q0 6-7 6H87q-7 0-7-6z" fill="#a67c46"/>
+          <path d="M104 24v14M128 24v14M152 24v14M176 24v14M200 24v14" stroke="#a67c46" stroke-width="6" stroke-linecap="round"/>
+        </svg>
+        <span class="ledge"><span class="tag">Next experiment</span></span>
+    </div>
+    <div class="cell">
+        <svg viewBox="0 0 300 356" aria-hidden="true">
+          <ellipse cx="150" cy="346" rx="136" ry="8" fill="#17324d" opacity=".25"/>
+          <path d="M76 196h46v58l50 74q8 16-10 16H36q-18 0-10-16l50-74z" fill="#e4f6fb"/><path d="M56 284h86l30 44q8 16-10 16H36q-18 0-10-16z" fill="#2fbf8f"/><path d="M76 196h46v58l50 74q8 16-10 16H36q-18 0-10-16l50-74z" fill="none" stroke="#17324d" stroke-width="7" stroke-linejoin="round"/><path d="M66 196h66" stroke="#17324d" stroke-width="11" stroke-linecap="round"/>
+          <circle class="bub" cx="84" cy="312" r="8" fill="#b6f0d8"/><circle class="bub b1" cx="116" cy="322" r="6" fill="#b6f0d8"/><circle class="bub b2" cx="100" cy="176" r="12" fill="#2fbf8f" stroke="#17324d" stroke-width="5"/><circle class="bub b1" cx="78" cy="146" r="8" fill="#2fbf8f" stroke="#17324d" stroke-width="5"/>
+          <path d="M196 150h40v176q0 18-20 18t-20-18z" fill="#e4f6fb"/><path d="M196 232h40v94q0 18-20 18t-20-18z" fill="#4f8df7"/><path d="M196 150h40v176q0 18-20 18t-20-18z" fill="none" stroke="#17324d" stroke-width="7" stroke-linejoin="round"/><path d="M188 150h56" stroke="#17324d" stroke-width="11" stroke-linecap="round"/><path d="M206 176v36" stroke="#fff" stroke-width="7" stroke-linecap="round"/>
+          <path d="M250 344h34M267 344V250" stroke="#17324d" stroke-width="8" stroke-linecap="round"/><circle cx="267" cy="232" r="22" fill="#ff6f59" stroke="#17324d" stroke-width="7"/>
+        </svg>
+        <span class="ledge"><span class="tag">Still bubbling</span></span>
+    </div>
 
-  <div class="footer">
-    <p>Made with ❤️ by kids &amp; parents</p>
-  </div>
+  </main>
+
+  <footer><p>Made with ❤️ by kids &amp; parents</p></footer>
 
 </body>
 </html>
