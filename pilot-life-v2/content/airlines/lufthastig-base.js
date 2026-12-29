@@ -13,7 +13,7 @@
         blurb: "Reads the Dienstplan aloud at report, including the footnotes. Has never been late and considers it a hobby." },
       { id: "chf_weidner", role: "chief", name: "Flottenchef Weidner", regard: 0,
         blurb: "Chief Pilot. Answers every report within the legal period, in full paragraphs, with a reference number. Has a laminated flow chart of the flow chart." },
-      { id: "par_mutti", role: "parent", name: "Mutti", regard: 0,
+      { id: "par_mutti", role: "parent", name: "Mama", regard: 0,
         blurb: "Asks when you will be a Kapitän. Asks it on Sunday, again at Kaffee und Kuchen, and a third time with the cake." }
     ]
   };
