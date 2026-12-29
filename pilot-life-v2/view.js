@@ -79,6 +79,16 @@
     return texts[R.cyrb53(`${s.seed}:${s.level}:${s.trip}`) % texts.length];
   }
 
+  /** For `?debug=1`: each level move a crossroads can offer, with whether the run could be offered it now and, when not, the first reason (`why`). Mirrors engine.js's crossroads trigger. */
+  function crossroadsStatus(content, s) {
+    return content.ladder.moves.filter((m) => !m.failOnly && !m.stay).map((m) => {
+      const why = m.from !== s.level ? `you are at level ${s.level}, it needs ${m.from}`
+        : s.meters.career < 100 ? `CAREER ${s.meters.career} of 100`
+        : s.trip <= s.noCrossroadsThrough ? `skipped until trip ${s.noCrossroadsThrough + 1}` : "";
+      return { id: m.id, from: m.from, to: m.to, met: !why, why };
+    });
+  }
+
   const visibleRoutes = (content, s) => content.ladder.routes.filter((r) => U.holds(s, r.when));
   const openPriorities = (content, s) => content.ladder.priorities.filter((p) => !s.out[p.id]);
 
@@ -181,7 +191,7 @@
     return { header, outcome: s.outcome.slice(), ...(s.risk ? { risk: s.risk } : {}), ...(s.careerReset ? { careerReset: true } : {}), beats: s.beats.slice(), beatOf: s.beatOf.slice(), tripEnd: s.tripEnd, ...(headerBefore ? { headerBefore } : {}), ...(perkFlips.length ? { perkFlips } : {}), beatLabels, screen, actions: legalActions(content, s) };
   }
 
-  const api = { BEATS, art, special, index, current, optionFx, riskFx, recordPoints, checkOdds, visible, visibleRoutes, openPriorities, legalActions, getView };
+  const api = { BEATS, art, special, index, current, optionFx, riskFx, recordPoints, checkOdds, crossroadsStatus, visible, visibleRoutes, openPriorities, legalActions, getView };
   if (typeof module === "object" && module.exports) module.exports = api;
   else (globalThis.PL2 = globalThis.PL2 || {}).view = api;
 })();

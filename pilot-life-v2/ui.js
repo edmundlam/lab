@@ -457,12 +457,16 @@
 
   /** True while a result slip or TRIP ENDS is the screen, where Enter means CONTINUE. */
   const onSlip = () => ["result", "tripEnds"].includes(screenKind());
+  // Only with ?debug=1: each ladder move and whether the run could be offered it now, so "did I miss long haul?" has an answer.
+  const debugPanel = () => h("section", { id: "debug", class: "note", "aria-label": "Debug" }, h("b", { text: "DEBUG: crossroads" }),
+    h("ul", null, V.crossroadsStatus(P.CONTENT, G.state).map((r) => h("li", { class: r.met ? "good" : "dim", text: `${r.met ? "MET" : "no"} ${r.id}: ${r.from} to ${r.to}${r.why ? ", " + r.why : ""}` }))));
   function render(keepFocus) {
     const kind = screenKind();
     G.timers.forEach(clearTimeout); G.timers = [];
     if (G.watch) { G.watch.disconnect(); G.watch = null; }
     if (kind === "title") $("#hdr").hidden = true; else renderHeader();
     $("#screen").replaceChildren(...SCREENS[kind](G.view.screen).filter(Boolean));
+    if (G.debug && kind !== "title") $("#screen").append(debugPanel());
     $("#btnMenu").hidden = kind === "title";
     $("#seedline").textContent = `SEED ${G.seed} · ABS ${G.abs} · ${MODES[G.mode].name}`;
     printLabel();
@@ -513,6 +517,7 @@
   function boot() {
     const q = new URLSearchParams(location.search), opts = parseOpts({ absurdity: q.get("abs"), mode: q.get("mode"), base: q.get("base") }), saved = store.get("save", null);
     let notice = null;
+    G.debug = q.get("debug") === "1";
     if (q.get("seed") && q.get("moves") != null) {
       try { if (q.get("v") !== VER) throw new Error("another content version"); load(q.get("seed"), opts, parseMoves(q.get("moves")), true); }
       catch (e) { load(q.get("seed"), opts, [], true); notice = "This replay link no longer matches the game, so it starts from the beginning."; }

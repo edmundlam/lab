@@ -496,3 +496,14 @@ test("a move and a stay report careerReset in the view, a card gain does not", (
   const trip = e.replay("cr2", {}, ["bg cadet", "home single", "bid short rest"]);
   assert.equal(e.getView(e.act(trip, e.legalActions(trip)[0]).state).careerReset, undefined);
 });
+
+test("crossroadsStatus lists each level move with whether its condition is met, and why not", () => {
+  const { e, content } = engineOf();
+  const s = { ...start(e), level: "short", trip: 3, noCrossroadsThrough: 0 };
+  const status = (over) => Object.fromEntries(V.crossroadsStatus(content, { ...s, ...over, meters: { ...s.meters, career: 100, ...over.meters } }).map((r) => [r.id, r]));
+  assert.deepEqual(Object.keys(status({})), ["to_short", "to_long", "to_captain"]);
+  assert.deepEqual([status({}).to_long.met, status({}).to_long.why], [true, ""]);
+  assert.equal(status({}).to_short.why, "you are at level short, it needs sister");
+  assert.equal(status({ meters: { career: 40 } }).to_long.why, "CAREER 40 of 100");
+  assert.equal(status({ noCrossroadsThrough: 3 }).to_long.why, "skipped until trip 4");
+});
