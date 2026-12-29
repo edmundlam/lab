@@ -71,3 +71,10 @@ test("checkParallel gives exactly check()'s result, with runs split into chunks 
   const opts = { n: 12, chaseN: 3, simRuns: 17, mode: "full", seed: "par" };
   assert.deepStrictEqual(await checkParallel(opts, { threads: 3, chunk: 5 }), check(require("./content/index.js"), opts));
 });
+
+test("checkParallel rejects when a worker exits before it posts its runs", async () => {
+  const { checkParallel } = require("./sim.js"), fs = require("node:fs"), os = require("node:os"), path = require("node:path");
+  const worker = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "pl2-")), "exits.js");
+  fs.writeFileSync(worker, "process.exit(0);\n");
+  await assert.rejects(checkParallel({ n: 12, chaseN: 3, simRuns: 17 }, { threads: 2, chunk: 5, worker }), /exited with code 0 before it sent its runs/);
+});
