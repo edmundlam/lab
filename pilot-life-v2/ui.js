@@ -438,8 +438,13 @@
       setPrint(p);
       for (const b of buttons) b.setAttribute("aria-pressed", String(b.dataset.print === p));
     }));
-    showDialog("SETTINGS", segField("printl", "PRINT", buttons),
-      h("p", { class: "sub", text: "PRINT sets how fast result slips print. OFF shows each slip at once. The PRINT button in the top bar changes it too." }));
+    // The click that turns sound on also creates the AudioContext.
+    const sounds = [true, false].map((on) => segButton({ "data-sound": on ? "on" : "off" }, on ? "ON" : "OFF", sfx.on === on, () => {
+      if (sfx.on !== on) sfx.toggle();
+      for (const b of sounds) b.setAttribute("aria-pressed", String((b.dataset.sound === "on") === sfx.on));
+    }));
+    showDialog("SETTINGS", segField("printl", "PRINT", buttons), segField("soundl", "SOUND", sounds),
+      h("p", { class: "sub", text: "PRINT sets how fast result slips print. OFF shows each slip at once. SOUND starts off." }));
   }
   function aboutDialog() {
     showDialog("ABOUT", h("p", { text: "CREWTRAK/87: A Pilot Life. A game by Edmund Lam." }),
@@ -468,7 +473,6 @@
     if (G.debug && kind !== "title") $("#screen").append(debugPanel());
     $("#btnMenu").hidden = kind === "title";
     $("#seedline").textContent = `SEED ${G.seed} · ABS ${G.abs} · ${MODES[G.mode].name}`;
-    printLabel();
     $("#banner").hidden = !G.sandbox;
     if (G.sandbox) $("#banner").replaceChildren("REPLAY of seed " + G.seed + ". Your saved run is untouched. ", h("a", { href: BASE, text: "PLAY YOUR OWN" }));
     if (!keepFocus) { const t = $(onSlip() ? "#cont" : "#ttl"); if (t) t.focus({ preventScroll: false }); }
@@ -476,13 +480,7 @@
 
   $("#btnGloss").onclick = gloss.glossaryDialog;
   // A slip already printing finishes at once rather than restarting at the new pace.
-  function setPrint(p) { if (G.result) G.result.done = true; if (G.slip) G.slip.printed = true; S.print = p; store.set("settings", S); printLabel(); }
-  function printLabel() { $("#btnPrint").textContent = "PRINT: " + S.print.toUpperCase(); }
-  $("#btnPrint").onclick = () => { setPrint(PRINTS[(PRINTS.indexOf(S.print) + 1) % PRINTS.length]); render(false); };
-  // A small speaker toggle in the header, not in SETTINGS. The click that turns sound on also creates the AudioContext.
-  function soundLabel() { const b = $("#btnSound"); b.textContent = sfx.on ? "♪ ON" : "♪ OFF"; b.setAttribute("aria-pressed", String(sfx.on)); b.setAttribute("aria-label", "Sound"); }
-  $("#btnSound").onclick = () => { sfx.toggle(); soundLabel(); };
-  soundLabel();
+  function setPrint(p) { if (G.result) G.result.done = true; if (G.slip) G.slip.printed = true; S.print = p; store.set("settings", S); }
   // Touch browsers grant audio only on touchend or click, so keep trying on every gesture until the context runs.
   const unlockOn = ["click", "touchend", "keydown"], tryUnlock = () => { if (sfx.unlock()) unlockOn.forEach((ev) => document.removeEventListener(ev, tryUnlock, true)); };
   unlockOn.forEach((ev) => document.addEventListener(ev, tryUnlock, true));
