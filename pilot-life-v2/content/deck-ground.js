@@ -129,15 +129,6 @@
           out: "On day six you fly the first empty aircraft out. It is the quietest flight of your career." }
       ] },
 
-    { id: "gnd_boat_visit", beat: "ground", title: "THE BOAT, IN PERSON", when: { ...AWAY, base: ["frousse"], flags: ["met_cpt_moreau"] }, cooldown: 99,
-      text: "Capt. Moreau keeps the boat in a marina near the {marinaCity} layover and has invited the whole crew. She is not a big boat. That is rather the point of her.",
-      options: [
-        { label: "Go sailing", fx: { friends: 6, morale: 4, rest: -6 },
-          out: "The boat is small, the engine is old and the afternoon is perfect. Moreau explains the insurance history at anchor." },
-        { label: "Plead jet lag", fx: { rest: 5, friends: -3, morale: -2 },
-          out: "You sleep through the afternoon. The crew send forty photos of a boat that is not a big boat." }
-      ] },
-
     { id: "gnd_market", beat: "ground", title: "CHRISTMAS MARKET LAYOVER", when: AWAY, cooldown: 8,
       text: "Hot apple juice in paper cups for the whole crew, mulled wine for everyone else at the market, and a crew dinner that runs to 22:00. Nobody mentions the report time.",
       options: [
@@ -342,20 +333,6 @@
           out: "You counter with the flight log of fourteen sectors and a photo of the chicken in a hi-vis vest. Both sides call it dignified." }
       ] },
 
-    // Air Frousse: Paris nightstop (base "frousse"). DRAFT copy for the author, see events-draft-copy.md.
-    { id: "gnd_fr_orly", beat: "ground", title: "A NIGHTSTOP AT ORLY", cast: "crewing", when: { base: ["frousse"], route: ["overtime", "reserve"], level: ["short", "captain"] }, abs: 1, cooldown: 8,
-      text: "The roster has a programmed nightstop at Orly. The pilot agreement promises nine hours of actual hotel presence, twelve after a night sector, unless you agree to less. {crewing.name} has a form for agreeing to less.",
-      options: [
-        { label: "Agree to eight hours", fx: { career: 4, file: 2, rest: -8, morale: -2 },
-          risk: { p: 0.4, fx: { rest: -6, morale: -2 },
-            out: "Eight hours includes the lift and the breakfast queue. You sleep for five." },
-          out: "You sign. Eight hours of hotel presence is eight hours of the hotel being around you." },
-        { label: "Hold to the nine", fx: { rest: 4, file: -3, career: -2, regard: { crewing: -1 } },
-          out: "{crewing.name} finds another crew for the early. Your name goes in a column headed \"firm\"." },
-        { label: "Ask for the twelve, it was a night sector", fx: { rest: 6, file: -4, morale: 2, regard: { crewing: -1 } },
-          out: "Twelve hours it is. By hour ten you are awake in the hotel anyway, with permission." }
-      ] },
-
     // EU region (any European airline). DRAFT copy for the author.
     { id: "gnd_eu_split", beat: "ground", title: "THREE HOURS IN THE MIDDLE", when: { region: ["EU"], route: ["short", "overtime"], level: ["sister", "short", "captain"] }, abs: 1, cooldown: 8,
       text: "Your day has a split duty: a three-hour break in the middle that counts as duty and stretches the day by up to half of itself. The crew room has a sofa.",
@@ -409,6 +386,29 @@
           out: "The booked hotel has your name on a room and a lobby cat. You sleep from 00:50 to 06:00 and call it a result." },
         { label: "Wake the rest of the crew", fx: { friends: 3, rest: -4, file: 2 },
           out: "Eleven crew members move to the right hotel in one taxi convoy. {crewing.name} says the van is \"on its way\" at 00:40." }
+      ] },
+
+    { id: "gnd_boat_visit", beat: "ground", title: "THE BOAT, IN PERSON", when: { ...AWAY, base: ["frousse"], flags: ["met_cpt_moreau"] }, cooldown: 99,
+      text: "Capt. Moreau keeps the boat in a marina near the {marinaCity} layover and has invited the whole crew. She is not a big boat. That is rather the point of her.",
+      options: [
+        { label: "Go sailing", fx: { friends: 6, morale: 4, rest: -6 },
+          out: "The boat is small, the engine is old and the afternoon is perfect. Moreau explains the insurance history at anchor." },
+        { label: "Plead jet lag", fx: { rest: 5, friends: -3, morale: -2 },
+          out: "You sleep through the afternoon. The crew send forty photos of a boat that is not a big boat." }
+      ] },
+
+    // Air Frousse: Paris nightstop (base "frousse"). DRAFT copy for the author, see events-draft-copy.md.
+    { id: "gnd_fr_orly", beat: "ground", title: "A NIGHTSTOP AT ORLY", cast: "crewing", when: { base: ["frousse"], route: ["overtime", "reserve"], level: ["short", "captain"] }, abs: 1, cooldown: 8,
+      text: "The roster has a programmed nightstop at Orly. The pilot agreement promises nine hours of actual hotel presence, twelve after a night sector, unless you agree to less. {crewing.name} has a form for agreeing to less.",
+      options: [
+        { label: "Agree to eight hours", fx: { career: 4, file: 2, rest: -8, morale: -2 },
+          risk: { p: 0.4, fx: { rest: -6, morale: -2 },
+            out: "Eight hours includes the lift and the breakfast queue. You sleep for five." },
+          out: "You sign. Eight hours of hotel presence is eight hours of the hotel being around you." },
+        { label: "Hold to the nine", fx: { rest: 4, file: -3, career: -2, regard: { crewing: -1 } },
+          out: "{crewing.name} finds another crew for the early. Your name goes in a column headed \"firm\"." },
+        { label: "Ask for the twelve, it was a night sector", fx: { rest: 6, file: -4, morale: 2, regard: { crewing: -1 } },
+          out: "Twelve hours it is. By hour ten you are awake in the hotel anyway, with permission." }
       ] },
 
   ];

@@ -3,8 +3,6 @@
 (function () {
   const ALL = ["sister", "short", "long", "captain", "lhcaptain"];
   const CAST = [
-    { id: "cpt_moreau", role: "captain", name: "Capt. Moreau", levels: ["short", "long"], regard: 0, bases: ["frousse"],
-      blurb: "Twenty-four years, mostly long haul, which leaves time for the boat to be explained properly." },
     { id: "cpt_lindqvist", role: "captain", name: "Capt. Lindqvist", levels: ["sister", "short", "long"], regard: 0,
       blurb: "Four words between Frankfurt and anywhere. Two of them are usually \"gear up\"." },
     { id: "cpt_okafor", role: "captain", name: "Capt. Okafor", levels: ALL, regard: 0,
@@ -21,8 +19,6 @@
       blurb: "Twenty-two years in the forward galley, which she considers hers. Custodian of a disputed rubber chicken." },
     { id: "crw_gerald", role: "crewing", name: "Gerald in Crewing", levels: ALL, regard: 0,
       blurb: "Remembers when the roster was a whiteboard and preferred it. Guards the good biscuits." },
-    { id: "chf_duval", role: "chief", name: "Cdt. Duval", levels: ALL, regard: 0, bases: ["frousse"],
-      blurb: "Chief Pilot. Reads every report personally and replies to none of them. Has a framed photo of a fuel graph." },
     { id: "exm_hollis", role: "examiner", name: "Dr Hollis", levels: ALL, regard: 0,
       blurb: "Examiner. The doctorate is in human factors, and you are a human factor. Says \"interesting\" in five tones." },
 
@@ -30,6 +26,10 @@
       blurb: "Cabin crew, your oldest friend at the airline. Knows everyone in every crew room, keeps a spare room in Lisbon and a story about a goat." },
     { id: "prt_camille", role: "partner", name: "Camille", levels: ALL, regard: 0,
       blurb: "Your partner. Keeps your roster on the fridge in pencil, because pen was optimistic." },
+    { id: "cpt_moreau", role: "captain", name: "Capt. Moreau", levels: ["short", "long"], regard: 0, bases: ["frousse"],
+      blurb: "Twenty-four years, mostly long haul, which leaves time for the boat to be explained properly." },
+    { id: "chf_duval", role: "chief", name: "Cdt. Duval", levels: ALL, regard: 0, bases: ["frousse"],
+      blurb: "Chief Pilot. Reads every report personally and replies to none of them. Has a framed photo of a fuel graph." },
     { id: "par_maman", role: "parent", name: "Maman", levels: ALL, regard: 0, bases: ["frousse"],
       blurb: "Asks when you will be a captain. Asks it every Sunday, then again before dessert." }
   ];

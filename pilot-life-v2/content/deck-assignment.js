@@ -364,6 +364,53 @@
           out: "The sector goes up as \"A PILOT\". Everyone in the building knows which one." }
       ] },
 
+    // EU region (any European airline): EASA flight time limitations. DRAFT copy for the author.
+    { id: "asg_eu_positioned", beat: "assignment", title: "POSITIONED OUT, THEN OPERATED", cast: "crewing", when: { region: ["EU"], level: ["sister", "short", "captain"] }, abs: 1, cooldown: 10,
+      text: "{crewing.name} has put you on the 05:30 as a passenger so you can operate the 09:10 from the other end. Positioning between report and operating counts toward the duty day, but it is not a sector. Your day started at 05:30, which the 09:10 would prefer not to know.",
+      options: [
+        { label: "Accept, and operate", fx: { rest: -6, file: 2, career: 3, morale: -2 },
+          out: "You take off at 09:10 with the day already four hours old and one landing short of anything useful." },
+        { label: "Ask {crewing.name} to recompute the duty day", fx: { rest: 3, file: -3, regard: { crewing: -1 } },
+          risk: { p: 0.35, fx: { file: -5, rest: -3 },
+            out: "The sums come back at 07:40. The day is legal. It is also two sectors longer than it was at 07:30." },
+          out: "{crewing.name} recomputes it with a ruler. The day shrinks by one sector and gains a note." },
+        { label: "Sleep through the positioning flight", fx: { rest: 4, morale: 2, file: -3 },
+          out: "You sleep from push to the baggage belt. The 09:10 is operated by the version of you that did." }
+      ] },
+
+    { id: "asg_eu_adaptation", beat: "assignment", title: "LINE ADAPTATION, SECTOR ONE OF MANY", cast: "purser", when: { region: ["EU"], level: ["sister"] }, abs: 1, cooldown: 99,
+      text: "Line adaptation starts with half a day on the jumpseat, then a run of sectors flown beside an instructor, the number printed on your schedule like a verdict. {purser.name} brings the instructor coffee and you a look.",
+      options: [
+        { label: "Fly every sector, take every debrief", fx: { career: 6, rest: -5, morale: -3, skill: 1 },
+          out: "Each debrief is polite and has a heading. By the last one you know which of the headings is you." },
+        { label: "Ask for the debrief in writing", fx: { file: 3, rest: -3, morale: -1 },
+          out: "The instructor writes it down. It takes longer to write than the sector took to fly." },
+        { label: "Study the manuals in the crew room", fx: { career: 3, rest: -4, friends: -3 },
+          out: "You know the manual's page numbers. The instructor, who wrote some of them, asks which one you like." }
+      ] },
+
+    { id: "asg_eu_fiveonfour", beat: "assignment", title: "FIVE ON, FOUR OFF", when: { region: ["EU"], level: ["sister"] }, abs: 1, cooldown: 99,
+      text: "The job at {sister} was sold to you as five days on and four off, a roster four weeks ahead and no planned nights away. You live 600 km from the base. The advert did not mention the 600 km.",
+      options: [
+        { label: "Rent a room near base", fx: { rest: 4, home: -6, morale: -2 },
+          out: "Five nights a week you sleep in a room with a view of a car park. Four nights a week you do not sleep at home either." },
+        { label: "Commute, and keep the sofa on standby", fx: { home: 4, rest: -7, flag: ["commuter"] },
+          out: "The advertised four days off start the day after the long way home, and end the day before it." },
+        { label: "Ask what the roster is actually like", fx: { file: -2, morale: 3, rest: -2 },
+          out: "A colleague says \"it is exactly as advertised\", slowly, and looks at the ceiling." }
+      ] },
+
+    { id: "asg_eu_homestandby", beat: "assignment", title: "HOME STANDBY, HOUR SEVEN", cast: "crewing", when: { region: ["EU"], route: ["reserve"] }, abs: 1, cooldown: 6,
+      text: "Home standby began at 06:00. At 13:00 {crewing.name} rings with a flight. The standby you have sat through shortens the duty day after the sixth hour, and the sums say it is still legal. \"Just,\" they add.",
+      options: [
+        { label: "Take it, and check the sums yourself", fx: { file: 2, rest: -4, career: 3, morale: -2 },
+          out: "The sums are right to the minute. It does not feel like the minute you are in." },
+        { label: "Ask {crewing.name} to show the duty day", fx: { rest: 3, file: -3, regard: { crewing: -1 } },
+          out: "The sums come as a screenshot. It has a green tick, and the green tick is the argument." },
+        { label: "Take it, and ask for the next day off", fx: { career: 2, rest: -3, home: 2, morale: -1 },
+          out: "{crewing.name} writes it down. The next day is, in the end, an available day, meaning you wait." }
+      ] },
+
     // Air Frousse: French agreements and law (base "frousse"). DRAFT copy for the author, see events-draft-copy.md.
     { id: "asg_fr_silence", beat: "assignment", title: "NOT BEFORE SEVEN", cast: "crewing", when: { base: ["frousse"], route: ["reserve"] }, abs: 2, cooldown: 8,
       text: "Your réserve starts at 07:00. At 22:40 {crewing.name} rings to ask whether you are \"around tomorrow\". The pilot agreement says nobody rings you between 22:00 and 07:00 about a réserve that has not started.",
@@ -437,53 +484,6 @@
           out: "{chief.name} writes you down for the next cycle. The next cycle is three years." },
         { label: "Ask what happens after the second avenant", fx: { file: -2, morale: 2, career: 2, rest: -1 },
           out: "After the second three years, renewal is at the company's discretion. {chief.name} says \"discretion\" in a way that closes the folder." }
-      ] },
-
-    // EU region (any European airline): EASA flight time limitations. DRAFT copy for the author.
-    { id: "asg_eu_positioned", beat: "assignment", title: "POSITIONED OUT, THEN OPERATED", cast: "crewing", when: { region: ["EU"], level: ["sister", "short", "captain"] }, abs: 1, cooldown: 10,
-      text: "{crewing.name} has put you on the 05:30 as a passenger so you can operate the 09:10 from the other end. Positioning between report and operating counts toward the duty day, but it is not a sector. Your day started at 05:30, which the 09:10 would prefer not to know.",
-      options: [
-        { label: "Accept, and operate", fx: { rest: -6, file: 2, career: 3, morale: -2 },
-          out: "You take off at 09:10 with the day already four hours old and one landing short of anything useful." },
-        { label: "Ask {crewing.name} to recompute the duty day", fx: { rest: 3, file: -3, regard: { crewing: -1 } },
-          risk: { p: 0.35, fx: { file: -5, rest: -3 },
-            out: "The sums come back at 07:40. The day is legal. It is also two sectors longer than it was at 07:30." },
-          out: "{crewing.name} recomputes it with a ruler. The day shrinks by one sector and gains a note." },
-        { label: "Sleep through the positioning flight", fx: { rest: 4, morale: 2, file: -3 },
-          out: "You sleep from push to the baggage belt. The 09:10 is operated by the version of you that did." }
-      ] },
-
-    { id: "asg_eu_adaptation", beat: "assignment", title: "LINE ADAPTATION, SECTOR ONE OF MANY", cast: "purser", when: { region: ["EU"], level: ["sister"] }, abs: 1, cooldown: 99,
-      text: "Line adaptation starts with half a day on the jumpseat, then a run of sectors flown beside an instructor, the number printed on your schedule like a verdict. {purser.name} brings the instructor coffee and you a look.",
-      options: [
-        { label: "Fly every sector, take every debrief", fx: { career: 6, rest: -5, morale: -3, skill: 1 },
-          out: "Each debrief is polite and has a heading. By the last one you know which of the headings is you." },
-        { label: "Ask for the debrief in writing", fx: { file: 3, rest: -3, morale: -1 },
-          out: "The instructor writes it down. It takes longer to write than the sector took to fly." },
-        { label: "Study the manuals in the crew room", fx: { career: 3, rest: -4, friends: -3 },
-          out: "You know the manual's page numbers. The instructor, who wrote some of them, asks which one you like." }
-      ] },
-
-    { id: "asg_eu_fiveonfour", beat: "assignment", title: "FIVE ON, FOUR OFF", when: { region: ["EU"], level: ["sister"] }, abs: 1, cooldown: 99,
-      text: "The job at {sister} was sold to you as five days on and four off, a roster four weeks ahead and no planned nights away. You live 600 km from the base. The advert did not mention the 600 km.",
-      options: [
-        { label: "Rent a room near base", fx: { rest: 4, home: -6, morale: -2 },
-          out: "Five nights a week you sleep in a room with a view of a car park. Four nights a week you do not sleep at home either." },
-        { label: "Commute, and keep the sofa on standby", fx: { home: 4, rest: -7, flag: ["commuter"] },
-          out: "The advertised four days off start the day after the long way home, and end the day before it." },
-        { label: "Ask what the roster is actually like", fx: { file: -2, morale: 3, rest: -2 },
-          out: "A colleague says \"it is exactly as advertised\", slowly, and looks at the ceiling." }
-      ] },
-
-    { id: "asg_eu_homestandby", beat: "assignment", title: "HOME STANDBY, HOUR SEVEN", cast: "crewing", when: { region: ["EU"], route: ["reserve"] }, abs: 1, cooldown: 6,
-      text: "Home standby began at 06:00. At 13:00 {crewing.name} rings with a flight. The standby you have sat through shortens the duty day after the sixth hour, and the sums say it is still legal. \"Just,\" they add.",
-      options: [
-        { label: "Take it, and check the sums yourself", fx: { file: 2, rest: -4, career: 3, morale: -2 },
-          out: "The sums are right to the minute. It does not feel like the minute you are in." },
-        { label: "Ask {crewing.name} to show the duty day", fx: { rest: 3, file: -3, regard: { crewing: -1 } },
-          out: "The sums come as a screenshot. It has a green tick, and the green tick is the argument." },
-        { label: "Take it, and ask for the next day off", fx: { career: 2, rest: -3, home: 2, morale: -1 },
-          out: "{crewing.name} writes it down. The next day is, in the end, an available day, meaning you wait." }
       ] },
 
   ];
