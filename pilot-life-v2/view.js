@@ -141,7 +141,7 @@
     if (ph.kind === "setup") {
       const list = ph.step === "background" ? content.setup.backgrounds : content.setup.homeSetups;
       const prompt = content.setup.prompts[ph.step];
-      const offered = content.setup.bases.filter((b) => !b.hidden);
+      const offered = U.offeredBases(content);
       screen = { kind: "setup", step: ph.step, title: prompt.title, text: (ph.step === "background" ? `You are ${T.startAge}. ` : "") + fill(prompt.text),
         options: list.map((e) => ({ id: e.id, name: fill(e.name), blurb: fill(e.blurb), dots: U.previewOf(e.start || {}, T), changes: setupChanges(content, s, e) })), absurdity: { levels: T.absurdity.levels.map(({ id, name }) => ({ id, name })), current: s.absurdity },
         mode: { modes: Object.entries(T.modes).map(([id, { name }]) => ({ id, name })), current: s.mode },
