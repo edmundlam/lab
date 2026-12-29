@@ -41,7 +41,7 @@
       },
       {
         id: "partnered", name: "Partnered",
-        blurb: "HOME is Camille, who has a job, opinions and a calendar with your roster on it in pencil.",
+        blurb: "HOME is {partner.name}, who has a job, opinions and a calendar with your roster on it in pencil.",
         start: { home: 10 }
       },
       {

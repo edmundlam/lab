@@ -5,6 +5,7 @@
     base: { id: "errways", name: "British Errways", sister: "BE Eurotryer", region: "EU",
       enRouteCity: "Manchester", medicalDiversion: "Glasgow", wineAlternate: "Bristol", stormCity: "Aberdeen", marinaCity: "Southampton", sunnyTurn: "Jersey", drabNightstop: "Leeds Bradford", mealLegOrigin: "Inverness",
       capital: "London", demonym: "British", memoGreeting: "Dear colleagues",
+      names: { cpt_lindqvist: "Capt. Lindsay", cpt_okafor: "Capt. Ogilvie", cpt_brandt: "Capt. Brent", fo_tobias: "Toby", pur_bernadette: "Maureen", frd_delphine: "Daphne", prt_camille: "Camilla" },
       blurb: "The British flag carrier. The name is a promise about the schedule, and the roster does not argue." },
     cast: [
       { id: "cpt_hartley", role: "captain", name: "Capt. Hartley", levels: ["short", "long"], regard: 0,

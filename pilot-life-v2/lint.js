@@ -312,6 +312,11 @@
       for (const b of content.setup.bases) if (!asList(gate).includes(b.id)) for (const n of [b.name, b.sister]) if (texts.some((t) => t.includes(n.toLowerCase()))) bad(where, `names ${n}; use {airline} or {sister}, or gate it to ${b.id}`);
     };
     for (const { c } of cards) scan(`card ${c.id}`, c, c.when && c.when.base);
+    for (const b of content.setup.bases) for (const id of Object.keys(b.names || {})) {
+      const m = content.cast.find((x) => x.id === id);
+      if (!m || m.bases) { bad(`setup base ${b.id}`, `names ${id}, which is not a cast entry shared by every airline`); continue; }
+      for (const { c } of cards) if (!(c.when && c.when.base && !asList(c.when.base).includes(b.id)) && strings(c).some((t) => t.includes(m.name))) bad(`card ${c.id}`, `names ${m.name}, whom ${b.id} calls ${b.names[id]}; use {${m.role}.name}`);
+    }
     for (const m of content.cast) scan(`cast ${m.id}`, m, m.bases);
     for (const k of ["ladder", "lines", "endings"]) scan(k, content[k]);
     for (const b of content.setup.bases) scan(`setup.bases ${b.id}`, b, [b.id]);

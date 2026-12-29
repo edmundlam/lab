@@ -166,7 +166,7 @@
       };
     } else if (ph.kind === "trip") {
       const cur = current(content, s), role = cur.card.cast;
-      const castEntry = role && s.cast[role] && content.cast.find((c) => c.id === s.cast[role]);
+      const castEntry = role && s.cast[role] && U.castEntry(s, content, s.cast[role]);
       screen = {
         kind: "card", beat: cur.beat,
         beatsDone: ph.plan.slice(0, ph.at).map((x) => ({ beat: x.beat, line: x.line || x.out })),

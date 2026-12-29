@@ -10,7 +10,7 @@
   } : globalThis.PL2;
 
   // Airline contract. One airline = three files in airlines/<id>-*.js; this list is the one registry (lint reads it, and checks index.html has a script tag per file).
-  //   <id>-base.js  { base, cast }: `base` is one setup.bases entry (id, name, sister, region, every rules.js BASE_SLOTS text, blurb; `hidden: true` ships it without offering it), `cast` is people only at this airline (roles and fields as in cast.js).
+  //   <id>-base.js  { base, cast }: `base` is one setup.bases entry (id, name, sister, region, every rules.js BASE_SLOTS text, blurb; `hidden: true` ships it without offering it; optional `names: { <shared cast id>: "<name>" }` renames that shared person at this airline, and cards say {role.name} rather than the name), `cast` is people only at this airline (roles and fields as in cast.js).
   //   <id>-work.js  { assignment, air, ground, return }: arrays of cards, `beat` equal to the deck key.
   //   <id>-life.js  { home, special }: arrays of cards, `beat` "home" or the special card's own beat.
   // The files never name their airline: assembly adds when.base: [id] to every card and bases: [id] to every cast entry (lint rejects a file that sets either).
