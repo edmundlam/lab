@@ -77,6 +77,15 @@
             out: "There are forty-one photographs. Hartley explains the crosswind limit over the last of them, which is also, somehow, the greenhouse." },
           { label: "Plead a briefing", fx: { rest: 3, friends: -3, morale: -1 },
             out: "You escape with a tomato. It is a very good tomato, and it is not forgiven." }
+        ] },
+      // DRAFT copy for the author to rewrite: the payoff for Capt. Pemberton, as gnd_uk_hosepipe is for Hartley.
+      { id: "gnd_uk_apology", beat: "ground", title: "SORRY ABOUT THE WEATHER", when: { level: ["sister", "short"], flags: ["met_cpt_pemberton"] }, cooldown: 99,
+        text: "Capt. Pemberton has written the apology for the weather before the weather has arrived, and would like the crew to hear it before it goes on the PA. It is two minutes long. There is a paragraph for the tailwind.",
+        options: [
+          { label: "Offer a note on the wording", fx: { friends: 4, morale: 2, rest: -2 },
+            out: "Pemberton thanks you and adds a sentence in which he is sorry for the note as well. It is, you agree, much improved." },
+          { label: "Say the passengers will not mind", fx: { rest: 2, friends: -2, morale: -1 },
+            out: "Pemberton is very sorry to hear that, and apologises for it on the PA, twice, to be on the safe side." }
         ] }
     ],
 

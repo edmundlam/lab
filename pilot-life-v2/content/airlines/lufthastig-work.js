@@ -99,6 +99,15 @@
             out: "It is eleven grams of very good coffee. Vogel writes the figure down, for the first time in twenty-six years, in pencil." },
           { label: "Bring your own", fx: { friends: -2, rest: 1, morale: 1, file: -1 },
             out: "Vogel weighs your cup as well and says nothing." }
+        ] },
+      // DRAFT copy for the author to rewrite: the payoff for Kpt. Hartmann, as gnd_de_coffee is for Vogel.
+      { id: "gnd_de_footnotes", beat: "ground", title: "THE FOOTNOTES, ALOUD", when: { level: ["sister", "short"], flags: ["met_cpt_hartmann"] }, abs: 1, cooldown: 99,
+        text: "Kpt. Hartmann has printed the Dienstplan for the whole week and would like to read the footnotes at report, since nobody has asked about them yet. He has never been late, and he is early for this.",
+        options: [
+          { label: "Follow along in your own copy", fx: { friends: 3, morale: 1, rest: -2 },
+            out: "There are nine footnotes. Hartmann reads the ninth twice, because it says the eighth still applies, and thanks you for the pencil." },
+          { label: "Ask whether the footnotes are on the test", fx: { friends: -2, rest: 2, file: -1 },
+            out: "Hartmann says that everything is on the test, and that the test is the week. He is, by his own record, never wrong about this." }
         ] }
     ],
     return: [
