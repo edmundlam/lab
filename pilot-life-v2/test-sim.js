@@ -78,3 +78,10 @@ test("checkParallel rejects when a worker exits before it posts its runs", async
   fs.writeFileSync(worker, "process.exit(0);\n");
   await assert.rejects(checkParallel({ n: 12, chaseN: 3, simRuns: 17 }, { threads: 2, chunk: 5, worker }), /exited with code 0 before it sent its runs/);
 });
+
+test("sim.js with no --check prints a report row for every policy and exits 0", () => {
+  const { spawnSync } = require("node:child_process"), path = require("node:path");
+  const res = spawnSync(process.execPath, [path.join(__dirname, "sim.js"), "--policy", "all", "--n", "2"], { encoding: "utf8" });
+  assert.equal(res.status, 0, res.stderr);
+  for (const name of Object.keys(require("./sim.js").POLICIES)) assert.match(res.stdout, new RegExp(`^  ${name} `, "m"));
+});

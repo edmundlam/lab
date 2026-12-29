@@ -5,7 +5,8 @@
    --seed PREFIX prefixes every run's rng key (default: none), in plain, --check and --trace runs. --trace N replays run N of one --policy NAME (default balanced) exactly as the sweep ran it, so a failing player-policy run can be traced with `--policy NAME --seed S --trace N`. It does not replay the chase or cover runs --check adds.
    Policies get the View and its actions, as a player does. A policy with `oracle: true` also gets ctx.state and
    ctx.content, so it can read the real option effects the preview dots only hint at; the report labels those.
-   --check gates on the bands in content/tuning.js `balance`, with `balance.byMode[mode]` overriding them; exit 1 when a gate fails. It plays the runs on worker threads (checkParallel), with the same result as check() on one thread. */
+   --check gates on the bands in content/tuning.js `balance`, with `balance.byMode[mode]` overriding them; exit 1 when a gate fails. It plays the runs on worker threads (checkParallel), with the same result as check() on one thread.
+   checkParallel runs only the real content (content/index.js), because each worker loads it itself; check() takes any content, the test fixtures included. */
 const { createEngine } = require("./engine.js");
 const V = require("./view.js");
 const U = require("./rules.js");
@@ -216,8 +217,8 @@ function runOne(content, engine, policy, seed, idx, trace, run = {}) {
   return r;
 }
 
-/** Plays runs `from` to n - 1 of a policy, run i on seed `${seedBase}-${i}`. */
-const simulate = (content, engine, policy, n, seedBase = "sim", run = {}, from = 0) => Array.from({ length: n - from }, (_, k) => runOne(content, engine, policy, `${seedBase}-${from + k}`, from + k, false, run));
+/** Plays runs `from` to `to` - 1 of a policy, run i on seed `${seedBase}-${i}`. */
+const simulate = (content, engine, policy, { from = 0, to }, seedBase = "sim", run = {}) => Array.from({ length: to - from }, (_, k) => runOne(content, engine, policy, `${seedBase}-${from + k}`, from + k, false, run));
 
 function summarise(runs, T) {
   const early = (r) => r.cause !== "retired";
@@ -269,12 +270,12 @@ const bandsFor = (T, mode, base) => ({ ...T.balance, ...((T.balance.byMode || {}
 const inBand = (x, [lo, hi]) => x >= lo && x <= hi;
 const policyOf = (content, name) => (name.startsWith("chase:") ? chase(content, name.slice(6)) : POLICIES[name]);
 
-/** What check() plays: its bands, and its `jobs` ({ policy, n, seed }, one simulate() call each) in pooling order: every policy, every chase, then the cover runs. */
+/** What check() plays: its bands, and its `jobs` ({ policy, n, seed, stats }, one simulate() call each): every policy (stats: true, reported per policy), every chase, then the cover runs. */
 function checkPlan(content, opts = {}) {
   const mode = opts.mode || content.tuning.defaultMode, base = opts.base || content.setup.base, B = bandsFor(content.tuning, mode, base);
   const n = opts.n || 300, seedPrefix = opts.seed ? opts.seed + ":" : "", chaseN = opts.chaseN || Math.max(20, Math.floor(n / 6)), simRuns = opts.simRuns || B.simRuns;
   const atBase = (x) => U.holds(U.atBase(content, base), U.only(x.when, ["base", "region"])), endings = content.endings.filter(atBase);
-  const jobs = [...Object.keys(POLICIES).map((policy) => ({ policy, n, seed: seedPrefix + "sim" })),
+  const jobs = [...Object.keys(POLICIES).map((policy) => ({ policy, n, seed: seedPrefix + "sim", stats: true })),
     ...endings.map((e) => ({ policy: "chase:" + e.id, n: chaseN, seed: seedPrefix + "chase-" + e.id })), { policy: "random", n: simRuns, seed: seedPrefix + "cover" }];
   return { B, run: { mode, base }, atBase, endings, jobs };
 }
@@ -282,7 +283,7 @@ function checkPlan(content, opts = {}) {
 /** Runs every policy and every chase on one thread, then checks the bands in tuning.balance. Returns { ok, failures, stats, drawCounts, favourGap }. */
 function check(content, opts = {}) {
   const plan = checkPlan(content, opts), engine = createEngine(content);
-  return judge(content, plan, plan.jobs.map((j) => simulate(content, engine, policyOf(content, j.policy), j.n, j.seed, plan.run)));
+  return judge(content, plan, plan.jobs.map((j) => simulate(content, engine, policyOf(content, j.policy), { to: j.n }, j.seed, plan.run)));
 }
 
 /** check() on the real content (content/index.js), its runs split into chunks of `chunk` over `threads` worker threads. Same seeds, so the same result as check(). */
@@ -308,12 +309,11 @@ async function inWorkers(tasks, threads, file) {
   return tasks.map((_, i) => shares[i % n][Math.floor(i / n)]);
 }
 
-/** Checks the bands in tuning.balance against `results`, one run list per job of `plan`. */
-function judge(content, { B, atBase, endings }, results) {
-  const T = content.tuning, policies = Object.keys(POLICIES), runsBy = {}, stats = {}, failures = [];
+/** Checks the bands in tuning.balance against `results`, one run list per job of `plan`, in the same order. */
+function judge(content, { B, atBase, endings, jobs }, results) {
+  const T = content.tuning, runsBy = {}, extra = [], stats = {}, failures = [];
   const fail = (m) => failures.push(m);
-  policies.forEach((name, k) => (runsBy[name] = results[k]));
-  const extra = results.slice(policies.length).flat();
+  jobs.forEach((j, k) => (j.stats ? (runsBy[j.policy] = results[k]) : extra.push(...results[k])));
   for (const [name, runs] of Object.entries(runsBy)) stats[name] = { ...summarise(runs, T), oracle: POLICIES[name].oracle };
   const allRuns = [...Object.values(runsBy).flat(), ...extra];
 
@@ -358,7 +358,7 @@ function judge(content, { B, atBase, endings }, results) {
   return { ok: !failures.length, failures, stats, drawCounts, favourGap: favourGap(pooled) };
 }
 
-function main(argv) {
+async function main(argv) {
   const o = { policy: "all", n: 300 };
   const value = (flag, i) => { if (i >= argv.length || argv[i].startsWith("--")) throw new Error(`${flag} needs a value`); return argv[i]; };
   try {
@@ -382,7 +382,8 @@ function main(argv) {
     console.log(r.trace.join("\n") + `\n== ${r.ending} (${r.cause}) years ${r.years} cards ${r.cards} ${r.setup}`);
     return 0;
   }
-  if (o.check) return checkParallel({ n: o.n, mode: o.mode, seed: o.seed, base: o.base }).then((res) => {
+  if (o.check) {
+    const res = await checkParallel({ n: o.n, mode: o.mode, seed: o.seed, base: o.base });
     console.log(report(res.stats));
     const counts = Object.values(res.drawCounts).sort((a, b) => a - b);
     const g = res.favourGap;
@@ -390,13 +391,13 @@ function main(argv) {
     console.log(`draws per card (all runs): min ${counts[0]}, median ${median(counts)}, max ${counts[counts.length - 1]}`);
     console.log(res.ok ? "\nCHECK OK" : "\nCHECK FAILED\n" + res.failures.map((f) => "  - " + f).join("\n"));
     return res.ok ? 0 : 1;
-  });
+  }
   const names = o.policy === "all" ? Object.keys(POLICIES) : o.policy.split(",");
   const stats = {};
-  for (const name of names) stats[name] = { ...summarise(simulate(content, engine, policyOf(content, name), o.n, seedPrefix + "sim", { mode: o.mode, base: o.base }), T), oracle: policyOf(content, name).oracle };
+  for (const name of names) stats[name] = { ...summarise(simulate(content, engine, policyOf(content, name), { to: o.n }, seedPrefix + "sim", { mode: o.mode, base: o.base }), T), oracle: policyOf(content, name).oracle };
   console.log(report(stats));
   return 0;
 }
 
 module.exports = { bandsFor, lowDraws, favourGap, recoveryGate, POLICIES, chase, policyOf, runOne, simulate, summarise, check, checkParallel, report };
-if (require.main === module) Promise.resolve(main(process.argv.slice(2))).then((code) => process.exit(code));
+if (require.main === module) main(process.argv.slice(2)).then((code) => process.exit(code));

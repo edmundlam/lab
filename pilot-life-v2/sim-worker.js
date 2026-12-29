@@ -5,4 +5,4 @@ const { createEngine } = require("./engine.js");
 const { simulate, policyOf } = require("./sim.js");
 
 const content = require("./content/index.js"), engine = createEngine(content);
-parentPort.postMessage(workerData.map((t) => simulate(content, engine, policyOf(content, t.policy), t.to, t.seed, t.run, t.from)));
+parentPort.postMessage(workerData.map((t) => simulate(content, engine, policyOf(content, t.policy), { from: t.from, to: t.to }, t.seed, t.run)));
