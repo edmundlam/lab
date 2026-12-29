@@ -1,5 +1,5 @@
 "use strict";
-/* Pilot Life v2 balance gates: the real content meets tuning.balance at the sim CLI's n=300, in both modes. Slow, so apart from test.js; checkParallel spreads each mode's runs over worker threads.
+/* Pilot Life v2 balance gates: the real content meets tuning.balance at the sim CLI's n=300, in both modes at every offered base. Slow, so apart from test.js; checkParallel spreads each mode's runs over worker threads.
    Run: node --test pilot-life-v2/test-balance.js */
 const test = require("node:test");
 const assert = require("node:assert/strict");
@@ -9,12 +9,11 @@ const path = require("node:path");
 const contentFile = path.join(__dirname, "content", "index.js");
 const skip = fs.existsSync(contentFile) ? false : "content/index.js not built yet";
 
-test("balance gate: HIGHLIGHTS meets its bands at the sim CLI's n=300", { skip }, async () => {
-  const { checkParallel } = require("./sim.js");
-  assert.deepEqual((await checkParallel({ n: 300 })).failures, []);
-});
+const bases = skip ? [] : require("./rules.js").offeredBases(require("./content/index.js")).map((b) => b.id);
 
-test("balance gate: FULL TRIP meets its bands at the sim CLI's n=300", { skip }, async () => {
-  const { checkParallel } = require("./sim.js");
-  assert.deepEqual((await checkParallel({ n: 300, mode: "full" })).failures, []);
-});
+for (const base of bases) for (const [name, mode] of [["HIGHLIGHTS", "highlights"], ["FULL TRIP", "full"]]) {
+  test(`balance gate: ${name} meets its bands at ${base} at the sim CLI's n=300`, { skip }, async () => {
+    const { checkParallel } = require("./sim.js");
+    assert.deepEqual((await checkParallel({ n: 300, mode, base })).failures, []);
+  });
+}

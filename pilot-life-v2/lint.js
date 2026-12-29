@@ -312,11 +312,23 @@
       for (const b of content.setup.bases) if (!asList(gate).includes(b.id)) for (const n of [b.name, b.sister]) if (texts.some((t) => t.includes(n.toLowerCase()))) bad(where, `names ${n}; use {airline} or {sister}, or gate it to ${b.id}`);
     };
     for (const { c } of cards) scan(`card ${c.id}`, c, c.when && c.when.base);
+    const keyWord = (name) => (name.includes(" in ") ? name.split(" ")[0] : name.split(" ").pop());
+    const hardCoded = (what, x, gate) => {
+      const texts = strings(x);
+      for (const b of content.setup.bases) if (gate == null || asList(gate).includes(b.id)) for (const id of Object.keys(b.names || {})) {
+        const m = content.cast.find((y) => y.id === id);
+        if (!m) continue;
+        const key = keyWord(m.name);
+        if (texts.some((t) => t.includes(m.name) || new RegExp(`\\b${key}\\b`).test(t))) bad(what, `names ${m.name}, whom ${b.id} calls ${b.names[id]}; use {${m.role}.name}`);
+      }
+    };
     for (const b of content.setup.bases) for (const id of Object.keys(b.names || {})) {
       const m = content.cast.find((x) => x.id === id);
-      if (!m || m.bases) { bad(`setup base ${b.id}`, `names ${id}, which is not a cast entry shared by every airline`); continue; }
-      for (const { c } of cards) if (!(c.when && c.when.base && !asList(c.when.base).includes(b.id)) && strings(c).some((t) => t.includes(m.name))) bad(`card ${c.id}`, `names ${m.name}, whom ${b.id} calls ${b.names[id]}; use {${m.role}.name}`);
+      if (!m || m.bases) bad(`setup base ${b.id}`, `names ${id}, which is not a cast entry shared by every airline`);
     }
+    for (const { c } of cards) hardCoded(`card ${c.id}`, c, c.when && c.when.base);
+    for (const k of ["ladder", "lines", "endings"]) hardCoded(k, content[k]);
+    hardCoded("setup", { ...content.setup, bases: [] });
     for (const m of content.cast) scan(`cast ${m.id}`, m, m.bases);
     for (const k of ["ladder", "lines", "endings"]) scan(k, content[k]);
     for (const b of content.setup.bases) scan(`setup.bases ${b.id}`, b, [b.id]);

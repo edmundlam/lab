@@ -193,6 +193,10 @@ test("lint fails a card that hard-codes a shared name a base renames, and a rena
   c.decks.air[1].text = "Chief Roux waves.";
   const problems = lintContent(c);
   assert.ok(problems.some((p) => /names Chief Roux, whom nordic calls Chief Rau; use \{chief\.name\}/.test(p)));
+  c.decks.air[1].text = "Roux waves, and Rouxine does not.";
+  assert.ok(lintContent(c).some((p) => /card .*names Chief Roux/.test(p)));
+  c.decks.air[1].text = "Rouxine waves.";
+  assert.ok(!lintContent(c).some((p) => /names Chief Roux/.test(p)));
   c.setup.bases[1].names = { cpt_nord: "Capt. Bjorn" };
   assert.ok(lintContent(c).some((p) => /names cpt_nord, which is not a cast entry shared by every airline/.test(p)));
 });

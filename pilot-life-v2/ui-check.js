@@ -429,8 +429,7 @@ async function playthrough(browser) {
     const airlines = await rs.$$eval("[data-base]", (bs) => bs.map((b) => b.dataset.base));
     if (airlines.join() !== "frousse,lufthastig,errways") bad(`the AIRLINE picker shows ${airlines.join() || "nothing"}, not the three airlines`);
     await rs.click('[data-base="lufthastig"]');
-    await rs.waitForSelector("#ttl");
-    if (!(await rs.evaluate(() => /Lufthastig/.test(document.body.innerText)))) bad("picking Lufthastig did not start a run there");
+    await rs.waitForSelector('[data-base="lufthastig"][aria-pressed="true"]', { timeout: 2000 }).catch(() => bad("picking Lufthastig did not start a run there"));
     await rs.close();
 
     const mid = find(SCENARIOS["card-perk"]), midSave = JSON.stringify({ v: VER, seed: mid.seed, absurdity: 2, moves: mid.moves });

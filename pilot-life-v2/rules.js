@@ -151,7 +151,7 @@
   const baseOf = (s, content) => content.setup.bases.find((x) => x.id === s.base);
   /** A cast entry as the run's airline names it: `base.names[id]` replaces the name, and the same words in the blurb. */
   const castEntry = (s, content, id) => {
-    const c = content.cast.find((x) => x.id === id), n = c && baseOf(s, content).names?.[id];
+    const c = content.cast.find((x) => x.id === id), n = c && baseOf(s, content)?.names?.[id];
     return n ? { ...c, name: n, blurb: c.blurb.replaceAll(c.name, n) } : c;
   };
   /** The per-base text slots: a string field of every `setup.bases` entry, named `{field}` in cards, lines, endings and the ladder. Each name says the role the place plays:
