@@ -228,6 +228,9 @@ test("a base's name in text that is not gated to that base is a lint problem, so
   const gatedSister = makeFixture();
   Object.assign(gatedSister.decks.air[1], { text: "Fly Transavachi.", when: { base: ["frousse"] } });
   assert.deepEqual(lintContent(gatedSister), []);
+  const cast = makeFixture();
+  Object.assign(cast.cast[2], { bases: ["frousse"], blurb: "Has flown for Air Frousse forever." });
+  assert.deepEqual(lintContent(cast).filter((x) => /names /.test(x)), []);
   const two = makeFixture();
   two.setup.bases.push({ ...two.setup.bases[0], id: "other", name: "Other Air", sister: "Other Lite", hidden: true });
   two.setup.bases[1].blurb = "A rival of Air Frousse.";
