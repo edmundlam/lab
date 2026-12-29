@@ -456,7 +456,7 @@
 
   /** True while a result slip or TRIP ENDS is the screen, where Enter means CONTINUE. */
   const onSlip = () => ["result", "tripEnds"].includes(screenKind());
-  // Only with ?debug=1: each ladder move and whether the run could be offered it now, so "did I miss long haul?" has an answer.
+  // Only with ?debug=1: each ladder move and whether the run could be offered it now.
   const debugPanel = () => h("section", { id: "debug", class: "note", "aria-label": "Debug" }, h("b", { text: "DEBUG: crossroads" }),
     h("ul", null, V.crossroadsStatus(P.CONTENT, G.state).map((r) => h("li", { class: r.met ? "good" : "dim", text: `${r.met ? "MET" : "no"} ${r.id}: ${r.from} to ${r.to}${r.why ? ", " + r.why : ""}` }))));
   function render(keepFocus) {
