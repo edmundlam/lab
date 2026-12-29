@@ -21,5 +21,5 @@ Run the steps in order and stop at the first failure. Work in a worktree on the 
 9. **Publish, only if the owner asks.** Publishing resets in-progress saves whenever `?v=` changes, so wait for an explicit request. Then:
    1. In the main checkout on master, run `git pull --ff-only`.
    2. Run `git fetch origin staging`. Compare `grep -o '?v=[0-9a-z]*' pilot-life-v2/index.html | sort -u` with `git show origin/staging:pilot-life-v2/index.html | grep -o '?v=[0-9a-z]*' | sort -u`. They must differ. If they match, stop and bump `?v=` in a new PR.
-   3. Run the `publish-it` skill. It pushes master and fast-forwards staging.
+   3. Run the `publish-it` skill. It pushes master and fast-forwards staging. If it reports uncommitted changes, abort and ask the owner. Never pick its stash option, because the stash is shared across worktrees.
    4. Confirm the checkout is back on master.

@@ -34,11 +34,6 @@ Every `?v=` in `index.html` must be identical, and a publish needs a new value. 
 
 ## Publishing
 
-Publish only when the owner asks, because it ships to players.
-
-1. Squash-merge the PR into master.
-2. In the main checkout, on master: `git pull --ff-only`, then `git push origin master`.
-3. `git fetch origin staging`, `git checkout staging`, `git merge --ff-only origin/staging`, `git merge --ff-only master`, `git push origin staging`.
-4. `git checkout master`. Do not leave the checkout on staging.
+Publish only when the owner asks, because it ships to players. Follow step 9 of the `pl-ship` skill (`.claude/skills/pl-ship/SKILL.md`), which checks `?v=` against staging and then runs `publish-it`.
 
 Every published HTML page keeps the Umami tag in its `<head>`. `index.html` has it today.
