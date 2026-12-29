@@ -253,7 +253,7 @@
           out: "The airport hotel has one room left, next to the snowplough depot." },
         { label: "Take a one-step spray and go", fx: { career: 10, file: -3 },
           risk: { p: 0.35, fx: { file: -14 },
-            out: "On stand at the other end, the engineer finds frost residue on the tail. The tech log gets an entry, and so do you." },
+            out: "On stand at the other end, the engineer finds dried de-icing fluid in the elevator gaps. The tech log gets an entry, and so do you." },
           out: "One coat, airborne with three minutes of duty to spare. The holdover table and Safety both have opinions." }
       ] },
 

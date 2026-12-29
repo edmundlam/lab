@@ -169,7 +169,7 @@
           out: "The SG is 0.80, so 5,250 litres is 4,200 kilos. You lose the slot by six minutes and keep a clean docket." },
         { label: "Sign it and go", fx: { career: 8, file: -2 },
           risk: { p: 0.4, fx: { file: -8 },
-            out: "A week later, someone audits the docket. Your sum used the wrong SG, and the load sheet was out by a tonne." },
+            out: "A week later, someone audits the docket. The bowser's docket used the wrong SG, and the load sheet was out by a tonne." },
           out: "The sum works out, this time. Fuel ops would like a word about \"this time\"." }
       ] },
 
