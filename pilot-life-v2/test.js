@@ -711,8 +711,8 @@ test("staying put at a crossroads sets CAREER to tuning.career.afterStay and ski
 });
 
 test("fillText capitalises a slot that starts a sentence and leaves mid-sentence slots alone", () => {
-  const content = { cast: [{ id: "mum", role: "parent", name: "your mother" }], ladder: { routes: [], priorities: [] } };
-  const s = { cast: { parent: "mum" }, roster: null };
+  const content = { cast: [{ id: "mum", role: "parent", name: "your mother" }], ladder: { routes: [], priorities: [] }, setup: { bases: [{ id: "frousse" }] } };
+  const s = { cast: { parent: "mum" }, roster: null, base: "frousse" };
   assert.equal(U.fillText(s, "{parent.name} calls. Then {parent.name} calls again! {parent.name}? Ask {parent.name}.", content),
     "Your mother calls. Then your mother calls again! Your mother? Ask your mother.");
   assert.equal(U.fillText(s, "\"{parent.name} again.\"", content), "\"Your mother again.\"");
