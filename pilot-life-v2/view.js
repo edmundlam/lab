@@ -176,7 +176,7 @@
     const perkFlips = headerBefore ? header.meters.filter((m, i) => !m.out && m.perk !== headerBefore.meters[i].perk).map((m) => ({ id: m.id, name: m.name, on: m.perk, text: `${m.name} perk ${m.perk ? "on" : "lost"}` })) : [];
     // Labels for the five beats on the route flown this trip; null before the first bid.
     const beatLabels = s.roster ? { ...content.lines.beatLabels[s.roster.route] } : null;
-    return { header, outcome: s.outcome.slice(), ...(s.risk ? { risk: s.risk } : {}), beats: s.beats.slice(), beatOf: s.beatOf.slice(), tripEnd: s.tripEnd, ...(headerBefore ? { headerBefore } : {}), ...(perkFlips.length ? { perkFlips } : {}), beatLabels, screen, actions: legalActions(content, s) };
+    return { header, outcome: s.outcome.slice(), ...(s.risk ? { risk: s.risk } : {}), ...(s.careerReset ? { careerReset: true } : {}), beats: s.beats.slice(), beatOf: s.beatOf.slice(), tripEnd: s.tripEnd, ...(headerBefore ? { headerBefore } : {}), ...(perkFlips.length ? { perkFlips } : {}), beatLabels, screen, actions: legalActions(content, s) };
   }
 
   const api = { BEATS, art, special, index, current, optionFx, riskFx, recordPoints, checkOdds, visible, visibleRoutes, openPriorities, legalActions, getView };

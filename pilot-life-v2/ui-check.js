@@ -47,6 +47,7 @@ const SCENARIOS = {
   "result-risk-hit": (v, s) => riskRolls(v, s) === true,
   "result-risk-miss": (v, s) => riskRolls(v, s) === false,
   "result-crossroads": (v) => v.screen.kind === "crossroads" && !v.screen.options.find((o) => !o.locked).check,
+  "result-check": (v, s) => v.screen.kind === "check" && v.screen.step === 3 && !!E.getView(E.act(s, firstChoice(v)).state).careerReset,
   "card-luck": (v) => v.screen.kind === "card" && v.screen.options.some((o) => o.risk && o.risk.good && !o.locked),
   "result-luck-hit": (v, s) => riskRolls(v, s, true) === true,
   "result-luck-miss": (v, s) => riskRolls(v, s, true) === false,
@@ -84,7 +85,7 @@ const CLICKS = { "setup-picked": (page) => page.click("#screen .opt >> nth=2"), 
     if (/TRIP ENDS/.test(await page.textContent(".receipt"))) bad("trip-ends: the result slip still lists trip-end changes");
     await page.screenshot({ path: path.join(OUT, "trip-ends-slip.png"), fullPage: true });
     await page.click("#cont");
-  }, "result-risk-hit": clickRisk, "result-risk-miss": clickRisk, "result-crossroads": clickOption, "result-luck-hit": clickLuck, "result-luck-miss": clickLuck, "result": clickOption, "result-keys": clickOption, "result-print": clickOption, "result-long": clickOption, "result-bid": submitBid };
+  }, "result-risk-hit": clickRisk, "result-risk-miss": clickRisk, "result-crossroads": clickOption, "result-check": clickOption, "result-luck-hit": clickLuck, "result-luck-miss": clickLuck, "result": clickOption, "result-keys": clickOption, "result-print": clickOption, "result-long": clickOption, "result-bid": submitBid };
 // Long haul needs the A350 move at a crossroads, which random play rarely survives to: steer toward it and away from danger.
 const towardLong = (v) => {
   const opt = (a) => v.screen.options.find((o) => o.i === a.i);
@@ -162,6 +163,12 @@ async function titleChecks(ctx, size) {
 
 const problems = [];
 const bad = (m) => { problems.push(m); console.log("  PROBLEM: " + m); };
+// A CAREER set to a fixed value shows as a neutral "reset", never a red loss with hollow cells.
+async function careerResetShown(page, label) {
+  const bar = '#hdr .bar[data-meter="career"]';
+  if (!/^reset$/.test((await page.textContent(bar + " .d.reset").catch(() => "")) || "")) bad(`${label}: the CAREER reset does not show as "reset"`);
+  if (await page.$(bar + " .d.down, " + bar + " .l")) bad(`${label}: the CAREER reset still shows red`);
+}
 const CHECKS = {
   // A missing image under file:// logs net::ERR, which the console filter drops, so check the pixels arrived.
   async "card-prop"(page, label) {
@@ -229,8 +236,13 @@ const CHECKS = {
     await page.click("#btnSound");
     if ((await pressed()) !== "false") bad(`${label}: the speaker button does not turn sound off again`);
   },
+  async "result-check"(page, label) {
+    if (await page.$("#hdr.shake")) bad(`${label}: a check pass or fail (CAREER reset) shakes the header like a big loss`);
+    await careerResetShown(page, label);
+  },
   async "result-crossroads"(page, label) {
     if (await page.$("#hdr.shake")) bad(`${label}: a promotion or stay (CAREER reset) shakes the header like a big loss`);
+    await careerResetShown(page, label);
   },
   async "result-luck-hit"(page, label) {
     if (!(await page.$(".receipt .luck-hit"))) bad(`${label}: a luck roll that paid prints no green line on the slip`);

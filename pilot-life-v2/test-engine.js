@@ -486,3 +486,13 @@ test("the view marks a luck option so the card can show LUCK, never a danger fla
   assert.deepEqual(opt.risk.signs, { morale: 1 });
   assert.equal(opt.danger, undefined);
 });
+
+test("a move and a stay report careerReset in the view, a card gain does not", () => {
+  const e = require("./engine.js").createEngine(require("./content/index.js"));
+  const s0 = e.replay("cr", {}, ["bg cadet", "home single"]);
+  const opened = { ...s0, level: "captain", meters: { ...s0.meters, career: 100 }, phase: { kind: "crossroads", options: ["captain_lhcaptain", "stay"] } };
+  const v = e.getView(opened);
+  for (const a of v.actions) assert.equal(e.getView(e.act(opened, a).state).careerReset, true);
+  const trip = e.replay("cr2", {}, ["bg cadet", "home single", "bid short rest"]);
+  assert.equal(e.getView(e.act(trip, e.legalActions(trip)[0]).state).careerReset, undefined);
+});

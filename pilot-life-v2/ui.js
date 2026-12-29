@@ -123,7 +123,8 @@
     return [...run(0, a, "█"), ...run(a, b, m.value > prev ? "█" : "░", m.value > prev ? "g" : "l"), ...run(b, cap, "░"), ...run(Math.max(b, cap), 10, "·")];
   }
 
-  function bar(m, prev, flip) {
+  /** `reset`: the value was set to a fixed number (a move, a stay, a check), so it shows "reset" in plain ink, not a loss. */
+  function bar(m, prev, flip, reset) {
     const d = prev == null ? 0 : m.value - prev;
     const label = h("span", { class: "n" }, gloss.term(m.id, m.name), m.perk ? h("span", { class: "perk", title: "Perk active", "aria-label": "perk active", text: "★" }) : null);
     return h("div", { class: "bar" + (m.low && !m.out ? " low" : "") + (m.out ? " out" : "") + (m.perk ? " perk" : "") + (flip ? " flip" : ""), "data-meter": m.id },
@@ -131,7 +132,7 @@
       m.out ? h("span", { class: "m", text: "OUT" })
         : [h("span", { class: "m", role: "meter", "aria-label": `${m.name}${m.perk ? ", perk active" : ""}${m.low ? ", low" : ""}`, "aria-valuemin": 0, "aria-valuemax": m.max, "aria-valuenow": m.value }, barCells(m, prev)),
           h("span", { class: "v", text: String(m.value) + (m.max < 100 ? "/" + m.max : "") }),
-          d ? h("span", { class: "d " + (d > 0 ? "up" : "down"), text: (d > 0 ? "+" : "") + d }) : null]);
+          reset ? h("span", { class: "d reset", text: "reset" }) : d ? h("span", { class: "d " + (d > 0 ? "up" : "down"), text: (d > 0 ? "+" : "") + d }) : null]);
   }
 
   // The slip shows the header before the trip ended, with the choice's own changes; TRIP ENDS shows the drain against that.
@@ -140,7 +141,7 @@
     const was = onTripEnds ? v.headerBefore : G.prev, flipped = new Set(onTripEnds && v.perkFlips ? v.perkFlips.map((f) => f.id) : []);
     for (const m of was ? was.meters : []) pm[m.id] = m.value;
     const senD = was ? was.seniority.n - hd.seniority.n : 0;
-    const [career] = hd.meters.filter((m) => m.id === "career");
+    const [career] = hd.meters.filter((m) => m.id === "career"), resetCareer = !!(G.result && v.careerReset && was && pm.career !== career.value);
     // A large single loss (past the three-dot size) shakes the header once, on the slip that shows it.
     const big = !!(G.result && !onTripEnds && !G.result.shook && was && hd.meters.some((m) => m.id !== "career" && pm[m.id] != null && pm[m.id] - m.value > P.CONTENT.tuning.dots[1]));
     if (big) G.result.shook = true;
@@ -149,7 +150,7 @@
       h("div", { class: "hl1" }, h("span", {}, gloss.term("years", "YEARS"), " ", h("b", { class: "hi", text: String(hd.years) })), h("span", { class: "pos", text: hd.level }), h("span", { class: "dim", text: `AGE ${hd.age} · TRIP ${hd.trip}` })),
       ...(hd.roster ? [h("div", { class: "roster", id: "roster", text: `${hd.roster.route.toUpperCase()} · PROTECTING ${hd.roster.priority.toUpperCase()}` })] : []),
       h("div", { class: "bars" }, hd.meters.filter((m) => m.id !== "career").map((m) => bar(m, pm[m.id], flipped.has(m.id)))),
-      h("div", { class: "careerrow" }, bar(career, pm.career, flipped.has("career")),
+      h("div", { class: "careerrow" }, bar(career, resetCareer ? null : pm.career, flipped.has("career"), resetCareer),
         h("label", { class: "sen" }, gloss.term("seniority", "SENIORITY"), " ", h("output", { id: "sen", "aria-label": `Seniority number ${hd.seniority.n} of ${hd.seniority.of}, ${hd.seniority.mostSenior} is most senior${senD ? `, ${senD > 0 ? "up" : "down"} ${Math.abs(senD)}` : ""}`, text: `No. ${hd.seniority.n} of ${hd.seniority.of}` }), senD ? h("span", { class: "d " + (senD > 0 ? "up" : "down"), "aria-hidden": "true", text: ` ${senD > 0 ? "▲" : "▼"}${Math.abs(senD)}` }) : null)),
       h("p", { class: "legend" }, h("span", { class: "perk", "aria-hidden": "true", text: "★" }), " bright bar: perk on · ", h("span", { class: "bad", text: "red bar" }), " low · changes: ", h("span", { class: "good", text: "green" }), " gain, ", h("span", { class: "bad", text: "red" }), " loss · ▲▼ direction shown on career choices and low meters · ", h("span", { class: "bad", text: "⚠" }), " can end the run · No. ", String(hd.seniority.mostSenior), " = most senior"));
     el.hidden = false;
