@@ -289,7 +289,7 @@
         { label: "Challenge the figures in front of ops", fx: { file: 3, friends: -4, morale: -3, regard: { captain: -2 } },
           out: "You were right to ask and wrong to ask there. {captain.name} explains the return fuel slowly, for ops as well." },
         { label: "Accept it and look it up tonight", fx: { rest: -3, file: 2, skill: 2 },
-          out: "The ops manual has a tankering table. Since 2025 it also has a page on the EU rule against tankering fuel into Europe. This fuel is bought in Europe and carried out, which the rule allows, and the table agrees with {captain.name}." }
+          out: "The ops manual has a tankering table. Since 2025 it also has a page on the rule against tankering fuel into Europe. This fuel is bought in Europe and carried out, which the rule allows, and the table agrees with {captain.name}." }
       ] },
 
     { id: "air_my_leg", beat: "air", title: "IT'S MY LEG", cast: "captain", when: { level: FO_LEVELS },
