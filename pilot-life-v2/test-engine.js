@@ -531,3 +531,31 @@ test("on the last card of a trip, the debug panel says a move is met exactly whe
   }
   assert.ok(compared > 300 && crossroads > 10, `only ${compared} trip ends compared, ${crossroads} at a crossroads`);
 });
+
+const { createEngine, jsonClone } = require("./engine.js");
+const viaJson = (x) => JSON.parse(JSON.stringify(x));
+
+test("jsonClone copies what JSON would: undefined drops from objects and turns null in arrays, non-finite numbers turn null, -0 turns 0", () => {
+  const odd = { a: undefined, f: () => 1, n: NaN, i: -Infinity, z: -0, holes: [1, , undefined, NaN, [[-0, { u: undefined }]]], deep: { s: "x", t: true, nil: null, list: [] } };
+  assert.deepStrictEqual(jsonClone(odd), viaJson(odd));
+  const s = { nested: { arr: [1, { b: 2 }] } }, c = jsonClone(s);
+  c.nested.arr[1].b = 3;
+  assert.equal(s.nested.arr[1].b, 2);
+});
+
+test("jsonClone matches the JSON copy on every state of real runs, late game included", () => {
+  const content = require("./content/index.js"), e = createEngine(content);
+  let states = 0;
+  for (const base of content.setup.bases.map((b) => b.id)) for (const mode of Object.keys(content.tuning.modes)) for (let k = 0; k < 3; k++) {
+    let s = e.newGame(`clone-${base}-${mode}-${k}`, { mode, base }), x = k + 1;
+    for (let n = 0; n < 2000 && s.phase.kind !== "end"; n++) {
+      assert.deepStrictEqual(jsonClone(s), viaJson(s));
+      const acts = e.legalActions(s);
+      s = e.act(s, acts[(x = (x * 7919 + 13) % 104729) % acts.length]).state;
+      states++;
+    }
+    assert.deepStrictEqual(jsonClone(s), viaJson(s));
+    assert.ok(s.years > 0, "the run reached the late game");
+  }
+  assert.ok(states > 500);
+});
