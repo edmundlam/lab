@@ -359,16 +359,22 @@ async function sizePass(browser, size) {
   await ctx.close();
 }
 
+/** The ?debug=1 panel, in its own browser context: a tab that navigated several times before the playthrough sometimes lost sight of later tabs' saves under load. */
+async function debugChecks(browser) {
+  const ctx = await browser.newContext({ viewport: SIZES[0] }), page = await ctx.newPage();
+  await page.goto(URL0 + "?seed=debugcheck&debug=1");
+  const debugRows = await page.$$eval("#debug li", (li) => li.length);
+  if (debugRows !== CONTENT.ladder.moves.filter((m) => !m.failOnly && !m.stay).length) bad(`the ?debug=1 panel lists ${debugRows} crossroads moves`);
+  await ctx.close();
+}
+
 /** Plays one run to its end by clicking at 375px, then checks saves, replay links and the end screen, in its own browser context. */
 async function playthrough(browser) {
   const ctx = await browser.newContext({ viewport: SIZES[0] }), page = await ctx.newPage();
   await page.addInitScript(() => localStorage.getItem("pilotlife2.settings") || localStorage.setItem("pilotlife2.settings", JSON.stringify({ print: "off" })));
+  await debugChecks(browser);
   await page.goto(URL0 + "?seed=playthrough&abs=2");
   if (await page.$("#debug")) bad("the debug panel shows without ?debug=1");
-  await page.goto(URL0 + "?seed=debugcheck&debug=1");
-  const debugRows = await page.$$eval("#debug li", (li) => li.length);
-  if (debugRows !== CONTENT.ladder.moves.filter((m) => !m.failOnly && !m.stay).length) bad(`the ?debug=1 panel lists ${debugRows} crossroads moves`);
-  await page.goto(URL0 + "?seed=playthrough&abs=2");
   await playToEnd(page);
   if (!(await page.$(".pass"))) bad("playthrough did not reach the end screen");
   else {
