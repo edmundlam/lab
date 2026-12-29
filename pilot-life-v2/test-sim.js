@@ -65,3 +65,23 @@ test("a crash in one run is reported with its index and the other runs still pla
   assert.equal(played, 3 * content.setup.bases.length * Object.keys(content.tuning.modes).length);
   assert.match(res.failures[0], /^frousse\/highlights run 1: crashed: boom\. Replay: node pilot-life-v2\/sim\.js .* --trace 1$/);
 });
+
+test("checkParallel gives exactly check()'s result, with runs split into chunks over worker threads", async () => {
+  const { check, checkParallel } = require("./sim.js");
+  const opts = { n: 12, chaseN: 3, simRuns: 17, mode: "full", seed: "par" };
+  assert.deepStrictEqual(await checkParallel(opts, { threads: 3, chunk: 5 }), check(require("./content/index.js"), opts));
+});
+
+test("checkParallel rejects when a worker exits before it posts its runs", async () => {
+  const { checkParallel } = require("./sim.js"), fs = require("node:fs"), os = require("node:os"), path = require("node:path");
+  const worker = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "pl2-")), "exits.js");
+  fs.writeFileSync(worker, "process.exit(0);\n");
+  await assert.rejects(checkParallel({ n: 12, chaseN: 3, simRuns: 17 }, { threads: 2, chunk: 5, worker }), /exited with code 0 before it sent its runs/);
+});
+
+test("sim.js with no --check prints a report row for every policy and exits 0", () => {
+  const { spawnSync } = require("node:child_process"), path = require("node:path");
+  const res = spawnSync(process.execPath, [path.join(__dirname, "sim.js"), "--policy", "all", "--n", "2"], { encoding: "utf8" });
+  assert.equal(res.status, 0, res.stderr);
+  for (const name of Object.keys(require("./sim.js").POLICIES)) assert.match(res.stdout, new RegExp(`^  ${name} `, "m"));
+});

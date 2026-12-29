@@ -7,7 +7,21 @@
   const M = node ? require("./moves.js") : globalThis.PL2.moves;
   const V = node ? require("./view.js") : globalThis.PL2.view;
   const { BEATS } = V;
-  const clone = (x) => JSON.parse(JSON.stringify(x));
+  const dropped = (v) => v === undefined || typeof v === "function" || typeof v === "symbol";
+  /** Deep-copies plain data exactly as JSON.parse(JSON.stringify(x)) would, without the string round trip: undefined, function and symbol values
+   *  leave objects and turn null in arrays, non-finite numbers turn null, -0 turns 0. Saves and replays depend on that equality (test-engine.js). */
+  function clone(x) {
+    if (typeof x === "number") return Number.isFinite(x) ? (x === 0 ? 0 : x) : null;
+    if (typeof x !== "object" || x === null) return x;
+    if (Array.isArray(x)) {
+      const a = new Array(x.length);
+      for (let i = 0; i < x.length; i++) a[i] = dropped(x[i]) ? null : clone(x[i]);
+      return a;
+    }
+    const o = {};
+    for (const k of Object.keys(x)) if (!dropped(x[k])) o[k] = clone(x[k]);
+    return o;
+  }
 
   function createEngine(content, opts = {}) {
     const T = content.tuning, ix = V.index(content), special = V.special(content);
@@ -335,7 +349,7 @@
     };
   }
 
-  const api = { createEngine };
+  const api = { createEngine, jsonClone: clone };
   if (node) module.exports = api;
   else (globalThis.PL2 = globalThis.PL2 || {}).engine = api;
 })();
