@@ -34,7 +34,7 @@
             out: "{friend.name} has a view on cabin fatigue and takes forty minutes to deliver it. You are glad you asked." }
         ] },
       { id: "home_de_recovery", beat: "home", title: "TWO LOCAL NIGHTS", cast: "partner", prop: "roster", burner: "home", when: { base: ["lufthastig"], homeSetup: ["partnered", "kids"] }, abs: 1, cooldown: 14,
-        text: "{partner.name} has counted. Your recovery period is thirty-six hours, including two local nights, and you land at 23:40 on a Friday. \"So the first night is tonight,\" says {partner.name}, \"and the second one is Sunday's?\" You explain that the Saturday morning counts as a day, but not as a night.",
+        text: "{partner.name} has counted. Your recovery period is thirty-six hours, including two local nights, and you land at 23:40 on a Friday. \"So the first night is tonight,\" says {partner.name}, \"and the second one is Sunday's?\" You explain that the Saturday morning counts as a day and not a night.",
         options: [
           { label: "Plan a Saturday walk", fx: { home: 5, rest: -3, morale: 1 },
             out: "The walk is two hours and the park has a lake. You sleep on the bench, which {partner.name} documents." },
@@ -49,7 +49,7 @@
           { label: "Say yes, on principle", fx: { career: 4, home: -4, morale: 2, flag: ["de_reset_yes"], plant: { card: "cb_de_reset_answer", in: [2, 4] } },
             out: "You mark the box. {partner.name} puts the letter in the folder labelled for the day you were sure." },
           { label: "Say no and stay", fx: { home: 4, career: -2, morale: -2, plant: { card: "cb_de_reset_answer", in: [2, 4] } },
-            out: "You send a polite refusal. The reply says the offer \"remains open in the future\", which is a way of saying it will be more expensive." },
+            out: "You send a polite refusal. The reply says the offer \"remains open in the future\"." },
           { label: "Ask the Personalvertretung first", fx: { file: 2, rest: -2, home: 1, plant: { card: "cb_de_reset_answer", in: [2, 4] } },
             out: "The Personalvertretung gives you a form, a phone number and eleven minutes of her time, in that order." }
         ] }

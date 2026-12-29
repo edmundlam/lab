@@ -9,9 +9,9 @@
           { label: "Take the app to the Personalvertretung", fx: { morale: 3, friends: 3, rest: -3, file: -1, flag: ["de_pv"] },
             out: "The Personalvertretung meets on Thursday, reads the notice aloud and finds a paragraph nobody had signed." },
           { label: "Use the app and say nothing", fx: { career: 3, file: 2, morale: -3, home: -2 },
-            out: "The app works. It works on Sundays, to the surprise of your Sundays." },
+            out: "The app works. It works on Sundays too." },
           { label: "Ask which of the two this is", fx: { morale: 2, file: -2, rest: -1 },
-            out: "{crewing.name} says it depends. You write \"depends\" in the margin, where it will keep." }
+            out: "{crewing.name} says it depends. You write \"depends\" in the margin." }
         ] },
       { id: "asg_de_verdi", beat: "assignment", title: "ONE UNION FOR THE WHOLE AIRCRAFT", cast: "purser", when: { base: ["lufthastig"], level: ["sister"] }, abs: 1, cooldown: 99,
         text: "At {sister}, cockpit and cabin belong to the same union, and the tariffs have years left to run. The members' meeting is Thursday at 18:00. The agenda has one item. {purser.name} has brought a second, written in biro on the back of the first.",
@@ -19,7 +19,7 @@
           { label: "Go, and speak to the second item", fx: { friends: 4, morale: 3, rest: -3, file: -2, flag: ["union"] },
             out: "The second item takes forty minutes and comes with a vote. You are on a subcommittee before the biscuits." },
           { label: "Go, and sit at the back", fx: { friends: 2, morale: 1, rest: -2 },
-            out: "You hear both items. At the back is where the biscuits start." },
+            out: "You hear both items. The biscuits start at the back." },
           { label: "Read the minutes", fx: { rest: 3, friends: -3, morale: 1, file: -1 },
             out: "The minutes are accurate. They list you under \"apologies\", where the cabin has already put you." }
         ] },
@@ -61,7 +61,7 @@
         text: "Today's alternate is on {airline}'s own list of special aerodromes. The operator's list, not a national one, says whether it takes a simulator session or a visit, and who may fly the approach. {captain.name} flew the visit. You flew the simulator, in March, in a good mood.",
         options: [
           { label: "Brief it twice, aloud", fx: { rest: -3, file: 3, skill: 1, morale: 1 },
-            out: "{captain.name} listens to both passes and corrects nothing, which is the compliment." },
+            out: "{captain.name} listens to both passes and corrects nothing." },
           { label: "Leave the approach to {captain.name}", fx: { friends: 2, file: -1, morale: -1 },
             out: "{captain.name} flies it and describes the hill as you go past it. You learn the hill's name." },
           { label: "Ask dispatch for another alternate", fx: { file: -3, rest: -2, career: 1 },
@@ -85,10 +85,10 @@
         text: "A dispatch note reminds you that the airline must take on at least ninety per cent of its yearly fuel needs at each airport in scope. The note is accurate, and it is yearly: it says nothing about what to take today, or about the reserve, which it does not mention.",
         options: [
           { label: "Take the planned fuel and a margin", fx: { file: -2, rest: -1, morale: 1 },
-            out: "The margin is two hundred kilos. It is entered in a box labelled \"captain's\", which looks pleased." },
+            out: "The margin is two hundred kilos, entered in the box labelled \"captain's\"." },
           { label: "Take the plan exactly", fx: { career: 3, file: 2, rest: -2 },
             risk: { p: 0.3, fx: { file: -4, morale: -2 },
-              out: "The weather at the destination has a view. The final reserve has a view. You and the weather agree on the next fuel number." },
+              out: "The weather at the destination turns worse than forecast. You and the weather agree on the next fuel number." },
             out: "You take the plan exactly. The plan is a neat piece of work." },
           { label: "Ask dispatch to read the rule aloud", fx: { morale: 2, file: -2, friends: -1 },
             out: "Dispatch reads it aloud and agrees that it is yearly. That is the whole of the debate." }
@@ -99,7 +99,7 @@
           { label: "Take the weighed cup", fx: { friends: 3, morale: 2, rest: -2 },
             out: "It is eleven grams of very good coffee. Vogel writes the figure down, for the first time in twenty-six years, in pencil." },
           { label: "Bring your own", fx: { friends: -2, rest: 1, morale: 1, file: -1 },
-            out: "Vogel weighs your cup as well and says nothing. The scale says it for him." }
+            out: "Vogel weighs your cup as well and says nothing." }
         ] }
     ],
     return: [

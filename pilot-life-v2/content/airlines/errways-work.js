@@ -25,8 +25,8 @@
             out: "The code does not cover a debt paid in kind. The Saturday is struck off, and the Thursday is yours." },
           { label: "Trade informally, and tell no one", fx: { home: 3, friends: 2, file: -3, rest: -1 },
             risk: { p: 0.35, fx: { file: -6, career: -2 },
-              out: "The roster notices that the wrong person has taken the wrong flight. The roster does not forgive in codes." },
-            out: "You swap in the crew room, in the old way. The old way is still the old way." }
+              out: "The roster notices that the wrong person has taken the wrong flight. The system flags it." },
+            out: "You swap in the crew room, in the old way." }
         ] },
 
       { id: "asg_uk_recency", beat: "assignment", title: "THREE LANDINGS IN NINETY DAYS", cast: "fo", when: { base: ["errways"], level: ["sister", "short", "long"] }, abs: 1, cooldown: 12,
@@ -38,7 +38,7 @@
             out: "The simulator counts for a different clock and a different box. You tick both." },
           { label: "Let it ride, you will be fine", fx: { rest: 2, morale: 1, file: -3 },
             risk: { p: 0.4, fx: { file: -6, career: -3, morale: -2 },
-              out: "Day ninety-one arrives on the roster. The roster is polite. The roster is also the roster." },
+              out: "Day ninety-one arrives on the roster." },
             out: "You count again, hopefully. It is still two." }
         ] }
     ],
@@ -59,7 +59,7 @@
         text: "At top of climb {captain.name} asks how you are, and you say \"fine\" a half second too late. A Karolinska score of seven means \"sleepy, some effort to stay awake\", and you could do with a number that is less specific.",
         options: [
           { label: "Say that you are at seven", fx: { rest: 3, file: 2, morale: -1, regard: { captain: 1 }, flag: ["uk_seven"] },
-            out: "{captain.name} takes the next stretch and asks about your day in the voice of a man doing sums. You are not at risk, you are at seven." },
+            out: "{captain.name} takes the next stretch and asks about your day in the voice of someone doing sums. You are not at risk, you are at seven." },
           { label: "Say you are fine, and drink the coffee", fx: { rest: -4, career: 2, file: 1, morale: -1 },
             risk: { p: 0.3, fx: { rest: -4, file: -4 },
               out: "You re-read the same line of the checklist three times. {captain.name} reads it back to you, politely, the fourth time." },
@@ -98,7 +98,7 @@
           { label: "File it today", fx: { file: 3, rest: -4, morale: -2, regard: { captain: 1 }, flag: ["reports_filed"] },
             out: "The form comes back with a polite acknowledgement and a question about box seventeen." },
           { label: "File it on day twenty-seven", fx: { rest: 1, file: -2, morale: -1, home: -1 },
-            out: "You file it with a day to spare. The day to spare is not a day you used." },
+            out: "You file it with a day to spare." },
           { label: "Ask the captain whether it is worth the paperwork", fx: { friends: 2, file: -3, rest: -1 },
             out: "It is, says {captain.name}, who has twelve of them in a drawer, each one in its own envelope." }
         ] }

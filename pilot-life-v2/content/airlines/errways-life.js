@@ -9,7 +9,7 @@
           { label: "Fill in the form together", fx: { home: 5, rest: -3, morale: 2, plant: { card: "cb_uk_flatrate_audit", in: [2, 4] } },
             out: "It takes two evenings and one disagreement about what counts as a year. The cheque is small and is spent, with ceremony, on the boiler." },
           { label: "Leave it for the next trip", fx: { rest: 2, home: -3, file: -1 },
-            out: "The form goes under the fruit bowl. It will be found in the spring, by someone else, in a different mood." },
+            out: "The form goes under the fruit bowl. It will be found in the spring." },
           { label: "Claim for the shirts you ironed yourself", fx: { home: -2, morale: 2, file: -2 },
             out: "{partner.name} points out that ironing is not on the form. You say it should be, and file it under a campaign." }
         ] },
@@ -22,7 +22,7 @@
           { label: "Take a night in the crash pad", fx: { rest: 4, home: -4, friends: 1 },
             out: "The crash pad has a bunk, a kettle and a note about the kettle. {partner.name} sends a photograph of the empty side of the bed." },
           { label: "Pay for the taxi", fx: { home: 4, rest: -1, morale: -2 },
-            out: "The taxi is cheaper than the hotel and dearer than the train. You do not look at the meter, which looks at you." }
+            out: "The taxi is cheaper than the hotel and dearer than the train. You do not look at the meter." }
         ] },
 
       { id: "home_uk_crashpad", beat: "home", title: "THE BUNK BY THE BIN", cast: "friend", burner: "friends", when: { base: ["errways"], flags: ["commuter"] }, abs: 1, cooldown: 14,
@@ -48,7 +48,7 @@
         ] },
 
       { id: "home_uk_union_pint", beat: "home", title: "THE REP BUYS THE ROUND", cast: "friend", burner: "friends", when: { base: ["errways"] }, abs: 2, cooldown: 14,
-        text: "{friend.name} has brought along the representative for your section of the union, who has a pint and a sheet of questions. The company wants to change the roster rules again, and the branch wants \"a feel for the mood\". The mood is in the pint.",
+        text: "{friend.name} has brought along the representative for your section of the union, who has a pint and a sheet of questions. The company wants to change the roster rules again, and the branch wants \"a feel for the mood\".",
         options: [
           { label: "Give the rep your honest view", fx: { friends: 4, morale: 2, file: -2, flag: ["union"] },
             out: "The rep writes it down. Then the rep writes down the next fourteen people's views and the paper says: \"mixed\"." },
