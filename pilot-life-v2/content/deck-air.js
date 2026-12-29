@@ -364,7 +364,7 @@
         { label: "Ask {crewing.name} for a fresh crew", fx: { rest: 3, morale: -4, file: -2 },
           out: "{crewing.name} positions a fresh crew in on the next flight. They arrive after the new slot, and the passengers stop being patient at hour three." },
         { label: "Stop here and nightstop in {marinaCity}", fx: { rest: 6, home: -4, file: -5 },
-          out: "180 passengers spend the night in {marinaCity}. By the hotel lobby, 41 of them have looked up EU261, and none of them has reached the part about medical diversions." }
+          out: "180 passengers spend the night in {marinaCity}. By the hotel lobby, 41 of them have looked up their delay rights, and none of them has reached the part about medical diversions." }
       ] },
 
     { id: "air_good_mood", beat: "air", title: "WHY ARE YOU SMILING", cast: "captain", when: { morale: [88, 100], level: FO_LEVELS }, favour: { morale: [88, 100] }, cooldown: 8,
