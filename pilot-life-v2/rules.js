@@ -26,9 +26,9 @@
   /** Cast members of `role` who can appear at `level` in the airline `base`. An entry without `levels` or `bases` fits any. */
   const castFor = (content, role, level, base) => content.cast.filter((c) => c.role === role && (!c.levels || c.levels.includes(level)) && (!c.bases || c.bases.includes(base)));
 
-  /** The fixed facts of the airline `id` that conditions read: `{ base, region }`. */
   /** The bases a player may pick: every base not marked `hidden` (content that ships before its airline is offered). */
   const offeredBases = (content) => content.setup.bases.filter((b) => !b.hidden);
+  /** The fixed facts of the airline `id` that conditions read: `{ base, region }`. */
   const atBase = (content, id) => ({ base: id, region: content.setup.bases.find((b) => b.id === id).region });
   /** `cond` cut down to `keys`, so a state that carries only those keys can test it. */
   const only = (cond, keys) => Object.fromEntries(keys.filter((k) => cond && k in cond).map((k) => [k, cond[k]]));

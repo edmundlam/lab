@@ -60,11 +60,11 @@
       { id: "home_uk_sunday", beat: "home", title: "THE SUNDAY ROAST, IN ABSENTIA", cast: "parent", burner: "home", when: { flags: ["uk_sunday_due"] }, abs: 1, cooldown: 14,
         text: "{parent.name} has booked the family roast for the first Sunday you have had free since March. Your roster has just published, and Sunday has an early report on it.",
         options: [
-          { label: "Swap with a colleague", fx: { home: 6, friends: -3, rest: -2, flag: ["uk_owes_saturday"] },
+          { label: "Swap with a colleague", fx: { home: 6, friends: -3, rest: -2, flag: ["uk_owes_saturday"], unflag: ["uk_sunday_due"] },
             out: "You swap, and owe a Saturday. The roast is excellent, and you spend it working out which Saturday." },
-          { label: "Fly it and ring at the gravy", fx: { home: -4, career: 2, morale: -2 },
+          { label: "Fly it and ring at the gravy", fx: { home: -4, career: 2, morale: -2, unflag: ["uk_sunday_due"] },
             out: "You ring from the crew room. {parent.name} puts you on speaker and passes the phone round the table like a plate." },
-          { label: "Ask for the day off", fx: { home: 2, file: -2, rest: 2 },
+          { label: "Ask for the day off", fx: { home: 2, file: -2, rest: 2, unflag: ["uk_sunday_due"] },
             out: "The answer comes back by email on Monday: \"Noted.\" You have been noted before." }
         ] },
 

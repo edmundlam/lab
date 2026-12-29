@@ -30,7 +30,7 @@
   const CONTENT = {
     v: 2,
     tuning: P.tuning,
-    setup: { ...P.setup, bases: [...AIRLINE_IDS.map((id) => PARTS[id].base.base)] },
+    setup: { ...P.setup, bases: AIRLINE_IDS.map((id) => PARTS[id].base.base) },
     ladder: P.ladder,
     cast: [...P.cast, ...AIRLINE_IDS.flatMap((id) => PARTS[id].base.cast.map((m) => ({ ...m, bases: [id] })))],
     // A card's deck is its key here and its `beat` field; special holds check, out and skeleton cards.
