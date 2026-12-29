@@ -219,7 +219,7 @@
       if (c.prop !== undefined && !c.cast) bad(`card ${c.id}`, "a prop needs a cast role to sit on");
       if (!c.cast) continue;
       const levels = c.when && c.when.level ? c.when.level : c.beat === "check" ? checkFrom : levelIds;
-      const where = c.when && c.when.base ? baseIds.filter((b) => c.when.base.includes(b)) : baseIds;
+      const where = baseIds.filter((b) => U.holds(U.atBase(content, b), U.only(c.when, ["base", "region"])));
       for (const b of where) for (const l of levels) if (!U.castFor(content, c.cast, l, b).length) bad(`card ${c.id}`, `no ${c.cast} in the cast at level ${l} for base ${b}`);
     }
     content.cast.forEach((m) => {

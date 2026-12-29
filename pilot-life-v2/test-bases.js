@@ -14,7 +14,7 @@ const BASES = [
   { id: "nordic", name: "Nordair", sister: "Nordlet", region: "US", blurb: "Nordic.", ...PLACES },
 ];
 const withBases = (over = {}) => makeFixture({
-  setup: { ...makeFixture().setup, bases: BASES },
+  setup: { ...makeFixture().setup, bases: structuredClone(BASES) },
   cast: [
     { id: "cpt_fr", role: "captain", name: "Capt. Moreau", blurb: "Loud.", regard: 0, bases: ["frousse"] },
     { id: "cpt_nord", role: "captain", name: "Capt. Berg", blurb: "Dry.", regard: 0, bases: ["nordic"] },
@@ -150,4 +150,11 @@ test("a per-base slot fills from the run's base", () => {
   c.setup.bases[1].enRouteCity = "Bergen";
   const s = createEngine(c).newGame("s", { base: "nordic" });
   assert.equal(U.fillText(s, "Over {enRouteCity}.", c), "Over Bergen.");
+});
+
+test("lint checks a region-gated card's cast only at the bases in that region", () => {
+  const c = withBases();
+  c.cast = c.cast.filter((m) => m.id !== "cpt_fr");
+  c.decks.air.push(card("air_us_cast", "air", { cast: "captain", when: { region: ["US"] } }));
+  assert.deepEqual(lintContent(c).filter((p) => /air_us_cast/.test(p)), []);
 });
