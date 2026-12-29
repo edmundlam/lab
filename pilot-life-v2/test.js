@@ -915,3 +915,8 @@ test("every trip-strip label has a glossary entry, so each label explains itself
     for (const label of Object.values(labels)) assert.ok(G.labelKey(label), `${route} label ${label} has no glossary entry`);
 });
 
+
+test("every ?v= cache-buster in index.html is the same value", () => {
+  const html = fs.readFileSync(path.join(__dirname, "index.html"), "utf8");
+  assert.equal(new Set(Array.from(html.matchAll(/\?v=(\w+)/g), (m) => m[1])).size, 1, "index.html has more than one ?v= value");
+});
