@@ -214,3 +214,19 @@ test("lint rejects a plant into a card that is not special, and a default base t
   h.setup.base = "nowhere";
   assert.ok(lintContent(h).some((x) => /default base nowhere is not a base/.test(x)));
 });
+
+test("a base's name in text that is not gated to that base is a lint problem, so cards use {airline} and {sister}", () => {
+  const named = (mutate) => { const c = makeFixture(); mutate(c); return lintContent(c).filter((x) => /Air Frousse/.test(x)); };
+  assert.match(named((c) => (c.decks.air[1].text = "Welcome to Air Frousse."))[0], /card air_b: names Air Frousse; use \{airline\} or gate it to frousse/);
+  assert.match(named((c) => (c.decks.air[1].options[0].out = "Air Frousse pays late."))[0], /card air_b/);
+  assert.match(named((c) => (c.cast[2].blurb = "Has flown for Air Frousse forever."))[0], /cast chief_roux: names Air Frousse/);
+  assert.match(named((c) => (c.endings[0].verdict = "Air Frousse remembers."))[0], /endings: names Air Frousse/);
+  assert.deepEqual(named((c) => { c.decks.air[1].text = "Welcome to Air Frousse."; c.decks.air[1].when = { base: ["frousse"] }; }), []);
+  assert.deepEqual(named((c) => (c.decks.air[1].text = "Welcome to {airline}.")), []);
+});
+
+test("the real content names no base in text that is not gated to it, at all three bases", () => {
+  const real = require("./content/index.js");
+  assert.equal(real.setup.bases.length, 3);
+  assert.deepEqual(lintContent(real).filter((x) => /names /.test(x)), []);
+});
