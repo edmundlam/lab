@@ -14,6 +14,10 @@ Run `pilot-life-v2/gates.sh` before every commit that changes code or content. I
 
 Write `--mode full` literally. In zsh, a variable holding `"--mode full"` expands to one argument, so the sim silently runs highlights.
 
+## Adding an airline
+
+Run `node pilot-life-v2/new-base.js <id> "<Airline name>" "<Sister name>"`. It writes hidden-base stubs in `content/airlines/`, registers the id in `content/index.js` and adds the script tags to `index.html`. Replace every TODO, add cards, and run `gates.sh`. Use `{airline}` and `{sister}` in cards, never the airline's own name, unless the card is gated to that base.
+
 ## Cache-buster
 
 Every `?v=` in `index.html` must be identical, and a publish needs a new value. Bump all of them once per branch, with a value that differs from `git show origin/staging:pilot-life-v2/index.html`. A new `?v=` resets players' in-progress saves.
