@@ -79,12 +79,14 @@
     return texts[R.cyrb53(`${s.seed}:${s.level}:${s.trip}`) % texts.length];
   }
 
-  /** For `?debug=1`: each level move a crossroads can offer, with whether the run could be offered it now and, when not, the first reason (`why`). Mirrors engine.js's crossroads trigger. */
+  /** For `?debug=1`: each level move a crossroads can offer, with whether the trip end now ahead would offer it and, when not, the first reason (`why`).
+   *  It projects what engine.js endTrip checks (CAREER after the trip-end gain, and the trip number after it advances), assuming the last card changes nothing. */
   function crossroadsStatus(content, s) {
+    const T = content.tuning, career = Math.min(100, Math.round(s.meters.career + U.careerGain(U.seniorityAfterTrip(s, T), T)));
     return content.ladder.moves.filter((m) => !m.failOnly && !m.stay).map((m) => {
       const why = m.from !== s.level ? `you are at level ${s.level}, it needs ${m.from}`
-        : s.meters.career < 100 ? `CAREER ${s.meters.career} of 100`
-        : s.trip <= s.noCrossroadsThrough ? `skipped until trip ${s.noCrossroadsThrough + 1}` : "";
+        : career < 100 ? `CAREER ${career} of 100 at trip end`
+        : s.trip + 1 <= s.noCrossroadsThrough ? `skipped until trip ${s.noCrossroadsThrough + 1}` : "";
       return { id: m.id, from: m.from, to: m.to, met: !why, why };
     });
   }

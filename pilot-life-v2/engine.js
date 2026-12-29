@@ -213,7 +213,7 @@
       fx(s, tr, refill);
       fx(s, tr, drain);
       fx(s, tr, { seniority: T.seniorityPerTrip });
-      fx(s, tr, { career: T.careerPerTrip + s.seniority * T.careerFromSeniority });
+      fx(s, tr, { career: U.careerGain(s.seniority, T) });
       const ended = settleOrEnd(s, tr);
       s.tripEnd = Object.fromEntries([...U.METERS, "seniority"].map((m) => [m, (m === "seniority" ? s.seniority : s.meters[m]) - before[m]]).filter(([, d]) => d));
       if (ended) return;
