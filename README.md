@@ -4,16 +4,17 @@ These are small things I build to tinker with. Each one runs in the browser.
 
 ## Games
 
-- **[Pilot Life 2](pilot-life-v2/)**: a short text game about an airline pilot's career. Fifteen trips, five meters, and no way to keep them all alive.
-- **[Pilot Life](pilot-life/)**: the original version, where a crew-scheduling mainframe from 1987 is mildly disappointed in your career.
+- [Pilot Life 2](pilot-life-v2/) is a text game about an airline pilot's career. You bid for rosters and play trips of event cards, and each choice costs you rest, home life or career.
+- [Pilot Life](pilot-life/) is the first version. You play a first officer at a fictional French airline and try to reach retirement at 65 with your home life intact.
 
 ## Practice tools
 
-- **[Epee Trainer](fencing/)**: spoken prompts for epee footwork and guided workouts, plus a counter-attack game.
-- **[Rubik's Cube Visualizer](cubing/rubiks_cube_visualizer.html)**: shows a cube algorithm step by step.
+- [Epee Trainer](fencing/) calls out footwork like advance, lunge and retreat for fencing practice. It also runs saved workouts and a game that times how fast you tap the right counter-attack.
+- [Rubik's Cube Visualizer](cubing/rubiks_cube_visualizer.html) plays a cube algorithm such as R U R' U' move by move, with play, pause and step buttons.
 
 ## For kids
 
-- **[Kids Game Arcade](kids/)**: the menu for the kids' games.
-  - **[Multiplying Rabbits](kids/math/multiplying-rabbits/)**: multiplication practice.
-  - **[Flower Typing Garden](kids/typing/flower-game/)**: typing practice.
+The [Kids Game Arcade](kids/) links to these games:
+
+- [Multiplying Rabbits](kids/math/multiplying-rabbits/) is multiplication practice. Each right answer makes the bunny poop, and the game tracks which facts the child knows.
+- [Flower Typing Garden](kids/typing/flower-game/) teaches touch typing. A child types letters to pick flowers, starting with F and G.
