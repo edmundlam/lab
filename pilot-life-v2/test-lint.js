@@ -174,6 +174,14 @@ test("a luck risk must raise a meter, and a bad risk still must lower one", () =
   assert.ok(withRisk({ fx: { morale: 5 } }).some((x) => /must move at least one header meter down/.test(x)));
 });
 
+test("a TODO left in text is a warning, not a problem", () => {
+  const c = makeFixture();
+  c.decks.air[1].text = "TODO write this card.";
+  assert.deepEqual(lintContent(c), []);
+  assert.match(lintWarnings(c).join("\n"), /card air_b: TODO left in text/);
+  assert.deepEqual(lintWarnings(makeFixture()).filter((w) => /TODO/.test(w)), []);
+});
+
 test("a risk with a stray key is caught, so a typo cannot turn a luck roll into a risk", () => {
   const c = makeFixture();
   c.decks.air[1].options[0].risk = { p: 0.3, fx: { morale: 5 }, out: "x", goood: true };
