@@ -179,12 +179,16 @@ test("all three airlines are offered to players", () => {
 
 test("a base's `names` rename a shared cast member in that base's runs only, in name and blurb", () => {
   const content = require("./content/index.js"), E = createEngine(content);
-  const shown = (base) => { const s = E.newGame("n", { base }); return U.castEntry(s, content, "fo_kev"); };
+  const shown = (base) => {
+    const s = E.newGame("n", { base });
+    s.cast.fo = "fo_kev";
+    const kev = U.castOf(s, content, "fo");
+    return { name: kev.name, blurb: U.fillText(s, kev.blurb, content), partner: U.fillText(s, "HOME is {partner.name}.", content) };
+  };
   assert.deepEqual([shown("frousse").name, shown("lufthastig").name], ["Kev", "Kai"]);
   assert.match(shown("lufthastig").blurb, /^Nobody has seen Kai's full name/);
   assert.match(shown("frousse").blurb, /^Nobody has seen Kev's full name/);
-  const s = E.newGame("n", { base: "lufthastig" });
-  assert.match(U.fillText(s, "HOME is {partner.name}.", content), /Sabine/);
+  assert.match(shown("lufthastig").partner, /Sabine/);
 });
 
 test("lint fails a card that hard-codes a shared name a base renames, and a rename of a non-shared entry", () => {
@@ -197,6 +201,9 @@ test("lint fails a card that hard-codes a shared name a base renames, and a rena
   assert.ok(lintContent(c).some((p) => /card .*names Chief Roux/.test(p)));
   c.decks.air[1].text = "Rouxine waves.";
   assert.ok(!lintContent(c).some((p) => /names Chief Roux/.test(p)));
+  c.setup.bases[1].names = { chief_roux: "Dr Roux" };
+  c.decks.air[1].text = "Dr Roux waves.";
+  assert.ok(!lintContent(c).some((p) => /names Chief Roux/.test(p)), "a base that keeps the surname may write it");
   c.setup.bases[1].names = { cpt_nord: "Capt. Bjorn" };
   assert.ok(lintContent(c).some((p) => /names cpt_nord, which is not a cast entry shared by every airline/.test(p)));
 });

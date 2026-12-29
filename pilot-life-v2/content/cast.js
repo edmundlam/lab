@@ -11,13 +11,13 @@
       blurb: "Corrects read-backs, including read-backs of read-backs. Submitted 14 amendments to the ops manual; eleven were commas." },
 
     { id: "fo_kev", role: "fo", name: "Kev", levels: ALL, regard: 0,
-      blurb: "Nobody has seen Kev's full name. Sunglasses at the 07:00 report, in any weather." },
+      blurb: "Nobody has seen {fo.name}'s full name. Sunglasses at the 07:00 report, in any weather." },
     { id: "fo_tobias", role: "fo", name: "Tobias", levels: ["short", "long", "captain", "lhcaptain"], regard: 0,
       blurb: "Eighteen months in. Asks whether the checklist is complete after the checklist says COMPLETE." },
 
     { id: "pur_bernadette", role: "purser", name: "Bernadette", levels: ALL, regard: 0,
       blurb: "Twenty-two years in the forward galley, which she considers hers. Custodian of a disputed rubber chicken." },
-    { id: "crw_gerald", role: "crewing", name: "Gerald in Crewing", levels: ALL, regard: 0,
+    { id: "crw_gerald", role: "crewing", name: "Gerald in Crewing", short: "Gerald", levels: ALL, regard: 0,
       blurb: "Remembers when the roster was a whiteboard and preferred it. Guards the good biscuits." },
     { id: "exm_hollis", role: "examiner", name: "Dr Hollis", levels: ALL, regard: 0,
       blurb: "Examiner. The doctorate is in human factors, and you are a human factor. Says \"interesting\" in five tones." },
