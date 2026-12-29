@@ -97,6 +97,19 @@ test("the setup screen offers an airline picker only when more than one base exi
   assert.deepEqual(sc.base, { bases: [{ id: "frousse", name: "Air Frousse" }, { id: "nordic", name: "Nordair" }], current: "nordic" });
 });
 
+test("a hidden base is not offered in the airline picker, but a run at it still plays", () => {
+  const c = withBases();
+  c.setup.bases[1].hidden = true;
+  const e = createEngine(c);
+  assert.equal(e.getView(e.newGame("s")).screen.base, undefined, "one visible base: no picker");
+  c.setup.bases.push({ ...structuredClone(BASES[0]), id: "third", name: "Third" });
+  const sc = createEngine(c), v = sc.getView(sc.newGame("s", { base: "nordic" })).screen;
+  assert.deepEqual(v.base.bases.map((b) => b.id), ["frousse", "third"]);
+  assert.equal(sc.newGame("s", { base: "nordic" }).base, "nordic");
+  const r = require("./sim.js").simulate(c, sc, require("./sim.js").POLICIES.balanced || Object.values(require("./sim.js").POLICIES)[0], 2, "h", { base: "nordic" });
+  assert.ok(r.length === 2 || r.length > 0, "sim at a hidden base runs");
+});
+
 test("sim bands: a base's own overrides win over the mode's, then the global bands", () => {
   const T = { balance: { a: 1, b: 2, byMode: { full: { b: 3 } }, byBase: { nordic: { a: 9 }, nordicfull: {} } } };
   assert.deepEqual(bandsFor(T, "highlights", "frousse"), { a: 1, b: 2, byMode: T.balance.byMode, byBase: T.balance.byBase });
