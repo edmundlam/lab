@@ -217,12 +217,21 @@ test("lint rejects a plant into a card that is not special, and a default base t
 
 test("a base's name in text that is not gated to that base is a lint problem, so cards use {airline} and {sister}", () => {
   const named = (mutate) => { const c = makeFixture(); mutate(c); return lintContent(c).filter((x) => /Air Frousse/.test(x)); };
-  assert.match(named((c) => (c.decks.air[1].text = "Welcome to Air Frousse."))[0], /card air_b: names Air Frousse; use \{airline\} or gate it to frousse/);
+  assert.match(named((c) => (c.decks.air[1].text = "Welcome to Air Frousse."))[0], /card air_b: names Air Frousse; use \{airline\} or \{sister\}, or gate it to frousse/);
   assert.match(named((c) => (c.decks.air[1].options[0].out = "Air Frousse pays late."))[0], /card air_b/);
   assert.match(named((c) => (c.cast[2].blurb = "Has flown for Air Frousse forever."))[0], /cast chief_roux: names Air Frousse/);
   assert.match(named((c) => (c.endings[0].verdict = "Air Frousse remembers."))[0], /endings: names Air Frousse/);
   assert.deepEqual(named((c) => { c.decks.air[1].text = "Welcome to Air Frousse."; c.decks.air[1].when = { base: ["frousse"] }; }), []);
   assert.deepEqual(named((c) => (c.decks.air[1].text = "Welcome to {airline}.")), []);
+  assert.match(named((c) => (c.decks.air[1].title = "WELCOME TO AIR FROUSSE"))[0], /card air_b: names Air Frousse/);
+  assert.match(lintContent((() => { const c = makeFixture(); c.decks.air[1].text = "Fly Transavachi."; return c; })()).join("\n"), /card air_b: names Transavachi; use/);
+  const gatedSister = makeFixture();
+  Object.assign(gatedSister.decks.air[1], { text: "Fly Transavachi.", when: { base: ["frousse"] } });
+  assert.deepEqual(lintContent(gatedSister), []);
+  const two = makeFixture();
+  two.setup.bases.push({ ...two.setup.bases[0], id: "other", name: "Other Air", sister: "Other Lite", hidden: true });
+  two.setup.bases[1].blurb = "A rival of Air Frousse.";
+  assert.match(lintContent(two).join("\n"), /setup\.bases other: names Air Frousse/);
 });
 
 test("the real content names no base in text that is not gated to it, hidden bases included", () => {

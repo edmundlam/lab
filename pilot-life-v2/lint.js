@@ -304,15 +304,17 @@
     for (const [what, list] of named) for (const x of list) { slotsIn(x.name, `${what} ${x.id}.name`); slotsIn(x.blurb, `${what} ${x.id}.blurb`); }
   }
 
-  /** A base's name belongs in text only where the text is gated to that base (`when.base` on a card, `bases` on a cast member); everywhere else the text says {airline} or {sister}. */
+  /** A base's name or sister name, in any case, belongs in text only where the text is gated to that base (`when.base` on a card, `bases` on a cast member, the base's own entry); everywhere else the text says {airline} or {sister}. */
   function checkBaseNames({ content, cards, bad }) {
     const strings = (x) => (typeof x === "string" ? [x] : x && typeof x === "object" ? Object.values(x).flatMap(strings) : []);
     const scan = (where, x, gate) => {
-      for (const b of content.setup.bases) if (!asList(gate).includes(b.id) && strings(x).some((t) => t.includes(b.name))) bad(where, `names ${b.name}; use {airline} or gate it to ${b.id}`);
+      const texts = strings(x).map((t) => t.toLowerCase());
+      for (const b of content.setup.bases) if (!asList(gate).includes(b.id)) for (const n of [b.name, b.sister]) if (texts.some((t) => t.includes(n.toLowerCase()))) bad(where, `names ${n}; use {airline} or {sister}, or gate it to ${b.id}`);
     };
     for (const { c } of cards) scan(`card ${c.id}`, c, c.when && c.when.base);
     for (const m of content.cast) scan(`cast ${m.id}`, m, m.bases);
     for (const k of ["ladder", "lines", "endings"]) scan(k, content[k]);
+    for (const b of content.setup.bases) scan(`setup.bases ${b.id}`, b, [b.id]);
     scan("setup", { ...content.setup, bases: [] });
   }
 
