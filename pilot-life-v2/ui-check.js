@@ -152,7 +152,8 @@ async function titleChecks(ctx, size) {
       if ((await sound()) !== "true,true,false") bad(`${label}: SETTINGS SOUND ON left ${await sound()}`);
       await page.click("#dlg [data-sound=off]");
       if ((await sound()) !== "false,false,true") bad(`${label}: SETTINGS SOUND OFF left ${await sound()}`);
-      if (await page.$(".top #btnPrint, .top #btnSound")) bad(`${label}: PRINT or sound is still in the top bar`);
+      const top = await page.$$eval(".top button", (bs) => bs.map((b) => b.id).join());
+      if (top !== "btnGloss,btnMenu") bad(`${label}: the top bar holds ${top}, not only GLOSSARY and MENU`);
       await page.screenshot({ path: path.join(OUT, `title-settings-${size.name}.png`) });
     }
     await page.keyboard.press("Escape");
