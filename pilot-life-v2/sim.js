@@ -203,7 +203,7 @@ function runOne(content, engine, policy, seed, idx, trace, run = {}) {
     r.filler += s.beatOf.filter(Boolean).length;
     if (s.phase.kind === "check") r.check = true;
   }
-  Object.assign(r, { ending: s.ending, cause: s.phase.cause, years: s.years, trips: s.trip, level: s.level, out: { home: s.out.home, friends: s.out.friends } });
+  Object.assign(r, { ending: s.ending, cause: s.phase.cause, years: s.years, trips: s.trip, level: s.level, meters: s.meters, out: { home: s.out.home, friends: s.out.friends } });
   r.passed = r.check && content.ladder.moves.some((m) => m.check && r.entered[m.to] !== undefined);
   r.setup = r.bg + "/" + r.home;
   r.distinct = new Set(r.drawn).size;

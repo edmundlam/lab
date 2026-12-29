@@ -18,4 +18,6 @@ step "ui-check" node pilot-life-v2/ui-check.js --out "$(mktemp -d)"
 step "sim --check, highlights" node pilot-life-v2/sim.js --check --n 300
 step "sim --check, full" node pilot-life-v2/sim.js --check --n 300 --mode full
 
+step "invariant sweep, n=300" node pilot-life-v2/sweep.js --n 300
+
 echo "gates: all passed in ${SECONDS}s"

@@ -23,3 +23,28 @@ test("the gate passes when favoured draws raise the meter more, and fails when c
   assert.equal(recoveryGate(rows(many([0, 2], 60), many([0, 2], 60))), null);
   assert.match(recoveryGate(rows(many([-3, -1], 60), many([0, 2], 60))), /favour does not help low meters: favoured draws change the favoured meter -3\.00/);
 });
+
+const { sweep, violations } = require("./sweep.js");
+
+test("violations flags a run with no ending, a meter out of range, or a cause that is not a known one", () => {
+  const ok = { ending: "plain", cause: "retired", cards: 5, trips: 2, years: 4, meters: { rest: 0, career: 100 } };
+  assert.deepEqual(violations(ok), []);
+  assert.match(violations({ ...ok, ending: null })[0], /no ending/);
+  assert.match(violations({ ...ok, meters: { rest: 101 } })[0], /rest 101 outside 0-100/);
+  assert.match(violations({ ...ok, cause: "boredom" })[0], /unknown cause boredom/);
+  assert.match(violations({ ...ok, cards: 0 })[0], /played no cards/);
+});
+
+test("sweep plays every mode at every base, hidden ones included, and finds no violation in the real content", () => {
+  const content = require("./content/index.js");
+  const res = sweep(content, { n: 4 });
+  const bases = content.setup.bases.map((b) => b.id), modes = Object.keys(content.tuning.modes);
+  assert.ok(bases.length >= 3 && content.setup.bases.some((b) => b.hidden));
+  assert.deepEqual(res.combos, bases.flatMap((b) => modes.map((m) => `${b}/${m}`)));
+  assert.deepEqual(res.failures, []);
+});
+
+test("sweep reports the base and mode of a crash instead of throwing", () => {
+  const res = sweep(require("./content/index.js"), { n: 1, simulate: () => { throw new Error("boom"); } });
+  assert.match(res.failures[0], /^frousse\/highlights: crashed: boom$/);
+});

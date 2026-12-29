@@ -10,6 +10,7 @@ Run `pilot-life-v2/gates.sh` before every commit that changes code or content. I
 2. `node --test pilot-life-v2/test*.js`
 3. `node pilot-life-v2/ui-check.js --out <temp dir>`, which needs Playwright (see the header of `ui-check.js`)
 4. `node pilot-life-v2/sim.js --check --n 300`, then the same with `--mode full`
+5. `node pilot-life-v2/sweep.js --n 300`, which plays every mode at every base (hidden ones too) and fails on a crash, a run with no ending, or a meter out of range
 
 Write `--mode full` literally. In zsh, a variable holding `"--mode full"` expands to one argument, so the sim silently runs highlights.
 
