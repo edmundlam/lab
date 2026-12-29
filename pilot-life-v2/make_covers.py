@@ -1,9 +1,9 @@
-"""Pilot Life 8-bit art in every size. Usage: python3 make_covers.py [output folder]
+"""CREWTRAK/87: A Pilot Life. 8-bit art in every size. Usage: python3 make_covers.py [output folder]
 
 Each entry in SIZES lays out the same scene for one shape. Positions are in small art pixels;
 S is how many real pixels each one becomes.
   W,H,S      art size and scale          HZ         horizon row
-  TITLE,TS   title lines, letter scale   TY         top of the title
+  TITLE      title lines, each (text, letter scale, top row); scale 2 and under is the plain cream subtitle
   SUN        x, y, radius                CLOUDS     x, y, width of each
   VX         where the runway vanishes   CXB,HALF   runway centre and half width at the bottom
   FOC,CLIMB  how side-on the plane looks (smaller = more) and its nose-up angle
@@ -14,19 +14,19 @@ from PIL import Image
 import random, math, sys, os
 
 SIZES={
-'pilot-life-og-1200x630':dict(W=240,H=126,S=5,HZ=92,TITLE=["PILOT LIFE"],TS=3,TY=8,STARS=46,SUN=(212,78,18),
-    CLOUDS=[(14,54,34),(92,50,26),(38,74,28)],VX=212,CXB=62,HALF=48,PX=160,PY=52,SIZE=.88,HILLS=1),
-'pilot-life-square-1080':dict(W=216,H=216,S=5,HZ=152,TITLE=["PILOT","LIFE"],TS=5,TY=14,STARS=60,SUN=(180,134,22),
-    CLOUDS=[(10,122,36),(20,78,24),(172,88,30)],VX=180,CXB=48,HALF=58,PX=112,PY=112,SIZE=1.2,HILLS=1.2),
-'pilot-life-story-1080x1920':dict(W=216,H=384,S=5,HZ=268,TITLE=["PILOT","LIFE"],TS=6,TY=60,STARS=90,SUN=(172,246,28),
-    CLOUDS=[(14,226,40),(150,180,36),(20,176,28)],VX=172,CXB=44,HALF=72,PX=102,PY=196,SIZE=1.6,HILLS=1.6,FOC=185),
-'pilot-life-icon-1024':dict(W=64,H=64,S=16,HZ=48,TITLE=[],TS=1,TY=0,STARS=9,SUN=(49,41,11),
+'crewtrak-og-1200x630':dict(W=240,H=126,S=5,HZ=92,TITLE=[("CREWTRAK/87",3,9),("A PILOT LIFE",2,37)],STARS=46,SUN=(212,78,18),
+    CLOUDS=[(8,60,30),(96,72,24),(40,78,28)],VX=212,CXB=62,HALF=48,PX=160,PY=66,SIZE=.88,HILLS=1),
+'crewtrak-square-1080':dict(W=216,H=216,S=5,HZ=152,TITLE=[("CREWTRAK/87",3,22),("A PILOT LIFE",2,53)],STARS=60,SUN=(180,134,22),
+    CLOUDS=[(12,88,36),(22,128,30),(164,82,34)],VX=180,CXB=48,HALF=58,PX=106,PY=106,SIZE=1.4,HILLS=1.2),
+'crewtrak-story-1080x1920':dict(W=216,H=384,S=5,HZ=268,TITLE=[("CREWTRAK/87",3,74),("A PILOT LIFE",2,106)],STARS=90,SUN=(172,246,28),
+    CLOUDS=[(14,226,40),(150,166,36),(20,160,28)],VX=172,CXB=44,HALF=72,PX=102,PY=192,SIZE=1.7,HILLS=1.6,FOC=185),
+'pilot-life-icon-1024':dict(W=64,H=64,S=16,HZ=48,TITLE=[],STARS=9,SUN=(49,41,11),
     CLOUDS=[],VX=52,CXB=18,HALF=17,PX=31,PY=23,SIZE=1.35,HILLS=.5,FOC=500,CLIMB=20,YAW=25),
-'pilot-life-favicon-32':dict(W=32,H=32,S=1,HZ=31,TITLE=[],TS=1,TY=0,STARS=0,SUN=(20,19,10),
+'pilot-life-favicon-32':dict(W=32,H=32,S=1,HZ=31,TITLE=[],STARS=0,SUN=(20,19,10),
     CLOUDS=[],VX=30,CXB=16,HALF=1,PX=16,PY=16,SIZE=.68,HILLS=0,FOC=500,CLIMB=20,YAW=25),
 }
 
-def render(W,H,S,HZ,TITLE,TS,TY,STARS,SUN,CLOUDS,VX,CXB,HALF,PX,PY,SIZE,HILLS,FOC=120,CLIMB=34,YAW=0):
+def render(W,H,S,HZ,TITLE,STARS,SUN,CLOUDS,VX,CXB,HALF,PX,PY,SIZE,HILLS,FOC=120,CLIMB=34,YAW=0):
     im=Image.new('RGB',(W,H)); px=im.load()
     def rng(name): return random.Random('pilot-'+name)   # one seed per layer
     def put(x,y,c):
@@ -46,6 +46,10 @@ def render(W,H,S,HZ,TITLE,TS,TY,STARS,SUN,CLOUDS,VX,CXB,HALF,PX,PY,SIZE,HILLS,FO
     'L':"1.... 1.... 1.... 1.... 1.... 1.... 11111",'O':".111. 1...1 1...1 1...1 1...1 1...1 .111.",
     'T':"11111 ..1.. ..1.. ..1.. ..1.. ..1.. ..1..",'F':"11111 1.... 1.... 1111. 1.... 1.... 1....",
     'E':"11111 1.... 1.... 1111. 1.... 1.... 11111"}
+    F.update({'C':".1111 1.... 1.... 1.... 1.... 1.... .1111",'R':"1111. 1...1 1...1 1111. 1.1.. 1..1. 1...1",
+    'W':"1...1 1...1 1...1 1.1.1 1.1.1 11.11 1...1",'A':".111. 1...1 1...1 11111 1...1 1...1 1...1",
+    'K':"1...1 1..1. 1.1.. 11... 1.1.. 1..1. 1...1",'/':"....1 ....1 ...1. ..1.. .1... 1.... 1....",
+    '8':".111. 1...1 1...1 .111. 1...1 1...1 .111.",'7':"11111 ....1 ...1. ..1.. ..1.. ..1.. ..1.."})
     def layout(s,sc,gap):
         pts=set(); x=0
         for ch in s:
@@ -56,15 +60,15 @@ def render(W,H,S,HZ,TITLE,TS,TY,STARS,SUN,CLOUDS,VX,CXB,HALF,PX,PY,SIZE,HILLS,FO
             x+=6*sc
         return pts,x-sc
     rows=[]                                              # one (pixels, top) per title line, centred
-    for n,line in enumerate(TITLE):
-        p,w=layout(line,TS,9); ty=TY+n*round(TS*8.4)
-        rows.append(({(x+(W-w)//2,y+ty) for x,y in p},ty,(W-w)//2,w))
+    for line,sc,ty in TITLE:
+        p,w=layout(line,sc,3*sc)
+        rows.append(({(x+(W-w)//2,y+ty) for x,y in p},ty,(W-w)//2,w,sc))
     tp=set().union(*[q[0] for q in rows])
     # --- stars
     r=rng('stars')
     for _ in range(STARS):
         x,y=r.randrange(W),r.randrange(0,round(HZ*30/92))
-        if any(tx-3<x<tx+w+4 and ty-3<y<ty+7*TS+4 for _,ty,tx,w in rows): continue
+        if any(tx-3<x<tx+w+4 and ty-3<y<ty+7*sc+4 for _,ty,tx,w,sc in rows): continue
         px[x,y]=(255,255,230) if r.random()<.5 else (180,170,220)
     # --- sun
     cx,cy,R=SUN
@@ -175,13 +179,14 @@ def render(W,H,S,HZ,TITLE,TS,TY,STARS,SUN,CLOUDS,VX,CXB,HALF,PX,PY,SIZE,HILLS,FO
             if (x+a,y+b) not in zb: put(x+a,y+b,OUT)
     for (x,y),(z,c) in zb.items(): put(x,y,c)
     # --- title
-    for x,y in tp: put(x+2,y+2,(120,30,80))
+    for p,_,_,_,sc in rows:
+        for x,y in p: put(x+min(sc,2)-(sc<3),y+min(sc,2)-(sc<3),(120,30,80))
     for x,y in tp:
         for a in (-1,0,1):
             for b in (-1,0,1):
                 if (x+a,y+b) not in tp: put(x+a,y+b,(30,16,50))
-    for p,ty,_,_ in rows:
-        for x,y in p: px[x,y]=(255,236,120) if y-ty<TS*11/3 else (255,150,60)
+    for p,ty,_,_,sc in rows:
+        for x,y in p: px[x,y]=(255,244,214) if sc<3 else (255,236,120) if y-ty<sc*11/3 else (255,150,60)
     return im.resize((W*S,H*S),Image.NEAREST)
 
 if __name__=='__main__':

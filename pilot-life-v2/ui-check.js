@@ -144,8 +144,16 @@ async function titleChecks(ctx, size) {
     if (!t.startsWith(want)) bad(`${label}: key ${n} opened "${t}", not ${want}`);
     if (n === "5") {
       await page.click("#dlg [data-print=fast]");
-      const set = await page.evaluate(() => [JSON.parse(localStorage.getItem("pilotlife2.settings")).print, document.querySelector("#dlg [data-print=fast]").getAttribute("aria-pressed"), document.querySelector("#btnPrint").textContent]);
-      if (set.join() !== "fast,true,PRINT: FAST") bad(`${label}: SETTINGS PRINT FAST left ${set.join()}`);
+      const set = await page.evaluate(() => [JSON.parse(localStorage.getItem("pilotlife2.settings")).print, document.querySelector("#dlg [data-print=fast]").getAttribute("aria-pressed")]);
+      if (set.join() !== "fast,true") bad(`${label}: SETTINGS PRINT FAST left ${set.join()}`);
+      const sound = () => page.evaluate(() => [localStorage.getItem("pilotlife2.sound"), document.querySelector("#dlg [data-sound=on]").getAttribute("aria-pressed"), document.querySelector("#dlg [data-sound=off]").getAttribute("aria-pressed")].join());
+      if ((await sound()) !== ",false,true") bad(`${label}: sound is not off by default, SETTINGS shows ${await sound()}`);
+      await page.click("#dlg [data-sound=on]");
+      if ((await sound()) !== "true,true,false") bad(`${label}: SETTINGS SOUND ON left ${await sound()}`);
+      await page.click("#dlg [data-sound=off]");
+      if ((await sound()) !== "false,false,true") bad(`${label}: SETTINGS SOUND OFF left ${await sound()}`);
+      const top = await page.$$eval(".top button", (bs) => bs.map((b) => b.id).join());
+      if (top !== "btnGloss,btnMenu") bad(`${label}: the top bar holds ${top}, not only GLOSSARY and MENU`);
       await page.screenshot({ path: path.join(OUT, `title-settings-${size.name}.png`) });
     }
     await page.keyboard.press("Escape");
@@ -229,14 +237,6 @@ const CHECKS = {
   async "result-risk-miss"(page, label) {
     if (!/CLOSE CALL/.test(await page.textContent(".receipt"))) bad(`${label}: a risk that missed shows no CLOSE CALL stamp`);
     if (await page.$(".receipt .risk-hit")) bad(`${label}: a risk that missed still prints the risk line`);
-  },
-  async "card-risk"(page, label) {
-    const pressed = () => page.getAttribute("#btnSound", "aria-pressed");
-    if ((await pressed()) !== "false") bad(`${label}: sound is not off by default`);
-    await page.click("#btnSound");
-    if ((await pressed()) !== "true" || (await page.evaluate(() => localStorage.getItem("pilotlife2.sound"))) !== "true") bad(`${label}: the speaker button does not turn sound on and save it`);
-    await page.click("#btnSound");
-    if ((await pressed()) !== "false") bad(`${label}: the speaker button does not turn sound off again`);
   },
   async "result-check"(page, label) {
     if (await page.$("#hdr.shake")) bad(`${label}: a check pass or fail (CAREER reset) shakes the header like a big loss`);

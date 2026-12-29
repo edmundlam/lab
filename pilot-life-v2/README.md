@@ -1,6 +1,6 @@
-# Pilot Life 2
+# CREWTRAK/87: A Pilot Life
 
-Pilot Life 2 is a text game about an airline pilot's career. You pick a background and a home life, bid for rosters, and work through trips of event cards. Each choice trades rest, home, friends, file, morale and career against each other, and the run ends in one of several endings when you retire or burn out. Each airline base has its own cards and cast, and some bases are hidden.
+CREWTRAK/87: A Pilot Life is a text game about an airline pilot's career. The code calls it Pilot Life 2. You pick a background and a home life, bid for rosters, and work through trips of event cards. Each choice trades rest, home, friends, file, morale and career against each other, and the run ends in one of several endings when you retire or burn out. Each airline base has its own cards and cast, and some bases are hidden.
 
 ## Play it locally
 
