@@ -213,11 +213,11 @@
       fx(s, tr, refill);
       fx(s, tr, drain);
       fx(s, tr, { seniority: T.seniorityPerTrip });
-      fx(s, tr, { career: T.careerPerTrip + s.seniority * T.careerFromSeniority });
+      fx(s, tr, { career: U.careerGain(s.seniority, T) });
       const ended = settleOrEnd(s, tr);
       s.tripEnd = Object.fromEntries([...U.METERS, "seniority"].map((m) => [m, (m === "seniority" ? s.seniority : s.meters[m]) - before[m]]).filter(([, d]) => d));
       if (ended) return;
-      if (s.startAge + s.years >= T.retireAge) return end(s, "retired");
+      if (U.atRetireAge(s, T)) return end(s, "retired");
       if (s.meters.career >= 100 && s.trip > s.noCrossroadsThrough && content.ladder.moves.some((m) => m.from === s.level)) {
         s.phase = { kind: "crossroads", options: content.ladder.moves.filter((m) => (m.from === s.level || m.from === "*") && !m.failOnly).map((m) => m.id) };
         return;

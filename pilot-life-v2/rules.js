@@ -199,7 +199,14 @@
   /** First label in tuning.oddsLabels (highest `min` first) whose min the chance reaches. */
   const oddsLabel = (p, tuning) => { const { id, label } = tuning.oddsLabels.find((l) => p >= l.min); return { id, label }; };
 
-  const api = { signed, dotGlyph, COND, rangeOk, castFor, offeredBases, atBase, only, BASE_SLOTS, bidOdds, passOdds, oddsLabel, settle, dotsFor, ENDERS, CAUSES, BURNERS, LIFE, METER_MAX, BALANCE, METERS, RANGE_KEYS, COND_KEYS, FX_KEYS, NAME, clamp, perksActive, strongest, holds, routeAt, readsOut, neverHolds, lockedText, applyFx, plantOnce, scaleFx, previewOf, fillText, nameOf, SLOTS };
+  /** True once the run's age reaches retirement age, which retires it at trip end before any crossroads. */
+  const atRetireAge = (s, T) => s.startAge + s.years >= T.retireAge;
+  /** The seniority a run has after the next trip-end step, before any card changes it. */
+  const seniorityAfterTrip = (s, T) => clamp(s.seniority + T.seniorityPerTrip, 0, T.seniorityMax);
+  /** The CAREER a trip-end step adds at `seniority` (the value after that step's own seniority gain). */
+  const careerGain = (seniority, T) => T.careerPerTrip + seniority * T.careerFromSeniority;
+
+  const api = { atRetireAge, seniorityAfterTrip, careerGain, signed, dotGlyph, COND, rangeOk, castFor, offeredBases, atBase, only, BASE_SLOTS, bidOdds, passOdds, oddsLabel, settle, dotsFor, ENDERS, CAUSES, BURNERS, LIFE, METER_MAX, BALANCE, METERS, RANGE_KEYS, COND_KEYS, FX_KEYS, NAME, clamp, perksActive, strongest, holds, routeAt, readsOut, neverHolds, lockedText, applyFx, plantOnce, scaleFx, previewOf, fillText, nameOf, SLOTS };
   if (typeof module === "object" && module.exports) module.exports = api;
   else (globalThis.PL2 = globalThis.PL2 || {}).rules = api;
 })();

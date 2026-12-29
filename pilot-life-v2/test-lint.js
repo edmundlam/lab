@@ -174,6 +174,14 @@ test("a luck risk must raise a meter, and a bad risk still must lower one", () =
   assert.ok(withRisk({ fx: { morale: 5 } }).some((x) => /must move at least one header meter down/.test(x)));
 });
 
+test("a TODO left in text is a warning, not a problem", () => {
+  const c = makeFixture();
+  c.decks.air[1].text = "TODO write this card.";
+  assert.deepEqual(lintContent(c), []);
+  assert.match(lintWarnings(c).join("\n"), /card air_b: TODO left in text/);
+  assert.deepEqual(lintWarnings(makeFixture()).filter((w) => /TODO/.test(w)), []);
+});
+
 test("a risk with a stray key is caught, so a typo cannot turn a luck roll into a risk", () => {
   const c = makeFixture();
   c.decks.air[1].options[0].risk = { p: 0.3, fx: { morale: 5 }, out: "x", goood: true };
@@ -182,7 +190,7 @@ test("a risk with a stray key is caught, so a typo cannot turn a luck roll into 
 
 test("airline files leave their airline gate to assembly", () => {
   const real = require("./content/index.js").airlines;
-  assert.deepEqual(Object.keys(real), ["frousse", "lufthastig", "errways"]);
+  assert.deepEqual(Object.keys(real), require("./content/index.js").setup.bases.map((b) => b.id));
   assert.deepEqual(lintAirlines(real), []);
   const part = (c, deck = "air") => ({ base: { base: { id: "lufthastig" }, cast: [] }, work: { [deck]: [c] }, life: {} });
   const air = (when, extra) => lintAirlines({ lufthastig: part({ id: "x", beat: "air", when, ...extra }) });
@@ -213,4 +221,32 @@ test("lint rejects a plant into a card that is not special, and a default base t
   assert.ok(lintContent(h).some((x) => /default base frousse is hidden/.test(x)));
   h.setup.base = "nowhere";
   assert.ok(lintContent(h).some((x) => /default base nowhere is not a base/.test(x)));
+});
+
+test("a base's name in text that is not gated to that base is a lint problem, so cards use {airline} and {sister}", () => {
+  const named = (mutate) => { const c = makeFixture(); mutate(c); return lintContent(c).filter((x) => /Air Frousse/.test(x)); };
+  assert.match(named((c) => (c.decks.air[1].text = "Welcome to Air Frousse."))[0], /card air_b: names Air Frousse; use \{airline\} or \{sister\}, or gate it to frousse/);
+  assert.match(named((c) => (c.decks.air[1].options[0].out = "Air Frousse pays late."))[0], /card air_b/);
+  assert.match(named((c) => (c.cast[2].blurb = "Has flown for Air Frousse forever."))[0], /cast chief_roux: names Air Frousse/);
+  assert.match(named((c) => (c.endings[0].verdict = "Air Frousse remembers."))[0], /endings: names Air Frousse/);
+  assert.deepEqual(named((c) => { c.decks.air[1].text = "Welcome to Air Frousse."; c.decks.air[1].when = { base: ["frousse"] }; }), []);
+  assert.deepEqual(named((c) => (c.decks.air[1].text = "Welcome to {airline}.")), []);
+  assert.match(named((c) => (c.decks.air[1].title = "WELCOME TO AIR FROUSSE"))[0], /card air_b: names Air Frousse/);
+  assert.match(lintContent((() => { const c = makeFixture(); c.decks.air[1].text = "Fly Transavachi."; return c; })()).join("\n"), /card air_b: names Transavachi; use/);
+  const gatedSister = makeFixture();
+  Object.assign(gatedSister.decks.air[1], { text: "Fly Transavachi.", when: { base: ["frousse"] } });
+  assert.deepEqual(lintContent(gatedSister), []);
+  const cast = makeFixture();
+  Object.assign(cast.cast[2], { bases: ["frousse"], blurb: "Has flown for Air Frousse forever." });
+  assert.deepEqual(lintContent(cast).filter((x) => /names /.test(x)), []);
+  const two = makeFixture();
+  two.setup.bases.push({ ...two.setup.bases[0], id: "other", name: "Other Air", sister: "Other Lite", hidden: true });
+  two.setup.bases[1].blurb = "A rival of Air Frousse.";
+  assert.match(lintContent(two).join("\n"), /setup\.bases other: names Air Frousse/);
+});
+
+test("the real content names no base in text that is not gated to it, hidden bases included", () => {
+  const real = require("./content/index.js");
+  assert.ok(real.setup.bases.some((b) => b.hidden));
+  assert.deepEqual(lintContent(real).filter((x) => /names /.test(x)), []);
 });

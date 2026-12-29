@@ -915,3 +915,13 @@ test("every trip-strip label has a glossary entry, so each label explains itself
     for (const label of Object.values(labels)) assert.ok(G.labelKey(label), `${route} label ${label} has no glossary entry`);
 });
 
+test("every ?v= cache-buster in index.html is the same value", () => {
+  const html = fs.readFileSync(path.join(__dirname, "index.html"), "utf8");
+  assert.equal(new Set(Array.from(html.matchAll(/\?v=(\w+)/g), (m) => m[1])).size, 1, "index.html has more than one ?v= value");
+});
+
+test("no pilot-life-v2 .js file passes 1000 lines", () => {
+  const jsFiles = (dir) => fs.readdirSync(dir, { withFileTypes: true }).flatMap((d) => (d.isDirectory() ? jsFiles(path.join(dir, d.name)) : d.name.endsWith(".js") ? [path.join(dir, d.name)] : []));
+  const over = jsFiles(__dirname).map((f) => [path.relative(__dirname, f), fs.readFileSync(f, "utf8").split("\n").length - 1]).filter(([, n]) => n > 1000);
+  assert.deepEqual(over, [], "split these files before they pass the cap");
+});

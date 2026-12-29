@@ -364,6 +364,11 @@ async function main() {
   const ctx = await browser.newContext({ viewport: SIZES[0] }), page = await ctx.newPage();
   await page.addInitScript(() => localStorage.getItem("pilotlife2.settings") || localStorage.setItem("pilotlife2.settings", JSON.stringify({ print: "off" })));
   await page.goto(URL0 + "?seed=playthrough&abs=2");
+  if (await page.$("#debug")) bad("the debug panel shows without ?debug=1");
+  await page.goto(URL0 + "?seed=debugcheck&debug=1");
+  const debugRows = await page.$$eval("#debug li", (li) => li.length);
+  if (debugRows !== CONTENT.ladder.moves.filter((m) => !m.failOnly && !m.stay).length) bad(`the ?debug=1 panel lists ${debugRows} crossroads moves`);
+  await page.goto(URL0 + "?seed=playthrough&abs=2");
   await playToEnd(page);
   if (!(await page.$(".pass"))) bad("playthrough did not reach the end screen");
   else {

@@ -304,6 +304,29 @@
     for (const [what, list] of named) for (const x of list) { slotsIn(x.name, `${what} ${x.id}.name`); slotsIn(x.blurb, `${what} ${x.id}.blurb`); }
   }
 
+  /** A base's name or sister name, in any case, belongs in text only where the text is gated to that base (`when.base` on a card, `bases` on a cast member, the base's own entry); everywhere else the text says {airline} or {sister}. */
+  function checkBaseNames({ content, cards, bad }) {
+    const strings = (x) => (typeof x === "string" ? [x] : x && typeof x === "object" ? Object.values(x).flatMap(strings) : []);
+    const scan = (where, x, gate) => {
+      const texts = strings(x).map((t) => t.toLowerCase());
+      for (const b of content.setup.bases) if (!asList(gate).includes(b.id)) for (const n of [b.name, b.sister]) if (texts.some((t) => t.includes(n.toLowerCase()))) bad(where, `names ${n}; use {airline} or {sister}, or gate it to ${b.id}`);
+    };
+    for (const { c } of cards) scan(`card ${c.id}`, c, c.when && c.when.base);
+    for (const m of content.cast) scan(`cast ${m.id}`, m, m.bases);
+    for (const k of ["ladder", "lines", "endings"]) scan(k, content[k]);
+    for (const b of content.setup.bases) scan(`setup.bases ${b.id}`, b, [b.id]);
+    scan("setup", { ...content.setup, bases: [] });
+  }
+
+  /** A TODO left in any text is a warning: the new-base.js stubs are full of them, and they must not ship. */
+  function checkTodo({ content, cards, warn }) {
+    const strings = (x) => (typeof x === "string" ? [x] : x && typeof x === "object" ? Object.values(x).flatMap(strings) : []);
+    const scan = (where, x) => { if (strings(x).some((t) => /\bTODO\b/.test(t))) warn(where, "TODO left in text"); };
+    for (const { c } of cards) scan(`card ${c.id}`, c);
+    for (const m of content.cast) scan(`cast ${m.id}`, m);
+    for (const k of ["ladder", "lines", "endings", "setup"]) scan(k, content[k]);
+  }
+
   /** `hasArt(path)`, when given, says whether an art file exists relative to pilot-life-v2/; without it the art is not checked. */
   function lintAll(content, { hasArt } = {}) {
     const problems = [], warnings = [];
@@ -317,7 +340,7 @@
       levelIds: content.ladder.levels.map((l) => l.id), baseIds: content.setup.bases.map((b) => b.id), roles: [...new Set(content.cast.map((c) => c.role))], cardIds: new Set(cards.map((x) => x.c.id)), specialIds: new Set(content.decks.special.map((c) => c.id)),
     };
     Object.assign(ctx, languageChecks(ctx));
-    for (const pass of [checkIds, checkBanned, checkCards, checkLadder, checkSetup, checkCast, checkArt, checkCoverage, checkEndings, checkLines, checkSlots]) pass(ctx);
+    for (const pass of [checkIds, checkBanned, checkCards, checkLadder, checkSetup, checkCast, checkArt, checkCoverage, checkEndings, checkLines, checkSlots, checkBaseNames, checkTodo]) pass(ctx);
     return { problems, warnings };
   }
   const lintContent = (content, opts) => lintAll(content, opts).problems;

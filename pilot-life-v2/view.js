@@ -79,6 +79,18 @@
     return texts[R.cyrb53(`${s.seed}:${s.level}:${s.trip}`) % texts.length];
   }
 
+  /** For `?debug=1`: each level move a crossroads can offer, with whether the trip end now ahead would offer it and, when not, the first reason (`why`).
+   *  It projects what engine.js endTrip checks (CAREER after the trip-end gain, and the trip number after it advances), assuming the last card changes nothing. */
+  function crossroadsStatus(content, s) {
+    const T = content.tuning, career = Math.min(100, Math.round(s.meters.career + U.careerGain(U.seniorityAfterTrip(s, T), T)));
+    return content.ladder.moves.filter((m) => !m.failOnly && !m.stay).map((m) => {
+      const why = U.atRetireAge({ ...s, years: s.years + T.yearsPerTrip }, T) ? "retires at trip end" : m.from !== s.level ? `you are at level ${s.level}, it needs ${m.from}`
+        : career < 100 ? `CAREER ${career} of 100 at trip end`
+        : s.trip + 1 <= s.noCrossroadsThrough ? `skipped until trip ${s.noCrossroadsThrough + 1}` : "";
+      return { id: m.id, from: m.from, to: m.to, met: !why, why };
+    });
+  }
+
   const visibleRoutes = (content, s) => content.ladder.routes.filter((r) => U.holds(s, r.when));
   const openPriorities = (content, s) => content.ladder.priorities.filter((p) => !s.out[p.id]);
 
@@ -181,7 +193,7 @@
     return { header, outcome: s.outcome.slice(), ...(s.risk ? { risk: s.risk } : {}), ...(s.careerReset ? { careerReset: true } : {}), beats: s.beats.slice(), beatOf: s.beatOf.slice(), tripEnd: s.tripEnd, ...(headerBefore ? { headerBefore } : {}), ...(perkFlips.length ? { perkFlips } : {}), beatLabels, screen, actions: legalActions(content, s) };
   }
 
-  const api = { BEATS, art, special, index, current, optionFx, riskFx, recordPoints, checkOdds, visible, visibleRoutes, openPriorities, legalActions, getView };
+  const api = { BEATS, art, special, index, current, optionFx, riskFx, recordPoints, checkOdds, crossroadsStatus, visible, visibleRoutes, openPriorities, legalActions, getView };
   if (typeof module === "object" && module.exports) module.exports = api;
   else (globalThis.PL2 = globalThis.PL2 || {}).view = api;
 })();
