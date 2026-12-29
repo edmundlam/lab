@@ -424,9 +424,9 @@
       { label: "ABOUT", run: aboutDialog, dialog: true },
     ];
     return [
-      h("picture", { class: "cover" }, h("source", { media: "(min-width:641px)", srcset: "art/pilot-life-og-1200x630.png", width: 1200, height: 630 }),
-        h("img", { src: "art/pilot-life-square-1080.png", width: 1080, height: 1080, alt: "Pixel art: a small jet climbing away over a runway toward a setting sun, under the title PILOT LIFE" })),
-      h("h1", { class: "scr", id: "ttl", tabindex: "-1" }, h("span", { class: "sr", text: "Pilot Life 2: " }), "FIFTEEN TRIPS"),
+      h("picture", { class: "cover" }, h("source", { media: "(min-width:641px)", srcset: "art/crewtrak-og-1200x630.png", width: 1200, height: 630 }),
+        h("img", { src: "art/crewtrak-square-1080.png", width: 1080, height: 1080, alt: "Pixel art: a small jet climbing away over a runway toward a setting sun, under the title CREWTRAK/87: A PILOT LIFE" })),
+      h("h1", { class: "sr", id: "ttl", tabindex: "-1", text: "CREWTRAK/87: A Pilot Life" }),
       G.book.careers ? h("p", { class: "stats", text: `BEST ${best} · ENDINGS ${EN.distinctEndings(G.book)} OF ${P.CONTENT.endings.length} · CAREERS ${G.book.careers}` }) : null,
       crewingNote(),
       h("div", { class: "opts menu" }, menu.map(({ label, run, dialog }, i) => h("button", { class: "opt", type: "button", "data-i": i, onclick: run, "aria-haspopup": dialog && "dialog" },
@@ -442,7 +442,7 @@
       h("p", { class: "sub", text: "PRINT sets how fast result slips print. OFF shows each slip at once. The PRINT button in the top bar changes it too." }));
   }
   function aboutDialog() {
-    showDialog("ABOUT", h("p", { text: "Pilot Life 2: Fifteen Trips. A game by Edmund Lam." }),
+    showDialog("ABOUT", h("p", { text: "CREWTRAK/87: A Pilot Life. A game by Edmund Lam." }),
       h("p", {}, h("a", { href: "https://edmundlam.github.io/", text: "edmundlam.github.io" }), " · ", h("a", { href: "https://edmundlam.github.io/lab/", text: "More from the lab" })),
       h("p", { class: "dim", text: `Version ${VER}` }));
   }

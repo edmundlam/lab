@@ -4,7 +4,7 @@ These are small things I build to tinker with. Each one runs in the browser.
 
 ## Games
 
-- [Pilot Life 2](pilot-life-v2/) is a text game about an airline pilot's career. You bid for rosters and play trips of event cards, and each choice costs you rest, home life or career.
+- [CREWTRAK/87: A Pilot Life](pilot-life-v2/) is a text game about an airline pilot's career. You bid for rosters and play trips of event cards, and each choice costs you rest, home life or career.
 - [Pilot Life](pilot-life/) is the first version. You play a first officer at a fictional French airline and try to reach retirement at 65 with your home life intact.
 
 ## Practice tools
