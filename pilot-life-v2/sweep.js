@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 "use strict";
 /* Pilot Life v2 invariant sweep: plays n random-policy runs in every mode at every base, hidden bases included, and fails on a crash, a run that never reaches an ending, or a stat out of range.
-   node pilot-life-v2/sweep.js [--n 300]   gates.sh runs n=300; pl-ship runs n=2000. Each run is sim.js's runOne with the seed sim.js itself would use for `--seed sweep-<base>-<mode>`, so every failure line ends in the `sim.js --trace` command that replays it. */
+   node pilot-life-v2/sweep.js [--n 300]   gates.sh runs n=300; `gates.sh --long` runs n=2000. Each run is sim.js's runOne with the seed sim.js itself would use for `--seed sweep-<base>-<mode>`, so every failure line ends in the `sim.js --trace` command that replays it. */
 const { createEngine } = require("./engine.js");
 const U = require("./rules.js");
 const { POLICIES, runOne: runOneRun } = require("./sim.js");
