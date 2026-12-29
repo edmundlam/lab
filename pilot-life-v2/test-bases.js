@@ -5,7 +5,7 @@ const assert = require("node:assert/strict");
 const { createEngine } = require("./engine.js");
 const U = require("./rules.js");
 const { lintContent } = require("./lint.js");
-const { bandsFor } = require("./sim.js");
+const { bandsFor, simulate, POLICIES } = require("./sim.js");
 const { makeFixture, card, o } = require("./test-fixture.js");
 
 const PLACES = Object.fromEntries(U.BASE_SLOTS.map((k) => [k, k]));
@@ -106,8 +106,7 @@ test("a hidden base is not offered in the airline picker, but a run at it still 
   const sc = createEngine(c), v = sc.getView(sc.newGame("s", { base: "nordic" })).screen;
   assert.deepEqual(v.base.bases.map((b) => b.id), ["frousse", "third"]);
   assert.equal(sc.newGame("s", { base: "nordic" }).base, "nordic");
-  const r = require("./sim.js").simulate(c, sc, require("./sim.js").POLICIES.balanced || Object.values(require("./sim.js").POLICIES)[0], 2, "h", { base: "nordic" });
-  assert.ok(r.length === 2 || r.length > 0, "sim at a hidden base runs");
+  assert.equal(simulate(c, sc, POLICIES.random, 2, "h", { base: "nordic" }).length, 2, "sim at a hidden base runs");
 });
 
 test("sim bands: a base's own overrides win over the mode's, then the global bands", () => {
