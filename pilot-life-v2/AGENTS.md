@@ -17,7 +17,7 @@ The full gates run these two steps in order and stop at the first failure:
 1. `node pilot-life-v2/lint.js`
 2. `node --test` on every `pilot-life-v2/test*.js` except `test-balance*.js`
 
-Then they run the three slow steps at the same time. It prefixes each output line with the step's name in brackets, and prints each step's time:
+Then they run the three slow steps at the same time, prefix each output line with the step's name in brackets, and print each step's time:
 
 3. `node --test pilot-life-v2/test-balance.js`, the balance gate: it runs `checkParallel` (`sim.js` `check` on worker threads) at n=300 in both modes, so `gates.sh` does not call `sim.js --check` again.
 4. `node pilot-life-v2/ui-check.js --out <temp dir>`, which needs Playwright (see the header of `ui-check.js`)
