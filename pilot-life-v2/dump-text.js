@@ -16,7 +16,7 @@ function walk(v, path, s) {
 const roles = [...new Set(content.cast.map((c) => c.role))];
 for (const { id: base } of content.setup.bases) for (const pick of ["first", "last"]) {
   const s = E.newGame("dump", { base });
-  s.cast = Object.fromEntries(roles.map((r) => { const m = content.cast.filter((c) => c.role === r); return [r, (pick === "first" ? m[0] : m[m.length - 1]).id]; }));
+  s.cast = Object.fromEntries(roles.map((r) => { const m = content.cast.filter((c) => c.role === r && (!c.bases || c.bases.includes(base))); return [r, (pick === "first" ? m[0] : m[m.length - 1]).id]; }));
   s.roster = { route: "short", priority: "rest", granted: true };
   for (const [k, v] of Object.entries(content)) if (k !== "tuning" && k !== "v") walk(v, `${base}:${pick}:${k}`, s);
 }
