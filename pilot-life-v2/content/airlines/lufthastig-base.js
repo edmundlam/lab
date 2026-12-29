@@ -4,7 +4,7 @@
     base: { id: "lufthastig", name: "Lufthastig", sister: "Euroflings", region: "EU",
       enRouteCity: "Stuttgart", medicalDiversion: "Hannover", wineAlternate: "Baden-Baden", stormCity: "Hamburg", marinaCity: "Kiel", sunnyTurn: "Palma", drabNightstop: "Paderborn", mealLegOrigin: "Münster",
       capital: "Berlin", demonym: "German", memoGreeting: "Liebe Kolleginnen und Kollegen",
-      names: { cpt_lindqvist: "Kpt. Lindner", cpt_okafor: "Kpt. Obermaier", fo_kev: "Kai", pur_bernadette: "Annegret", crw_gerald: "Gerhard in Crewing", exm_hollis: "Dr. Hollmann", frd_delphine: "Dörte", prt_camille: "Sabine" },
+      names: { cpt_lindqvist: "Kpt. Lindner", cpt_okafor: "Kpt. Obermaier", cpt_brandt: "Kpt. Brandt", fo_kev: "Kai", pur_bernadette: "Annegret", crw_gerald: "Gerhard in Crewing", exm_hollis: "Dr. Hollmann", frd_delphine: "Dörte", prt_camille: "Sabine" },
       blurb: "The German flag carrier. The name means hasty, and the roster is published with great thoroughness and no apparent hurry." },
     cast: [
       { id: "cpt_vogel", role: "captain", name: "Kpt. Vogel", levels: ["sister", "short", "long"], regard: 0,

@@ -13,7 +13,7 @@
             out: "{crewing.name} says the standby is a standby. At 13:40 it is released, and you are twenty minutes late to a table you are now expected to enjoy." }
         ] },
       { id: "home_de_dienstplan", beat: "home", title: "FOR THE MINUTES", cast: "friend", burner: "friends", when: { flags: ["de_pv"] }, abs: 1, cooldown: 99,
-        text: "{friend.name} sits on the Personalvertretung and has taken your app to the table. The new Dienstplan rule moves report times for the whole fleet, and the tariff says the Personalvertretung must agree first. It has been announced, not agreed. She would like a pilot's reaction \"for the minutes\".",
+        text: "{friend.name} sits on the Personalvertretung and has taken your app to the table. The new Dienstplan rule moves report times for the whole fleet, and the collective agreement says the Personalvertretung must agree first. It has been announced, not agreed. She would like a pilot's reaction \"for the minutes\".",
         options: [
           { label: "Give her a quote", fx: { friends: 5, file: -3, morale: 2, flag: ["union"] },
             out: "Your sentence goes into the minutes between the biscuits and the roster. It is the most complete one on the page." },

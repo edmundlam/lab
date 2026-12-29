@@ -83,7 +83,7 @@
         text: "Capt. Pemberton has written the apology for the weather before the weather has arrived, and would like the crew to hear it before it goes on the PA. It is two minutes long. There is a paragraph for the tailwind.",
         options: [
           { label: "Offer a note on the wording", fx: { friends: 4, morale: 2, rest: -2 },
-            out: "Pemberton thanks you and adds a sentence in which he is sorry for the note as well. It is, you agree, much improved." },
+            out: "Pemberton thanks you and adds a sentence apologising for the note as well. It is, you agree, much improved." },
           { label: "Say the passengers will not mind", fx: { rest: 2, friends: -2, morale: -1 },
             out: "Pemberton is very sorry to hear that, and apologises for it on the PA, twice, to be on the safe side." }
         ] }
