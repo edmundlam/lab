@@ -26,6 +26,8 @@
   /** Cast members of `role` who can appear at `level` in the airline `base`. An entry without `levels` or `bases` fits any. */
   const castFor = (content, role, level, base) => content.cast.filter((c) => c.role === role && (!c.levels || c.levels.includes(level)) && (!c.bases || c.bases.includes(base)));
 
+  /** The bases a player may pick: every base not marked `hidden` (content that ships before its airline is offered). */
+  const offeredBases = (content) => content.setup.bases.filter((b) => !b.hidden);
   /** The fixed facts of the airline `id` that conditions read: `{ base, region }`. */
   const atBase = (content, id) => ({ base: id, region: content.setup.bases.find((b) => b.id === id).region });
   /** `cond` cut down to `keys`, so a state that carries only those keys can test it. */
@@ -197,7 +199,7 @@
   /** First label in tuning.oddsLabels (highest `min` first) whose min the chance reaches. */
   const oddsLabel = (p, tuning) => { const { id, label } = tuning.oddsLabels.find((l) => p >= l.min); return { id, label }; };
 
-  const api = { signed, dotGlyph, COND, rangeOk, castFor, atBase, only, BASE_SLOTS, bidOdds, passOdds, oddsLabel, settle, dotsFor, ENDERS, CAUSES, BURNERS, LIFE, METER_MAX, BALANCE, METERS, RANGE_KEYS, COND_KEYS, FX_KEYS, NAME, clamp, perksActive, strongest, holds, routeAt, readsOut, neverHolds, lockedText, applyFx, plantOnce, scaleFx, previewOf, fillText, nameOf, SLOTS };
+  const api = { signed, dotGlyph, COND, rangeOk, castFor, offeredBases, atBase, only, BASE_SLOTS, bidOdds, passOdds, oddsLabel, settle, dotsFor, ENDERS, CAUSES, BURNERS, LIFE, METER_MAX, BALANCE, METERS, RANGE_KEYS, COND_KEYS, FX_KEYS, NAME, clamp, perksActive, strongest, holds, routeAt, readsOut, neverHolds, lockedText, applyFx, plantOnce, scaleFx, previewOf, fillText, nameOf, SLOTS };
   if (typeof module === "object" && module.exports) module.exports = api;
   else (globalThis.PL2 = globalThis.PL2 || {}).rules = api;
 })();

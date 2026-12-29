@@ -5,7 +5,7 @@ const assert = require("node:assert/strict");
 const { createEngine } = require("./engine.js");
 const U = require("./rules.js");
 const { lintContent } = require("./lint.js");
-const { bandsFor } = require("./sim.js");
+const { bandsFor, simulate, POLICIES } = require("./sim.js");
 const { makeFixture, card, o } = require("./test-fixture.js");
 
 const PLACES = Object.fromEntries(U.BASE_SLOTS.map((k) => [k, k]));
@@ -97,6 +97,18 @@ test("the setup screen offers an airline picker only when more than one base exi
   assert.deepEqual(sc.base, { bases: [{ id: "frousse", name: "Air Frousse" }, { id: "nordic", name: "Nordair" }], current: "nordic" });
 });
 
+test("a hidden base is not offered in the airline picker, but a run at it still plays", () => {
+  const c = withBases();
+  c.setup.bases[1].hidden = true;
+  const e = createEngine(c);
+  assert.equal(e.getView(e.newGame("s")).screen.base, undefined, "one visible base: no picker");
+  c.setup.bases.push({ ...structuredClone(BASES[0]), id: "third", name: "Third" });
+  const sc = createEngine(c), v = sc.getView(sc.newGame("s", { base: "nordic" })).screen;
+  assert.deepEqual(v.base.bases.map((b) => b.id), ["frousse", "third"]);
+  assert.equal(sc.newGame("s", { base: "nordic" }).base, "nordic");
+  assert.equal(simulate(c, sc, POLICIES.random, 2, "h", { base: "nordic" }).length, 2, "sim at a hidden base runs");
+});
+
 test("sim bands: a base's own overrides win over the mode's, then the global bands", () => {
   const T = { balance: { a: 1, b: 2, byMode: { full: { b: 3 } }, byBase: { nordic: { a: 9 }, nordicfull: {} } } };
   assert.deepEqual(bandsFor(T, "highlights", "frousse"), { a: 1, b: 2, byMode: T.balance.byMode, byBase: T.balance.byBase });
@@ -157,4 +169,10 @@ test("lint checks a region-gated card's cast only at the bases in that region", 
   c.cast = c.cast.filter((m) => m.id !== "cpt_fr");
   c.decks.air.push(card("air_us_cast", "air", { cast: "captain", when: { region: ["US"] } }));
   assert.deepEqual(lintContent(c).filter((p) => /air_us_cast/.test(p)), []);
+});
+
+test("only frousse is offered to players until the other airlines are unhidden on purpose", () => {
+  const content = require("./content/index.js");
+  assert.deepEqual(U.offeredBases(content).map((b) => b.id), ["frousse"]);
+  assert.deepEqual(content.setup.bases.map((b) => b.id), ["frousse", "lufthastig", "errways"]);
 });

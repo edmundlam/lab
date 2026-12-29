@@ -80,7 +80,7 @@
   }
 
   /** Builds the condition and option checks that the other passes share. */
-  function languageChecks({ content, levelIds, roles, cardIds, bad }) {
+  function languageChecks({ content, levelIds, roles, cardIds, specialIds, bad }) {
     const ref = {
       level: levelIds, route: content.ladder.routes.map((r) => r.id), role: roles,
       base: content.setup.bases.map((b) => b.id), region: [...new Set(content.setup.bases.map((b) => b.region))], background: content.setup.backgrounds.map((b) => b.id), homeSetup: content.setup.homeSetups.map((h) => h.id),
@@ -100,7 +100,8 @@
         if (k === "regard") for (const r of Object.keys(v)) roles.includes(r) || bad(where, `unknown role ${r}`);
         if ((k === "endTrip" || k === "retire") && v !== true) bad(where, `${k} must be true`);
         if (k === "plant") {
-          cardIds.has(v.card) || bad(where, `plant.card ${v.card} does not exist`);
+          if (!cardIds.has(v.card)) bad(where, `plant.card ${v.card} does not exist`);
+          else if (!specialIds.has(v.card)) bad(where, `plant.card ${v.card} is not a special card; a planted card fills the next free slot of any beat, so gate a home or deck card with a flag instead`);
           U.rangeOk(v.in) || bad(where, "plant.in must be [min,max] with min <= max");
         }
       }
@@ -198,6 +199,9 @@
       const p = (content.setup.prompts || {})[step];
       if (!(p && p.title && p.text)) bad("setup.prompts", `missing title and text for ${step}`);
     }
+    const def = content.setup.bases.find((b) => b.id === content.setup.base);
+    if (!def) bad("setup", `default base ${content.setup.base} is not a base`);
+    else if (def.hidden) bad("setup", `default base ${content.setup.base} is hidden`);
     for (const b of content.setup.bases) for (const k of ["region", ...U.BASE_SLOTS]) if (!(typeof b[k] === "string" && b[k].trim())) bad(`setup base ${b.id}`, `needs ${k}`);
     for (const e of [...content.setup.backgrounds, ...content.setup.homeSetups]) {
       for (const m of Object.keys(e.start || {})) U.METERS.includes(m) || bad(`setup ${e.id}`, `unknown meter ${m}`);
@@ -205,10 +209,12 @@
     }
   }
 
-  /** Every cast member has a portrait and every card prop has its file. Skipped without `hasArt`, e.g. in the browser. */
+  /** Every cast member has a portrait and every card prop has its file. Skipped without `hasArt`, e.g. in the browser. Cast who appear only at hidden bases need no portrait yet. */
   function checkArt({ content, cards, bad, hasArt }) {
     if (!hasArt) return;
-    for (const m of content.cast) if (!hasArt(V.art.face(m.id))) bad(`cast ${m.id}`, `no portrait ${V.art.face(m.id)}`);
+    const hiddenIds = new Set(content.setup.bases.filter((b) => b.hidden).map((b) => b.id));
+    const onlyHidden = (m) => Boolean(m.bases && m.bases.length && m.bases.every((b) => hiddenIds.has(b)));
+    for (const m of content.cast) if (!onlyHidden(m) && !hasArt(V.art.face(m.id))) bad(`cast ${m.id}`, `no portrait ${V.art.face(m.id)}`);
     for (const { c } of cards) if (c.prop !== undefined && !hasArt(V.art.prop(c.prop))) bad(`card ${c.id}`, `no prop ${V.art.prop(c.prop)}`);
   }
 
@@ -308,7 +314,7 @@
     const cards = [...BEATS.flatMap((b) => content.decks[b].map((c) => ({ c, deck: b }))), ...content.decks.special.map((c) => ({ c, deck: c.beat }))];
     const ctx = {
       content, T: content.tuning, bad, warn, hasArt, cards, ladder: content.ladder, special: V.special(content),
-      levelIds: content.ladder.levels.map((l) => l.id), baseIds: content.setup.bases.map((b) => b.id), roles: [...new Set(content.cast.map((c) => c.role))], cardIds: new Set(cards.map((x) => x.c.id)),
+      levelIds: content.ladder.levels.map((l) => l.id), baseIds: content.setup.bases.map((b) => b.id), roles: [...new Set(content.cast.map((c) => c.role))], cardIds: new Set(cards.map((x) => x.c.id)), specialIds: new Set(content.decks.special.map((c) => c.id)),
     };
     Object.assign(ctx, languageChecks(ctx));
     for (const pass of [checkIds, checkBanned, checkCards, checkLadder, checkSetup, checkCast, checkArt, checkCoverage, checkEndings, checkLines, checkSlots]) pass(ctx);
@@ -317,7 +323,32 @@
   const lintContent = (content, opts) => lintAll(content, opts).problems;
   const lintWarnings = (content, opts) => lintAll(content, opts).warnings;
 
-  const api = { lintContent, lintWarnings };
+  /** `airlines` is { id: { base, work, life } }, the parts content/index.js assembles (CONTENT.airlines). The files must not name their airline: assembly adds when.base and bases. */
+  function lintAirlines(airlines) {
+    const problems = [];
+    const bad = (where, msg) => problems.push(`${where}: ${msg}`);
+    const DECKS = { work: ["assignment", "air", "ground", "return"], life: ["home", "special"] }, SPECIAL = ["check", "callback", "out", "skeleton"];
+    for (const [id, { base, work, life }] of Object.entries(airlines)) {
+      const file = (kind) => `airlines/${id}-${kind}.js`;
+      if (base.base.id !== id) bad(file("base"), `base id is ${base.base.id}, expected ${id}`);
+      for (const m of base.cast) if (m.bases !== undefined) bad(file("base"), `cast ${m.id} must not set bases; assembly adds ["${id}"]`);
+      for (const [kind, part] of [["work", work], ["life", life]]) {
+        for (const k of Object.keys(part)) if (!DECKS[kind].includes(k)) bad(file(kind), `unknown deck ${k}; use ${DECKS[kind].join(", ")}`);
+        for (const deck of DECKS[kind]) for (const c of part[deck] || []) {
+          if (c.when && c.when.base !== undefined) bad(file(kind), `card ${c.id} must not set when.base; assembly adds ["${id}"]`);
+          if (!(deck === "special" ? SPECIAL.includes(c.beat) : c.beat === deck)) bad(file(kind), `card ${c.id} has beat ${c.beat} but sits in ${deck}`);
+        }
+      }
+    }
+    return problems;
+  }
+
+  /** `html` must load the three files of every airline in `ids`, since the browser has no require. */
+  function lintScripts(html, ids) {
+    return ids.flatMap((id) => ["base", "work", "life"].filter((k) => !html.includes(`src="content/airlines/${id}-${k}.js`)).map((k) => `index.html: no script tag for airlines/${id}-${k}.js`));
+  }
+
+  const api = { lintContent, lintWarnings, lintAirlines, lintScripts };
   if (node) {
     const fs = require("fs"), path = require("path");
     api.hasArtOnDisk = (p) => fs.existsSync(path.join(__dirname, p));
@@ -326,7 +357,9 @@
   else (globalThis.PL2 = globalThis.PL2 || {}).lint = api;
 
   if (node && require.main === module) {
-    const { problems, warnings } = lintAll(require("./content/index.js"), { hasArt: api.hasArtOnDisk });
+    const content = require("./content/index.js");
+    const { problems, warnings } = lintAll(content, { hasArt: api.hasArtOnDisk });
+    problems.push(...lintAirlines(content.airlines), ...lintScripts(require("fs").readFileSync(require("path").join(__dirname, "index.html"), "utf8"), Object.keys(content.airlines)));
     warnings.forEach((w) => console.log("warning: " + w));
     console.log(problems.length ? problems.join("\n") : "lint: ok");
     process.exitCode = problems.length ? 1 : 0;

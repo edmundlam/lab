@@ -44,8 +44,8 @@
   const parseAbs = (x) => (ABS.levels.some((l) => String(l.id) === String(x)) ? Number(x) : null);
   // An old save has no mode and plays as the default; an unknown one does too, like an unknown absurdity.
   const parseMode = (x) => (typeof x === "string" && Object.hasOwn(MODES, x) ? x : MODE0);
-  // An old link or save has no base and plays at the default airline; an unknown one does too.
-  const parseBase = (x) => (P.CONTENT.setup.bases.some((b) => b.id === x) ? x : BASE0);
+  // An old link or save has no base and plays at the default airline; an unknown or hidden one (content shipped, airline not yet offered) does too.
+  const parseBase = (x) => (P.rules.offeredBases(P.CONTENT).some((b) => b.id === x) ? x : BASE0);
   /** The run options a link or save names, each defaulted when it is missing or unknown. */
   const parseOpts = ({ absurdity, mode, base }) => ({ absurdity: parseAbs(absurdity) || ABS.default, mode: parseMode(mode), base: parseBase(base) });
   const runOpts = () => ({ absurdity: G.abs, mode: G.mode, base: G.base });
