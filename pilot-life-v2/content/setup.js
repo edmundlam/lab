@@ -55,7 +55,7 @@
 
     // The run's base id (state.base) and the bases on offer; the first build ships Air Frousse only.
     base: "frousse",
-    bases: [{ id: "frousse", name: "Air Frousse", sister: "Transavachi",
+    bases: [{ id: "frousse", name: "Air Frousse", sister: "Transavachi", region: "EU",
       blurb: "The French flag carrier. The name means fright, and the staff handbook does not argue." }]
   };
 

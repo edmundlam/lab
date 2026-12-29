@@ -16,3 +16,9 @@ Branch `pl2-multi-airline-engine`. Proof of invisibility: tests, lint, `sim.js -
 - `sim.js`: `--base <id>`; `check(content, { base })`; bands `{...balance, ...byMode[mode], ...byBase[base]}`, and `byBase` is absent today so Air Frousse keeps its bands. Runs play `newGame(..., { base })`.
 - Endorsements untouched (global).
 - Step 7 lever: `find-french.js` lists French-specific references in the decks, lines, endings and ladder; each becomes a slot filled from `setup.bases[i]`. `dump-text.js` diff proves Air Frousse text is unchanged.
+
+## Scope addition: regions
+- `setup.bases[i].region` (string; Air Frousse "EU"). `newGame` copies it to `state.region`.
+- `COND.region` (fixed, like `base`): `when: { region: [...] }` holds when `state.region` is listed. Ungated cards stay universal.
+- Lint: every base has a non-empty region; every `when.region` names a region some base has (`ref.region` is derived from `setup.bases`); deck coverage runs per base with that base's region.
+- sim `check` skips endings and cards gated away from the base being simulated, by base or region.

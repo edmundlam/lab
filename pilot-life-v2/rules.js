@@ -64,6 +64,7 @@
     route: { test: (s, v) => !!s.roster && v.includes(s.roster.route), text: (v) => "a " + or(v) + " roster", check: known("route") },
     background: { fixed: true, test: (s, v) => v.includes(s.background), text: (v) => "a " + or(v) + " background", check: known("background") },
     homeSetup: { fixed: true, test: (s, v) => v.includes(s.homeSetup), text: (v) => "a " + or(v) + " home", check: known("homeSetup") },
+    region: { fixed: true, test: (s, v) => v.includes(s.region), text: (v) => "a " + or(v) + " region", check: known("region") },
     base: { fixed: true, test: (s, v) => v.includes(s.base), text: (v) => "a " + or(v) + " airline", check: known("base") },
     flags: { test: (s, v) => v.every((f) => s.flags[f]), text: (v) => v.map(words).join(", "), check: none },
     noFlags: { test: (s, v) => !v.some((f) => s.flags[f]), text: (v) => v.map((f) => "no " + words(f)).join(", "), check: none },

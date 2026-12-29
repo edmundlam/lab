@@ -83,7 +83,7 @@
   function languageChecks({ content, levelIds, roles, cardIds, bad }) {
     const ref = {
       level: levelIds, route: content.ladder.routes.map((r) => r.id), role: roles,
-      base: content.setup.bases.map((b) => b.id), background: content.setup.backgrounds.map((b) => b.id), homeSetup: content.setup.homeSetups.map((h) => h.id),
+      base: content.setup.bases.map((b) => b.id), region: [...new Set(content.setup.bases.map((b) => b.region))], background: content.setup.backgrounds.map((b) => b.id), homeSetup: content.setup.homeSetups.map((h) => h.id),
       absurdity: content.tuning.absurdity.levels.map((l) => l.id),
     };
     function checkCond(c, where) {
@@ -198,6 +198,7 @@
       const p = (content.setup.prompts || {})[step];
       if (!(p && p.title && p.text)) bad("setup.prompts", `missing title and text for ${step}`);
     }
+    for (const b of content.setup.bases) if (!(typeof b.region === "string" && b.region.trim())) bad(`setup base ${b.id}`, "needs a region");
     for (const e of [...content.setup.backgrounds, ...content.setup.homeSetups]) {
       for (const m of Object.keys(e.start || {})) U.METERS.includes(m) || bad(`setup ${e.id}`, `unknown meter ${m}`);
       for (const b of Object.keys(e.perks || {})) U.BURNERS.includes(b) || bad(`setup ${e.id}`, `unknown perk ${b}`);
@@ -229,10 +230,10 @@
 
   /** Each beat deck keeps lintMinDrawable cards on every route at every level it can be flown, and with each set of life burners out. */
   function checkCoverage({ content, T, levelIds, baseIds, bad }) {
-    const structural = (w) => Object.fromEntries(["level", "route", "base", "out", "notOut"].filter((k) => k in w).map((k) => [k, w[k]]));
+    const structural = (w) => Object.fromEntries(["level", "route", "base", "region", "out", "notOut"].filter((k) => k in w).map((k) => [k, w[k]]));
     for (const base of baseIds) for (const deck of BEATS) for (const l of levelIds) for (const r of content.ladder.routes.filter((x) => U.holds({ level: l }, x.when))) for (const outs of [[], ...OUT_SETS]) {
       if (deck === "home" && outs.length === 2) continue;
-      const fake = { base, level: l, roster: { route: r.id }, ...lifeOut(outs) };
+      const fake = { base, region: content.setup.bases.find((b) => b.id === base).region, level: l, roster: { route: r.id }, ...lifeOut(outs) };
       const count = content.decks[deck].filter((c) => {
         const w = c.when || {};
         return !(c.burner && fake.out[c.burner]) && !U.readsOut(fake, w) && U.holds(fake, structural(w)) && !(c.cast && !U.castFor(content, c.cast, l, base).length);

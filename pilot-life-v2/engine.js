@@ -40,7 +40,7 @@
       if (!bases.includes(base)) throw new Error(`illegal: unknown base ${base}. Legal: ${bases.join(", ")}`);
       const s = {
         v: 2, seed: String(seed), rng: R.seedOf(String(seed), absurdity), absurdity, mode,
-        phase: { kind: "setup", step: "background" }, background: null, homeSetup: null, base,
+        phase: { kind: "setup", step: "background" }, background: null, homeSetup: null, base, region: content.setup.bases.find((b) => b.id === base).region,
         meters: { rest: 0, home: 0, friends: 0, file: 0, morale: 0, career: 0, ...T.start }, moraleCap: U.METER_MAX, out: { home: false, friends: false },
         startAge: T.startAge, seniority: 0, skill: 0, years: 0, trip: 0, level: content.ladder.levels[0].id, checkFails: 0, roster: null, lastBid: 0, noCrossroadsThrough: 0,
         cast: {}, regard: Object.fromEntries(content.cast.map((c) => [c.id, c.regard || 0])), flags: {}, planted: [], seen: {}, used: {},

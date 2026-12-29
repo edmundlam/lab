@@ -9,8 +9,8 @@ const { bandsFor } = require("./sim.js");
 const { makeFixture, card, o } = require("./test-fixture.js");
 
 const BASES = [
-  { id: "frousse", name: "Air Frousse", sister: "Transavachi", blurb: "French." },
-  { id: "nordic", name: "Nordair", sister: "Nordlet", blurb: "Nordic." },
+  { id: "frousse", name: "Air Frousse", sister: "Transavachi", region: "EU", blurb: "French." },
+  { id: "nordic", name: "Nordair", sister: "Nordlet", region: "US", blurb: "Nordic." },
 ];
 const withBases = (over = {}) => makeFixture({
   setup: { ...makeFixture().setup, bases: BASES },
@@ -110,4 +110,35 @@ test("sim bands: a base's own overrides win over the mode's, then the global ban
   assert.equal(bandsFor(T, "full", "frousse").b, 3);
   assert.equal(bandsFor(T, "full", "nordic").a, 9);
   assert.equal(bandsFor(T, "full", "nordic").b, 3);
+});
+
+test("a run carries its base's region, and `when.region` holds for every base in that region", () => {
+  const e = createEngine(withBases());
+  assert.equal(e.newGame("s").region, "EU");
+  assert.equal(e.newGame("s", { base: "nordic" }).region, "US");
+  assert.equal(U.holds({ region: "US" }, { region: ["US", "UK"] }), true);
+  assert.equal(U.holds({ region: "EU" }, { region: ["US", "UK"] }), false);
+  assert.equal(U.lockedText({ region: ["US"] }, {}), "Needs a US region");
+  assert.equal(U.neverHolds({ region: "EU" }, { region: ["US"] }), true);
+});
+
+test("a region-gated card is drawn only in its region, and an ungated card at every base", () => {
+  const c = withBases();
+  c.decks.air = [...c.decks.air, card("air_us", "air", { when: { region: ["US"] } })];
+  const e = createEngine(c);
+  const seen = (base) => { for (let i = 0; i < 40; i++) if (JSON.stringify(e.replay("g" + i, { base }, ["bg plain", "home single", "bid short rest"]).phase).includes("air_us")) return true; return false; };
+  assert.equal(seen("frousse"), false);
+  assert.equal(seen("nordic"), true);
+});
+
+test("lint fails a `when.region` no base has, a base with no region, and a gate that leaves a base's deck thin", () => {
+  const c = withBases();
+  c.decks.air[1].when = { region: ["MARS"] };
+  delete c.setup.bases[1].region;
+  const p = lintContent(c);
+  assert.ok(p.some((x) => /card air_b.*unknown region MARS/.test(x)), p.join("\n"));
+  assert.ok(p.some((x) => /setup base nordic: needs a region/.test(x)), p.join("\n"));
+  const t = withBases();
+  t.decks.air.forEach((x) => (x.when = { ...x.when, region: ["EU"] }));
+  assert.ok(lintContent(t).some((x) => /deck air: only 0 drawable cards .* at base nordic/.test(x)));
 });
