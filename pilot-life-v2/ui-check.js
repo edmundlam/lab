@@ -412,21 +412,25 @@ async function playthrough(browser) {
       await r3.close();
     }
 
-    // One airline: no AIRLINE picker, and a link with no base, the default base or an unknown base replays the same screen.
+    // A link with no base, the default base or an unknown base replays the same screen.
     const screens = [];
-    for (const extra of ["", "&base=frousse", "&base=atlantis", "&base=lufthastig"]) {
+    for (const extra of ["", "&base=frousse", "&base=atlantis"]) {
       const r8 = await ctx.newPage();
       await r8.goto(`${base}?seed=${encodeURIComponent(saved.seed)}&abs=${saved.absurdity}&mode=${saved.mode}${extra}&v=${VER}&moves=${encodeURIComponent(saved.moves.join("; "))}`);
       await r8.waitForSelector(".pass");
       screens.push(await r8.evaluate(() => document.querySelector("#screen").innerText));
       await r8.close();
     }
-    if (new Set(screens).size !== 1) bad("a replay link with no base, the default base, an unknown base and a hidden base does not replay one screen");
+    if (new Set(screens).size !== 1) bad("a replay link with no base, the default base, and an unknown base does not replay one screen");
     if (!new URL(link).searchParams.get("base")) bad("the replay link carries no base");
     const rs = await ctx.newPage();
     await rs.goto(`${base}?seed=picker&abs=2`);
     await rs.waitForSelector("#ttl");
-    if (await rs.$("[data-base]")) bad("the AIRLINE picker shows with only one airline");
+    const airlines = await rs.$$eval("[data-base]", (bs) => bs.map((b) => b.dataset.base));
+    if (airlines.join() !== "frousse,lufthastig,errways") bad(`the AIRLINE picker shows ${airlines.join() || "nothing"}, not the three airlines`);
+    await rs.click('[data-base="lufthastig"]');
+    await rs.waitForSelector("#ttl");
+    if (!(await rs.evaluate(() => /Lufthastig/.test(document.body.innerText)))) bad("picking Lufthastig did not start a run there");
     await rs.close();
 
     const mid = find(SCENARIOS["card-perk"]), midSave = JSON.stringify({ v: VER, seed: mid.seed, absurdity: 2, moves: mid.moves });

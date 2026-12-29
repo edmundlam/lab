@@ -1,7 +1,7 @@
 /* Pilot Life v2, Lufthastig base file. DRAFT copy for the author to rewrite. Contract: content/index.js. */
 (function () {
   const BASE = {
-    base: { id: "lufthastig", name: "Lufthastig", sister: "Euroflings", region: "EU", hidden: true,
+    base: { id: "lufthastig", name: "Lufthastig", sister: "Euroflings", region: "EU",
       enRouteCity: "Stuttgart", medicalDiversion: "Hannover", wineAlternate: "Baden-Baden", stormCity: "Hamburg", marinaCity: "Kiel", sunnyTurn: "Palma", drabNightstop: "Paderborn", mealLegOrigin: "Münster",
       capital: "Berlin", demonym: "German", memoGreeting: "Liebe Kolleginnen und Kollegen",
       blurb: "The German flag carrier. The name means hasty, and the roster is published with great thoroughness and no apparent hurry." },

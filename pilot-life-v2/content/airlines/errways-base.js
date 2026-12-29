@@ -2,7 +2,7 @@
 // Region is EU on purpose: the UK keeps ORO.FTL, so the EU-region cards apply.
 (function () {
   const BASE = {
-    base: { id: "errways", name: "British Errways", sister: "BE Eurotryer", region: "EU", hidden: true,
+    base: { id: "errways", name: "British Errways", sister: "BE Eurotryer", region: "EU",
       enRouteCity: "Manchester", medicalDiversion: "Glasgow", wineAlternate: "Bristol", stormCity: "Aberdeen", marinaCity: "Southampton", sunnyTurn: "Jersey", drabNightstop: "Leeds Bradford", mealLegOrigin: "Inverness",
       capital: "London", demonym: "British", memoGreeting: "Dear colleagues",
       blurb: "The British flag carrier. The name is a promise about the schedule, and the roster does not argue." },
