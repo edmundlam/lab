@@ -65,3 +65,9 @@ test("a crash in one run is reported with its index and the other runs still pla
   assert.equal(played, 3 * content.setup.bases.length * Object.keys(content.tuning.modes).length);
   assert.match(res.failures[0], /^frousse\/highlights run 1: crashed: boom\. Replay: node pilot-life-v2\/sim\.js .* --trace 1$/);
 });
+
+test("checkParallel gives exactly check()'s result, with runs split into chunks over worker threads", async () => {
+  const { check, checkParallel } = require("./sim.js");
+  const opts = { n: 12, chaseN: 3, simRuns: 17, mode: "full", seed: "par" };
+  assert.deepStrictEqual(await checkParallel(opts, { threads: 3, chunk: 5 }), check(require("./content/index.js"), opts));
+});
