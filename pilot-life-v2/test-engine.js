@@ -506,6 +506,8 @@ test("crossroadsStatus lists each level move with whether it would be offered at
   assert.equal(status({}).to_short.why, "you are at level short, it needs sister");
   assert.match(status({ meters: { career: 40 } }).to_long.why, /^CAREER \d+ of 100 at trip end$/);
   assert.equal(status({ noCrossroadsThrough: 4 }).to_long.why, "skipped until trip 5");
+  const last = status({ years: content.tuning.retireAge - content.tuning.startAge - content.tuning.yearsPerTrip });
+  assert.deepEqual(Object.values(last).map((r) => [r.met, r.why]), Object.keys(last).map(() => [false, "retires at trip end"]));
 });
 
 test("on the last card of a trip, the debug panel says a move is met exactly when the trip ends in a crossroads", () => {
@@ -517,7 +519,7 @@ test("on the last card of a trip, the debug panel says a move is met exactly whe
       const acts = e.getView(s).actions;
       if (s.phase.kind === "trip") for (const a of acts) {
         const next = e.act(s, a).state, o = V.visible(content, s, V.current(content, s).list)[a.i].o;
-        if (next.trip === s.trip || next.phase.kind === "end" || o.risk) continue;
+        if (next.trip === s.trip || (next.phase.kind === "end" && next.phase.cause !== "retired") || o.risk) continue;
         const career = Math.round(U.clamp(s.meters.career + (V.optionFx(content, s, o).career || 0), 0, 100));
         const says = V.crossroadsStatus(content, { ...s, meters: { ...s.meters, career } }).some((r) => r.met);
         assert.equal(says, next.phase.kind === "crossroads", `seed ${seed} trip ${s.trip}: panel ${says}, engine went to ${next.phase.kind}`);

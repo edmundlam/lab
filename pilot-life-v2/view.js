@@ -84,7 +84,7 @@
   function crossroadsStatus(content, s) {
     const T = content.tuning, career = Math.min(100, Math.round(s.meters.career + U.careerGain(U.seniorityAfterTrip(s, T), T)));
     return content.ladder.moves.filter((m) => !m.failOnly && !m.stay).map((m) => {
-      const why = m.from !== s.level ? `you are at level ${s.level}, it needs ${m.from}`
+      const why = U.atRetireAge({ ...s, years: s.years + T.yearsPerTrip }, T) ? "retires at trip end" : m.from !== s.level ? `you are at level ${s.level}, it needs ${m.from}`
         : career < 100 ? `CAREER ${career} of 100 at trip end`
         : s.trip + 1 <= s.noCrossroadsThrough ? `skipped until trip ${s.noCrossroadsThrough + 1}` : "";
       return { id: m.id, from: m.from, to: m.to, met: !why, why };
