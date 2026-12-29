@@ -2,7 +2,7 @@
 /* Lint tests for Pilot Life v2: lintContent on the fixture, with one mutation per class of content mistake. Run: node --test pilot-life-v2/test*.js */
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { lintContent, lintWarnings } = require("./lint.js");
+const { lintContent, lintWarnings, lintAirlines, loadAirlines } = require("./lint.js");
 const { makeFixture, card, o } = require("./test-fixture.js");
 const { start } = require("./test-support.js");
 
@@ -171,4 +171,18 @@ test("a risk with a stray key is caught, so a typo cannot turn a luck roll into 
   const c = makeFixture();
   c.decks.air[1].options[0].risk = { p: 0.3, fx: { morale: 5 }, out: "x", goood: true };
   assert.ok(lintContent(c).some((x) => /unknown risk key "goood"/.test(x)));
+});
+
+test("airline files only hold their own airline's cards and cast", () => {
+  const real = loadAirlines();
+  assert.deepEqual(Object.keys(real).sort(), ["errways", "frousse", "lufthastig"]);
+  assert.deepEqual(lintAirlines(real), []);
+  const part = (c) => ({ base: { base: null, cast: [] }, work: { air: [c] }, life: {} });
+  const air = (when) => lintAirlines({ lufthastig: part({ id: "x", beat: "air", when }) });
+  assert.match(air(undefined)[0], /card x must be gated with when.base: \["lufthastig"\]/);
+  assert.match(air({ base: ["frousse"] })[0], /card x must be gated/);
+  assert.match(air({ base: ["lufthastig", "errways"] })[0], /card x must be gated/);
+  assert.deepEqual(air({ base: ["lufthastig"], route: ["short"] }), []);
+  const cast = { lufthastig: { base: { base: null, cast: [{ id: "p" }] }, work: {}, life: {} } };
+  assert.match(lintAirlines(cast)[0], /cast p must have bases/);
 });

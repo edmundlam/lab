@@ -53,13 +53,9 @@
       }
     ],
 
-    // The run's base id (state.base) and the bases on offer; the first build ships Air Frousse only.
+    // The run's default base id (state.base). `bases` starts empty: content/index.js fills it from the airlines/<id>-base.js files.
     base: "frousse",
-    bases: [{ id: "frousse", name: "Air Frousse", sister: "Transavachi", region: "EU",
-      // Text slots: rules.js BASE_SLOTS says what each one is for.
-      enRouteCity: "Lyon", medicalDiversion: "Nantes", wineAlternate: "Bordeaux", stormCity: "Toulouse", marinaCity: "Marseille", sunnyTurn: "Nice", drabNightstop: "Clermont-Ferrand", mealLegOrigin: "Reims",
-      capital: "Paris", demonym: "French", memoGreeting: "Chers collègues",
-      blurb: "The French flag carrier. The name means fright, and the staff handbook does not argue." }]
+    bases: []
   };
 
   if (typeof module === "object" && module.exports) module.exports = SETUP;

@@ -317,16 +317,42 @@
   const lintContent = (content, opts) => lintAll(content, opts).problems;
   const lintWarnings = (content, opts) => lintAll(content, opts).warnings;
 
-  const api = { lintContent, lintWarnings };
+  /** `airlines` is { id: { base, work, life } }, the parts content/index.js assembles. Every card and cast member in an airline's files must be gated to that airline alone. */
+  function lintAirlines(airlines) {
+    const problems = [];
+    const bad = (where, msg) => problems.push(`${where}: ${msg}`);
+    const own = (id, bases) => Array.isArray(bases) && bases.length > 0 && bases.every((b) => b === id);
+    const WORK = ["assignment", "air", "ground", "return"], LIFE = ["home", "special"];
+    for (const [id, { base, work, life }] of Object.entries(airlines)) {
+      const file = (kind) => `airlines/${id}-${kind}.js`;
+      if (base.base && base.base.id !== id) bad(file("base"), `base id is ${base.base.id}, expected ${id}`);
+      for (const m of base.cast) if (!own(id, m.bases)) bad(file("base"), `cast ${m.id} must have bases: ["${id}"]`);
+      for (const [kind, part, decks] of [["work", work, WORK], ["life", life, LIFE]]) {
+        for (const k of Object.keys(part)) if (!decks.includes(k)) bad(file(kind), `unknown deck ${k}; use ${decks.join(", ")}`);
+        for (const deck of decks) for (const c of part[deck] || []) {
+          if (!own(id, c.when && c.when.base)) bad(file(kind), `card ${c.id} must be gated with when.base: ["${id}"]`);
+          if (kind === "work" && c.beat !== deck) bad(file(kind), `card ${c.id} has beat ${c.beat} but sits in ${deck}`);
+        }
+      }
+    }
+    return problems;
+  }
+
+  const api = { lintContent, lintWarnings, lintAirlines };
   if (node) {
     const fs = require("fs"), path = require("path");
     api.hasArtOnDisk = (p) => fs.existsSync(path.join(__dirname, p));
+    api.loadAirlines = () => {
+      const dir = path.join(__dirname, "content", "airlines");
+      return Object.fromEntries(fs.readdirSync(dir).filter((f) => f.endsWith("-base.js")).map((f) => f.slice(0, -8)).map((id) => [id, Object.fromEntries(["base", "work", "life"].map((k) => [k, require(path.join(dir, `${id}-${k}.js`))]))]));
+    };
     module.exports = api;
   }
   else (globalThis.PL2 = globalThis.PL2 || {}).lint = api;
 
   if (node && require.main === module) {
     const { problems, warnings } = lintAll(require("./content/index.js"), { hasArt: api.hasArtOnDisk });
+    problems.push(...lintAirlines(api.loadAirlines()));
     warnings.forEach((w) => console.log("warning: " + w));
     console.log(problems.length ? problems.join("\n") : "lint: ok");
     process.exitCode = problems.length ? 1 : 0;

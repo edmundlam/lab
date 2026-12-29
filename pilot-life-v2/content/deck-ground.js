@@ -388,29 +388,6 @@
           out: "Eleven crew members move to the right hotel in one taxi convoy. {crewing.name} says the van is \"on its way\" at 00:40." }
       ] },
 
-    { id: "gnd_boat_visit", beat: "ground", title: "THE BOAT, IN PERSON", when: { ...AWAY, base: ["frousse"], flags: ["met_cpt_moreau"] }, cooldown: 99,
-      text: "Capt. Moreau keeps the boat in a marina near the {marinaCity} layover and has invited the whole crew. She is not a big boat. That is rather the point of her.",
-      options: [
-        { label: "Go sailing", fx: { friends: 6, morale: 4, rest: -6 },
-          out: "The boat is small, the engine is old and the afternoon is perfect. Moreau explains the insurance history at anchor." },
-        { label: "Plead jet lag", fx: { rest: 5, friends: -3, morale: -2 },
-          out: "You sleep through the afternoon. The crew send forty photos of a boat that is not a big boat." }
-      ] },
-
-    // Air Frousse: Paris nightstop (base "frousse"). DRAFT copy for the author, see events-draft-copy.md.
-    { id: "gnd_fr_orly", beat: "ground", title: "A NIGHTSTOP AT ORLY", cast: "crewing", when: { base: ["frousse"], route: ["overtime", "reserve"], level: ["short", "captain"] }, abs: 1, cooldown: 8,
-      text: "The roster has a programmed nightstop at Orly. The pilot agreement promises nine hours of actual hotel presence, twelve after a night sector, unless you agree to less. {crewing.name} has a form for agreeing to less.",
-      options: [
-        { label: "Agree to eight hours", fx: { career: 4, file: 2, rest: -8, morale: -2 },
-          risk: { p: 0.4, fx: { rest: -6, morale: -2 },
-            out: "Eight hours includes the lift and the breakfast queue. You sleep for five." },
-          out: "You sign. Eight hours of hotel presence is eight hours of the hotel being around you." },
-        { label: "Hold to the nine", fx: { rest: 4, file: -3, career: -2, regard: { crewing: -1 } },
-          out: "{crewing.name} finds another crew for the early. Your name goes in a column headed \"firm\"." },
-        { label: "Ask for the twelve, it was a night sector", fx: { rest: 6, file: -4, morale: 2, regard: { crewing: -1 } },
-          out: "Twelve hours it is. By hour ten you are awake in the hotel anyway, with permission." }
-      ] },
-
   ];
 
   if (typeof module === "object" && module.exports) module.exports = DECK;

@@ -26,12 +26,6 @@
       blurb: "Cabin crew, your oldest friend at the airline. Knows everyone in every crew room, keeps a spare room in Lisbon and a story about a goat." },
     { id: "prt_camille", role: "partner", name: "Camille", levels: ALL, regard: 0,
       blurb: "Your partner. Keeps your roster on the fridge in pencil, because pen was optimistic." },
-    { id: "cpt_moreau", role: "captain", name: "Capt. Moreau", levels: ["short", "long"], regard: 0, bases: ["frousse"],
-      blurb: "Twenty-four years, mostly long haul, which leaves time for the boat to be explained properly." },
-    { id: "chf_duval", role: "chief", name: "Cdt. Duval", levels: ALL, regard: 0, bases: ["frousse"],
-      blurb: "Chief Pilot. Reads every report personally and replies to none of them. Has a framed photo of a fuel graph." },
-    { id: "par_maman", role: "parent", name: "Maman", levels: ALL, regard: 0, bases: ["frousse"],
-      blurb: "Asks when you will be a captain. Asks it every Sunday, then again before dessert." }
   ];
 
   if (typeof module === "object" && module.exports) module.exports = CAST;
