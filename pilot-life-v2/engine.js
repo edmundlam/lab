@@ -18,7 +18,7 @@
 
     function bindCast(s) {
       for (const role of [...new Set(content.cast.map((c) => c.role))]) {
-        const fits = U.castFor(content, role, s.level);
+        const fits = U.castFor(content, role, s.level, s.base);
         if (!fits.some((c) => c.id === s.cast[role])) {
           if (fits.length) s.cast[role] = R.pick(s, fits).id; else delete s.cast[role];
         }
@@ -36,9 +36,11 @@
       if (!levels.includes(absurdity)) throw new Error(`illegal: unknown absurdity ${absurdity}. Legal: ${levels.join(", ")}`);
       const mode = opts.mode || T.defaultMode;
       if (!Object.hasOwn(T.modes, mode)) throw new Error(`illegal: unknown mode ${mode}. Legal: ${Object.keys(T.modes).join(", ")}`);
+      const base = opts.base || content.setup.base, bases = content.setup.bases.map((b) => b.id);
+      if (!bases.includes(base)) throw new Error(`illegal: unknown base ${base}. Legal: ${bases.join(", ")}`);
       const s = {
         v: 2, seed: String(seed), rng: R.seedOf(String(seed), absurdity), absurdity, mode,
-        phase: { kind: "setup", step: "background" }, background: null, homeSetup: null, base: content.setup.base,
+        phase: { kind: "setup", step: "background" }, background: null, homeSetup: null, base,
         meters: { rest: 0, home: 0, friends: 0, file: 0, morale: 0, career: 0, ...T.start }, moraleCap: U.METER_MAX, out: { home: false, friends: false },
         startAge: T.startAge, seniority: 0, skill: 0, years: 0, trip: 0, level: content.ladder.levels[0].id, checkFails: 0, roster: null, lastBid: 0, noCrossroadsThrough: 0,
         cast: {}, regard: Object.fromEntries(content.cast.map((c) => [c.id, c.regard || 0])), flags: {}, planted: [], seen: {}, used: {},
@@ -246,7 +248,7 @@
     function act(state, action) {
       const key = M.formatMove(action), legal = V.legalActions(content, state).map(M.formatMove);
       if (!legal.includes(key)) throw new Error(`illegal: "${key}" is not available. Legal: ${legal.join(" | ")}`);
-      if (action.t === "next") return { state: newGame(state.seed + "+", { absurdity: state.absurdity, mode: state.mode }), trace: [] };
+      if (action.t === "next") return { state: newGame(state.seed + "+", { absurdity: state.absurdity, mode: state.mode, base: state.base }), trace: [] };
       const s = clone(state), tr = [], ph = s.phase;
       s.outcome = []; s.careerReset = false; s.risk = null; s.beats = []; s.beatOf = []; s.tripEnd = null; s.tripBefore = null;
       switch (ph.kind) {

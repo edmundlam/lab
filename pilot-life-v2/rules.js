@@ -23,8 +23,10 @@
   const rawVal = (s, k) => (k in s.meters ? s.meters[k] : s[k]);
   const strongest = (s) => BALANCE.reduce((best, m) => (s.meters[m] > s.meters[best] ? m : best), BALANCE[0]);
 
-  /** Cast members of `role` who can appear at `level`. */
-  const castFor = (content, role, level) => content.cast.filter((c) => c.role === role && (!c.levels || c.levels.includes(level)));
+  /** Cast members of `role` who can appear at `level` in the airline `base`. An entry without `levels` or `bases` fits any. */
+  const castFor = (content, role, level, base) => content.cast.filter((c) => c.role === role && (!c.levels || c.levels.includes(level)) && (!c.bases || c.bases.includes(base)));
+  /** The base id a link or save names when the content has it, else the content's default base. */
+  const resolveBase = (content, id) => (content.setup.bases.some((b) => b.id === id) ? id : content.setup.base);
 
   const holds = (s, c) => !c || Object.entries(c).every(([k, v]) => COND[k].test(s, v));
   /** The route the roster flies at the pilot's level: its own when the level allows it, else the first route the level
@@ -62,6 +64,7 @@
     route: { test: (s, v) => !!s.roster && v.includes(s.roster.route), text: (v) => "a " + or(v) + " roster", check: known("route") },
     background: { fixed: true, test: (s, v) => v.includes(s.background), text: (v) => "a " + or(v) + " background", check: known("background") },
     homeSetup: { fixed: true, test: (s, v) => v.includes(s.homeSetup), text: (v) => "a " + or(v) + " home", check: known("homeSetup") },
+    base: { fixed: true, test: (s, v) => v.includes(s.base), text: (v) => "a " + or(v) + " airline", check: known("base") },
     flags: { test: (s, v) => v.every((f) => s.flags[f]), text: (v) => v.map(words).join(", "), check: none },
     noFlags: { test: (s, v) => !v.some((f) => s.flags[f]), text: (v) => v.map((f) => "no " + words(f)).join(", "), check: none },
     out: { test: (s, v) => v.every((b) => s.out[b]), text: (v) => v.map((b) => `${NAME[b]} gone`).join(", "), check: burnersOnly("out") },
@@ -185,7 +188,7 @@
   /** First label in tuning.oddsLabels (highest `min` first) whose min the chance reaches. */
   const oddsLabel = (p, tuning) => { const { id, label } = tuning.oddsLabels.find((l) => p >= l.min); return { id, label }; };
 
-  const api = { signed, dotGlyph, COND, rangeOk, castFor, bidOdds, passOdds, oddsLabel, settle, dotsFor, ENDERS, CAUSES, BURNERS, LIFE, METER_MAX, BALANCE, METERS, RANGE_KEYS, COND_KEYS, FX_KEYS, NAME, clamp, perksActive, strongest, holds, routeAt, readsOut, neverHolds, lockedText, applyFx, plantOnce, scaleFx, previewOf, fillText, nameOf, SLOTS };
+  const api = { signed, dotGlyph, COND, rangeOk, castFor, resolveBase, bidOdds, passOdds, oddsLabel, settle, dotsFor, ENDERS, CAUSES, BURNERS, LIFE, METER_MAX, BALANCE, METERS, RANGE_KEYS, COND_KEYS, FX_KEYS, NAME, clamp, perksActive, strongest, holds, routeAt, readsOut, neverHolds, lockedText, applyFx, plantOnce, scaleFx, previewOf, fillText, nameOf, SLOTS };
   if (typeof module === "object" && module.exports) module.exports = api;
   else (globalThis.PL2 = globalThis.PL2 || {}).rules = api;
 })();

@@ -32,6 +32,7 @@
     setup: {
       prompts: { background: { title: "WHO ARE YOU?", text: "How did you get to the right seat?" }, home: { title: "AT HOME", text: "Who do you go home to?" } },
       base: "frousse",
+      bases: [{ id: "frousse", name: "Air Frousse", sister: "Transavachi", blurb: "The French flag carrier." }],
       backgrounds: [
         { id: "pilot_kid", name: "Pilot's kid", blurb: "Grew up on airfields.", start: { friends: 10 }, seniority: 10, skill: 5, flags: ["airfield_kid"] },
         { id: "plain", name: "Plain", blurb: "No edge.", seniority: 10, skill: 0 },
