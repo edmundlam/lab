@@ -173,9 +173,9 @@ function recoveryGate(draws) {
 }
 
 /** Plays one run. Setup cycles through background x home setup by `idx` unless the policy picks its own. */
-function runOne(content, engine, policy, seed, idx, trace, mode, base) {
+function runOne(content, engine, policy, seed, idx, trace, run = {}) {
   const bgs = content.setup.backgrounds, homes = content.setup.homeSetups;
-  let s = engine.newGame(seed, { mode, base });
+  let s = engine.newGame(seed, run);
   const ctxRng = { rng: R.seedOf("policy:" + seed, 0) };
   const ctx = { rnd: () => R.next(ctxRng) };
   const r = { policy: policy.name, bg: bgs[idx % bgs.length].id, home: homes[Math.floor(idx / bgs.length) % homes.length].id, cards: 0, crossroads: 0, check: false, entered: {}, drawn: [], tripCards: 0, filler: 0, near: 0, b2b: false, lowDraws: [], trace: [] };
@@ -213,7 +213,7 @@ function runOne(content, engine, policy, seed, idx, trace, mode, base) {
   return r;
 }
 
-const simulate = (content, engine, policy, n, seedBase = "sim", mode, base) => Array.from({ length: n }, (_, i) => runOne(content, engine, policy, `${seedBase}-${i}`, i, false, mode, base));
+const simulate = (content, engine, policy, n, seedBase = "sim", run = {}) => Array.from({ length: n }, (_, i) => runOne(content, engine, policy, `${seedBase}-${i}`, i, false, run));
 
 function summarise(runs, T) {
   const early = (r) => r.cause !== "retired";
@@ -265,14 +265,14 @@ const bandsFor = (T, mode, base) => ({ ...T.balance, ...((T.balance.byMode || {}
 const inBand = (x, [lo, hi]) => x >= lo && x <= hi;
 /** Runs every policy and every chase, then checks the bands in tuning.balance. Returns { ok, failures, stats, drawCounts }. */
 function check(content, opts = {}) {
-  const mode = opts.mode || content.tuning.defaultMode, T = content.tuning, base = opts.base || content.setup.base, B = bandsFor(T, mode, base), engine = createEngine(content);
+  const mode = opts.mode || content.tuning.defaultMode, T = content.tuning, base = opts.base || content.setup.base, B = bandsFor(T, mode, base), run = { mode, base }, engine = createEngine(content);
   const n = opts.n || 300, seedPrefix = opts.seed ? opts.seed + ":" : "", chaseN = opts.chaseN || Math.max(20, Math.floor(n / 6)), simRuns = opts.simRuns || B.simRuns;
   const atBase = (x) => U.holds(U.atBase(content, base), U.only(x.when, ["base", "region"])), endings = content.endings.filter(atBase);
   const runsBy = {}, stats = {}, failures = [];
   const fail = (m) => failures.push(m);
-  for (const [name, p] of Object.entries(POLICIES)) runsBy[name] = simulate(content, engine, p, n, seedPrefix + "sim", mode, base);
-  const extra = endings.flatMap((e) => simulate(content, engine, chase(content, e.id), chaseN, seedPrefix + "chase-" + e.id, mode, base));
-  extra.push(...simulate(content, engine, POLICIES.random, simRuns, seedPrefix + "cover", mode, base));
+  for (const [name, p] of Object.entries(POLICIES)) runsBy[name] = simulate(content, engine, p, n, seedPrefix + "sim", run);
+  const extra = endings.flatMap((e) => simulate(content, engine, chase(content, e.id), chaseN, seedPrefix + "chase-" + e.id, run));
+  extra.push(...simulate(content, engine, POLICIES.random, simRuns, seedPrefix + "cover", run));
   for (const [name, runs] of Object.entries(runsBy)) stats[name] = { ...summarise(runs, T), oracle: POLICIES[name].oracle };
   const allRuns = [...Object.values(runsBy).flat(), ...extra];
 
@@ -338,7 +338,7 @@ function main(argv) {
   console.log(`mode ${T.modes[o.mode || T.defaultMode].name}${o.base ? ", base " + o.base : ""}`);
   const policyOf = (name) => (name.startsWith("chase:") ? chase(content, name.slice(6)) : POLICIES[name]);
   if (o.trace !== undefined) {
-    const r = runOne(content, engine, policyOf(o.policy === "all" ? "balanced" : o.policy), `${seedPrefix}sim-${o.trace}`, Number(o.trace) || 0, true, o.mode, o.base);
+    const r = runOne(content, engine, policyOf(o.policy === "all" ? "balanced" : o.policy), `${seedPrefix}sim-${o.trace}`, Number(o.trace) || 0, true, { mode: o.mode, base: o.base });
     console.log(r.trace.join("\n") + `\n== ${r.ending} (${r.cause}) years ${r.years} cards ${r.cards} ${r.setup}`);
     return 0;
   }
@@ -354,7 +354,7 @@ function main(argv) {
   }
   const names = o.policy === "all" ? Object.keys(POLICIES) : o.policy.split(",");
   const stats = {};
-  for (const name of names) stats[name] = { ...summarise(simulate(content, engine, policyOf(name), o.n, seedPrefix + "sim", o.mode, o.base), T), oracle: policyOf(name).oracle };
+  for (const name of names) stats[name] = { ...summarise(simulate(content, engine, policyOf(name), o.n, seedPrefix + "sim", { mode: o.mode, base: o.base }), T), oracle: policyOf(name).oracle };
   console.log(report(stats));
   return 0;
 }
