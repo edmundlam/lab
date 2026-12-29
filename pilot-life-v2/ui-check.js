@@ -328,39 +328,38 @@ async function pageChecks(page, label) {
   for (let i = 1; i < idx.length; i++) if (idx[i] < idx[i - 1] && idx[i] !== 0) { bad(`${label}: focus order jumps backwards (${idx.join(",")})`); break; }
 }
 
-async function main() {
-  fs.mkdirSync(OUT, { recursive: true });
-  const { chromium } = loadPlaywright();
-  const browser = await chromium.launch();
-  for (const size of SIZES) {
-    const ctx = await browser.newContext({ viewport: { width: size.width, height: size.height } });
-    const errors = [];
-    await titleChecks(ctx, size);
-    for (const [name, want] of Object.entries(SCENARIOS)) {
-      const sc = find(want, STEER[name], MODE[name]), page = await ctx.newPage();
-      page.on("pageerror", (e) => errors.push(name + ": " + e.message));
-      page.on("console", (m) => m.type() === "error" && !/umami|net::ERR/.test(m.text()) && errors.push(name + ": " + m.text()));
-      await page.addInitScript(([seed, mode, moves, v, print]) => {
-        localStorage.setItem("pilotlife2.settings", JSON.stringify({ print }));
-        localStorage.setItem("pilotlife2.save", JSON.stringify({ v, seed, absurdity: 2, mode, moves }));
-      }, [sc.seed, sc.mode, sc.moves, VER, PRINT[name] || "off"]);
-      await page.goto(URL0);
-      await enterFromTitle(page, name, sc.moves.length > 0);
-      const foot = await page.textContent("#seedline"), modeName = CONTENT.tuning.modes[sc.mode].name;
-      if (!foot.endsWith(modeName)) bad(`${name}: footer "${foot}" does not name the ${modeName} mode`);
-      if (CLICKS[name]) { await CLICKS[name](page); if (!/^setup/.test(name)) await page.waitForSelector("#cont"); }
-      if (CHECKS[name]) await CHECKS[name](page, `${name}@${size.name}`);
-      const label = `${name}@${size.name}`;
-      console.log(label, sc.seed, sc.moves.length + " moves");
-      await page.waitForTimeout(/^end/.test(name) ? 1800 : 700); // let the stamp-in and fade animations settle
-      await page.screenshot({ path: path.join(OUT, `${name}-${size.name}.png`), fullPage: true });
-      await pageChecks(page, label);
-      await page.close();
-    }
-    if (errors.length) bad(`console/page errors at ${size.name}: ${errors.join("; ")}`);
-    await ctx.close();
+/** Shoots and checks every scenario at one screen size, in its own browser context. */
+async function sizePass(browser, size) {
+  const ctx = await browser.newContext({ viewport: { width: size.width, height: size.height } });
+  const errors = [];
+  await titleChecks(ctx, size);
+  for (const [name, want] of Object.entries(SCENARIOS)) {
+    const sc = find(want, STEER[name], MODE[name]), page = await ctx.newPage();
+    page.on("pageerror", (e) => errors.push(name + ": " + e.message));
+    page.on("console", (m) => m.type() === "error" && !/umami|net::ERR/.test(m.text()) && errors.push(name + ": " + m.text()));
+    await page.addInitScript(([seed, mode, moves, v, print]) => {
+      localStorage.setItem("pilotlife2.settings", JSON.stringify({ print }));
+      localStorage.setItem("pilotlife2.save", JSON.stringify({ v, seed, absurdity: 2, mode, moves }));
+    }, [sc.seed, sc.mode, sc.moves, VER, PRINT[name] || "off"]);
+    await page.goto(URL0);
+    await enterFromTitle(page, name, sc.moves.length > 0);
+    const foot = await page.textContent("#seedline"), modeName = CONTENT.tuning.modes[sc.mode].name;
+    if (!foot.endsWith(modeName)) bad(`${name}: footer "${foot}" does not name the ${modeName} mode`);
+    if (CLICKS[name]) { await CLICKS[name](page); if (!/^setup/.test(name)) await page.waitForSelector("#cont"); }
+    if (CHECKS[name]) await CHECKS[name](page, `${name}@${size.name}`);
+    const label = `${name}@${size.name}`;
+    console.log(label, sc.seed, sc.moves.length + " moves");
+    // Disabled animations jump to their last frame, so the stamp-in and fade effects are shot settled.
+    await page.screenshot({ path: path.join(OUT, `${name}-${size.name}.png`), fullPage: true, animations: "disabled" });
+    await pageChecks(page, label);
+    await page.close();
   }
+  if (errors.length) bad(`console/page errors at ${size.name}: ${errors.join("; ")}`);
+  await ctx.close();
+}
 
+/** Plays one run to its end by clicking at 375px, then checks saves, replay links and the end screen, in its own browser context. */
+async function playthrough(browser) {
   const ctx = await browser.newContext({ viewport: SIZES[0] }), page = await ctx.newPage();
   await page.addInitScript(() => localStorage.getItem("pilotlife2.settings") || localStorage.setItem("pilotlife2.settings", JSON.stringify({ print: "off" })));
   await page.goto(URL0 + "?seed=playthrough&abs=2");
@@ -469,6 +468,14 @@ async function main() {
     if (careers !== 2) bad(`after one career, a replay and one more career the book counts ${careers} careers, not 2`);
     await r7.close();
   }
+  await ctx.close();
+}
+
+async function main() {
+  fs.mkdirSync(OUT, { recursive: true });
+  const { chromium } = loadPlaywright();
+  const browser = await chromium.launch();
+  await Promise.all([...SIZES.map((size) => sizePass(browser, size)), playthrough(browser)]);
   await browser.close();
   for (const c of ["kick", "out", "src", "dim"]) if (!slipClasses.has(c)) bad(`no screen showed a .receipt p.${c} line, so its contrast went unchecked`);
   console.log(problems.length ? `\n${problems.length} problem(s)` : "\nui-check: all clear");
