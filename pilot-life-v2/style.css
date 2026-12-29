@@ -76,6 +76,7 @@ a{color:var(--hi)}
 .receipt .out{color:var(--ink);font-weight:bold;font-size:19px;line-height:1.4;margin:14px 0}
 .receipt .roll{font-size:12px;letter-spacing:.12em;color:var(--inkdim);margin:14px 0 6px}
 .receipt .out.risk-hit{color:var(--stamp)}
+.receipt .out.luck-hit{color:var(--stampok)}
 .receipt .stampline{margin:8px 0 14px}
 .receipt .dim{color:var(--inkdim)}
 .receipt .src{font-size:11px;letter-spacing:.08em;color:var(--inkdim);margin:12px 0 2px}
@@ -114,6 +115,7 @@ h2{font-size:14px;color:var(--hi);margin:14px 0 2px;letter-spacing:.06em}
 .opt .x.risk{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 10px;border-top:1px dashed var(--faint);padding-top:3px;margin-top:3px}
 .opt .x.risk .rl{color:var(--hi);letter-spacing:.06em}
 .opt .x.risk .dots{grid-column:auto;font-style:italic;opacity:.85}
+.opt .x.risk.luck .rl{color:var(--good)}
 .opt.locked{cursor:not-allowed;border-style:dashed}
 .opt.locked,.opt.locked *{color:var(--faint);text-shadow:none}
 .opt.sel,.opt.sel:hover{background:var(--ph);text-shadow:none}
@@ -187,5 +189,3 @@ dialog h2{margin-bottom:10px}
   .pass h2{animation:fadein .5s .7s both}
   .pass .verdict,.pass .main .lab,.pass .main ul{animation:fadein .6s 1s both}
 }
-.receipt .out.luck-hit{color:var(--stampok)}
-.opt .x.risk.luck .rl{color:var(--good)}

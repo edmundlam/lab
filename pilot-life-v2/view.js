@@ -31,16 +31,17 @@
    *  since more cards a trip also plant more. Out cards (one per burner going out, in any mode) and check options keep theirs.
    *  A crossroads move also resets CAREER: a stay to career.afterStay, a move to career.afterMove; the check and the fail card's way back leave it. */
   function optionFx(content, s, o) {
-    const ph = s.phase, c = ph.kind === "trip" && index(content).cards[ph.plan[ph.at].card], T = content.tuning;
-    if (ph.kind === "crossroads") return { ...o.fx, career: (o.stay ? T.career.afterStay : o.check || o.failOnly ? s.meters.career : T.career.afterMove) - s.meters.career };
-    return scaledFx(content, s, o.fx, c);
+    const T = content.tuning;
+    if (s.phase.kind === "crossroads") return { ...o.fx, career: (o.stay ? T.career.afterStay : o.check || o.failOnly ? s.meters.career : T.career.afterMove) - s.meters.career };
+    return scaledFx(content, s, o.fx);
   }
-  function scaledFx(content, s, fx, c) {
-    const m = content.tuning.modes[s.mode];
+  /** `fx` scaled by the run's mode when the current screen is a trip card other than an out card. */
+  function scaledFx(content, s, fx) {
+    const ph = s.phase, c = ph.kind === "trip" && index(content).cards[ph.plan[ph.at].card], m = content.tuning.modes[s.mode];
     return c && c.beat !== "out" ? U.scaleFx(fx, m.fxScale, m.careerScale) : fx;
   }
   /** The effect an option's `risk` applies when its roll hits, scaled like the option's own. */
-  const riskFx = (content, s, o) => scaledFx(content, s, o.risk.fx, s.phase.kind === "trip" && index(content).cards[s.phase.plan[s.phase.at].card]);
+  const riskFx = (content, s, o) => scaledFx(content, s, o.risk.fx);
 
   /** Options the player sees. Hidden ones (reading an out burner or failing a setup choice) are dropped before indexing; locked ones keep their place. */
   function visible(content, s, list) {
@@ -111,13 +112,17 @@
   function getView(content, s) {
     const T = content.tuning, ix = index(content), ph = s.phase;
     const fill = (t) => U.fillText(s, t, content);
+    const riskView = (risk, rfx) => {
+      const dots = U.previewOf(rfx, T);
+      return { odds: U.oddsLabel(risk.p, T), ...(risk.good ? { good: true } : {}), dots: Object.fromEntries(Object.entries(dots).filter(([m]) => !s.out[m])), signs: Object.fromEntries(Object.keys(dots).map((m) => [m, Math.sign(rfx[m])])) };
+    };
     const optView = (v) => {
       const fx = optionFx(content, s, v.o), dots = U.previewOf(fx, T), rfx = v.o.risk && riskFx(content, s, v.o);
       for (const b of U.LIFE) if (s.out[b]) delete dots[b];
       if (ph.kind === "check" && fx.check) dots.check = U.dotsFor(fx.check, T.check.pointDots);
       const careerDefining = ph.kind === "crossroads" || fx.retire;
       const signs = Object.fromEntries(Object.keys(dots).filter((m) => m !== "check" && (careerDefining || lowMeters.has(m))).map((m) => [m, Math.sign(fx[m])]));
-      return { i: v.i, label: fill(v.o.label), dots, ...(Object.keys(signs).length ? { signs } : {}), ...(v.locked ? { locked: fill(v.locked) } : {}), ...(rfx ? { risk: { odds: U.oddsLabel(v.o.risk.p, T), ...(v.o.risk.good ? { good: true } : {}), dots: Object.fromEntries(Object.entries(U.previewOf(rfx, T)).filter(([m]) => !s.out[m])), signs: Object.fromEntries(Object.keys(U.previewOf(rfx, T)).map((m) => [m, Math.sign(rfx[m])])) } } : {}), ...(endsRun(s, rfx && !v.o.risk.good ? [fx, rfx] : [fx], T) ? { danger: true } : {}), ...(fx.retire ? { ends: "retire" } : {}) };
+      return { i: v.i, label: fill(v.o.label), dots, ...(Object.keys(signs).length ? { signs } : {}), ...(v.locked ? { locked: fill(v.locked) } : {}), ...(rfx ? { risk: riskView(v.o.risk, rfx) } : {}), ...(endsRun(s, rfx && !v.o.risk.good ? [fx, rfx] : [fx], T) ? { danger: true } : {}), ...(fx.retire ? { ends: "retire" } : {}) };
     };
     const headerOf = (s) => ({
       meters: U.METERS.map((id) => {

@@ -43,7 +43,7 @@
     "A card gives you options. Pick one with its number key or a tap. The dots under an option show which meters it touches and by how much. A meter kept high turns on its perk, marked with a star. A dashed RISK line means a second roll: its label says how likely it is to bite, and the dots on that line show what it costs. A miss is a close call. A LUCK line is the same roll in your favour, and a miss costs nothing.",
     "Before the first trip and every four trips after, you make roster requests: a route, and one meter to protect. Seniority and FILE decide your odds.",
     "CAREER fills as the years go by. At 100 a crossroads opens, where you take the next move or stay put. To become captain, you must pass a three-part upgrade check.",
-    "Tap any dotted word for a short explanation. GLOSSARY in the top bar lists them all. The ♪ button turns on sound, which is off to begin with.",
+    "Tap any dotted word for a short explanation. GLOSSARY in the top bar lists them all. The ♪ button turns sound on; it starts off.",
   ];
   const labelKey = (label) => Object.keys(GLOSSARY).find((k) => GLOSSARY[k].title.toUpperCase() === label);
   const esc = (x) => x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
