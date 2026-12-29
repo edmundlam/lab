@@ -18,7 +18,7 @@ step() {
 labelled() {
   local name=$1; shift
   local start=$SECONDS code=0
-  "$@" 2>&1 | while IFS= read -r line; do printf '[%s] %s\n' "$name" "$line"; done || code=$?
+  "$@" 2>&1 | while IFS= read -r line || [ -n "$line" ]; do printf '[%s] %s\n' "$name" "$line"; done || code=$?
   if [ "$code" -eq 0 ]; then echo "[$name] ok ($((SECONDS - start))s)"; else echo "[$name] FAILED with exit $code ($((SECONDS - start))s)"; fi
   return "$code"
 }
@@ -29,9 +29,12 @@ step "lint" node pilot-life-v2/lint.js
 step "fast tests" node --test "${fast[@]}"
 
 shots=$(mktemp -d)
-trap 'rm -rf "$shots"' EXIT
+pids=()
+# On any exit, a SIGTERM included, stop the steps still running (each is a subshell whose children run the command) before the shots go.
+stop_steps() { for p in ${pids[@]+"${pids[@]}"}; do pkill -TERM -P "$p" 2>/dev/null || true; kill "$p" 2>/dev/null || true; done; }
+trap 'stop_steps; rm -rf "$shots"' EXIT
 names=("balance (sim --check, both modes, n=300)" "ui-check" "sweep n=300")
-labelled "${names[0]}" node --test pilot-life-v2/test-balance*.js & pids=($!)
+labelled "${names[0]}" node --test pilot-life-v2/test-balance.js & pids+=($!)
 labelled "${names[1]}" node pilot-life-v2/ui-check.js --out "$shots" & pids+=($!)
 labelled "${names[2]}" node pilot-life-v2/sweep.js --n 300 & pids+=($!)
 
