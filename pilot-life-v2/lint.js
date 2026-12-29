@@ -83,7 +83,7 @@
   function languageChecks({ content, levelIds, roles, cardIds, bad }) {
     const ref = {
       level: levelIds, route: content.ladder.routes.map((r) => r.id), role: roles,
-      background: content.setup.backgrounds.map((b) => b.id), homeSetup: content.setup.homeSetups.map((h) => h.id),
+      base: content.setup.bases.map((b) => b.id), region: [...new Set(content.setup.bases.map((b) => b.region))], background: content.setup.backgrounds.map((b) => b.id), homeSetup: content.setup.homeSetups.map((h) => h.id),
       absurdity: content.tuning.absurdity.levels.map((l) => l.id),
     };
     function checkCond(c, where) {
@@ -198,6 +198,7 @@
       const p = (content.setup.prompts || {})[step];
       if (!(p && p.title && p.text)) bad("setup.prompts", `missing title and text for ${step}`);
     }
+    for (const b of content.setup.bases) for (const k of ["region", ...U.BASE_SLOTS]) if (!(typeof b[k] === "string" && b[k].trim())) bad(`setup base ${b.id}`, `needs ${k}`);
     for (const e of [...content.setup.backgrounds, ...content.setup.homeSetups]) {
       for (const m of Object.keys(e.start || {})) U.METERS.includes(m) || bad(`setup ${e.id}`, `unknown meter ${m}`);
       for (const b of Object.keys(e.perks || {})) U.BURNERS.includes(b) || bad(`setup ${e.id}`, `unknown perk ${b}`);
@@ -212,28 +213,32 @@
   }
 
   /** Every cast role a card uses is bound at every level the card can appear. */
-  function checkCast({ content, cards, levelIds, bad }) {
+  function checkCast({ content, cards, levelIds, baseIds, bad }) {
     const checkFrom = content.ladder.moves.filter((m) => m.check).map((m) => m.from);
     for (const { c } of cards) {
       if (c.prop !== undefined && !c.cast) bad(`card ${c.id}`, "a prop needs a cast role to sit on");
       if (!c.cast) continue;
       const levels = c.when && c.when.level ? c.when.level : c.beat === "check" ? checkFrom : levelIds;
-      for (const l of levels) if (!U.castFor(content, c.cast, l).length) bad(`card ${c.id}`, `no ${c.cast} in the cast at level ${l}`);
+      const where = baseIds.filter((b) => U.holds(U.atBase(content, b), U.only(c.when, ["base", "region"])));
+      for (const b of where) for (const l of levels) if (!U.castFor(content, c.cast, l, b).length) bad(`card ${c.id}`, `no ${c.cast} in the cast at level ${l} for base ${b}`);
     }
-    content.cast.forEach((m) => (m.levels || []).forEach((l) => levelIds.includes(l) || bad(`cast ${m.id}`, `unknown level ${l}`)));
+    content.cast.forEach((m) => {
+      (m.levels || []).forEach((l) => levelIds.includes(l) || bad(`cast ${m.id}`, `unknown level ${l}`));
+      (m.bases || []).forEach((b) => baseIds.includes(b) || bad(`cast ${m.id}`, `unknown base ${b}`));
+    });
   }
 
   /** Each beat deck keeps lintMinDrawable cards on every route at every level it can be flown, and with each set of life burners out. */
-  function checkCoverage({ content, T, levelIds, bad }) {
-    const structural = (w) => Object.fromEntries(["level", "route", "out", "notOut"].filter((k) => k in w).map((k) => [k, w[k]]));
-    for (const deck of BEATS) for (const l of levelIds) for (const r of content.ladder.routes.filter((x) => U.holds({ level: l }, x.when))) for (const outs of [[], ...OUT_SETS]) {
+  function checkCoverage({ content, T, levelIds, baseIds, bad }) {
+    const structural = (w) => U.only(w, ["level", "route", "base", "region", "out", "notOut"]);
+    for (const base of baseIds) for (const deck of BEATS) for (const l of levelIds) for (const r of content.ladder.routes.filter((x) => U.holds({ level: l }, x.when))) for (const outs of [[], ...OUT_SETS]) {
       if (deck === "home" && outs.length === 2) continue;
-      const fake = { level: l, roster: { route: r.id }, ...lifeOut(outs) };
+      const fake = { ...U.atBase(content, base), level: l, roster: { route: r.id }, ...lifeOut(outs) };
       const count = content.decks[deck].filter((c) => {
         const w = c.when || {};
-        return !(c.burner && fake.out[c.burner]) && !U.readsOut(fake, w) && U.holds(fake, structural(w)) && !(c.cast && !U.castFor(content, c.cast, l).length);
+        return !(c.burner && fake.out[c.burner]) && !U.readsOut(fake, w) && U.holds(fake, structural(w)) && !(c.cast && !U.castFor(content, c.cast, l, base).length);
       }).length;
-      if (count < T.lintMinDrawable) bad(`deck ${deck}`, `only ${count} drawable cards on ${r.id} at level ${l} with ${outs.join("+") || "nothing"} out (need ${T.lintMinDrawable})`);
+      if (count < T.lintMinDrawable) bad(`deck ${deck}`, `only ${count} drawable cards on ${r.id} at level ${l} at base ${base} with ${outs.join("+") || "nothing"} out (need ${T.lintMinDrawable})`);
     }
   }
 
@@ -303,7 +308,7 @@
     const cards = [...BEATS.flatMap((b) => content.decks[b].map((c) => ({ c, deck: b }))), ...content.decks.special.map((c) => ({ c, deck: c.beat }))];
     const ctx = {
       content, T: content.tuning, bad, warn, hasArt, cards, ladder: content.ladder, special: V.special(content),
-      levelIds: content.ladder.levels.map((l) => l.id), roles: [...new Set(content.cast.map((c) => c.role))], cardIds: new Set(cards.map((x) => x.c.id)),
+      levelIds: content.ladder.levels.map((l) => l.id), baseIds: content.setup.bases.map((b) => b.id), roles: [...new Set(content.cast.map((c) => c.role))], cardIds: new Set(cards.map((x) => x.c.id)),
     };
     Object.assign(ctx, languageChecks(ctx));
     for (const pass of [checkIds, checkBanned, checkCards, checkLadder, checkSetup, checkCast, checkArt, checkCoverage, checkEndings, checkLines, checkSlots]) pass(ctx);

@@ -129,8 +129,8 @@
           out: "On day six you fly the first empty aircraft out. It is the quietest flight of your career." }
       ] },
 
-    { id: "gnd_boat_visit", beat: "ground", title: "THE BOAT, IN PERSON", when: { ...AWAY, flags: ["met_cpt_moreau"] }, cooldown: 99,
-      text: "Capt. Moreau keeps the boat in a marina near the Marseille layover and has invited the whole crew. She is not a big boat. That is rather the point of her.",
+    { id: "gnd_boat_visit", beat: "ground", title: "THE BOAT, IN PERSON", when: { ...AWAY, base: ["frousse"], flags: ["met_cpt_moreau"] }, cooldown: 99,
+      text: "Capt. Moreau keeps the boat in a marina near the {marinaCity} layover and has invited the whole crew. She is not a big boat. That is rather the point of her.",
       options: [
         { label: "Go sailing", fx: { friends: 6, morale: 4, rest: -6 },
           out: "The boat is small, the engine is old and the afternoon is perfect. Moreau explains the insurance history at anchor." },
@@ -340,6 +340,75 @@
           out: "{purser.name} takes the chicken and says nothing, for forty seconds, which is a record." },
         { label: "Contest custody", fx: { morale: 4, file: -2, flag: ["chicken_contested"], plant: { card: "cb_chicken_inquiry", in: [2, 4] } },
           out: "You counter with the flight log of fourteen sectors and a photo of the chicken in a hi-vis vest. Both sides call it dignified." }
+      ] },
+
+    // Air Frousse: Paris nightstop (base "frousse"). DRAFT copy for the author, see events-draft-copy.md.
+    { id: "gnd_fr_orly", beat: "ground", title: "A NIGHTSTOP AT ORLY", cast: "crewing", when: { base: ["frousse"], route: ["overtime", "reserve"], level: ["short", "captain"] }, abs: 1, cooldown: 8,
+      text: "The roster has a programmed nightstop at Orly. The pilot agreement promises nine hours of actual hotel presence, twelve after a night sector, unless you agree to less. {crewing.name} has a form for agreeing to less.",
+      options: [
+        { label: "Agree to eight hours", fx: { career: 4, file: 2, rest: -8, morale: -2 },
+          risk: { p: 0.4, fx: { rest: -6, morale: -2 },
+            out: "Eight hours includes the lift and the breakfast queue. You sleep for five." },
+          out: "You sign. Eight hours of hotel presence is eight hours of the hotel being around you." },
+        { label: "Hold to the nine", fx: { rest: 4, file: -3, career: -2, regard: { crewing: -1 } },
+          out: "{crewing.name} finds another crew for the early. Your name goes in a column headed \"firm\"." },
+        { label: "Ask for the twelve, it was a night sector", fx: { rest: 6, file: -4, morale: 2, regard: { crewing: -1 } },
+          out: "Twelve hours it is. By hour ten you are awake in the hotel anyway, with permission." }
+      ] },
+
+    // EU region (any European airline). DRAFT copy for the author.
+    { id: "gnd_eu_split", beat: "ground", title: "THREE HOURS IN THE MIDDLE", when: { region: ["EU"], route: ["short", "overtime"], level: ["sister", "short", "captain"] }, abs: 1, cooldown: 8,
+      text: "Your day has a split duty: a three-hour break in the middle that counts as duty and stretches the day by up to half of itself. The crew room has a sofa.",
+      options: [
+        { label: "Sleep on the sofa", fx: { rest: 4, file: -2, morale: -1 },
+          risk: { p: 0.35, fx: { rest: -5, file: -3 },
+            out: "The vending machine restocks at 14:10, loudly, and the three hours turn out to be one and a half." },
+          out: "Three hours on a sofa is a nap with a deadline. You wake up with the arm of the sofa written on your face." },
+        { label: "Take the train into town", fx: { morale: 4, friends: 2, rest: -4 },
+          out: "You see a market and the inside of a pharmacy. The train back is the one you planned." },
+        { label: "Do the paperwork", fx: { file: 3, career: 2, rest: -3, morale: -2 },
+          out: "Every form is up to date. For three hours you are the best-filed pilot in Europe." }
+      ] },
+
+    { id: "gnd_eu_care", beat: "ground", title: "WHAT CARE COVERS", cast: "purser", when: { region: ["EU"] }, abs: 1, cooldown: 8,
+      text: "The flight is three hours late and the cause is weather. A passenger holds up a printout of the delay rules. Meals and two calls are owed after a set wait that depends on the distance, a bed for the night if the departure slips to tomorrow, bad weather or not. {purser.name} looks at you. The ground agent has run out of vouchers.",
+      options: [
+        { label: "Announce the rules yourself", fx: { morale: 4, file: 2, rest: -4 },
+          out: "You read out the care rules and the word \"compensation\" is not in them, which gets a second round of applause." },
+        { label: "Send {purser.name} for the vouchers", fx: { friends: 3, rest: -3, file: -2, regard: { purser: 1 } },
+          out: "{purser.name} returns with seventeen vouchers and a look. Row 4 gets the sandwiches, and row 5 gets the leftover look." },
+        { label: "Tell them the ground team will explain", fx: { rest: 2, morale: -4, file: -3 },
+          risk: { p: 0.3, fx: { file: -6 },
+            out: "Row 12 posts the printout, the delay and your employer's name. It has a lot of reposts." },
+          out: "The ground team explains. By hour four the passengers know the rules better than the ground team." }
+      ] },
+
+    { id: "gnd_eu_ramp", beat: "ground", title: "THE RAMP, 06:40", when: { region: ["EU"], route: ["long", "overtime", "reserve"] }, abs: 2, cooldown: 12,
+      text: "A ramp inspector in a high-vis vest is breath-testing crew at the aircraft door. The limit is 0.2 g/L, or the national limit if that is lower. A refusal counts as a failed test. You had two glasses at dinner ten hours ago, and now it is a sentence you rehearse.",
+      options: [
+        { label: "Take the test, calmly", fx: { file: 3, morale: -3, rest: -1 },
+          risk: { p: 0.25, fx: { file: -8, career: -4, morale: -3 },
+            out: "A trace. It is under the limit, and it is still a trace, and the word \"trace\" is now on a form." },
+          out: "Zero point zero. The inspector wishes you a good flight in the voice of a person who has said it before." },
+        { label: "Ask the inspector to test the other pilot first", fx: { friends: -3, file: 2, rest: -2, morale: -2 },
+          out: "The inspector tests the other pilot, then you, in the order you were standing. The order goes on the form." },
+        { label: "Ask for five minutes first", fx: { morale: -4, rest: -2, file: -4 },
+          risk: { p: 0.5, fx: { file: -12, career: -8, morale: -4 },
+            out: "The inspector notes the request and the time. Both are written down, in that order." },
+          out: "The inspector grants the five minutes and writes down the time. You use them to understand the form." }
+      ] },
+
+    { id: "gnd_eu_lookalike", beat: "ground", title: "THE OTHER HOTEL, SAME NAME", cast: "crewing", when: { region: ["EU"], route: ["long", "overtime", "reserve"] }, abs: 2, cooldown: 16,
+      text: "The crew van drops you at a hotel with the right name and the wrong star count. It charges by the hour and has a mirror on the ceiling. At 23:30 {crewing.name} confirms that the crew booking is for a different hotel with the same name, across the ring road, and asks you to confirm the address \"as booked\".",
+      options: [
+        { label: "Stay, and report it in the morning", fx: { rest: -5, file: 3, morale: -3, regard: { crewing: -1 } },
+          risk: { p: 0.4, fx: { rest: -8, morale: -3 },
+            out: "The corridor has opinions about the night. At 06:00 you are alert and writing a report about the wrong hotel." },
+          out: "You sleep in your uniform shirt with the chain on. The morning report has a section for this, and it fills a page." },
+        { label: "Take a taxi to the hotel you booked", fx: { rest: -3, file: -2, morale: 2 },
+          out: "The booked hotel has your name on a room and a lobby cat. You sleep from 00:50 to 06:00 and call it a result." },
+        { label: "Wake the rest of the crew", fx: { friends: 3, rest: -4, file: 2 },
+          out: "Eleven crew members move to the right hotel in one taxi convoy. {crewing.name} says the van is \"on its way\" at 00:40." }
       ] },
 
   ];

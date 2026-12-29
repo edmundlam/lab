@@ -13,6 +13,7 @@
     options: [o("Be there", { [burner]: +4, rest: -3 }, `${id}: there.`), o("Skip it", { [burner]: -4, rest: +3 }, `${id}: skipped.`)],
   });
 
+  const PLACES = Object.fromEntries(require("./rules.js").BASE_SLOTS.map((k) => [k, k.toUpperCase()]));
   const BASE = {
     tuning: {
       startAge: 25, retireAge: 31, yearsPerTrip: 1, bidEvery: 3, defaultCooldown: 2, defaultWeight: 1,
@@ -32,6 +33,7 @@
     setup: {
       prompts: { background: { title: "WHO ARE YOU?", text: "How did you get to the right seat?" }, home: { title: "AT HOME", text: "Who do you go home to?" } },
       base: "frousse",
+      bases: [{ id: "frousse", name: "Air Frousse", sister: "Transavachi", region: "EU", blurb: "The French flag carrier.", ...PLACES }],
       backgrounds: [
         { id: "pilot_kid", name: "Pilot's kid", blurb: "Grew up on airfields.", start: { friends: 10 }, seniority: 10, skill: 5, flags: ["airfield_kid"] },
         { id: "plain", name: "Plain", blurb: "No edge.", seniority: 10, skill: 0 },

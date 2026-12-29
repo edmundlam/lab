@@ -63,7 +63,7 @@
       text: "The union ballots for strike action over pensions. The company sends a video of the CEO in a cardigan.",
       options: [
         { label: "Vote yes", fx: { friends: 6, file: -5, flag: ["union"] },
-          out: "The vote is 94% yes. The company finds the result disappointing, in a memo that opens \"Chers collègues\"." },
+          out: "The vote is 94% yes. The company finds the result disappointing, in a memo that opens \"{memoGreeting}\"." },
         { label: "Vote no", fx: { file: 4, friends: -6, morale: -2 },
           out: "The ballot is secret. Your face is not." },
         { label: "Abstain", fx: { morale: -6, rest: 2 },
@@ -139,10 +139,10 @@
       ] },
 
     { id: "asg_overtime", beat: "assignment", title: "THE OVERTIME HOOVER", cast: "crewing", when: { route: ["overtime"] }, routes: ["overtime"], cooldown: 2,
-      text: "{crewing.name} has a trip nobody wanted: four sectors, a nightstop in Clermont-Ferrand and a 05:10 report, and a special voice for it.",
+      text: "{crewing.name} has a trip nobody wanted: four sectors, a nightstop in {drabNightstop} and a 05:10 report, and a special voice for it.",
       options: [
         { label: "Take it", fx: { career: 12, rest: -8, home: -4 },
-          out: "You take it. The Clermont-Ferrand hotel has a kettle and a view of another hotel." },
+          out: "You take it. The {drabNightstop} hotel has a kettle and a view of another hotel." },
         { label: "Take it, for the good biscuits", when: { regard: { crewing: [1, 99] } }, why: "Crewing does not like you enough yet.",
           fx: { career: 12, rest: -5, morale: 4 },
           out: "{crewing.name} produces the good biscuits from a locked drawer. Nobody in the crew room believes you." },
@@ -154,7 +154,7 @@
       text: "The calendar invite from the Bilbao swap has come due. Your colleague would like their Christmas, and has attached a photo of their turkey.",
       options: [
         { label: "Fly their Christmas", fx: { home: -10, morale: -3, file: 3, career: 4, unflag: ["owes_christmas"] },
-          out: "Christmas dinner is a crew-meal turkey over Lyon. Your colleague sends a photo of theirs, carved." },
+          out: "Christmas dinner is a crew-meal turkey over {enRouteCity}. Your colleague sends a photo of theirs, carved." },
         { label: "Buy your way out with two earlies", fx: { rest: -10, home: 4, unflag: ["owes_christmas"] },
           out: "They take two of your earlies instead. You are home for Christmas, and asleep for most of it." },
         { label: "Pretend you never saw the invite", fx: { morale: 4, friends: -8, file: -3, unflag: ["owes_christmas"] },
@@ -362,6 +362,128 @@
           out: "{chief.name} shakes your hand twice and sends a photographer. The photographer is also {chief.name}." },
         { label: "Ask not to be named", fx: { rest: -2, file: 1, plant: { card: "cb_graph_plaque", in: [3, 6] } },
           out: "The sector goes up as \"A PILOT\". Everyone in the building knows which one." }
+      ] },
+
+    // Air Frousse: French agreements and law (base "frousse"). DRAFT copy for the author, see events-draft-copy.md.
+    { id: "asg_fr_silence", beat: "assignment", title: "NOT BEFORE SEVEN", cast: "crewing", when: { base: ["frousse"], route: ["reserve"] }, abs: 2, cooldown: 8,
+      text: "Your réserve starts at 07:00. At 22:40 {crewing.name} rings to ask whether you are \"around tomorrow\". The pilot agreement says nobody rings you between 22:00 and 07:00 about a réserve that has not started.",
+      options: [
+        { label: "Answer, and be helpful", fx: { file: 3, career: 3, rest: -5, morale: -3, regard: { crewing: 1 } },
+          out: "You are helpful until 23:15. The roster you were helpful about is, at 07:00, exactly the same roster." },
+        { label: "Let it ring", fx: { rest: 5, morale: 2, file: -3, regard: { crewing: -1 } },
+          risk: { p: 0.3, fx: { file: -6, morale: -2 },
+            out: "At 07:00 on the dot the phone rings again, which is allowed. {crewing.name} mentions the missed call, twice." },
+          out: "The phone rings out. You sleep." },
+        { label: "Quote the clause, politely", fx: { rest: 3, morale: 3, file: -2, regard: { crewing: -1 } },
+          out: "{crewing.name} apologises, notes the time of the call and reads the clause back to you." }
+      ] },
+
+    { id: "asg_fr_diard", beat: "assignment", title: "FORTY-EIGHT HOURS' NOTICE", cast: "crewing", when: { base: ["frousse"], level: ["short", "long", "captain", "lhcaptain"] }, abs: 1, cooldown: 12,
+      text: "A strike is called for Thursday. The law asks anyone whose absence would stop a flight to say so 48 hours ahead, and again 24 hours ahead if they change their mind. {crewing.name} has a spreadsheet with a column for each.",
+      options: [
+        { label: "Declare that you are striking", fx: { friends: 4, morale: 3, file: -4, career: -2 },
+          out: "You are in the spreadsheet on Tuesday. On Thursday you are in the crew car park, with a flask and a flag." },
+        { label: "Declare that you are flying", fx: { file: 3, career: 4, friends: -4, morale: -2 },
+          out: "{crewing.name} ticks your box. The crew room is quieter, and the quiet has a temperature." },
+        { label: "Say nothing until you know", fx: { rest: -3, morale: -4, file: -3 },
+          risk: { p: 0.35, fx: { file: -8, career: -3 },
+            out: "Forty-eight hours is exact. At hour forty-eight and ten minutes you are in a column you did not choose." },
+          out: "You wait. By Wednesday evening you still do not know, and neither does anyone else." }
+      ] },
+
+    { id: "asg_fr_temps", beat: "assignment", title: "THREE-QUARTER TIME", when: { base: ["frousse"], level: ["short", "long", "captain", "lhcaptain"] }, abs: 1, cooldown: 99,
+      text: "The HR portal offers temps alterné. Part-time is counted in whole months: 75% is nine months on and three off, unpaid, taken from a short list of windows that nobody asked for. It wants three years' seniority and a thousand hours. You have both, and a calendar.",
+      options: [
+        { label: "Apply for 75%", fx: { home: 6, rest: 4, career: -6, file: -2 },
+          out: "Approved. Three months are yours, from a list of windows that are everyone's second choice. You will learn what March is for." },
+        { label: "Apply for 92%", fx: { home: 3, rest: 2, career: -2, morale: -1 },
+          out: "One month a year. You spend it on the boiler and a long argument with a form." },
+        { label: "Stay full-time", fx: { career: 4, home: -4, morale: -2 },
+          out: "The portal thanks you for your continued availability, in the tone of someone filing it." }
+      ] },
+
+    { id: "asg_fr_nofly", beat: "assignment", title: "NO FLY WITH", cast: "purser", when: { base: ["frousse"] }, abs: 2, cooldown: 14,
+      text: "{purser.name} mentions over coffee that someone in the cabin crew has filed a No Fly With against a captain. It means mediation, then confidential follow-up for up to two years. You have been on every crew list in between.",
+      options: [
+        { label: "Stay out of it", fx: { morale: 2, friends: -3, file: -2 },
+          out: "You stay out of it. The software does not stay out, and that captain is never on your crew again." },
+        { label: "Offer to be a witness", fx: { friends: 4, file: 3, rest: -3, morale: -2, plant: { card: "cb_fr_mediation", in: [2, 5] } },
+          out: "{purser.name} writes your name down and says it will be \"one meeting\". She says it as someone who has had one meeting." },
+        { label: "Ask how long the roster remembers", fx: { morale: 3, file: -3, rest: -2 },
+          risk: { p: 0.3, fx: { file: -5, career: -2 },
+            out: "The answer is two years. Your name goes in the notes as \"curious\", beside a date." },
+          out: "Two years, then a review. Whoever wrote the software has put a reminder in it." }
+      ] },
+
+    { id: "asg_fr_elearning", beat: "assignment", title: "YOUR OWN PACE", when: { base: ["frousse"] }, abs: 1, cooldown: 99,
+      text: "Pilot e-learning is not scheduled: you do it at your own pace. Your own pace is three modules of fourteen, and a commission meets by 30 October to review how the year went. It is the second week of October.",
+      options: [
+        { label: "Do all fourteen tonight", fx: { rest: -8, file: 4, career: 3, morale: -3 },
+          out: "By module nine the narrator and you are on first-name terms. Module fourteen is about fatigue." },
+        { label: "One a day, on the sofa", fx: { rest: -3, file: 2, morale: -2, home: -2 },
+          out: "Fourteen days later you have a certificate and a groove in the cushion." },
+        { label: "Wait for the commission", fx: { rest: 2, morale: 3, file: -5 },
+          risk: { p: 0.4, fx: { file: -8 },
+            out: "The commission reviews the year. The year includes the modules, and the modules include a list of names." },
+          out: "You pace yourself. At your own pace the deadline arrives, ahead of you, on the 30th." }
+      ] },
+
+    { id: "asg_fr_cycle", beat: "assignment", title: "THE INSTRUCTOR CYCLE", cast: "chief", when: { base: ["frousse"], level: ["long", "captain", "lhcaptain"] }, abs: 1, cooldown: 99,
+      text: "{chief.name} invites you onto the instructor list. It is called a cycle: a selection valid for three years, six months' probation from your first lesson, and a list ordered by how few cycles you have done. You would be the first.",
+      options: [
+        { label: "Join the list", fx: { career: 8, rest: -6, home: -3, file: 2 },
+          out: "You teach your first lesson in a simulator with a broken seat. The probation starts at the broken seat." },
+        { label: "Defer a cycle", fx: { home: 3, career: -3, morale: -1 },
+          out: "{chief.name} writes you down for the next cycle. The next cycle is three years." },
+        { label: "Ask what happens after the second avenant", fx: { file: -2, morale: 2, career: 2, rest: -1 },
+          out: "After the second three years, renewal is at the company's discretion. {chief.name} says \"discretion\" in a way that closes the folder." }
+      ] },
+
+    // EU region (any European airline): EASA flight time limitations. DRAFT copy for the author.
+    { id: "asg_eu_positioned", beat: "assignment", title: "POSITIONED OUT, THEN OPERATED", cast: "crewing", when: { region: ["EU"], level: ["sister", "short", "captain"] }, abs: 1, cooldown: 10,
+      text: "{crewing.name} has put you on the 05:30 as a passenger so you can operate the 09:10 from the other end. Positioning between report and operating counts toward the duty day, but it is not a sector. Your day started at 05:30, which the 09:10 would prefer not to know.",
+      options: [
+        { label: "Accept, and operate", fx: { rest: -6, file: 2, career: 3, morale: -2 },
+          out: "You take off at 09:10 with the day already four hours old and one landing short of anything useful." },
+        { label: "Ask {crewing.name} to recompute the duty day", fx: { rest: 3, file: -3, regard: { crewing: -1 } },
+          risk: { p: 0.35, fx: { file: -5, rest: -3 },
+            out: "The sums come back at 07:40. The day is legal. It is also two sectors longer than it was at 07:30." },
+          out: "{crewing.name} recomputes it with a ruler. The day shrinks by one sector and gains a note." },
+        { label: "Sleep through the positioning flight", fx: { rest: 4, morale: 2, file: -3 },
+          out: "You sleep from push to the baggage belt. The 09:10 is operated by the version of you that did." }
+      ] },
+
+    { id: "asg_eu_adaptation", beat: "assignment", title: "LINE ADAPTATION, SECTOR ONE OF MANY", cast: "purser", when: { region: ["EU"], level: ["sister"] }, abs: 1, cooldown: 99,
+      text: "Line adaptation starts with half a day on the jumpseat, then a run of sectors flown beside an instructor, the number printed on your schedule like a verdict. {purser.name} brings the instructor coffee and you a look.",
+      options: [
+        { label: "Fly every sector, take every debrief", fx: { career: 6, rest: -5, morale: -3, skill: 1 },
+          out: "Each debrief is polite and has a heading. By the last one you know which of the headings is you." },
+        { label: "Ask for the debrief in writing", fx: { file: 3, rest: -3, morale: -1 },
+          out: "The instructor writes it down. It takes longer to write than the sector took to fly." },
+        { label: "Study the manuals in the crew room", fx: { career: 3, rest: -4, friends: -3 },
+          out: "You know the manual's page numbers. The instructor, who wrote some of them, asks which one you like." }
+      ] },
+
+    { id: "asg_eu_fiveonfour", beat: "assignment", title: "FIVE ON, FOUR OFF", when: { region: ["EU"], level: ["sister"] }, abs: 1, cooldown: 99,
+      text: "The job at {sister} was sold to you as five days on and four off, a roster four weeks ahead and no planned nights away. You live 600 km from the base. The advert did not mention the 600 km.",
+      options: [
+        { label: "Rent a room near base", fx: { rest: 4, home: -6, morale: -2 },
+          out: "Five nights a week you sleep in a room with a view of a car park. Four nights a week you do not sleep at home either." },
+        { label: "Commute, and keep the sofa on standby", fx: { home: 4, rest: -7, flag: ["commuter"] },
+          out: "The advertised four days off start the day after the long way home, and end the day before it." },
+        { label: "Ask what the roster is actually like", fx: { file: -2, morale: 3, rest: -2 },
+          out: "A colleague says \"it is exactly as advertised\", slowly, and looks at the ceiling." }
+      ] },
+
+    { id: "asg_eu_homestandby", beat: "assignment", title: "HOME STANDBY, HOUR SEVEN", cast: "crewing", when: { region: ["EU"], route: ["reserve"] }, abs: 1, cooldown: 6,
+      text: "Home standby began at 06:00. At 13:00 {crewing.name} rings with a flight. The standby you have sat through shortens the duty day after the sixth hour, and the sums say it is still legal. \"Just,\" they add.",
+      options: [
+        { label: "Take it, and check the sums yourself", fx: { file: 2, rest: -4, career: 3, morale: -2 },
+          out: "The sums are right to the minute. It does not feel like the minute you are in." },
+        { label: "Ask {crewing.name} to show the duty day", fx: { rest: 3, file: -3, regard: { crewing: -1 } },
+          out: "The sums come as a screenshot. It has a green tick, and the green tick is the argument." },
+        { label: "Take it, and ask for the next day off", fx: { career: 2, rest: -3, home: 2, morale: -1 },
+          out: "{crewing.name} writes it down. The next day is, in the end, an available day, meaning you wait." }
       ] },
 
   ];

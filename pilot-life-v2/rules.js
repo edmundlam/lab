@@ -23,9 +23,13 @@
   const rawVal = (s, k) => (k in s.meters ? s.meters[k] : s[k]);
   const strongest = (s) => BALANCE.reduce((best, m) => (s.meters[m] > s.meters[best] ? m : best), BALANCE[0]);
 
-  /** Cast members of `role` who can appear at `level`. */
-  const castFor = (content, role, level) => content.cast.filter((c) => c.role === role && (!c.levels || c.levels.includes(level)));
+  /** Cast members of `role` who can appear at `level` in the airline `base`. An entry without `levels` or `bases` fits any. */
+  const castFor = (content, role, level, base) => content.cast.filter((c) => c.role === role && (!c.levels || c.levels.includes(level)) && (!c.bases || c.bases.includes(base)));
 
+  /** The fixed facts of the airline `id` that conditions read: `{ base, region }`. */
+  const atBase = (content, id) => ({ base: id, region: content.setup.bases.find((b) => b.id === id).region });
+  /** `cond` cut down to `keys`, so a state that carries only those keys can test it. */
+  const only = (cond, keys) => Object.fromEntries(keys.filter((k) => cond && k in cond).map((k) => [k, cond[k]]));
   const holds = (s, c) => !c || Object.entries(c).every(([k, v]) => COND[k].test(s, v));
   /** The route the roster flies at the pilot's level: its own when the level allows it, else the first route the level
    *  flies (an A350 move turns a short-haul roster into long haul until the next bid). */
@@ -62,6 +66,8 @@
     route: { test: (s, v) => !!s.roster && v.includes(s.roster.route), text: (v) => "a " + or(v) + " roster", check: known("route") },
     background: { fixed: true, test: (s, v) => v.includes(s.background), text: (v) => "a " + or(v) + " background", check: known("background") },
     homeSetup: { fixed: true, test: (s, v) => v.includes(s.homeSetup), text: (v) => "a " + or(v) + " home", check: known("homeSetup") },
+    region: { fixed: true, test: (s, v) => v.includes(s.region), text: (v) => "a " + or(v) + " region", check: known("region") },
+    base: { fixed: true, test: (s, v) => v.includes(s.base), text: (v) => "a " + or(v) + " airline", check: known("base") },
     flags: { test: (s, v) => v.every((f) => s.flags[f]), text: (v) => v.map(words).join(", "), check: none },
     noFlags: { test: (s, v) => !v.some((f) => s.flags[f]), text: (v) => v.map((f) => "no " + words(f)).join(", "), check: none },
     out: { test: (s, v) => v.every((b) => s.out[b]), text: (v) => v.map((b) => `${NAME[b]} gone`).join(", "), check: burnersOnly("out") },
@@ -141,12 +147,18 @@
 
   const nameOf = (list, id) => (list.find((x) => x.id === id) || { name: id }).name;
   const baseOf = (s, content) => content.setup.bases.find((x) => x.id === s.base);
+  /** The per-base text slots: a string field of every `setup.bases` entry, named `{field}` in cards, lines, endings and the ladder. Each name says the role the place plays:
+   *  enRouteCity is a big city on the way to the Alps (a stag party flies over it); medicalDiversion a city to divert to for a medical case; wineAlternate an alternate with a river and a wine list;
+   *  stormCity a city with storms near it; marinaCity a coastal layover with a marina and an ATC centre; sunnyTurn a sunny short turn; drabNightstop a dull nightstop, set against Cape Town;
+   *  mealLegOrigin the city a crew eats a tray meal after, before Geneva; capital the capital; demonym fills "{demonym} air traffic control"; memoGreeting opens a company memo. */
+  const BASE_SLOTS = ["enRouteCity", "medicalDiversion", "wineAlternate", "stormCity", "marinaCity", "sunnyTurn", "drabNightstop", "mealLegOrigin", "capital", "demonym", "memoGreeting"];
   /** The non-role text slots, `{name}` -> value or undefined (slot stays as written). Lint reads the keys. */
   const SLOTS = {
+    ...Object.fromEntries(BASE_SLOTS.map((k) => [k, (s, c) => baseOf(s, c)[k]])),
     route: (s, c) => s.roster && nameOf(c.ladder.routes, s.roster.route),
     priority: (s, c) => s.roster && nameOf(c.ladder.priorities, s.roster.priority),
-    airline: (s, c) => (baseOf(s, c) || {}).name,
-    sister: (s, c) => (baseOf(s, c) || {}).sister,
+    airline: (s, c) => baseOf(s, c).name,
+    sister: (s, c) => baseOf(s, c).sister,
   };
 
   /** Fills `{role.name}`, `{role.blurb}` and the SLOTS (`{route}`, `{priority}`, `{airline}` the run's base name, `{sister}` its low-cost sister), capitalised where a sentence starts. Unknown slots stay as written; a missing text gives "". */
@@ -185,7 +197,7 @@
   /** First label in tuning.oddsLabels (highest `min` first) whose min the chance reaches. */
   const oddsLabel = (p, tuning) => { const { id, label } = tuning.oddsLabels.find((l) => p >= l.min); return { id, label }; };
 
-  const api = { signed, dotGlyph, COND, rangeOk, castFor, bidOdds, passOdds, oddsLabel, settle, dotsFor, ENDERS, CAUSES, BURNERS, LIFE, METER_MAX, BALANCE, METERS, RANGE_KEYS, COND_KEYS, FX_KEYS, NAME, clamp, perksActive, strongest, holds, routeAt, readsOut, neverHolds, lockedText, applyFx, plantOnce, scaleFx, previewOf, fillText, nameOf, SLOTS };
+  const api = { signed, dotGlyph, COND, rangeOk, castFor, atBase, only, BASE_SLOTS, bidOdds, passOdds, oddsLabel, settle, dotsFor, ENDERS, CAUSES, BURNERS, LIFE, METER_MAX, BALANCE, METERS, RANGE_KEYS, COND_KEYS, FX_KEYS, NAME, clamp, perksActive, strongest, holds, routeAt, readsOut, neverHolds, lockedText, applyFx, plantOnce, scaleFx, previewOf, fillText, nameOf, SLOTS };
   if (typeof module === "object" && module.exports) module.exports = api;
   else (globalThis.PL2 = globalThis.PL2 || {}).rules = api;
 })();

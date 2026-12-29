@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 "use strict";
 /* Pilot Life v2 balance sim. Plays bot policies through createEngine and reports what the runs looked like.
-   node pilot-life-v2/sim.js --policy all --n 300 [--mode highlights|full] [--check] [--seed PREFIX] [--trace N]
+   node pilot-life-v2/sim.js --policy all --n 300 [--mode highlights|full] [--base ID] [--check] [--seed PREFIX] [--trace N]
    --seed PREFIX prefixes every run's rng key (default: none), in plain, --check and --trace runs. --trace N replays run N of one --policy NAME (default balanced) exactly as the sweep ran it, so a failing player-policy run can be traced with `--policy NAME --seed S --trace N`. It does not replay the chase or cover runs --check adds.
    Policies get the View and its actions, as a player does. A policy with `oracle: true` also gets ctx.state and
    ctx.content, so it can read the real option effects the preview dots only hint at; the report labels those.
@@ -173,9 +173,9 @@ function recoveryGate(draws) {
 }
 
 /** Plays one run. Setup cycles through background x home setup by `idx` unless the policy picks its own. */
-function runOne(content, engine, policy, seed, idx, trace, mode) {
+function runOne(content, engine, policy, seed, idx, trace, run = {}) {
   const bgs = content.setup.backgrounds, homes = content.setup.homeSetups;
-  let s = engine.newGame(seed, { mode });
+  let s = engine.newGame(seed, run);
   const ctxRng = { rng: R.seedOf("policy:" + seed, 0) };
   const ctx = { rnd: () => R.next(ctxRng) };
   const r = { policy: policy.name, bg: bgs[idx % bgs.length].id, home: homes[Math.floor(idx / bgs.length) % homes.length].id, cards: 0, crossroads: 0, check: false, entered: {}, drawn: [], tripCards: 0, filler: 0, near: 0, b2b: false, lowDraws: [], trace: [] };
@@ -213,7 +213,7 @@ function runOne(content, engine, policy, seed, idx, trace, mode) {
   return r;
 }
 
-const simulate = (content, engine, policy, n, seedBase = "sim", mode) => Array.from({ length: n }, (_, i) => runOne(content, engine, policy, `${seedBase}-${i}`, i, false, mode));
+const simulate = (content, engine, policy, n, seedBase = "sim", run = {}) => Array.from({ length: n }, (_, i) => runOne(content, engine, policy, `${seedBase}-${i}`, i, false, run));
 
 function summarise(runs, T) {
   const early = (r) => r.cause !== "retired";
@@ -260,16 +260,19 @@ function report(stats) {
   return out.join("\n");
 }
 
+/** The bands for a mode at a base: the global bands, then the mode's overrides, then the base's (`balance.byBase[base]`, none today). */
+const bandsFor = (T, mode, base) => ({ ...T.balance, ...((T.balance.byMode || {})[mode] || {}), ...((T.balance.byBase || {})[base] || {}) });
 const inBand = (x, [lo, hi]) => x >= lo && x <= hi;
 /** Runs every policy and every chase, then checks the bands in tuning.balance. Returns { ok, failures, stats, drawCounts }. */
 function check(content, opts = {}) {
-  const mode = opts.mode || content.tuning.defaultMode, T = content.tuning, B = { ...T.balance, ...((T.balance.byMode || {})[mode] || {}) }, engine = createEngine(content);
+  const mode = opts.mode || content.tuning.defaultMode, T = content.tuning, base = opts.base || content.setup.base, B = bandsFor(T, mode, base), run = { mode, base }, engine = createEngine(content);
   const n = opts.n || 300, seedPrefix = opts.seed ? opts.seed + ":" : "", chaseN = opts.chaseN || Math.max(20, Math.floor(n / 6)), simRuns = opts.simRuns || B.simRuns;
+  const atBase = (x) => U.holds(U.atBase(content, base), U.only(x.when, ["base", "region"])), endings = content.endings.filter(atBase);
   const runsBy = {}, stats = {}, failures = [];
   const fail = (m) => failures.push(m);
-  for (const [name, p] of Object.entries(POLICIES)) runsBy[name] = simulate(content, engine, p, n, seedPrefix + "sim", mode);
-  const extra = content.endings.flatMap((e) => simulate(content, engine, chase(content, e.id), chaseN, seedPrefix + "chase-" + e.id, mode));
-  extra.push(...simulate(content, engine, POLICIES.random, simRuns, seedPrefix + "cover", mode));
+  for (const [name, p] of Object.entries(POLICIES)) runsBy[name] = simulate(content, engine, p, n, seedPrefix + "sim", run);
+  const extra = endings.flatMap((e) => simulate(content, engine, chase(content, e.id), chaseN, seedPrefix + "chase-" + e.id, run));
+  extra.push(...simulate(content, engine, POLICIES.random, simRuns, seedPrefix + "cover", run));
   for (const [name, runs] of Object.entries(runsBy)) stats[name] = { ...summarise(runs, T), oracle: POLICIES[name].oracle };
   const allRuns = [...Object.values(runsBy).flat(), ...extra];
 
@@ -277,7 +280,7 @@ function check(content, opts = {}) {
   if (recoveryFail) fail(recoveryFail);
 
   const reached = new Set(allRuns.map((r) => r.ending));
-  const missing = content.endings.filter((e) => !reached.has(e.id)).map((e) => e.id);
+  const missing = endings.filter((e) => !reached.has(e.id)).map((e) => e.id);
   if (missing.length) fail("endings never reached: " + missing.join(", "));
 
   const players = ["random", "balanced", "careerist", "lifeFirst", "cornerCutter"];
@@ -305,7 +308,7 @@ function check(content, opts = {}) {
   const drawCounts = {};
   for (const r of allRuns) for (const id of r.drawn) drawCounts[id] = (drawCounts[id] || 0) + 1;
   const callback = (c) => ((c.when && c.when.flags) || []).filter((f) => f.startsWith("met_"));
-  const cards = Object.values(V.index(content).cards);
+  const cards = Object.values(V.index(content).cards).filter(atBase);
   const roleUsed = (castId) => { const m = content.cast.find((x) => x.id === castId); return !!m && cards.some((c) => c.cast === m.role); };
   const orphan = cards.filter((c) => callback(c).some((f) => !roleUsed(f.slice(4)))).map((c) => c.id);
   if (orphan.length) fail(`callback cards whose cast member never appears on a card: ${orphan.join(", ")}`);
@@ -323,6 +326,7 @@ function main(argv) {
       else if (argv[i] === "--n") { o.n = Number(value("--n", ++i)); if (!Number.isInteger(o.n) || o.n < 1) throw new Error("--n needs a positive whole number"); }
       else if (argv[i] === "--check") o.check = true;
       else if (argv[i] === "--mode") o.mode = value("--mode", ++i);
+      else if (argv[i] === "--base") o.base = value("--base", ++i);
       else if (argv[i] === "--seed") o.seed = value("--seed", ++i);
       else if (argv[i] === "--trace") o.trace = value("--trace", ++i);
     }
@@ -330,15 +334,16 @@ function main(argv) {
   const seedPrefix = o.seed ? o.seed + ":" : "";
   const content = require("./content/index.js"), engine = createEngine(content), T = content.tuning;
   if (o.mode !== undefined && !Object.hasOwn(T.modes, o.mode)) { console.error(`unknown mode ${o.mode}. Legal: ${Object.keys(T.modes).join(", ")}`); return 2; }
-  console.log(`mode ${T.modes[o.mode || T.defaultMode].name}`);
+  if (o.base !== undefined && !content.setup.bases.some((b) => b.id === o.base)) { console.error(`unknown base ${o.base}. Legal: ${content.setup.bases.map((b) => b.id).join(", ")}`); return 2; }
+  console.log(`mode ${T.modes[o.mode || T.defaultMode].name}${o.base ? ", base " + o.base : ""}`);
   const policyOf = (name) => (name.startsWith("chase:") ? chase(content, name.slice(6)) : POLICIES[name]);
   if (o.trace !== undefined) {
-    const r = runOne(content, engine, policyOf(o.policy === "all" ? "balanced" : o.policy), `${seedPrefix}sim-${o.trace}`, Number(o.trace) || 0, true, o.mode);
+    const r = runOne(content, engine, policyOf(o.policy === "all" ? "balanced" : o.policy), `${seedPrefix}sim-${o.trace}`, Number(o.trace) || 0, true, { mode: o.mode, base: o.base });
     console.log(r.trace.join("\n") + `\n== ${r.ending} (${r.cause}) years ${r.years} cards ${r.cards} ${r.setup}`);
     return 0;
   }
   if (o.check) {
-    const res = check(content, { n: o.n, mode: o.mode, seed: o.seed });
+    const res = check(content, { n: o.n, mode: o.mode, seed: o.seed, base: o.base });
     console.log(report(res.stats));
     const counts = Object.values(res.drawCounts).sort((a, b) => a - b);
     const g = res.favourGap;
@@ -349,10 +354,10 @@ function main(argv) {
   }
   const names = o.policy === "all" ? Object.keys(POLICIES) : o.policy.split(",");
   const stats = {};
-  for (const name of names) stats[name] = { ...summarise(simulate(content, engine, policyOf(name), o.n, seedPrefix + "sim", o.mode), T), oracle: policyOf(name).oracle };
+  for (const name of names) stats[name] = { ...summarise(simulate(content, engine, policyOf(name), o.n, seedPrefix + "sim", { mode: o.mode, base: o.base }), T), oracle: policyOf(name).oracle };
   console.log(report(stats));
   return 0;
 }
 
-module.exports = { lowDraws, favourGap, recoveryGate, POLICIES, chase, runOne, simulate, summarise, check, report };
+module.exports = { bandsFor, lowDraws, favourGap, recoveryGate, POLICIES, chase, runOne, simulate, summarise, check, report };
 if (require.main === module) process.exit(main(process.argv.slice(2)));

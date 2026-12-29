@@ -51,7 +51,7 @@
       text: "Thunderstorms at the hub. You are holding with fuel at the planned minimum, and the approach is not getting any shorter.",
       options: [
         { label: "Declare minimum fuel and divert", fx: { rest: -6, home: -5, skill: 2, file: 4 },
-          out: "You land in Brussels with your reserve intact and 180 people who wanted Paris." },
+          out: "You land in Brussels with your reserve intact and 180 people who wanted {capital}." },
         { label: "One more lap", fx: { career: 8, rest: -4, morale: -4 },
           risk: { p: 0.3, fx: { file: -6, rest: -3 },
             out: "The landing fuel is read aloud at the debrief. It is a small number." },
