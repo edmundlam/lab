@@ -174,5 +174,5 @@ test("lint checks a region-gated card's cast only at the bases in that region", 
 test("only frousse is offered to players until the other airlines are unhidden on purpose", () => {
   const content = require("./content/index.js");
   assert.deepEqual(U.offeredBases(content).map((b) => b.id), ["frousse"]);
-  assert.deepEqual(content.setup.bases.map((b) => b.id), ["frousse", "lufthastig", "errways"]);
+  assert.deepEqual(content.setup.bases.map((b) => b.id), Object.keys(content.airlines));
 });

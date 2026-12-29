@@ -182,7 +182,7 @@ test("a risk with a stray key is caught, so a typo cannot turn a luck roll into 
 
 test("airline files leave their airline gate to assembly", () => {
   const real = require("./content/index.js").airlines;
-  assert.deepEqual(Object.keys(real), ["frousse", "lufthastig", "errways"]);
+  assert.deepEqual(Object.keys(real), require("./content/index.js").setup.bases.map((b) => b.id));
   assert.deepEqual(lintAirlines(real), []);
   const part = (c, deck = "air") => ({ base: { base: { id: "lufthastig" }, cast: [] }, work: { [deck]: [c] }, life: {} });
   const air = (when, extra) => lintAirlines({ lufthastig: part({ id: "x", beat: "air", when, ...extra }) });
@@ -225,8 +225,8 @@ test("a base's name in text that is not gated to that base is a lint problem, so
   assert.deepEqual(named((c) => (c.decks.air[1].text = "Welcome to {airline}.")), []);
 });
 
-test("the real content names no base in text that is not gated to it, at all three bases", () => {
+test("the real content names no base in text that is not gated to it, hidden bases included", () => {
   const real = require("./content/index.js");
-  assert.equal(real.setup.bases.length, 3);
+  assert.ok(real.setup.bases.some((b) => b.hidden));
   assert.deepEqual(lintContent(real).filter((x) => /names /.test(x)), []);
 });

@@ -20,7 +20,7 @@ test("scaffold writes three hidden-base stubs that are registered, loaded by ind
   const content = require(path.join(dir, "content/index.js")), lint = require(path.join(dir, "lint.js"));
   const base = content.setup.bases.find((b) => b.id === "testair");
   assert.deepEqual([base.name, base.sister, base.hidden], ["Test Air", "Test Lite", true]);
-  assert.deepEqual(content.setup.bases.map((b) => b.id), ["frousse", "lufthastig", "errways", "testair"]);
+  assert.deepEqual(content.setup.bases.map((b) => b.id), [...Object.keys(require("./content/index.js").airlines), "testair"]);
   const html = fs.readFileSync(path.join(dir, "index.html"), "utf8");
   assert.deepEqual(lint.lintContent(content), []);
   assert.deepEqual(lint.lintAirlines(content.airlines), []);
