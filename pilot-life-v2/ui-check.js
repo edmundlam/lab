@@ -82,10 +82,10 @@ async function submitBid(page) { await page.click("#screen [aria-labelledby=g-ro
 const clickOption = (page) => page.click("#screen .opt:not(.locked)");
 const clickRisk = (page) => page.click("#screen .opt:has(.risk:not(.luck)):not(.locked)");
 const clickLuck = (page) => page.click("#screen .opt:has(.risk.luck):not(.locked)");
-const CLICKS = { "setup-picked": (page) => page.click("#screen .opt >> nth=2"), "trip-ends": async (page) => {
+const CLICKS = { "setup-picked": (page) => page.click("#screen .opt >> nth=2"), "trip-ends": async (page, size) => {
     await clickOption(page); await page.waitForSelector("#cont");
     if (/TRIP ENDS/.test(await page.textContent(".receipt"))) bad("trip-ends: the result slip still lists trip-end changes");
-    await page.screenshot({ path: path.join(OUT, "trip-ends-slip.png"), fullPage: true });
+    await page.screenshot({ path: path.join(OUT, `trip-ends-slip-${size.name}.png`), fullPage: true });
     await page.click("#cont");
   }, "result-risk-hit": clickRisk, "result-risk-miss": clickRisk, "result-crossroads": clickOption, "result-check": clickOption, "result-luck-hit": clickLuck, "result-luck-miss": clickLuck, "result": clickOption, "result-keys": clickOption, "result-print": clickOption, "result-long": clickOption, "result-bid": submitBid };
 // Long haul needs the A350 move at a crossroads, which random play rarely survives to: steer toward it and away from danger.
@@ -345,11 +345,12 @@ async function sizePass(browser, size) {
     await enterFromTitle(page, name, sc.moves.length > 0);
     const foot = await page.textContent("#seedline"), modeName = CONTENT.tuning.modes[sc.mode].name;
     if (!foot.endsWith(modeName)) bad(`${name}: footer "${foot}" does not name the ${modeName} mode`);
-    if (CLICKS[name]) { await CLICKS[name](page); if (!/^setup/.test(name)) await page.waitForSelector("#cont"); }
+    if (CLICKS[name]) { await CLICKS[name](page, size); if (!/^setup/.test(name)) await page.waitForSelector("#cont"); }
     if (CHECKS[name]) await CHECKS[name](page, `${name}@${size.name}`);
     const label = `${name}@${size.name}`;
     console.log(label, sc.seed, sc.moves.length + " moves");
-    // Disabled animations jump to their last frame, so the stamp-in and fade effects are shot settled.
+    // Disabled animations jump to their last frame, so the stamp-in and fade effects are shot settled; portraits must have loaded too.
+    await page.waitForFunction(() => [...document.images].every((i) => i.complete));
     await page.screenshot({ path: path.join(OUT, `${name}-${size.name}.png`), fullPage: true, animations: "disabled" });
     await pageChecks(page, label);
     await page.close();
