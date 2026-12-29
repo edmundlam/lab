@@ -718,10 +718,9 @@ test("fillText capitalises a slot that starts a sentence and leaves mid-sentence
   assert.equal(U.fillText(s, "\"{parent.name} again.\"", content), "\"Your mother again.\"");
 });
 
-test("fillText fills {airline} and {sister} from the run's base and leaves them alone when the base is unknown", () => {
+test("fillText fills {airline} and {sister} from the run's base", () => {
   const content = { cast: [], ladder: { routes: [], priorities: [] }, setup: { bases: [{ id: "frousse", name: "Air Frousse", sister: "Transavachi" }] } };
   assert.equal(U.fillText({ cast: {}, roster: null, base: "frousse" }, "{airline} owns {sister}. {sister} flies.", content), "Air Frousse owns Transavachi. Transavachi flies.");
-  assert.equal(U.fillText({ cast: {}, roster: null, base: "nope" }, "{airline}", content), "{airline}");
 });
 
 test("fillText of a missing text is the empty string, not \"undefined\"", () => {
@@ -866,7 +865,7 @@ test("the trip strip names its beats by the route flown: a turnaround on short h
 test("a short-haul trip comes home the same day: over many seeds it never deals a hotel or night-away card or line, planted cards included", { skip: fs.existsSync(contentFile) ? false : "content/index.js not present yet" }, () => {
   const C = require(contentFile), e = createEngine(C), cards = V.index(C).cards;
   const AWAY_RE = /hotel|layover|nightstop|room key|crew dinner|karaoke|minibar|old town|club sandwich|body clock|this city|marina|parked on Tuesday|Tokyo time|ring road/i;
-  const text = (x) => (x.card ? `${cards[x.card].title} ${cards[x.card].text}` : x.line);
+  const text = (s, x) => U.fillText(s, x.card ? `${cards[x.card].title} ${cards[x.card].text}` : x.line, C);
   let shortTrips = 0, turnarounds = 0, specials = 0;
   for (let seed = 0; seed < 150; seed++) {
     let s = e.newGame("away" + seed, { absurdity: 1 + (seed % 3) }), lastTrip = -1;
@@ -874,7 +873,7 @@ test("a short-haul trip comes home the same day: over many seeds it never deals 
       // Every step, because a planted card can be injected into the plan mid-trip.
       if (s.phase.kind === "trip" && s.roster.route === "short") {
         const plan = s.phase.plan.slice(s.phase.at);
-        for (const x of plan) assert.ok(!AWAY_RE.test(text(x)), `short-haul trip ${s.trip} of seed ${seed} dealt: ${text(x)}`);
+        for (const x of plan) assert.ok(!AWAY_RE.test(text(s, x)), `short-haul trip ${s.trip} of seed ${seed} dealt: ${text(s, x)}`);
         if (s.trip !== lastTrip) {
           lastTrip = s.trip; shortTrips++;
           turnarounds += plan.filter((x) => x.beat === "ground" && /^gnd_turn_/.test(x.card || "")).length;

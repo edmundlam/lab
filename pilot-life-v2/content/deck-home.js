@@ -62,11 +62,11 @@
       ] },
 
     { id: "home_nativity", beat: "home", title: "THE NATIVITY, TUESDAY 14:00", burner: "home", when: { homeSetup: ["kids"] }, cooldown: 8,
-      text: "The youngest is a sheep in the nativity on Tuesday at 14:00. You are rostered on a {dom6} night-stop.",
+      text: "The youngest is a sheep in the nativity on Tuesday at 14:00. You are rostered on a {sunnyTurn} night-stop.",
       options: [
-        { label: "Swap the {dom6} for an early", fx: { home: 8, rest: -8 },
+        { label: "Swap the {sunnyTurn} for an early", fx: { home: 8, rest: -8 },
           out: "You report at 05:10, land at 12:40 and are in the second row by 13:58, in uniform. The sheep waves." },
-        { label: "Watch the video from {dom6}", fx: { home: -6, morale: -3 },
+        { label: "Watch the video from {sunnyTurn}", fx: { home: -6, morale: -3 },
           out: "The sheep waves at the camera, which is to say at you." },
         { label: "Ask {crewing.name} nicely", when: { regard: { crewing: [1, 99] } }, why: "Crewing does not like you enough yet.",
           fx: { home: 8, file: -2, regard: { crewing: -1 } },

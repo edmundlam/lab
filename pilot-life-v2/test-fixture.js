@@ -13,7 +13,7 @@
     options: [o("Be there", { [burner]: +4, rest: -3 }, `${id}: there.`), o("Skip it", { [burner]: -4, rest: +3 }, `${id}: skipped.`)],
   });
 
-  const PLACES = Object.fromEntries(["dom1", "dom2", "dom3", "dom4", "dom5", "dom6", "dom7", "dom8", "capital", "demonym", "memoGreeting", "boatCaptain", "boatCaptainShort"].map((k) => [k, k.toUpperCase()]));
+  const PLACES = Object.fromEntries(require("./rules.js").BASE_SLOTS.map((k) => [k, k.toUpperCase()]));
   const BASE = {
     tuning: {
       startAge: 25, retireAge: 31, yearsPerTrip: 1, bidEvery: 3, defaultCooldown: 2, defaultWeight: 1,

@@ -23,7 +23,7 @@
       { id: "long", name: "FO, {airline} long haul",
         crossroads: [
           "Long haul has been kind to your tan and cruel to your calendar. Command means going back to short haul. Everyone knows someone who did.",
-          "A command slot has opened on short haul. Taking it means {dom7} instead of Cape Town, and a check ride first.",
+          "A command slot has opened on short haul. Taking it means {drabNightstop} instead of Cape Town, and a check ride first.",
           "Your long-haul captain retires this year and says, over the Sahara, \"If you want the fourth stripe, go back now.\""
         ] },
       { id: "captain", name: "Captain, {airline} short haul",
@@ -48,7 +48,7 @@
 
       { id: "long_captain", from: "long", to: "captain", check: true, label: "Go back to short haul for command",
         fx: { seniority: -10, morale: -8, rest: -4, home: 6 }, log: "Gave up Cape Town for a shot at command.",
-        out: "You trade Cape Town for {dom7} and a shot at the fourth stripe. Your tan files a complaint." },
+        out: "You trade Cape Town for {drabNightstop} and a shot at the fourth stripe. Your tan files a complaint." },
 
       { id: "captain_lhcaptain", from: "captain", to: "lhcaptain", label: "Take the long-haul conversion",
         fx: { seniority: -15, home: -14, file: -1, rest: 3, morale: 6 },

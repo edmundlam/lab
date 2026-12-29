@@ -27,7 +27,7 @@
       ] },
 
     { id: "air_stag_fo", beat: "air", title: "STAG PARTY OVER LYON", cast: "captain", when: { level: FO_LEVELS },
-      text: "A stag party is ignoring crew instructions over {dom1}. Mostly it is the groom, who is wearing a veil. {captain.name} asks what you think.",
+      text: "A stag party is ignoring crew instructions over {enRouteCity}. Mostly it is the groom, who is wearing a veil. {captain.name} asks what you think.",
       options: [
         { label: "Recommend diverting", fx: { rest: -8, file: 5, home: -3, regard: { captain: 1 } },
           out: "{captain.name} agrees and diverts. The groom shakes your hand on the way to the police car." },
@@ -38,19 +38,19 @@
       ] },
 
     { id: "air_stag_cpt", beat: "air", title: "STAG PARTY OVER LYON", cast: "purser", when: { level: ["captain"] },
-      text: "A stag party is ignoring crew instructions over {dom1}. {purser.name} wants to know if you are diverting, and has the restraint kit in the other hand.",
+      text: "A stag party is ignoring crew instructions over {enRouteCity}. {purser.name} wants to know if you are diverting, and has the restraint kit in the other hand.",
       options: [
-        { label: "Divert to {dom1}", fx: { rest: -8, home: -4, file: 5 },
-          out: "The police meet you in {dom1}. The groom leaves with them, still in the veil." },
+        { label: "Divert to {enRouteCity}", fx: { rest: -8, home: -4, file: 5 },
+          out: "The police meet you in {enRouteCity}. The groom leaves with them, still in the veil." },
         { label: "Continue, restraint kit ready", fx: { file: -6, morale: 4, career: 6 },
-          out: "The best man sits on the groom. You land on time with eleven witness statements, and Safety asks why {dom1} was not an option." }
+          out: "The best man sits on the groom. You land on time with eleven witness statements, and Safety asks why {enRouteCity} was not an option." }
       ] },
 
     { id: "air_doctor", beat: "air", title: "IS THERE A DOCTOR",
       text: "\"Is there a doctor on board?\" Three answer: a vet, a dentist, and 23C, who did first aid in 2004 and has brought the certificate.",
       options: [
-        { label: "Divert to {dom2}", fx: { rest: -6, home: -3, file: 5 },
-          out: "Paramedics board in {dom2} and thank the vet, who was right." },
+        { label: "Divert to {medicalDiversion}", fx: { rest: -6, home: -3, file: 5 },
+          out: "Paramedics board in {medicalDiversion} and thank the vet, who was right." },
         { label: "Ground medical on the phone, the vet assisting", fx: { rest: -4, morale: 5 },
           out: "Ground medical agrees with the vet. The vet asks for that in writing." },
         { label: "Let 23C take charge", when: { absurdity: 3 }, fx: { morale: 8, file: -6 },
@@ -141,8 +141,8 @@
       options: [
         { label: "Full drill and return", fx: { rest: -8, file: 6, skill: 2 },
           out: "It was a sensor. You found out properly, and the fire service enjoyed the outing." },
-        { label: "Nearest suitable: {dom3}", fx: { rest: -5, morale: 6, home: -4 },
-          out: "It was a sensor. The crew hotel in {dom3} has a wine list and a river, and you are not home tonight." }
+        { label: "Nearest suitable: {wineAlternate}", fx: { rest: -5, morale: 6, home: -4 },
+          out: "It was a sensor. The crew hotel in {wineAlternate} has a wine list and a river, and you are not home tonight." }
       ] },
 
     { id: "air_crosswind", beat: "air", title: "GUSTING 33",
@@ -293,16 +293,16 @@
       ] },
 
     { id: "air_my_leg", beat: "air", title: "IT'S MY LEG", cast: "captain", when: { level: FO_LEVELS },
-      text: "You are pilot flying, with storms across track at {dom4}. {captain.name} asks ATC for an early diversion without asking you.",
+      text: "You are pilot flying, with storms across track at {stormCity}. {captain.name} asks ATC for an early diversion without asking you.",
       options: [
         { label: "\"It's my leg\"", fx: { morale: 5, file: -2, regard: { captain: -2 } },
           risk: { p: 0.4, fx: { file: -8 },
             out: "The captain logs the exchange as a \"crew dynamic\". The words are in capitals." },
-          out: "{captain.name} agrees it is your leg and points out it is their aircraft. You divert to {dom3} and discuss it on the ground, at length." },
+          out: "{captain.name} agrees it is your leg and points out it is their aircraft. You divert to {wineAlternate} and discuss it on the ground, at length." },
         { label: "Fly the diversion, raise it later", fx: { morale: -4, file: 4, career: 5, regard: { captain: 1 } },
           out: "A tidy diversion. In the debrief {captain.name} says they should have asked first, and you should have said so first." },
         { label: "\"What are you seeing?\"", fx: { rest: -3, morale: 2, career: 4, skill: 3, regard: { captain: 1 } },
-          out: "{captain.name} points at the cell over the field and asks what you would do. You would go to {dom3} too." }
+          out: "{captain.name} points at the cell over the field and asks what you would do. You would go to {wineAlternate} too." }
       ] },
 
     { id: "air_gate_drunk", beat: "air", title: "THE BAG THAT CLINKS", cast: "purser",
@@ -338,9 +338,9 @@
       text: "Lunch is a tray on your knees at FL370 and the frequency is busy. A toilet break means a call to the cabin, a trolley across the aisle and a look at the door camera.",
       options: [
         { label: "Hand over and take a proper break", fx: { rest: 4, file: -4 },
-          out: "Twelve minutes, upright, with a fork. The other pilot misses one frequency change and {dom5} mentions it." },
+          out: "Twelve minutes, upright, with a fork. The other pilot misses one frequency change and {marinaCity} mentions it." },
         { label: "Eat between calls", fx: { rest: -5, file: 3 },
-          out: "You eat the chicken in eleven bites between {dom8} and Geneva. The tray goes back with the dessert still on it." }
+          out: "You eat the chicken in eleven bites between {mealLegOrigin} and Geneva. The tray goes back with the dessert still on it." }
       ] },
 
     { id: "air_funny_pa", beat: "air", favour: { morale: [0, 40] }, title: "A FUNNY PA", cast: "chief",
@@ -357,14 +357,14 @@
       ] },
 
     { id: "air_after_divert", beat: "air", title: "HALF A DIVERSION", cast: "crewing", when: { level: ["captain"] },
-      text: "The medical is off in {dom5} and in an ambulance. Still to do: fuel, her bag out of the hold, a new slot in 70 minutes, and an FDP that runs out 40 minutes after it.",
+      text: "The medical is off in {marinaCity} and in an ambulance. Still to do: fuel, her bag out of the hold, a new slot in 70 minutes, and an FDP that runs out 40 minutes after it.",
       options: [
         { label: "Ask the crew, then use discretion", fx: { rest: -8, skill: 2, file: 2, career: 4 },
           out: "Everyone says they are fine, and two of them mean it. You land with 25 minutes of discretion left and a report to write." },
         { label: "Ask {crewing.name} for a fresh crew", fx: { rest: 3, morale: -4, file: -2 },
           out: "{crewing.name} positions a fresh crew in on the next flight. They arrive after the new slot, and the passengers stop being patient at hour three." },
-        { label: "Stop here and nightstop in {dom5}", fx: { rest: 6, home: -4, file: -5 },
-          out: "180 passengers spend the night in {dom5}. By the hotel lobby, 41 of them have looked up EU261, and none of them has reached the part about medical diversions." }
+        { label: "Stop here and nightstop in {marinaCity}", fx: { rest: 6, home: -4, file: -5 },
+          out: "180 passengers spend the night in {marinaCity}. By the hotel lobby, 41 of them have looked up EU261, and none of them has reached the part about medical diversions." }
       ] },
 
     { id: "air_good_mood", beat: "air", title: "WHY ARE YOU SMILING", cast: "captain", when: { morale: [88, 100], level: FO_LEVELS }, favour: { morale: [88, 100] }, cooldown: 8,
@@ -373,7 +373,7 @@
         { label: "Say it is the coffee", fx: { morale: -3, file: -3, regard: { captain: -1 } },
           out: "{captain.name} says the coffee is from the same machine as everyone else's. The smile lasts until the first sip." },
         { label: "Say you slept well", fx: { morale: -4, friends: -3 },
-          out: "Nobody on the flight deck has slept well since 2019. The silence runs from {dom1} to the Alps." }
+          out: "Nobody on the flight deck has slept well since 2019. The silence runs from {enRouteCity} to the Alps." }
       ] },
 
     { id: "air_purser_covers", beat: "air", title: "CATERING, SHE SAYS", cast: "purser", when: { regard: { purser: [2, 99] } }, weight: 4, cooldown: 10,

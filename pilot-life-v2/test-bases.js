@@ -91,14 +91,6 @@ test("lint fails a deck that is too thin at one base only", () => {
   assert.ok(lintContent(c).some((p) => /deck air: only 0 drawable cards .* at base nordic/.test(p)), lintContent(c).join("\n"));
 });
 
-test("resolveBase reads a link or save value: a known id, else the default", () => {
-  const c = withBases();
-  assert.equal(U.resolveBase(c, "nordic"), "nordic");
-  assert.equal(U.resolveBase(c, "atlantis"), "frousse");
-  assert.equal(U.resolveBase(c, undefined), "frousse");
-  assert.equal(U.resolveBase(c, null), "frousse");
-});
-
 test("the setup screen offers an airline picker only when more than one base exists", () => {
   assert.equal(createEngine(makeFixture()).getView(createEngine(makeFixture()).newGame("s")).screen.base, undefined);
   const e = createEngine(withBases()), sc = e.getView(e.newGame("s", { base: "nordic" })).screen;
@@ -146,8 +138,8 @@ test("lint fails a `when.region` no base has, a base with no region, and a gate 
 
 test("lint fails a base that leaves a text slot unfilled, and a card text that names a slot no base defines", () => {
   const c = withBases();
-  delete c.setup.bases[1].dom3;
-  assert.ok(lintContent(c).some((p) => /setup base nordic: needs dom3/.test(p)));
+  delete c.setup.bases[1].wineAlternate;
+  assert.ok(lintContent(c).some((p) => /setup base nordic: needs wineAlternate/.test(p)));
   const d = withBases();
   d.decks.air[1].text = "Over {dom9}.";
   assert.ok(lintContent(d).some((p) => /unknown text slot \{dom9\}/.test(p)));
@@ -155,7 +147,7 @@ test("lint fails a base that leaves a text slot unfilled, and a card text that n
 
 test("a per-base slot fills from the run's base", () => {
   const c = withBases();
-  c.setup.bases[1].dom1 = "Bergen";
+  c.setup.bases[1].enRouteCity = "Bergen";
   const s = createEngine(c).newGame("s", { base: "nordic" });
-  assert.equal(U.fillText(s, "Over {dom1}.", c), "Over Bergen.");
+  assert.equal(U.fillText(s, "Over {enRouteCity}.", c), "Over Bergen.");
 });

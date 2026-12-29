@@ -25,8 +25,6 @@
 
   /** Cast members of `role` who can appear at `level` in the airline `base`. An entry without `levels` or `bases` fits any. */
   const castFor = (content, role, level, base) => content.cast.filter((c) => c.role === role && (!c.levels || c.levels.includes(level)) && (!c.bases || c.bases.includes(base)));
-  /** The base id a link or save names when the content has it, else the content's default base. */
-  const resolveBase = (content, id) => (content.setup.bases.some((b) => b.id === id) ? id : content.setup.base);
 
   const holds = (s, c) => !c || Object.entries(c).every(([k, v]) => COND[k].test(s, v));
   /** The route the roster flies at the pilot's level: its own when the level allows it, else the first route the level
@@ -145,17 +143,18 @@
 
   const nameOf = (list, id) => (list.find((x) => x.id === id) || { name: id }).name;
   const baseOf = (s, content) => content.setup.bases.find((x) => x.id === s.base);
+  /** The per-base text slots: a string field of every `setup.bases` entry, named `{field}` in cards, lines, endings and the ladder. Each name says the role the place plays:
+   *  enRouteCity is a big city on the way to the Alps (a stag party flies over it); medicalDiversion a city to divert to for a medical case; wineAlternate an alternate with a river and a wine list;
+   *  stormCity a city with storms near it; marinaCity a coastal layover with a marina and an ATC centre; sunnyTurn a sunny short turn; drabNightstop a dull nightstop, set against Cape Town;
+   *  mealLegOrigin the city a crew eats a tray meal after, before Geneva; capital the capital; demonym fills "{demonym} air traffic control"; memoGreeting opens a company memo. */
+  const BASE_SLOTS = ["enRouteCity", "medicalDiversion", "wineAlternate", "stormCity", "marinaCity", "sunnyTurn", "drabNightstop", "mealLegOrigin", "capital", "demonym", "memoGreeting"];
   /** The non-role text slots, `{name}` -> value or undefined (slot stays as written). Lint reads the keys. */
-  /** The per-base text slots: each is a string field of every `setup.bases` entry that cards, lines, endings and the ladder name as `{field}`.
-   *  dom1..dom8 are home-country cities (a stag party flies over dom1, a nightstop is in dom7); `capital` is the capital; `demonym` fills "{demonym} air traffic control";
-   *  `memoGreeting` opens a company memo; `boatCaptain` is the captain with a boat, `boatCaptainShort` his or her surname. */
-  const BASE_SLOTS = ["dom1", "dom2", "dom3", "dom4", "dom5", "dom6", "dom7", "dom8", "capital", "demonym", "memoGreeting", "boatCaptain", "boatCaptainShort"];
   const SLOTS = {
-    ...Object.fromEntries(BASE_SLOTS.map((k) => [k, (s, c) => (baseOf(s, c) || {})[k]])),
+    ...Object.fromEntries(BASE_SLOTS.map((k) => [k, (s, c) => baseOf(s, c)[k]])),
     route: (s, c) => s.roster && nameOf(c.ladder.routes, s.roster.route),
     priority: (s, c) => s.roster && nameOf(c.ladder.priorities, s.roster.priority),
-    airline: (s, c) => (baseOf(s, c) || {}).name,
-    sister: (s, c) => (baseOf(s, c) || {}).sister,
+    airline: (s, c) => baseOf(s, c).name,
+    sister: (s, c) => baseOf(s, c).sister,
   };
 
   /** Fills `{role.name}`, `{role.blurb}` and the SLOTS (`{route}`, `{priority}`, `{airline}` the run's base name, `{sister}` its low-cost sister), capitalised where a sentence starts. Unknown slots stay as written; a missing text gives "". */
@@ -194,7 +193,7 @@
   /** First label in tuning.oddsLabels (highest `min` first) whose min the chance reaches. */
   const oddsLabel = (p, tuning) => { const { id, label } = tuning.oddsLabels.find((l) => p >= l.min); return { id, label }; };
 
-  const api = { signed, dotGlyph, COND, rangeOk, castFor, resolveBase, BASE_SLOTS, bidOdds, passOdds, oddsLabel, settle, dotsFor, ENDERS, CAUSES, BURNERS, LIFE, METER_MAX, BALANCE, METERS, RANGE_KEYS, COND_KEYS, FX_KEYS, NAME, clamp, perksActive, strongest, holds, routeAt, readsOut, neverHolds, lockedText, applyFx, plantOnce, scaleFx, previewOf, fillText, nameOf, SLOTS };
+  const api = { signed, dotGlyph, COND, rangeOk, castFor, BASE_SLOTS, bidOdds, passOdds, oddsLabel, settle, dotsFor, ENDERS, CAUSES, BURNERS, LIFE, METER_MAX, BALANCE, METERS, RANGE_KEYS, COND_KEYS, FX_KEYS, NAME, clamp, perksActive, strongest, holds, routeAt, readsOut, neverHolds, lockedText, applyFx, plantOnce, scaleFx, previewOf, fillText, nameOf, SLOTS };
   if (typeof module === "object" && module.exports) module.exports = api;
   else (globalThis.PL2 = globalThis.PL2 || {}).rules = api;
 })();

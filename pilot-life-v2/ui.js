@@ -45,7 +45,7 @@
   // An old save has no mode and plays as the default; an unknown one does too, like an unknown absurdity.
   const parseMode = (x) => (typeof x === "string" && Object.hasOwn(MODES, x) ? x : MODE0);
   // An old link or save has no base and plays at the default airline; an unknown one does too.
-  const parseBase = (x) => P.rules.resolveBase(P.CONTENT, x);
+  const parseBase = (x) => (P.CONTENT.setup.bases.some((b) => b.id === x) ? x : BASE0);
   const save = () => { if (!G.sandbox) store.set("save", { v: VER, seed: G.seed, absurdity: G.abs, mode: G.mode, base: G.base, moves: G.moves }); };
 
   function load(seed, abs, mode, base, moves, sandbox) {
