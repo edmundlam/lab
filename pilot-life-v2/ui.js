@@ -26,6 +26,7 @@
     set(k, v) { try { localStorage.setItem("pilotlife2." + k, JSON.stringify(v)); } catch (e) { } },
   };
   const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const sfx = P.sound.createSound(store, globalThis.AudioContext || globalThis.webkitAudioContext);
   const PRINTS = ["normal", "fast", "off"];
   const S = { print: "normal", ...(reduced ? { print: "off" } : {}), ...store.get("settings", {}) };
   if (!PRINTS.includes(S.print)) S.print = reduced ? "off" : "normal";
@@ -37,7 +38,7 @@
   const yearsBucket = (n) => (n < 10 ? "<10" : n < 20 ? "10-19" : n < 30 ? "20-29" : "30+");
 
   const ABS = P.CONTENT.tuning.absurdity, MODES = P.CONTENT.tuning.modes, MODE0 = P.CONTENT.tuning.defaultMode;
-  const G = { seed: "", abs: ABS.default, mode: MODE0, moves: [], sandbox: false, title: false, state: null, view: null, prev: null, bid: {}, pick: null, result: null, tripEnd: null, newBest: false, bestBefore: 0, book: null, slip: null, watch: null, timers: [] };
+  const G = { seed: "", abs: ABS.default, mode: MODE0, moves: [], sandbox: false, title: false, state: null, view: null, prev: null, bid: {}, pick: null, result: null, tripEnd: null, newBest: false, bestBefore: 0, book: null, slip: null, lockedTaps: 0, watch: null, timers: [] };
   const randomSeed = () => String(Math.floor(Math.random() * 1e6));
   const parseAbs = (x) => (ABS.levels.some((l) => String(l.id) === String(x)) ? Number(x) : null);
   // An old save has no mode and plays as the default; an unknown one does too, like an unknown absurdity.
@@ -51,7 +52,7 @@
     Object.assign(G, { seed: String(seed), abs, mode, moves: moves.slice(), sandbox, state, view: E.getView(state), ...freshCareer() });
   }
   /** The per-career screen state both a load and NEW RUN start from. `book` is always the stored one, never a replay's. */
-  const freshCareer = () => ({ prev: null, bid: {}, pick: null, result: null, tripEnd: null, newBest: false, bestBefore: store.get("best", 0), book: readBook(), slip: null });
+  const freshCareer = () => ({ prev: null, bid: {}, pick: null, result: null, tripEnd: null, newBest: false, bestBefore: store.get("best", 0), book: readBook(), slip: null, lockedTaps: 0 });
   const parseMoves = (s) => String(s || "").split(";").map((x) => x.trim()).filter(Boolean);
   function startFresh(seed, abs, mode) { load(seed || randomSeed(), abs || G.abs, mode || G.mode, [], false); save(); }
 
@@ -82,11 +83,11 @@
     track("run_end", { ending: sc.ending.id, cause: sc.cause, years: yearsBucket(sc.years), mode: G.mode });
     // A replay never writes the book or earns an endorsement, as it never writes BEST.
     if (G.sandbox) return;
-    const { book, fresh } = EN.record(G.book, G.state, new Date().toLocaleDateString("en-CA"));
+    const goal = EN.goalOf(G.book);
+    const { book, fresh } = EN.record(G.book, G.state, new Date().toLocaleDateString("en-CA"), { lockedTaps: G.lockedTaps });
     G.book = book;
     store.set("endorsements", book);
-    if (!fresh.length) return;
-    G.slip = { endorsements: fresh, printed: false };
+    G.slip = { endorsements: fresh, printed: false, goal, met: !!goal && fresh.some((d) => d.id === goal.id) };
     for (const d of fresh) track("endorsement", { id: d.id, careers: book.careers });
   }
   const readBook = () => EN.parseBook(store.get("endorsements", null));
@@ -101,13 +102,17 @@
       : action.t === "bid" ? `${name(sc.routes, action.route)}, ${name(sc.priorities, action.priority)}` : null;
     if (sc.kind === "bid") [outcome, beats] = [[beats[0].text, ...outcome], beats.slice(1)];
     const title = { card: sc.title, check: `UPGRADE CHECK ${sc.step}/3`, crossroads: sc.title || "CROSSROADS", bid: "ROSTER REQUESTS" }[sc.kind];
-    return { kick: picked ? `${title}: ${picked}` : title, outcome, beats, done: false };
+    const rolled = v.risk && sc.options && sc.options.find((o) => o.i === action.i).risk;
+    return { kick: picked ? `${title}: ${picked}` : title, outcome, beats, done: false, ...(rolled ? { risk: { ...v.risk, odds: rolled.odds.label } } : {}) };
   }
   const act = (pred) => G.view.actions.find(pred);
   const chooseAction = (i) => act((a) => a.t === "choose" && a.i === i);
   function flash(msg) { const e = $("#screen").appendChild(h("p", { class: "err", role: "alert", text: msg })); setTimeout(() => e.remove(), 4000); }
 
-  const HOLD_MS = 300;
+  // True once per game state, so a re-render (PRINT toggle, MENU and back) does not replay a screen's stamp sound.
+  let shownFor = null;
+  const firstShow = () => shownFor !== G.state && !!(shownFor = G.state);
+  const HOLD_MS = 300, RISK_PAUSE_MS = 700;
   const dots = (n) => "●".repeat(n) + "○".repeat(3 - n);
 
   // Ten cells. The changed span is coloured, at least one cell so a 1-point change shows: green filled for a gain, red hollow for a loss, so the filled cells always match the value.
@@ -118,7 +123,8 @@
     return [...run(0, a, "█"), ...run(a, b, m.value > prev ? "█" : "░", m.value > prev ? "g" : "l"), ...run(b, cap, "░"), ...run(Math.max(b, cap), 10, "·")];
   }
 
-  function bar(m, prev, flip) {
+  /** `reset`: the value was set to a fixed number (a move, a stay, a check), so it shows "reset" in plain ink, not a loss. */
+  function bar(m, prev, flip, reset) {
     const d = prev == null ? 0 : m.value - prev;
     const label = h("span", { class: "n" }, gloss.term(m.id, m.name), m.perk ? h("span", { class: "perk", title: "Perk active", "aria-label": "perk active", text: "★" }) : null);
     return h("div", { class: "bar" + (m.low && !m.out ? " low" : "") + (m.out ? " out" : "") + (m.perk ? " perk" : "") + (flip ? " flip" : ""), "data-meter": m.id },
@@ -126,7 +132,7 @@
       m.out ? h("span", { class: "m", text: "OUT" })
         : [h("span", { class: "m", role: "meter", "aria-label": `${m.name}${m.perk ? ", perk active" : ""}${m.low ? ", low" : ""}`, "aria-valuemin": 0, "aria-valuemax": m.max, "aria-valuenow": m.value }, barCells(m, prev)),
           h("span", { class: "v", text: String(m.value) + (m.max < 100 ? "/" + m.max : "") }),
-          d ? h("span", { class: "d " + (d > 0 ? "up" : "down"), text: (d > 0 ? "+" : "") + d }) : null]);
+          reset ? h("span", { class: "d reset", text: "reset" }) : d ? h("span", { class: "d " + (d > 0 ? "up" : "down"), text: (d > 0 ? "+" : "") + d }) : null]);
   }
 
   // The slip shows the header before the trip ended, with the choice's own changes; TRIP ENDS shows the drain against that.
@@ -135,12 +141,16 @@
     const was = onTripEnds ? v.headerBefore : G.prev, flipped = new Set(onTripEnds && v.perkFlips ? v.perkFlips.map((f) => f.id) : []);
     for (const m of was ? was.meters : []) pm[m.id] = m.value;
     const senD = was ? was.seniority.n - hd.seniority.n : 0;
-    const [career] = hd.meters.filter((m) => m.id === "career");
+    const [career] = hd.meters.filter((m) => m.id === "career"), resetCareer = !!(G.result && v.careerReset && was && pm.career !== career.value);
+    // A large single loss (past the three-dot size) shakes the header once, on the slip that shows it.
+    const big = !!(G.result && !onTripEnds && !G.result.shook && was && hd.meters.some((m) => m.id !== "career" && pm[m.id] != null && pm[m.id] - m.value > P.CONTENT.tuning.dots[1]));
+    if (big) G.result.shook = true;
+    el.classList.toggle("shake", big);
     el.replaceChildren(
       h("div", { class: "hl1" }, h("span", {}, gloss.term("years", "YEARS"), " ", h("b", { class: "hi", text: String(hd.years) })), h("span", { class: "pos", text: hd.level }), h("span", { class: "dim", text: `AGE ${hd.age} · TRIP ${hd.trip}` })),
       ...(hd.roster ? [h("div", { class: "roster", id: "roster", text: `${hd.roster.route.toUpperCase()} · PROTECTING ${hd.roster.priority.toUpperCase()}` })] : []),
       h("div", { class: "bars" }, hd.meters.filter((m) => m.id !== "career").map((m) => bar(m, pm[m.id], flipped.has(m.id)))),
-      h("div", { class: "careerrow" }, bar(career, pm.career, flipped.has("career")),
+      h("div", { class: "careerrow" }, bar(career, resetCareer ? null : pm.career, flipped.has("career"), resetCareer),
         h("label", { class: "sen" }, gloss.term("seniority", "SENIORITY"), " ", h("output", { id: "sen", "aria-label": `Seniority number ${hd.seniority.n} of ${hd.seniority.of}, ${hd.seniority.mostSenior} is most senior${senD ? `, ${senD > 0 ? "up" : "down"} ${Math.abs(senD)}` : ""}`, text: `No. ${hd.seniority.n} of ${hd.seniority.of}` }), senD ? h("span", { class: "d " + (senD > 0 ? "up" : "down"), "aria-hidden": "true", text: ` ${senD > 0 ? "▲" : "▼"}${Math.abs(senD)}` }) : null)),
       h("p", { class: "legend" }, h("span", { class: "perk", "aria-hidden": "true", text: "★" }), " bright bar: perk on · ", h("span", { class: "bad", text: "red bar" }), " low · changes: ", h("span", { class: "good", text: "green" }), " gain, ", h("span", { class: "bad", text: "red" }), " loss · ▲▼ direction shown on career choices and low meters · ", h("span", { class: "bad", text: "⚠" }), " can end the run · No. ", String(hd.seniority.mostSenior), " = most senior"));
     el.hidden = false;
@@ -163,8 +173,10 @@
       if (done) return;
       const { at, total } = P.printer.plan(lines.length, pace);
       head.classList.add("on");
-      lines.forEach((p, i) => later(() => (p.hidden = false), at[i]));
-      later(() => finish(), total);
+      // A line marked data-pause holds the paper a beat before the next one prints: the suspense of a risk roll.
+      let shift = 0;
+      lines.forEach((p, i) => { later(() => { p.hidden = false; sfx.play(p.dataset.sfx || "tick"); }, at[i] + shift); if (p.dataset.pause) shift += RISK_PAUSE_MS; });
+      later(() => finish(), total + shift);
     };
     if (pace) { lines.forEach((p) => (p.hidden = true)); prt.classList.add("printing"); prt.addEventListener("click", () => finish()); }
     return { prt, start, finish, printing: !!pace };
@@ -173,7 +185,12 @@
   // The result page: the choice's slip feeds out of the line printer one line at a time, then CONTINUE goes on to the next screen.
   // SKIP (the button, Enter or a tap on the paper) prints the rest at once. A slip that finished once (`r.done`) re-renders finished.
   function result(r) {
-    const lines = [h("p", { class: "kick", text: r.kick }), ...r.outcome.map((l) => h("p", { class: "out", text: l })), ...r.beats.flatMap((b) => [b.tag && h("p", { class: "src", text: b.tag }), h("p", { class: "dim", text: b.text })].filter(Boolean))];
+    // A risk roll: the lines up to the roll print, a pause, then the verdict. Bad risk: the risk text in red, or a CLOSE CALL stamp. Luck: the text in green and a LUCKY stamp, or nothing at all.
+    const rk = r.risk, hit = rk && rk.hit, plain = hit ? r.outcome.filter((_, i) => i !== rk.at) : r.outcome, tag = rk && (rk.good ? "LUCK" : "RISK");
+    const stamp = (text) => h("p", { class: "stampline", "data-sfx": "thunk" }, h("span", { class: "stamp ok", text }));
+    const roll = !rk || (rk.good && !hit) ? [] : [h("p", { class: "roll", "data-pause": "1", text: `${tag}: ${rk.odds}. ROLLING...` }),
+      ...(hit ? [h("p", { class: "out " + (rk.good ? "luck-hit" : "risk-hit"), "data-sfx": rk.good ? "tick" : "low", text: r.outcome[rk.at] }), ...(rk.good ? [stamp("LUCKY")] : [])] : [stamp("CLOSE CALL")])];
+    const lines = [h("p", { class: "kick", text: r.kick }), ...plain.map((l) => h("p", { class: "out", text: l })), ...roll, ...r.beats.flatMap((b) => [b.tag && h("p", { class: "src", text: b.tag }), h("p", { class: "dim", text: b.text })].filter(Boolean))];
     let done = false, held = () => false;
     const btn = h("button", { class: "go", id: "cont", type: "button", text: "SKIP [ENTER]", onclick: () => { if (!done) return printer.finish(); if (held()) return; G.result = null; G.prev = null; render(); } });
     const printer = linePrinter([h("div", { class: "paper receipt" }, lines), h("div", { class: "tear" })], lines, (fromSkip) => { btn.textContent = "CONTINUE [ENTER]"; done = r.done = true; if (fromSkip) held = holdClick(); });
@@ -187,6 +204,7 @@
   function tripEnds() {
     const text = `${P.CONTENT.tuning.yearsPerTrip} years go by.`, held = holdClick();
     const flips = G.view.perkFlips || [];
+    if (flips.some((f) => f.on) && firstShow()) G.timers.push(setTimeout(() => sfx.play("thunk"), 250));
     $("#live").textContent = "Trip ends. " + [...G.view.header.meters.filter((m) => G.view.tripEnd[m.id]).map((m) => `${m.name} ${P.rules.signed(G.view.tripEnd[m.id])}`), ...flips.map((f) => f.text)].join(", ");
     return [h("h1", { class: "scr", id: "ttl", tabindex: "-1", text: "TRIP ENDS" }), h("p", { class: "ev", text }),
       ...flips.map((f) => h("p", { class: "flip-line " + (f.on ? "perk" : "bad"), text: (f.on ? "★ " : "") + f.text })),
@@ -210,9 +228,10 @@
   function optionButtons(options, onPick) {
     return h("div", { class: "opts" }, options.map((o) => {
       const ok = !o.locked;
-      return h("button", { class: "opt" + (ok ? "" : " locked"), type: "button", "aria-disabled": ok ? null : "true", "data-i": o.i, onclick: () => ok && onPick(o) },
+      return h("button", { class: "opt" + (ok ? "" : " locked"), type: "button", "aria-disabled": ok ? null : "true", "data-i": o.i, onclick: () => (ok ? onPick(o) : o.label === "Stay and fly anyway" && G.lockedTaps++) },
         h("span", { class: "k", "aria-hidden": "true", text: String(o.i + 1) }), h("span", { class: "t", text: o.label }),
         dotsRow(o.dots, o.signs),
+        o.risk ? h("span", { class: "x risk" + (o.risk.good ? " luck" : "") }, h("span", { class: "rl", text: (o.risk.good ? "LUCK: " : "RISK: ") + o.risk.odds.label }), " ", dotsRow(o.risk.dots, o.risk.signs)) : null,
         o.danger ? h("span", { class: "x danger", text: "⚠ This could end your career." }) : null,
         o.ends === "retire" ? h("span", { class: "x danger", "data-ends": "retire" }, h("span", { "aria-hidden": "true", text: "⚠ " }), "Ends your flying career", h("span", { class: "sr", text: ". Choosing this retires you from flying and ends the run." })) : null,
         o.locked ? h("span", { class: "x", text: "LOCKED: " + o.locked }) : null);
@@ -228,6 +247,7 @@
     return [
       h("h1", { class: "scr", id: "ttl", tabindex: "-1", text: sc.title }),
       h("p", { class: "ev", text: sc.text }),
+      first ? crewingNote() : null,
       first ? absPicker(sc.absurdity) : null,
       ...(first ? modePicker(sc.mode) : []),
       first ? seedPicker() : null,
@@ -318,6 +338,7 @@
     // A replay's ending counts on the stub, as its years count toward BEST there, without touching the book.
     const shown = G.sandbox ? EN.withCareer(G.book, G.state) : G.book;
     const best = Math.max(store.get("best", 0), sc.years), link = replayLink();
+    if (firstShow()) G.timers.push(setTimeout(() => sfx.play("thunk"), 250));
     return [
       h("h1", { class: "scr", id: "ttl", tabindex: "-1", text: "END OF CAREER" }),
       h("div", { class: "pass" },
@@ -329,7 +350,8 @@
           h("div", {}, h("span", { class: "lab", text: "YEARS FLOWN" }), h("div", { class: "big", text: String(sc.years) }), h("div", { class: "rank", text: G.newBest ? "NEW BEST" : `BEST ${best}` }), h("div", { class: "rank", text: `ENDINGS ${EN.distinctEndings(shown)} OF ${P.CONTENT.endings.length}` })),
           h("div", {}, h("span", { class: "lab", text: "SEED" }), h("div", { class: "seed", text: sc.seed })),
           h("a", { class: "replay", href: link, text: "REPLAY LINK" }))),
-      G.slip ? endorsementSlips(G.slip) : null,
+      G.slip && G.slip.endorsements.length ? endorsementSlips(G.slip) : null,
+      G.slip && G.slip.goal ? h("p", { class: "note" + (G.slip.met ? " met" : ""), text: `CREWING NOTE: ${G.slip.goal.name.toUpperCase()}. ${G.slip.goal.text} ${G.slip.met ? "MET." : "NOT MET."}` }) : null,
       h("div", { class: "row" }, h("button", { class: "go", type: "button", text: "NEW RUN", onclick: async () => (await okToReplaceSave()) && doAct(act((a) => a.t === "next")) }),
         h("button", { class: "ghost", type: "button", "aria-haspopup": "dialog", text: "ENDORSEMENTS", onclick: endorsementList }),
         h("button", { class: "ghost", type: "button", text: "MENU", onclick: toMenu })),
@@ -348,9 +370,10 @@
   const showDialog = (title, ...body) => openDialog(title, body, [h("button", { class: "go", type: "button", text: "CLOSE", onclick: () => $("#dlg").close() })]);
   function endorsementList() {
     const list = EN.listOf(G.book);
+    const fresh = new Set(G.slip ? G.slip.endorsements.map((d) => d.id) : []);
     const entry = (x) => h("li", { class: x.on ? "got" : "" }, x.classified
       ? [h("b", { text: "CLASSIFIED" }), h("span", { class: "x", text: "Safety is aware." })]
-      : [h("b", { text: x.name.toUpperCase() }), h("span", { class: "x", text: x.text }), h("span", { class: "on", text: x.on ? "ENDORSED " + dateText(x.on) : x.progress ? `${x.progress[0]} OF ${x.progress[1]}` : "NOT YET" })]);
+      : [h("b", { text: x.name.toUpperCase() }), h("span", { class: "x", text: x.text }), h("span", { class: "on" }, fresh.has(x.id) ? h("b", { class: "new", text: "NEW " }) : null, x.on ? "ENDORSED " + dateText(x.on) : x.progress ? `${x.progress[0]} OF ${x.progress[1]}` : "NOT YET")]);
     showDialog(`ENDORSEMENTS ${list.filter((x) => x.on).length} OF ${list.length}`, h("ul", { class: "endorsements" }, list.map(entry)));
   }
   // Under the boarding pass one printer feeds a slip for each endorsement this career earned, at the PRINT pace, once.
@@ -380,6 +403,8 @@
     if (G.moves.length) startFresh(randomSeed(), G.abs, G.mode);
     render();
   }
+  /** The CREWING NOTE: the one unearned endorsement the book suggests for the next career, or nothing once all are earned. */
+  const crewingNote = () => { const g = EN.goalOf(G.book); return g ? h("p", { class: "note" }, h("b", { text: "CREWING NOTE: " }), `${g.name.toUpperCase()}: ${g.text}`) : null; };
   function title() {
     const best = store.get("best", 0), menu = [
       ...(G.moves.length ? [{ label: "CONTINUE", run: leaveTitle }] : []),
@@ -394,6 +419,7 @@
         h("img", { src: "art/pilot-life-square-1080.png", width: 1080, height: 1080, alt: "Pixel art: a small jet climbing away over a runway toward a setting sun, under the title PILOT LIFE" })),
       h("h1", { class: "scr", id: "ttl", tabindex: "-1" }, h("span", { class: "sr", text: "Pilot Life 2: " }), "FIFTEEN TRIPS"),
       G.book.careers ? h("p", { class: "stats", text: `BEST ${best} · ENDINGS ${EN.distinctEndings(G.book)} OF ${P.CONTENT.endings.length} · CAREERS ${G.book.careers}` }) : null,
+      crewingNote(),
       h("div", { class: "opts menu" }, menu.map(({ label, run, dialog }, i) => h("button", { class: "opt", type: "button", "data-i": i, onclick: run, "aria-haspopup": dialog && "dialog" },
         h("span", { class: "k", "aria-hidden": "true", text: String(i + 1) }), h("span", { class: "t", text: label })))),
     ];
@@ -440,6 +466,13 @@
   function setPrint(p) { if (G.result) G.result.done = true; if (G.slip) G.slip.printed = true; S.print = p; store.set("settings", S); printLabel(); }
   function printLabel() { $("#btnPrint").textContent = "PRINT: " + S.print.toUpperCase(); }
   $("#btnPrint").onclick = () => { setPrint(PRINTS[(PRINTS.indexOf(S.print) + 1) % PRINTS.length]); render(false); };
+  // A small speaker toggle in the header, not in SETTINGS. The click that turns sound on also creates the AudioContext.
+  function soundLabel() { const b = $("#btnSound"); b.textContent = sfx.on ? "♪ ON" : "♪ OFF"; b.setAttribute("aria-pressed", String(sfx.on)); b.setAttribute("aria-label", "Sound"); }
+  $("#btnSound").onclick = () => { sfx.toggle(); soundLabel(); };
+  soundLabel();
+  // Touch browsers grant audio only on touchend or click, so keep trying on every gesture until the context runs.
+  const unlockOn = ["click", "touchend", "keydown"], tryUnlock = () => { if (sfx.unlock()) unlockOn.forEach((ev) => document.removeEventListener(ev, tryUnlock, true)); };
+  unlockOn.forEach((ev) => document.addEventListener(ev, tryUnlock, true));
   $("#btnMenu").onclick = toMenu;
   document.addEventListener("keydown", (ev) => {
     if (onSlip() && ev.key === "Enter" && ev.repeat) return ev.preventDefault();

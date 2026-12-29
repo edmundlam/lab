@@ -252,6 +252,160 @@
         { label: "Ask to see them first", fx: { file: -3, friends: -2, check: 3 },
           out: "The board lets you read them, which takes eleven minutes and a stern look. The long box is about a coffee." }
       ] },
+
+    // W2 chains: payoffs for the trigger cards of the same name in the beat decks. Each branch of a trigger sets a flag or regard that a payoff option reads.
+    { id: "cb_headset_back", beat: "callback", title: "A PADDED ENVELOPE", cast: "captain",
+      text: "{captain.name} has left a padded envelope in your pigeonhole. Inside are a headset, a receipt and a laminated card.",
+      options: [
+        { label: "Keep the headset, and the card", fx: { morale: 4, file: -2 },
+          out: "The headset is better than any you have owned. The card says LENT, NOT GIVEN, which is how it came to you." },
+        { label: "Ask what the card is for", when: { flags: ["lent_headset"] }, why: "Needs a headset you lent on the climb.", fx: { friends: 3, file: -3, regard: { captain: 2 } },
+          out: "\"Interest,\" says {captain.name}. \"One coffee, payable at the next stop.\" It is the longest sentence you have heard {captain.name} say." },
+        { label: "Return it, unopened", fx: { morale: -3, file: 2, regard: { captain: -1 } },
+          out: "{captain.name} takes it back and puts it in the cabinet with the seal. It has been a long week for both of you." }
+      ] },
+
+    { id: "cb_fo_report", beat: "callback", title: "A CRM FEEDBACK FORM", cast: "fo",
+      text: "{fo.name} has submitted a CRM feedback form on you. It is eleven lines long, and nine are compliments, which is worrying.",
+      options: [
+        { label: "Sign it with thanks", when: { flags: ["fo_trusted"] }, why: "Needs a landing you handed over.", fx: { friends: 3, file: -2, regard: { fo: 2 } },
+          out: "You sign it. The two lines that are not compliments say you were right to let {fo.name} fly it, and that you forgot to say so at the time." },
+        { label: "Ask for the nine to be cut to three", fx: { file: 2, morale: -3 },
+          out: "{fo.name} shortens it to three. The new version is more believable and it is harder to read." },
+        { label: "Frame it", fx: { morale: 5, file: -3 },
+          out: "It goes on the crew-room wall beside the fuel graph. {fo.name} blushes in a way that can be seen from the apron." }
+      ] },
+
+    { id: "cb_bag_owner", beat: "callback", title: "YOUR BAG, MY BAG", cast: "chief",
+      text: "{chief.name} stops you in a corridor. \"A black case went missing from the crew pickup,\" says {chief.name}. \"A great deal of it was sentimental.\"",
+      options: [
+        { label: "Say it went to the front desk", fx: { file: 3, morale: -3 },
+          out: "{chief.name} nods. The desk said the same, with a missing log. Nobody ends up believing anyone." },
+        { label: "Admit you looked inside", when: { flags: ["opened_bag"] }, why: "Needs a bag you opened.", fx: { file: -3, morale: 4, regard: { chief: 1 } },
+          out: "\"The graph,\" says {chief.name}. \"Did you read the axis?\" You say you did. It is the first time anyone has." },
+        { label: "Ask what was in it", fx: { rest: -2, morale: 2, regard: { chief: -1 } },
+          out: "{chief.name} says \"fuel\" and walks off. The corridor feels tidier." }
+      ] },
+
+    { id: "cb_chicken_inquiry", beat: "callback", title: "AN INCIDENT REPORT, POULTRY", cast: "chief", prop: "chicken",
+      text: "Ops has found a rubber chicken on fourteen crew lists. {chief.name} asks for a statement, in writing, from the person it was last seen with.",
+      options: [
+        { label: "Give the flight log of fourteen sectors", when: { flags: ["chicken_contested"] }, why: "Needs a custody case you fought.", fx: { file: 3, rest: -3, plant: { card: "cb_chicken_ruling", in: [1, 3] } },
+          out: "You attach the log and the vest photo. {chief.name} reads every page, and the word \"crew\" is not used." },
+        { label: "Say it was always {purser.name}'s", when: { flags: ["chicken_ceded"] }, why: "Needs a chicken you handed over.", fx: { file: 2, morale: -2, regard: { purser: -1 }, plant: { card: "cb_chicken_ruling", in: [1, 3] } },
+          out: "It is what you said at the time. {purser.name} will hear it in the galley before you are back." },
+        { label: "Say you have never met the chicken", fx: { morale: 3, file: -4, plant: { card: "cb_chicken_ruling", in: [1, 3] } },
+          out: "{chief.name} writes it down. The chicken has a photo of you on its page." }
+      ] },
+
+    { id: "cb_chicken_ruling", beat: "callback", title: "THE RULING, IN THE GALLEY", cast: "purser", prop: "chicken",
+      text: "{purser.name} reads the ruling aloud at the forward galley. The chicken is awarded to the cabin, to be held on alternate sectors, with a new crew bag.",
+      options: [
+        { label: "Accept the alternate sectors", fx: { morale: 5, friends: 3, file: -3 },
+          out: "The chicken has its own bag now, with a name tag in capitals. It is a good bag." },
+        { label: "Ask for the first sector", when: { regard: { purser: [1, 99] } }, why: "Needs a purser who thinks well of you.", fx: { morale: 4, friends: 3, rest: -2, regard: { purser: 1 } },
+          out: "{purser.name} reads out the schedule and gives you the first sector, for old times." },
+        { label: "Appeal to the Chief Pilot", fx: { file: -4, rest: -2, morale: 2 },
+          out: "{purser.name} calls this unwise. The chicken is not consulted." }
+      ] },
+
+    { id: "cb_biscuit_ledger", beat: "callback", title: "THE LEDGER", cast: "crewing", prop: "biscuit",
+      text: "{crewing.name} has pinned a ledger of everyone who has had a biscuit. Your name is on it. There is a second column, headed OWED.",
+      options: [
+        { label: "Cash in the biscuit for a better line", when: { flags: ["in_the_tin"] }, why: "Needs a biscuit you were given.", fx: { rest: 4, file: -4, regard: { crewing: -1 } },
+          out: "{crewing.name} opens the drawer a second time and gives you the Tuesday you wanted, along with a look." },
+        { label: "Ask what you owe", fx: { morale: -3, rest: 3, file: -1 },
+          out: "{crewing.name} writes a figure with no units. It is not a number you can pay, so it goes on your record as goodwill." },
+        { label: "Cross your name out", fx: { file: -3, morale: 3, regard: { crewing: -1 } },
+          out: "The ink goes through the page. {crewing.name} adds you to the ledger again, in pen." }
+      ] },
+
+    { id: "cb_shades_reveal", beat: "callback", title: "THE SUNGLASSES, EXPLAINED", cast: "fo",
+      text: "{fo.name} takes the sunglasses off in the crew room. There is a good reason and a poor one, and {fo.name} would like to tell you only one of them.",
+      options: [
+        { label: "Say you already knew", when: { flags: ["covered_for_fo"] }, why: "Needs the morning you kept quiet.", fx: { friends: 5, file: -3, regard: { fo: 2 } },
+          out: "\"I did notice,\" says {fo.name}, \"you did not say.\" The reason is on the table in a minute. It is the good one." },
+        { label: "Ask for the good reason", fx: { morale: 4, file: -2 },
+          out: "{fo.name} gives you a medical reason, a family reason and a hat. It is a good reason, and it is a lot of reasons." },
+        { label: "Ask for the poor reason", fx: { morale: 5, rest: -3, regard: { fo: 1 } },
+          out: "\"I did not sleep,\" says {fo.name}, \"and I liked how it looked.\" You stay for the next briefing." }
+      ] },
+
+    { id: "cb_graph_plaque", beat: "callback", title: "THE SECTOR, WITH A PLAQUE", cast: "chief", prop: "fuelgraph",
+      text: "The graph is on the wall of the fleet office, and new first officers are taken to look at it. A small plaque has been added. It says \"THE SECTOR\".",
+      options: [
+        { label: "Stand beside it for the photo", when: { flags: ["on_the_wall"] }, why: "Needs a sector you agreed to frame.", fx: { morale: 5, file: 2, friends: -3, rest: -2 },
+          out: "{chief.name} stands behind the camera, then in front of it. The first officers clap, then look at their watches." },
+        { label: "Ask for it to come down", fx: { file: -3, morale: -2 },
+          out: "{chief.name} says it is a graph, and graphs do not come down. The plaque is dusted and stays up." },
+        { label: "Walk past it every day", fx: { morale: 2, rest: -2 },
+          out: "You walk past it a hundred times. It is a very good graph." }
+      ] },
+
+    { id: "cb_checklist_wording", beat: "callback", title: "A SAFETY SUGGESTION", cast: "chief",
+      text: "{chief.name} reads out a safety report from {fo.name}. It proposes changing the checklist's last word from COMPLETE to COMPLETED, \"for the avoidance of doubt\".",
+      options: [
+        { label: "Support the change", fx: { file: 3, friends: -2, morale: -2 },
+          out: "The change goes to a committee for six months. At the end of it the word is COMPLETE, in a different font." },
+        { label: "Say the doubt is the point", fx: { morale: 3, file: -3, regard: { fo: -1 } },
+          out: "{chief.name} says that is also a view, and files it with the other one. {fo.name} says nothing and writes more." }
+      ] },
+
+    { id: "cb_hollis_paper", beat: "callback", title: "PARTICIPANT SEVEN", cast: "examiner",
+      text: "{examiner.name}'s paper is out. It finds that \"line pilots frequently say fine\". Participant Seven is quoted, and has a footnote.",
+      options: [
+        { label: "Cite it at your next board", when: { flags: ["study_subject"] }, why: "Needs a study you volunteered for.", fx: { career: 3, morale: -3, file: -2 },
+          out: "The board reads the footnote. It says \"fine\" nine times. They lean forward on the ninth." },
+        { label: "Read the paper in full", fx: { rest: -5, morale: 3 },
+          out: "The paper has 41 pages and a figure of you. You are the dot on the right." },
+        { label: "Ask {examiner.name} to remove the footnote", fx: { file: -3, friends: -2, regard: { examiner: -1 } },
+          out: "\"Interesting,\" says {examiner.name}, in the fourth tone. The footnote stays." }
+      ] },
+
+    { id: "cb_goat_postcard", beat: "callback", title: "A POSTCARD FROM LISBON", cast: "friend", prop: "goat", burner: "friends",
+      text: "A postcard from the Lisbon base shows a goat. On the back, in {friend.name}'s hand: \"Same goat. Come Thursday.\"",
+      options: [
+        { label: "Take the Lisbon layover", fx: { friends: 6, rest: -6, file: -2, plant: { card: "cb_goat_returns", in: [2, 4] } },
+          out: "You swap a trip for the Lisbon turn and arrive on Wednesday, which is the wrong day. {friend.name} says that is how the goat would have done it." },
+        { label: "Arrive with the story ready", when: { flags: ["goat_heard"] }, why: "Needs the story, all of it.", fx: { friends: 8, rest: -4, file: -3, plant: { card: "cb_goat_returns", in: [1, 3] } },
+          out: "You know the sequel. {friend.name} has to catch up, which has not happened before." },
+        { label: "Send your regards", fx: { friends: -4, morale: 2, file: -1 },
+          out: "The goat is not told. {friend.name} says that is fine, and says it twice." }
+      ] },
+
+    { id: "cb_goat_returns", beat: "callback", title: "THE GOAT, IN PERSON", cast: "friend", prop: "goat", burner: "friends",
+      text: "The goat is real. It is on a grass strip behind the Lisbon hangar, which has not been disclosed to the airport. {friend.name} introduces it as a former colleague.",
+      options: [
+        { label: "Shake its hoof", fx: { friends: 6, morale: 5, file: -6 },
+          out: "It accepts, and then it eats your lanyard. Security asks for a statement from you and none from the goat." },
+        { label: "Tell it how the story ends", when: { flags: ["goat_heard"] }, why: "Needs the whole story.", fx: { friends: 8, morale: 4, rest: -3 },
+          out: "The goat listens to the end. {friend.name} says nobody has ever done that, including {friend.name}." },
+        { label: "Photograph it for Ops", fx: { file: 3, friends: -6, morale: -2 },
+          out: "Ops replies with a single question mark. {friend.name} never learns who told them." }
+      ] },
+
+    { id: "cb_parent_aboard", beat: "callback", title: "3A, ASKING", cast: "parent", burner: "home",
+      text: "{parent.name} is in seat 3A, with a thermos and a hat. In the boarding queue {parent.name} asks the purser when you will be promoted.",
+      options: [
+        { label: "Walk the cabin and say hello", fx: { home: 4, file: -3, morale: 3 },
+          out: "{parent.name} introduces you to row 3 as \"the one who flies\". Row 3 had assumed it was someone else." },
+        { label: "Have {parent.name} moved up quietly", when: { flags: ["parent_refused"] }, why: "Needs a ticket you refused.", fx: { home: 8, file: -5, rest: -2 },
+          out: "The purser moves {parent.name} to row 1 and brings the crew biscuits. It is the first time you have given {parent.name} anything above row 12." },
+        { label: "Stay on the flight deck", fx: { home: -4, rest: 2, file: 1 },
+          out: "You stay in the left seat until the doors open. {parent.name} says that was a good use of the time, and means the opposite." }
+      ] },
+
+    { id: "cb_pen_crossed", beat: "callback", title: "CROSSED OUT, IN PEN", cast: "partner", prop: "roster", burner: "home",
+      text: "Crewing has changed your roster. Eleven days of {partner.name}'s plans are now a line through a Tuesday, on the fridge, in your own pen.",
+      options: [
+        { label: "Fly it, and apologise", fx: { home: -10, file: 2, morale: -3 },
+          out: "You say sorry in a way that has been practised. {partner.name} puts the pen back in the drawer." },
+        { label: "Call Crewing, and cite the fridge", when: { flags: ["roster_in_pen"] }, why: "Needs a roster you wrote in pen.", fx: { home: 6, file: -4, regard: { crewing: -1 } },
+          out: "{crewing.name} says the fridge is not a document. By Thursday it is, and the Tuesday is back." },
+        { label: "Rewrite it in pencil", fx: { home: -3, rest: 2 },
+          out: "The fridge has two layers of pen and a ghost of pencil. It looks like a very busy ancient map." }
+      ] },
+
   ];
 
   if (typeof module === "object" && module.exports) module.exports = DECK;

@@ -384,3 +384,115 @@ test("CHECK is never signed, even on a check card", () => {
   assert.equal(s.phase.kind, "check");
   for (const x of e.getView(s).screen.options) assert.ok(!x.signs || !("check" in x.signs));
 });
+
+test("a stay put counts as a stay, and a command check passed with two meters at 25 or lower records a red command", () => {
+  const { e } = withCheck({ base: 1, min: 1, max: 1 });
+  const labelAt = (s, label) => e.getView(s).screen.options.findIndex((x) => x.label === label);
+  const stayed = e.act(atCrossroads(e), { t: "choose", i: labelAt(atCrossroads(e), "Stay put") }).state;
+  assert.equal(stayed.stats.stays, 1);
+  for (const [meters, red] of [[{ rest: 10, home: 10 }, true], [{ rest: 10 }, false]]) {
+    let s = atCrossroads(e);
+    s = e.act(s, { t: "choose", i: labelAt(s, "Take the upgrade check") }).state;
+    Object.assign(s.meters, { rest: 60, home: 60, friends: 60, file: 60, morale: 60 }, meters);
+    while (s.phase.kind === "check") s = e.act(s, first(e, s)).state;
+    assert.equal(s.level, "captain");
+    assert.equal(s.stats.redCommand, red);
+  }
+});
+
+const gamble = (p, riskFx = { morale: -10 }) => card("gamble", "assignment", { cooldown: 0, options: [o("Cut it fine", { rest: +4, morale: -1 }, "Done.", { risk: { p, fx: riskFx, out: "It bit." } }), o("Safe", { rest: -1, morale: +1 }, "Safe.")] });
+const gambleEngine = (p, extra = {}) => engineOf({ tuning: { ...every5, retireAge: 99, drain: noDrain }, decks: calmDecks({ assignment: [gamble(p, extra.fx)] }) });
+const atGamble = (e, seed) => { const s = e.replay(seed, {}, [...SETUP, "bid short rest"]); return e.getView(s).screen.title === "GAMBLE" ? s : null; };
+
+test("a risk that always hits applies its effect and text after the option's own", () => {
+  const { e } = gambleEngine(1);
+  const s = atGamble(e, "r1");
+  const next = e.act(s, { t: "choose", i: 0 }).state, view = e.getView(next);
+  assert.equal(next.meters.morale, s.meters.morale - 11);
+  assert.deepEqual(view.outcome, ["Done.", "It bit."]);
+  assert.deepEqual(view.risk, { hit: true, at: 1 });
+});
+
+test("a risk that never hits is a close call: no effect, no text, and the view still reports the roll", () => {
+  const { e } = gambleEngine(0.0000001);
+  const s = atGamble(e, "r2");
+  const next = e.act(s, { t: "choose", i: 0 }).state, view = e.getView(next);
+  assert.equal(next.meters.morale, s.meters.morale - 1);
+  assert.deepEqual(view.outcome, ["Done."]);
+  assert.deepEqual(view.risk, { hit: false });
+});
+
+test("an option without a risk rolls no dice and reports no risk", () => {
+  const { e } = gambleEngine(1);
+  const s = atGamble(e, "r3"), next = e.act(s, { t: "choose", i: 1 }).state;
+  assert.equal(next.risk, null);
+  assert.equal(e.getView(next).risk, undefined);
+});
+
+test("risk rolls come off the run's seeded rng, so a replay repeats them", () => {
+  const { e } = gambleEngine(0.5);
+  const hits = new Set();
+  for (let k = 0; k < 20; k++) {
+    const s = atGamble(e, "seed" + k);
+    if (!s) continue;
+    const a = e.act(s, { t: "choose", i: 0 }).state, b = e.act(JSON.parse(JSON.stringify(s)), { t: "choose", i: 0 }).state;
+    assert.deepEqual(a, b);
+    hits.add(a.risk.hit);
+  }
+  assert.deepEqual([...hits].sort(), [false, true]);
+});
+
+test("the view shows a risk before the choice: odds label, its own dots, and a danger flag when the hit could end the run", () => {
+  const { e } = gambleEngine(0.5, { fx: { morale: -200 } });
+  const opt = e.getView(atGamble(e, "r4")).screen.options[0];
+  assert.deepEqual(opt.risk.odds, { id: "even", label: "EVEN" });
+  assert.deepEqual(opt.risk.dots, { morale: 3 });
+  assert.deepEqual(opt.risk.signs, { morale: -1 });
+  assert.equal(opt.danger, true);
+  assert.equal(e.getView(atGamble(e, "r4")).screen.options[1].risk, undefined);
+});
+
+test("full mode scales a risk's effect like the option's own", () => {
+  const { e } = engineOf({ tuning: { ...every5, retireAge: 99, drain: noDrain }, decks: calmDecks({ assignment: [gamble(1, { morale: -10 })] }) });
+  let s = e.replay("f1", { mode: "full" }, [...SETUP, "bid short rest"]);
+  while (s.phase.kind === "trip" && e.getView(s).screen.title !== "GAMBLE") s = e.act(s, first(e, s)).state;
+  const next = e.act(s, { t: "choose", i: 0 }).state;
+  assert.equal(next.meters.morale, s.meters.morale - 1 - 5);
+});
+
+const lucky = (p) => card("gamble", "assignment", { cooldown: 0, options: [o("Chance it", { rest: -2, morale: -1 }, "Done.", { risk: { p, good: true, fx: { morale: +6 }, out: "It paid." } }), o("Safe", { rest: -1, morale: +1 }, "Safe.")] });
+const luckEngine = (p) => engineOf({ tuning: { ...every5, retireAge: 99, drain: noDrain }, decks: calmDecks({ assignment: [lucky(p)] }) });
+
+test("a luck roll that hits pays its effect and flags the roll as good", () => {
+  const { e } = luckEngine(1);
+  const s = atGamble(e, "l1"), next = e.act(s, { t: "choose", i: 0 }).state, view = e.getView(next);
+  assert.equal(next.meters.morale, s.meters.morale + 5);
+  assert.deepEqual(view.outcome, ["Done.", "It paid."]);
+  assert.deepEqual(view.risk, { hit: true, good: true, at: 1 });
+});
+
+test("a luck roll that misses changes nothing and says nothing", () => {
+  const { e } = luckEngine(0.0000001);
+  const s = atGamble(e, "l2"), next = e.act(s, { t: "choose", i: 0 }).state, view = e.getView(next);
+  assert.equal(next.meters.morale, s.meters.morale - 1);
+  assert.deepEqual(view.outcome, ["Done."]);
+  assert.deepEqual(view.risk, { hit: false, good: true });
+});
+
+test("the view marks a luck option so the card can show LUCK, never a danger flag", () => {
+  const { e } = luckEngine(0.5);
+  const opt = e.getView(atGamble(e, "l3")).screen.options[0];
+  assert.equal(opt.risk.good, true);
+  assert.deepEqual(opt.risk.signs, { morale: 1 });
+  assert.equal(opt.danger, undefined);
+});
+
+test("a move and a stay report careerReset in the view, a card gain does not", () => {
+  const e = require("./engine.js").createEngine(require("./content/index.js"));
+  const s0 = e.replay("cr", {}, ["bg cadet", "home single"]);
+  const opened = { ...s0, level: "captain", meters: { ...s0.meters, career: 100 }, phase: { kind: "crossroads", options: ["captain_lhcaptain", "stay"] } };
+  const v = e.getView(opened);
+  for (const a of v.actions) assert.equal(e.getView(e.act(opened, a).state).careerReset, true);
+  const trip = e.replay("cr2", {}, ["bg cadet", "home single", "bid short rest"]);
+  assert.equal(e.getView(e.act(trip, e.legalActions(trip)[0]).state).careerReset, undefined);
+});

@@ -20,6 +20,15 @@ test("lintContent catches each class of content mistake", () => {
   bad((c) => (c.decks.air[1].options[0].fx = { rest: +2, morale: +2 }), /at least one header meter down/);
   bad((c) => (c.decks.air[1].options[0].fx = { friends: -2, morale: +2 }), /free option when friends is out/);
   bad((c) => (c.decks.air[1].options[0].fx.nope = 1), /unknown effect key "nope"/);
+  const risky = (c, r) => (c.decks.air[1].options[0].risk = { p: 0.3, fx: { morale: -5 }, out: "Bitten.", ...r });
+  bad((c) => risky(c, { p: 0 }), /risk\.p must be a number in \(0,1\)/);
+  bad((c) => risky(c, { p: 1 }), /risk\.p must be a number in \(0,1\)/);
+  bad((c) => risky(c, { fx: { nope: 1, morale: -1 } }), /unknown effect key "nope"/);
+  bad((c) => risky(c, { fx: { morale: 5 } }), /risk\.fx must move at least one header meter down/);
+  bad((c) => risky(c, { fx: { morale: -5, retire: true } }), /risk\.fx cannot carry retire/);
+  bad((c) => risky(c, { out: " " }), /risk\.out must be a non-empty string/);
+  bad((c) => risky(c, { out: "{pilot.name} sighs" }), /risk\.out: unknown text slot/);
+  bad((c) => (c.ladder.moves[0].risk = { p: 0.3, fx: { morale: -5 }, out: "x" }), /ladder move cannot carry a risk/);
   bad((c) => (c.decks.air[1].when = { nope: 1 }), /unknown condition key "nope"/);
   bad((c) => (c.decks.air[1].when = { rest: [9, 1] }), /bad range/);
   bad((c) => (c.decks.return[0].options[1].fx.plant.card = "ghost"), /plant\.card ghost/);
@@ -149,4 +158,17 @@ test("with hasArt, lint reports a cast member without a portrait and a card prop
   assert.ok(p.includes("cast cpt_moreau: no portrait art/cast/cpt_moreau.png"), JSON.stringify(p));
   assert.ok(p.includes("card air_jumpseat: no prop art/cast/props/boat.png"), JSON.stringify(p));
   assert.deepEqual(lintContent(c, { hasArt: () => true }), []);
+});
+
+test("a luck risk must raise a meter, and a bad risk still must lower one", () => {
+  const withRisk = (r) => { const c = makeFixture(); c.decks.air[1].options[0].risk = { p: 0.3, out: "x", ...r }; return lintContent(c); };
+  assert.deepEqual(withRisk({ good: true, fx: { morale: 5 } }), []);
+  assert.ok(withRisk({ good: true, fx: { morale: -5 } }).some((x) => /luck risk\.fx must move at least one header meter up/.test(x)));
+  assert.ok(withRisk({ fx: { morale: 5 } }).some((x) => /must move at least one header meter down/.test(x)));
+});
+
+test("a risk with a stray key is caught, so a typo cannot turn a luck roll into a risk", () => {
+  const c = makeFixture();
+  c.decks.air[1].options[0].risk = { p: 0.3, fx: { morale: 5 }, out: "x", goood: true };
+  assert.ok(lintContent(c).some((x) => /unknown risk key "goood"/.test(x)));
 });

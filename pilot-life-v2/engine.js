@@ -42,7 +42,7 @@
         meters: { rest: 0, home: 0, friends: 0, file: 0, morale: 0, career: 0, ...T.start }, moraleCap: U.METER_MAX, out: { home: false, friends: false },
         startAge: T.startAge, seniority: 0, skill: 0, years: 0, trip: 0, level: content.ladder.levels[0].id, checkFails: 0, roster: null, lastBid: 0, noCrossroadsThrough: 0,
         cast: {}, regard: Object.fromEntries(content.cast.map((c) => [c.id, c.regard || 0])), flags: {}, planted: [], seen: {}, used: {},
-        outcome: [], beats: [], beatOf: [], tripEnd: null, tripBefore: null, logbook: [], personalLogs: 0, logged: {}, ending: null, drain: clone(T.drain), perks: clone(T.perks),
+        stats: { bids: 0, standbyBids: 0, stays: 0, redCommand: false }, outcome: [], careerReset: false, risk: null, beats: [], beatOf: [], tripEnd: null, tripBefore: null, logbook: [], personalLogs: 0, logged: {}, ending: null, drain: clone(T.drain), perks: clone(T.perks),
       };
       bindCast(s);
       return s;
@@ -230,6 +230,12 @@
       fx(s, tr, applied);
       const line = fill(s, it.o.out);
       s.outcome.push(line);
+      // A risk rolls the run's own rng after the option's effect, so a replay rolls the same dice.
+      if (it.o.risk) {
+        const hit = R.next(s) < it.o.risk.p;
+        s.risk = { hit, ...(it.o.risk.good ? { good: true } : {}) };
+        if (hit) { fx(s, tr, V.riskFx(content, s, it.o)); s.risk.at = s.outcome.length; s.outcome.push(fill(s, it.o.risk.out)); }
+      }
       // A move (it has an id) logs once a run, so a repeated "Stayed put" does not fill the personal-log cap.
       if (it.o.log && s.personalLogs < T.log.cap && !(it.o.id && s.logged[it.o.id])) { s.personalLogs++; if (it.o.id) s.logged[it.o.id] = true; s.logbook.push(`Year ${s.years}: ${fill(s, it.o.log)}`); }
       if (applied.skill > 0) s.outcome.push(fill(s, fresh(s, "skillGain", content.lines.skillGain)));
@@ -242,7 +248,7 @@
       if (!legal.includes(key)) throw new Error(`illegal: "${key}" is not available. Legal: ${legal.join(" | ")}`);
       if (action.t === "next") return { state: newGame(state.seed + "+", { absurdity: state.absurdity, mode: state.mode }), trace: [] };
       const s = clone(state), tr = [], ph = s.phase;
-      s.outcome = []; s.beats = []; s.beatOf = []; s.tripEnd = null; s.tripBefore = null;
+      s.outcome = []; s.careerReset = false; s.risk = null; s.beats = []; s.beatOf = []; s.tripEnd = null; s.tripBefore = null;
       switch (ph.kind) {
         case "setup":
           if (action.t === "background") { s.background = action.id; applySetup(s, tr, content.setup.backgrounds.find((b) => b.id === action.id)); s.phase = { kind: "setup", step: "home" }; }
@@ -252,6 +258,8 @@
           const r = ix.routes[action.route], granted = R.next(s) < U.bidOdds(s, T, r);
           s.roster = { route: granted ? r.id : "reserve", priority: action.priority, granted };
           s.lastBid = s.trip;
+          s.stats.bids++;
+          if (action.route === "reserve") s.stats.standbyBids++;
           s.beats.push(bidLine(s)); s.beatOf.push(null);
           startTrip(s, tr);
           break;
@@ -271,14 +279,19 @@
           if (settleOrEnd(s, tr)) break;
           if (ph.step < 3) { ph.step++; break; }
           const L = content.lines.check;
+          // Counted after the last card's changes, since a pilot who passes in the red passes with the meters as they stand.
+          const red = U.BALANCE.filter((m) => s.out[m] || s.meters[m] <= T.lowAt).length;
           if (R.next(s) < U.passOdds(s, T, ph.score + V.recordPoints(content, s))) {
+            if (ph.to === "captain" && red >= 2) s.stats.redCommand = true;
             setLevel(s, ph.to);
             fx(s, tr, { morale: T.check.moraleOnPass, rest: T.check.restOnPass, career: T.career.afterMove - s.meters.career });
+            s.careerReset = true;
             s.outcome.push(fill(s, L.pass));
             s.logbook.push(`Year ${s.years}: ${fill(s, L.logPass)}`);
           } else {
             s.checkFails++;
             fx(s, tr, { career: T.check.careerAfterFail - s.meters.career, morale: T.check.moraleOnFail });
+            s.careerReset = true;
             s.outcome.push(fill(s, L.fail));
             s.logbook.push(`Year ${s.years}: ${fill(s, L.logFail)}`);
             if (settleOrEnd(s, tr)) break;
@@ -291,7 +304,8 @@
         case "crossroads": {
           const { it } = chooseOption(s, tr, action);
           const move = it.o;
-          if (move.stay) s.noCrossroadsThrough = s.trip + 1;
+          s.careerReset = !move.check && !move.failOnly;
+          if (move.stay) { s.noCrossroadsThrough = s.trip + 1; s.stats.stays++; }
           if (settleOrEnd(s, tr)) break;
           if (move.check) {
             const pick = (step) => R.pick(s, special.check.filter((c) => c.step === step)).id;

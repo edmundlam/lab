@@ -10,7 +10,9 @@
           out: "You are asleep by 21:30. The group chat reports a karaoke version of the safety briefing, and you miss it." },
         { label: "One drink, then bed", fx: { friends: 4, morale: 3, rest: -3 },
           out: "One drink, one good story, last sip at 20:55 and bed by 21:45. That is ten hours bottle to throttle, and nobody can fault the plan." },
-        { label: "See where the night goes", fx: { friends: 8, morale: 6, rest: -10, career: -3 },
+        { label: "See where the night goes", fx: { friends: 8, morale: 6, rest: -7, career: -2 },
+          risk: { p: 0.4, fx: { rest: -8, career: -4 },
+            out: "The second bar had a karaoke machine. Your voice has not come back, and the photo has." },
           out: "You switch to lime and soda at 21:00, as the rule says, and the night goes on anyway: a second bar, a taxi and a kebab. You arrive at 07:00 in sunglasses and a good mood." }
       ] },
 
@@ -51,7 +53,9 @@
     { id: "gnd_ramen", beat: "ground", title: "WIDE AWAKE AT 03:00", when: { level: ["long", "lhcaptain"] }, routes: ["long"],
       text: "You are wide awake at 03:00 local time. The ramen shop across the road is open.",
       options: [
-        { label: "24-hour ramen", fx: { morale: 6, rest: -5 },
+        { label: "24-hour ramen", fx: { morale: 4, rest: -5 },
+          risk: { p: 0.35, good: true, fx: { morale: 6 },
+            out: "The owner brings a second bowl. It is not a mistake, and nobody explains it." },
           out: "The chef nods at your lanyard. Three other pilots are already at the counter, not speaking." },
         { label: "Melatonin and blackout blinds", fx: { rest: 6, morale: -3 },
           out: "You sleep from 04:00 to 06:00, then from 06:10 to 11:00. That counts." },
@@ -93,7 +97,9 @@
     { id: "gnd_influencer", beat: "ground", title: "A DAY IN THE LIFE", when: AWAY,
       text: "An influencer with two million followers wants \"a day in the life\" of a pilot. The life is mostly a hotel corridor.",
       options: [
-        { label: "Allow it", fx: { morale: 6, career: 8, file: -6, flag: ["famous"] },
+        { label: "Allow it", fx: { morale: 6, career: 8, file: -3, flag: ["famous"] },
+          risk: { p: 0.35, fx: { file: -9 },
+            out: "Comms forwards the video to Security with a polite subject line. Security replies to all." },
           out: "The video is eleven minutes of you ironing a shirt. Comms calls it authentic. Security notices the door code behind you." },
         { label: "Decline", fx: { file: 3, friends: -4, morale: -2 },
           out: "You decline. The cabin crew, who had done their hair, decline to speak to you at breakfast." },
@@ -104,7 +110,9 @@
     { id: "gnd_spare_room", beat: "ground", title: "A SPARE ROOM IN LISBON", when: { route: ["overtime", "reserve"], level: ["sister", "short", "captain"] }, cast: "friend", burner: "friends",
       text: "{friend.name} lives in Lisbon now and has a spare room on your layover. The crew hotel is by the ring road.",
       options: [
-        { label: "Stay at {friend.name}'s", fx: { friends: 8, rest: -4, regard: { friend: 1 } },
+        { label: "Stay at {friend.name}'s", fx: { friends: 6, rest: -4, regard: { friend: 1 } },
+          risk: { p: 0.3, good: true, fx: { friends: 6, morale: 2 },
+            out: "There is a fourth person at dinner, and she is the best part of the trip." },
           out: "You talk until two and wake to custard tarts. The crew bus collects you from the wrong street." },
         { label: "Crew hotel, ring road", fx: { rest: 4, friends: -4, morale: -2 },
           out: "The ring road is loud and the room is beige. {friend.name} sends a photo of the custard tarts." }
@@ -133,7 +141,9 @@
     { id: "gnd_market", beat: "ground", title: "CHRISTMAS MARKET LAYOVER", when: AWAY, cooldown: 8,
       text: "Hot apple juice in paper cups for the whole crew, mulled wine for everyone else at the market, and a crew dinner that runs to 22:00. Nobody mentions the report time.",
       options: [
-        { label: "Stay out with the crew", fx: { friends: 6, morale: 4, rest: -6 },
+        { label: "Stay out with the crew", fx: { friends: 6, morale: 2, rest: -6 },
+          risk: { p: 0.35, good: true, fx: { morale: 5, friends: 2 },
+            out: "Someone finds the one stall selling hot wine without cloves. It is the crew's stall now." },
           out: "You learn the purser's life story and a song in German. Report is at 06:00, and you are there, mostly." },
         { label: "Buy presents and go to bed", fx: { home: 5, rest: 3, morale: -3 },
           out: "The presents are wooden and overpriced. You are asleep by 21:00, which nobody in the crew believes." }
@@ -144,7 +154,9 @@
       options: [
         { label: "Wait for the trolleys", fx: { rest: -4, file: 3 },
           out: "The trolleys arrive with four minutes to spare. The sandwiches are from yesterday; the paperwork is from today." },
-        { label: "Go without hot meals", fx: { career: 6, friends: -3, morale: -2 },
+        { label: "Go without hot meals", fx: { career: 6, friends: -2, morale: -1 },
+          risk: { p: 0.3, fx: { morale: -4, friends: -2 },
+            out: "Row 4 asks for the vegetarian, again. The cabin crew explain, at length, whose fault that is." },
           out: "The cabin crew serve crisps to 180 people and look at you as if you chose the crisps." },
         { label: "Carry the crew meals up yourself", fx: { friends: 4, rest: -4 },
           out: "You carry two boxes up the airstairs in the rain. The purser decides you are one of the good ones." }
@@ -155,7 +167,9 @@
       options: [
         { label: "Check the uplift line by line", fx: { rest: -5, skill: 2, file: 5 },
           out: "The SG is 0.80, so 5,250 litres is 4,200 kilos. You lose the slot by six minutes and keep a clean docket." },
-        { label: "Sign it and go", fx: { career: 8, file: -5 },
+        { label: "Sign it and go", fx: { career: 8, file: -2 },
+          risk: { p: 0.4, fx: { file: -8 },
+            out: "A week later, someone audits the docket. The bowser's docket used the wrong SG, and the load sheet was out by a tonne." },
           out: "The sum works out, this time. Fuel ops would like a word about \"this time\"." }
       ] },
 
@@ -233,7 +247,9 @@
     { id: "gnd_downtown_bus", beat: "ground", title: "THE CITY-CENTRE HOTEL", when: { level: ["long", "lhcaptain"] },
       text: "The company moved the crew hotel to the city centre, for the longer layovers. The bus from the airport takes an hour and forty minutes each way, in traffic.",
       options: [
-        { label: "Go out, you are in the centre now", fx: { morale: 6, rest: -6 },
+        { label: "Go out, you are in the centre now", fx: { morale: 6, rest: -4 },
+          risk: { p: 0.35, fx: { rest: -6, friends: -2 },
+            out: "The centre is loud until 05:00. The bus leaves at 05:30." },
           out: "You see the river and eat late. The move was meant to give you more rest, and you spend it on the river." },
         { label: "Sleep on the bus and in the room", fx: { rest: 5, morale: -3 },
           out: "You sleep on the bus, in the lobby and in the room. The city centre is a view from the eighth floor." },
@@ -244,7 +260,9 @@
     { id: "gnd_ski_train", beat: "ground", title: "36 HOURS AND A SKI TRAIN", when: { level: ["long", "lhcaptain"] }, cast: "fo",
       text: "36 hours off. Half the crew will not leave their rooms. {fo.name} has found a train to the mountains that gets back an hour before pickup.",
       options: [
-        { label: "Take the train", fx: { morale: 8, friends: 4, rest: -9, regard: { fo: 1 } },
+        { label: "Take the train", fx: { morale: 8, friends: 4, rest: -6, regard: { fo: 1 } },
+          risk: { p: 0.3, fx: { rest: -10 },
+            out: "The 15:12 waits forty minutes outside the station. You make pickup in ski socks, with no rest before report." },
           out: "Two runs, a hot chocolate and a sprint for the 15:12. You make pickup with snow in your crew bag." },
         { label: "Go, but catch the earlier train back", fx: { morale: 4, rest: -4 },
           out: "You leave after lunch. {fo.name} makes pickup with seven minutes to spare and does not mention it." },
@@ -255,7 +273,9 @@
     { id: "gnd_room_service", beat: "ground", title: "ROOM SERVICE, PYJAMAS, 20:15", when: AWAY, cast: "purser",
       text: "Room-service fries, pyjamas and a hotel film. Your feed says crew everywhere are on rooftop bars tonight. {purser.name} messages: \"rooftop?\"",
       options: [
-        { label: "Go up to the rooftop", fx: { friends: 4, morale: 4, rest: -6 },
+        { label: "Go up to the rooftop", fx: { friends: 3, morale: 3, rest: -6 },
+          risk: { p: 0.35, good: true, fx: { friends: 3, morale: 2 },
+            out: "The barman knows the crew rate. He also knows which table has the view." },
           out: "The rooftop is windy and the drinks cost more than the room-service fries. You get the photo, and nobody in it looks as relaxed as their feed." },
         { label: "Post the fries", fx: { morale: 4, friends: 2, rest: -2 },
           out: "You post the fries, captioned \"glamour\". It is your most-liked post. {purser.name} replies from the rooftop with a photo of a cocktail, captioned \"also glamour\"." },
@@ -277,7 +297,9 @@
     { id: "gnd_sick_cover", beat: "ground", title: "THE MORNING CREW IS ONE PILOT SHORT", when: AWAY, cast: "crewing",
       text: "A pilot on the morning crew has gone sick and the nearest standby is in another city. {crewing.name} rings your room at 19:20 to ask if you could, possibly, report early.",
       options: [
-        { label: "Cover it on minimum rest", fx: { file: 6, career: 3, rest: -8, regard: { crewing: 1 } },
+        { label: "Cover it on minimum rest", fx: { file: 6, career: 3, rest: -5, regard: { crewing: 1 } },
+          risk: { p: 0.35, fx: { rest: -9 },
+            out: "Minimum rest was a generous description. You land with the 04:00 feeling at 14:00." },
           out: "You report at 05:30, ten hours after the call, with six hours' sleep in them. The flight goes, and {crewing.name} uses the word \"hero\" once, flatly." },
         { label: "Protect your rest", fx: { rest: 4, morale: -3, regard: { crewing: -1 } },
           out: "You say no. A full aircraft of passengers spends the night in the hotel next door, and breakfast is crowded." }
@@ -299,6 +321,25 @@
           out: "The run, the croissant, the same bench. For an hour you forget which city you live in." },
         { label: "Call home from the bench", fx: { home: 5, morale: -2 },
           out: "You describe the bench to home, who has never seen it and says so. You remember which city you live in." }
+      ] },
+
+    // W2 chains: a card here plants a callback in deck-special.js.
+    { id: "gnd_wrong_bag", beat: "ground", title: "TWO IDENTICAL BAGS", when: AWAY, cooldown: 99,
+      text: "The crew minibus unloads two identical black cases. You take one. It is not yours, and it is heavier than it should be.",
+      options: [
+        { label: "Open it to find the owner", fx: { file: -2, morale: 3, flag: ["opened_bag"], plant: { card: "cb_bag_owner", in: [2, 4] } },
+          out: "Inside are a pressed uniform, a thermos and a framed photo of a fuel graph. You close it quickly." },
+        { label: "Hand it to the front desk, sealed", fx: { rest: -3, file: 2, plant: { card: "cb_bag_owner", in: [2, 4] } },
+          out: "The desk logs it as \"bag, black\". The log goes missing on Tuesday." }
+      ] },
+
+    { id: "gnd_chicken_custody", beat: "ground", title: "THE CHICKEN, DISPUTED", cast: "purser", prop: "chicken", when: AWAY, cooldown: 99,
+      text: "{purser.name} has filed a one-page statement disputing custody of the rubber chicken. There is also a seating plan.",
+      options: [
+        { label: "Hand it over", fx: { morale: -4, friends: 3, regard: { purser: 1 }, flag: ["chicken_ceded"], plant: { card: "cb_chicken_inquiry", in: [2, 4] } },
+          out: "{purser.name} takes the chicken and says nothing, for forty seconds, which is a record." },
+        { label: "Contest custody", fx: { morale: 4, file: -2, flag: ["chicken_contested"], plant: { card: "cb_chicken_inquiry", in: [2, 4] } },
+          out: "You counter with the flight log of fourteen sectors and a photo of the chicken in a hi-vis vest. Both sides call it dignified." }
       ] },
 
   ];

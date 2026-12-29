@@ -81,7 +81,7 @@
     // After a fail, CAREER is set to careerAfterFail first so the move that follows (stay, or the A350 course) can reset it.
     // A pass adds moraleOnPass MORALE: the upgrade is the run's big win.
     check: {
-      base: 0.46, pivot: 50, perPoint: 0.015, min: 0.1, max: 0.95, careerAfterFail: 50, moraleOnPass: 15, restOnPass: 2, moraleOnFail: -15,
+      base: 0.46, pivot: 50, perPoint: 0.015, min: 0.1, max: 0.95, careerAfterFail: 50, moraleOnPass: 15, restOnPass: 10, moraleOnFail: -15,
       fileMid: 50, filePerPoint: 0.2, regardPerPoint: 1.5, regardCap: 5, skeletonCost: 4, pointDots: [3, 5]
     },
 

@@ -28,7 +28,9 @@
     { id: "ret_two_more_hours", beat: "return", title: "TWO MORE HOURS", cast: "captain", when: { level: FO_LEVELS },
       text: "Heraklion, 34 degrees, 180 boarded, and the delay will take you into commander's discretion. {captain.name} asks how you feel about two more hours.",
       options: [
-        { label: "\"Fine\"", fx: { rest: -10, file: -3, career: 8, regard: { captain: 1 } },
+        { label: "\"Fine\"", fx: { rest: -7, file: -3, career: 8, regard: { captain: 1 } },
+          risk: { p: 0.35, fx: { rest: -8, morale: -4 },
+            out: "Hour thirteen is a go-around, flown on habit. The captain does not mention it, which is how you know." },
           out: "It is not fine by hour twelve. The discretion report goes in at hour fourteen with both your names on it. Yours is next to the word \"fine\"." },
         { label: "\"I'm fatigued\"", fx: { rest: 5, file: 2, home: -4, career: -2, regard: { captain: 1 } },
           out: "{captain.name} refuses for you both, with visible relief. They were waiting for someone to say it. You nightstop in Heraklion, get home a day late, and ops counts the cancelled rotation." }
@@ -37,7 +39,9 @@
     { id: "ret_discretion", beat: "return", title: "COMMANDER'S DISCRETION", cast: "crewing", when: { level: ["captain"] },
       text: "Your inbound reached Bari ninety minutes late, and the sector home now ends past your maximum FDP. {crewing.name} asks for commander's discretion: two more hours, \"if you're comfortable\". Crewing is comfortable. Crewing is at home.",
       options: [
-        { label: "Extend, after asking the crew", fx: { rest: -10, file: 2, career: 6, regard: { crewing: 1 } },
+        { label: "Extend, after asking the crew", fx: { rest: -7, file: 3, career: 6, regard: { crewing: 1 } },
+          risk: { p: 0.35, fx: { rest: -8, file: -4 },
+            out: "The discretion report says \"crew consulted\". Two crew fatigue reports say otherwise." },
           out: "The crew agree, some of them out loud. You file the discretion report from the crew room at 02:40." },
         { label: "Refuse", fx: { rest: 5, file: -3, regard: { crewing: -1 } },
           out: "{crewing.name} finds a standby crew, and a tone of voice." }
@@ -49,6 +53,8 @@
         { label: "Declare minimum fuel and divert", fx: { rest: -6, home: -5, skill: 2, file: 4 },
           out: "You land in Brussels with your reserve intact and 180 people who wanted Paris." },
         { label: "One more lap", fx: { career: 8, rest: -4, morale: -4 },
+          risk: { p: 0.3, fx: { file: -6, rest: -3 },
+            out: "The landing fuel is read aloud at the debrief. It is a small number." },
           out: "The approach comes on the last lap. FDM flags the fuel, and the gatekeeper rings to ask about it, in minutes." }
       ] },
 
@@ -75,7 +81,9 @@
       options: [
         { label: "Apologise with airport flowers", fx: { home: -4, morale: -3 },
           out: "The flowers still have the price on. Whoever receives them reads it aloud." },
-        { label: "Pretend you knew", fx: { home: -8, rest: 3, morale: -2 },
+        { label: "Pretend you knew", fx: { home: -4, rest: 3, morale: -2 },
+          risk: { p: 0.4, fx: { home: -8 },
+            out: "They knew. They have known since the airport. There is a list." },
           out: "Everyone pretends to believe you, which is worse." },
         { label: "Buy a weekday pill organiser", fx: { morale: 5, home: -4, rest: -2, flag: ["organiser"] },
           out: "It holds no pills. It is the only thing in your house that knows it is Thursday." }
@@ -104,7 +112,7 @@
       ] },
 
     { id: "ret_no_handling", beat: "return", title: "NO HANDLING AGENT", cast: "purser", when: { level: ["captain", "lhcaptain"] },
-      text: "You have diverted to a field where {airline} has no handling agent, and every passenger needs a hotel.",
+      text: "You have diverted to a field where {airline} has no handling agent, and every passenger needs a bed.",
       options: [
         { label: "Put the hotel deposit on your own card", fx: { file: 5, morale: -5, flag: ["money_trouble"] },
           out: "Yours is the only card at the desk. Ops repays it over three months, without interest or apology." },
@@ -144,7 +152,9 @@
     { id: "ret_chorus", beat: "return", title: "WELCOME TO", cast: "purser", abs: 2, burner: "friends", when: { level: SHORT_LEVELS },
       text: "Fourth sector of six, the same there-and-back all day. On the arrival PA you say \"Welcome to\" and the city is not there. Ninety passengers say it for you.",
       options: [
-        { label: "Laugh, and thank them", fx: { morale: 6, file: -3 },
+        { label: "Laugh, and thank them", fx: { morale: 4, file: -3 },
+          risk: { p: 0.3, good: true, fx: { morale: 5, file: 2 },
+            out: "A passenger writes in to say the PA was lovely. It is the only letter this month." },
           out: "You thank them as the best crew you have flown with today. Someone films it, and the fleet office gets the link with the subject line \"Is this ours?\"" },
         { label: "Hand the PAs to {purser.name}", fx: { morale: 2, friends: -2, regard: { purser: -1 } },
           out: "{purser.name} does the last two arrivals, naming each city slowly and twice, and looks at the flight deck door each time." }
@@ -238,6 +248,26 @@
         { label: "Read it anyway", fx: { career: 6, skill: 2, morale: -4, flag: ["captain_letter"] },
           out: "It says \"ready, and knows it\". You spend the taxi deciding which half to believe." }
       ] },
+
+    // W2 chains: a card here plants a callback in deck-special.js.
+    { id: "ret_complete", beat: "return", title: "IT SAID COMPLETE", cast: "fo", when: { level: ["captain", "lhcaptain"] }, cooldown: 99,
+      text: "The checklist says COMPLETE, in a clear voice, twice. {fo.name} asks whether the checklist is complete.",
+      options: [
+        { label: "Confirm it is complete", fx: { rest: -2, morale: -2, file: 2, plant: { card: "cb_checklist_wording", in: [2, 5] } },
+          out: "{fo.name} writes \"confirmed\" on a knee-board, and the time." },
+        { label: "Say that is what COMPLETE means", fx: { morale: 3, friends: -3, file: -1, plant: { card: "cb_checklist_wording", in: [2, 5] } },
+          out: "{fo.name} thinks about it for the length of a taxiway and says that is a fair reading." }
+      ] },
+
+    { id: "ret_hollis_study", beat: "return", title: "A REPRESENTATIVE LINE PILOT", cast: "examiner", cooldown: 99,
+      text: "{examiner.name} is recruiting a \"representative line pilot\" for a study of decision-making. Nobody else has volunteered, which makes you representative.",
+      options: [
+        { label: "Volunteer", fx: { rest: -4, morale: -2, friends: 2, flag: ["study_subject"], plant: { card: "cb_hollis_paper", in: [3, 6] } },
+          out: "You sit in a windowless room for two hours and are asked how you feel about a hypothetical. You say \"fine\", and it is written down." },
+        { label: "Volunteer a colleague", fx: { friends: -4, file: 2, rest: -1, plant: { card: "cb_hollis_paper", in: [3, 6] } },
+          out: "Your colleague is delighted, and so is {examiner.name}. The crew room finds out which of you suggested it." }
+      ] },
+
   ];
 
   if (typeof module === "object" && module.exports) module.exports = DECK;

@@ -9,7 +9,9 @@
       options: [
         { label: "Back {purser.name}", fx: { file: -4, friends: 3, regard: { purser: 2 } }, log: "Backed {purser.name} over a seat upgrade.",
           out: "14C stays in 14C and writes to head office from there. {purser.name} remembers this at Christmas." },
-        { label: "Explain in person", fx: { rest: -4, morale: 6 },
+        { label: "Explain in person", fx: { rest: -4, morale: 4 },
+          risk: { p: 0.35, good: true, fx: { morale: 6 },
+            out: "14C sits down and tells row 15 it was handled well." },
           out: "You explain, slowly, that this is a different airline. 14C, astonished, sits down." },
         { label: "Send 14C the flight-deck chocolates", fx: { morale: -4, file: 4, regard: { purser: -1 } },
           out: "14C eats the chocolates in 14C. The cabin crew have noted who rewards what." }
@@ -72,6 +74,8 @@
         { label: "Have the dog offloaded to wait in the cool", fx: { file: -5, morale: 6 },
           out: "The dog waits in the cargo office with the air conditioning on. Loading it again costs the slot, and ops sends you the cost of the slot, itemised." },
         { label: "Board it and go, hold ventilation on", fx: { morale: -2, career: 10 },
+          risk: { p: 0.25, fx: { morale: -3, file: -4 },
+            out: "The hold temperature log shows a four-degree spike. Ops would like a word." },
           out: "The dog is fine. You check the hold temperature eleven times anyway." }
       ] },
 
@@ -100,7 +104,9 @@
     { id: "air_legend", beat: "air", title: "A LEGEND IN THE LEFT SEAT", cast: "captain", when: { level: FO_LEVELS },
       text: "{captain.name} is a legend. The purser brings their coffee without asking how they take it.",
       options: [
-        { label: "Ask for advice", fx: { skill: 4, morale: 4, rest: -3, regard: { captain: 1 } },
+        { label: "Ask for advice", fx: { skill: 4, morale: 2, rest: -3, regard: { captain: 1 } },
+          risk: { p: 0.35, good: true, fx: { morale: 6, skill: 1 },
+            out: "He tells the Innsbruck story. It has a second half, and you were not told about it." },
           out: "\"Fly the aircraft, then the passengers, then the company.\" You write it on the back of the loadsheet." },
         { label: "Ask about the command course", fx: { career: 10, rest: -4, regard: { captain: 1 }, flag: ["napkin"] },
           out: "{captain.name} draws the sim profile on a napkin. It is the most useful napkin of your career." },
@@ -113,7 +119,9 @@
       options: [
         { label: "SOP by the book", fx: { rest: -3, file: 5, regard: { captain: 1 } },
           out: "Six sectors of perfect read-backs. On the last one {captain.name} says \"better\", unprompted." },
-        { label: "Push back on the nitpick", fx: { morale: 6, file: -5, regard: { captain: -1 } },
+        { label: "Push back on the nitpick", fx: { morale: 6, file: -2, regard: { captain: -1 } },
+          risk: { p: 0.4, fx: { file: -8, regard: { captain: -1 } },
+            out: "{captain.name} mentions it in the debrief, under \"attitude\"." },
           out: "You cite the manual and get the paragraph slightly wrong. {captain.name} reads you the right one, aloud." },
         { label: "Grey-rock them", fx: { morale: -6, rest: 3 },
           out: "You say \"checks\" for the rest of the day. In the crew room, someone asks why you keep saying it." }
@@ -142,7 +150,9 @@
       options: [
         { label: "Go around and divert", fx: { rest: -6, file: 8, morale: -2 },
           out: "The stream's chat calls you a coward. Training sends a two-word email: \"Nice decision.\"" },
-        { label: "Land it", fx: { morale: 6, career: 10, file: -6 },
+        { label: "Land it", fx: { morale: 7, career: 10, file: -3 },
+          risk: { p: 0.3, fx: { file: -10, morale: -4 },
+            out: "FDM's numbers show the float went well past the touchdown zone. The stream did not catch that part." },
           out: "It is the smoothest landing of your week. The stream gives it a seven. FDM gets the numbers, de-identified, and gives it a different one." }
       ] },
 
@@ -151,7 +161,9 @@
       options: [
         { label: "Shoo it", fx: { rest: -5, file: 3 },
           out: "It leaves through the cabin with a sandwich from 4C. You reload the departure twice." },
-        { label: "Name it", fx: { morale: 8, file: -3, flag: ["gull"] },
+        { label: "Name it", fx: { morale: 6, file: -3, flag: ["gull"] },
+          risk: { p: 0.3, good: true, fx: { morale: 7 },
+            out: "The cabin crew name its replacement. The flight deck coffee machine gets a card." },
           out: "You name it Dennis. Dennis meets every Palma turnaround from then on, on the same lamp post." }
       ] },
 
@@ -167,7 +179,9 @@
     { id: "air_chicken", beat: "air", title: "RUBBER CHICKEN", cast: "purser", prop: "chicken", cooldown: 99,
       text: "There is a rubber chicken in your flight bag. {purser.name} is looking elsewhere, loudly.",
       options: [
-        { label: "Retaliate", fx: { morale: 6, friends: 4, file: -3, regard: { purser: 1 } },
+        { label: "Retaliate", fx: { morale: 4, friends: 4, file: -3, regard: { purser: 1 } },
+          risk: { p: 0.3, good: true, fx: { morale: 6 },
+            out: "The chicken returns on the next sector, wearing a captain's hat. {purser.name} looks innocent." },
           out: "The chicken turns up in {purser.name}'s crew bag, wearing a hi-vis vest." },
         { label: "Report it to engineering", fx: { file: 3, friends: -5, morale: -2, regard: { purser: -2 } },
           out: "Engineering replies: NO FAULT FOUND. {purser.name} has the reply laminated." },
@@ -191,7 +205,9 @@
       options: [
         { label: "PA: \"That was the captain\"", fx: { morale: -3, file: 3, regard: { captain: -1 } },
           out: "The passengers thank {captain.name} at the door, one by one. {captain.name} smiles at every one of them and none at you." },
-        { label: "Bow at the door", fx: { morale: 8, file: -4 },
+        { label: "Bow at the door", fx: { morale: 8, file: -1 },
+          risk: { p: 0.35, fx: { file: -8, morale: -3 },
+            out: "The bow is on video, and the video is on the company's internal channel." },
           out: "Row 12 asks for a selfie. Row 13 asks if the bump was normal." },
         { label: "Debrief it honestly", fx: { skill: 3, morale: -4, file: 3 },
           out: "You both agree it was firm. A week later the FDM gatekeeper rings, and agrees more firmly." }
@@ -235,7 +251,9 @@
           out: "You are de-iced with eight minutes of duty to spare. The cabin applauds the fluid." },
         { label: "Cancel and nightstop", fx: { home: -6, rest: 4, file: -2 },
           out: "The airport hotel has one room left, next to the snowplough depot." },
-        { label: "Take a one-step spray and go", fx: { career: 10, file: -8 },
+        { label: "Take a one-step spray and go", fx: { career: 10, file: -3 },
+          risk: { p: 0.35, fx: { file: -14 },
+            out: "On stand at the other end, the engineer finds dried de-icing fluid in the elevator gaps. The tech log gets an entry, and so do you." },
           out: "One coat, airborne with three minutes of duty to spare. The holdover table and Safety both have opinions." }
       ] },
 
@@ -255,7 +273,9 @@
       options: [
         { label: "PA the real number", fx: { morale: -4, file: 4 },
           out: "The cabin groans once and settles. The two transfers' bags come out of the hold, you push back at 11:32, and nobody writes in." },
-        { label: "PA: \"moving shortly\"", fx: { morale: 4, file: -5 },
+        { label: "PA: \"moving shortly\"", fx: { morale: 4, file: -2 },
+          risk: { p: 0.4, fx: { file: -8 },
+            out: "Moving shortly was twelve minutes ago. A passenger in 4A has the flight tracker on his phone, and it says 12:40." },
           out: "You say \"shortly\" four times in 85 minutes. Row 14 has timed each one." },
         { label: "Hold the door for the transfers", fx: { morale: 3, rest: -5, file: -5 },
           out: "They board at 11:46. You reach the runway outside the slot window, and the new slot is 13:20." }
@@ -275,7 +295,9 @@
     { id: "air_my_leg", beat: "air", title: "IT'S MY LEG", cast: "captain", when: { level: FO_LEVELS },
       text: "You are pilot flying, with storms across track at Toulouse. {captain.name} asks ATC for an early diversion without asking you.",
       options: [
-        { label: "\"It's my leg\"", fx: { morale: 5, file: -5, regard: { captain: -2 } },
+        { label: "\"It's my leg\"", fx: { morale: 5, file: -2, regard: { captain: -2 } },
+          risk: { p: 0.4, fx: { file: -8 },
+            out: "The captain logs the exchange as a \"crew dynamic\". The words are in capitals." },
           out: "{captain.name} agrees it is your leg and points out it is their aircraft. You divert to Bordeaux and discuss it on the ground, at length." },
         { label: "Fly the diversion, raise it later", fx: { morale: -4, file: 4, career: 5, regard: { captain: 1 } },
           out: "A tidy diversion. In the debrief {captain.name} says they should have asked first, and you should have said so first." },
@@ -324,7 +346,9 @@
     { id: "air_funny_pa", beat: "air", favour: { morale: [0, 40] }, title: "A FUNNY PA", cast: "chief",
       text: "Fifty minutes late and the cabin is sulking. You have a PA joke about de-icing fluid that always gets a laugh.",
       options: [
-        { label: "Do the joke", fx: { morale: 6, file: -5 },
+        { label: "Do the joke", fx: { morale: 6, file: -2 },
+          risk: { p: 0.35, fx: { file: -8 },
+            out: "Row 12 files a comment card. It is a long comment card, and it quotes you." },
           out: "Row 30 laughs too. Two weeks later {chief.name} calls you in over two complaints that it was unprofessional. Nobody wrote in to say it was funny." },
         { label: "Read the script", fx: { morale: -4, file: 3, career: 3 },
           out: "\"We apologise for any inconvenience.\" The cabin goes on sulking, in compliance." },
@@ -372,6 +396,26 @@
         { label: "Fly with your back to the jump seat", fx: { rest: 3, file: -3, regard: { examiner: -2 } },
           out: "You fly the sector without turning round once. {examiner.name} writes for most of it." }
       ] },
+
+    // W2 chains: a card here plants a callback in deck-special.js.
+    { id: "air_headset", beat: "air", title: "THE BOOM MIC IS DEAD", cast: "captain", when: { level: FO_LEVELS }, cooldown: 99,
+      text: "{captain.name}'s headset dies on the climb. ATC now hears a hum with opinions. The spare is in the cabinet, and the cabinet has a seal.",
+      options: [
+        { label: "Lend your own headset", fx: { file: 3, morale: -3, regard: { captain: 1 }, flag: ["lent_headset"], plant: { card: "cb_headset_back", in: [2, 4] } },
+          out: "{captain.name} adjusts the band by one notch and says nothing for the rest of the sector. It is the warmest thing {captain.name} has said." },
+        { label: "Work the radios yourself", fx: { rest: -5, file: 3, plant: { card: "cb_headset_back", in: [2, 4] } },
+          out: "You fly and talk until top of descent. Your voice is gone, and ATC has learned your name." }
+      ] },
+
+    { id: "air_fo_landing", beat: "air", title: "WITHIN MY LIMITS", cast: "fo", when: { level: ["captain", "lhcaptain"] }, cooldown: 99,
+      text: "{fo.name} asks to fly the landing in the crosswind. \"It is within limits,\" says {fo.name}, \"and mine.\"",
+      options: [
+        { label: "Let {fo.name} fly it", fx: { rest: -3, file: -3, morale: 4, flag: ["fo_trusted"], plant: { card: "cb_fo_report", in: [2, 4] } },
+          out: "The landing is firm and straight, with four degrees of drift still on. {fo.name} says \"stable\" twice, once to you and once to the aircraft." },
+        { label: "Take it yourself", fx: { rest: -4, file: 3, plant: { card: "cb_fo_report", in: [2, 4] } },
+          out: "You land it. {fo.name} writes something on a knee-board and does not look up." }
+      ] },
+
   ];
 
   if (typeof module === "object" && module.exports) module.exports = DECK;

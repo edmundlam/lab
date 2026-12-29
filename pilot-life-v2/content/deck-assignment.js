@@ -6,7 +6,9 @@
       options: [
         { label: "Read it now", fx: { rest: -4, file: 2, career: 4, regard: { crewing: 1 } },
           out: "Your standby is now a Zurich return. {crewing.name} logs your acknowledgement at 23:05, with thanks." },
-        { label: "Leave it until 09:00", fx: { morale: 5, rest: 3, file: -5 },
+        { label: "Leave it until 09:00", fx: { morale: 5, rest: 3, file: -2 },
+          risk: { p: 0.4, fx: { file: -8 },
+            out: "Crewing rang twice before 09:00. Both calls are on your phone, which was on silent." },
           out: "At 09:00 you learn you report at 10:10. You make it, unshaved, and crewing notes the unshaved." }
       ] },
 
@@ -115,7 +117,9 @@
       options: [
         { label: "Take it seriously", fx: { morale: 6, file: -4, flag: ["gulf_dream"] },
           out: "You download the contract. Page nine is mostly about the pool." },
-        { label: "Use it as leverage", fx: { career: 14, file: -6, regard: { chief: -1 } },
+        { label: "Use it as leverage", fx: { career: 14, file: -3, regard: { chief: -1 } },
+          risk: { p: 0.3, fx: { file: -8, regard: { chief: -1 } },
+            out: "The chief signs off the slot, then asks for the other airline's start date on your way out. Crewing has heard." },
           out: "The fleet office finds a training slot that was not there yesterday, and a note for your file." },
         { label: "Delete it", fx: { file: 3, morale: -4 },
           out: "You delete it and feel principled. You check the deleted folder twice." }
@@ -128,7 +132,9 @@
           out: "The phone rings once. It is a survey about your last flight." },
         { label: "Breakfast out, phone face up", fx: { home: 6, morale: 3, file: -4 },
           out: "The call comes as the toast arrives. You eat it in the car on the way to the airport and report eleven minutes late." },
-        { label: "Change into jeans and hope", fx: { morale: 6, rest: 2, file: -6 },
+        { label: "Change into jeans and hope", fx: { morale: 6, rest: 2, file: -2 },
+          risk: { p: 0.4, fx: { file: -10 },
+            out: "You report in uniform trousers and the jeans' belt. Crewing notices the belt." },
           out: "Ten minutes later crewing calls with a Bilbao turn. You put the uniform back on with the buttons wrong." }
       ] },
 
@@ -171,7 +177,9 @@
           out: "You apologise for eleven things, three of which were not you. {chief.name} accepts all eleven." },
         { label: "Bring your union rep", when: { flags: ["union"] }, why: "You are not in the union.", fx: { file: 6, friends: 3, career: -6 },
           out: "Your rep quotes the agreement from memory. {chief.name} closes the file, and also the door to the command course." },
-        { label: "Argue your case", fx: { file: -4, morale: 5, regard: { chief: -1 } },
+        { label: "Argue your case", fx: { file: -1, morale: 5, regard: { chief: -1 } },
+          risk: { p: 0.4, fx: { file: -8, regard: { chief: -1 } },
+            out: "The chief adds \"defensive\" under \"robust\" and underlines both." },
           out: "You win the argument. {chief.name} writes \"robust\" in the margin, which is not a compliment here." }
       ] },
 
@@ -182,7 +190,9 @@
           out: "You lie in the dark listening to the neighbours eat. You are asleep by 21:00, and five and a half hours is a good night on earlies." },
         { label: "Dinner, home by 22:00", fx: { friends: 4, morale: 2, rest: -4 },
           out: "You leave before the main course is cleared, which everyone notices. You sleep four hours, which nobody notices." },
-        { label: "Stay to the end", fx: { friends: 7, morale: 4, rest: -10, file: -2 },
+        { label: "Stay to the end", fx: { friends: 7, morale: 4, rest: -6, file: -2 },
+          risk: { p: 0.4, fx: { rest: -10 },
+            out: "You sleep through the 02:30 alarm and the 02:35. The taxi driver rings your room." },
           out: "Dinner ends at 00:40 with a cheese course nobody needed. You sign on at 04:30 on two hours' sleep, slowly." }
       ] },
 
@@ -191,7 +201,9 @@
       options: [
         { label: "Take fifteen minutes' holding fuel", fx: { file: -3, morale: 4 },
           out: "You hold for eleven minutes and land with fuel to spare. Yours is the only flight deck of the five not doing sums on the descent." },
-        { label: "Trust the plan", fx: { file: 3, morale: -6 },
+        { label: "Trust the plan", fx: { file: 4, morale: -3 },
+          risk: { p: 0.3, fx: { morale: -8, file: -5 },
+            out: "Flight planning calls back about your tidy day. Your fuel is now an item on the agenda." },
           out: "You hold for nineteen minutes and land with the contingency gone and the alternate fuel started. Flight planning calls it a tidy day." },
         { label: "Agree a figure with the other four crews", fx: { friends: 4, file: -2 },
           out: "Five crews agree on twenty minutes in the time it takes one of them to find a pen. Your own brief gets four minutes." }
@@ -266,7 +278,9 @@
     { id: "asg_stranger_crew", beat: "assignment", title: "WHO FLIES WHICH SECTOR", when: { route: ["short", "overtime"], level: ["sister", "short", "captain"] }, abs: 1,
       text: "You have never met the other pilot today. You have forty minutes, one flight pack and a Valencia there-and-back to share out. Then one of you walks round the aircraft while the other sets up the flight deck.",
       options: [
-        { label: "Ten minutes of small talk first", fx: { friends: 4, morale: 3, file: -3 },
+        { label: "Ten minutes of small talk first", fx: { friends: 3, morale: 3, file: -3 },
+          risk: { p: 0.3, good: true, fx: { friends: 4, file: 2 },
+            out: "The other pilot flew with your old training captain. By Valencia you are the story." },
           out: "You learn about their allotment and their views on autobrake. You push back four minutes late and are friends by Valencia." },
         { label: "Straight to the flight pack", fx: { file: 3, friends: -3, morale: -2 },
           out: "You split the sectors in ninety seconds and say about forty words all day. Every one of them is on a checklist." },
@@ -321,6 +335,35 @@
         { label: "Ask for the same next week", fx: { home: 4, career: 6, morale: -3, regard: { crewing: -2 } },
           out: "{crewing.name} puts the night-stop back. \"For you,\" says {crewing.name}, \"means once.\"" }
       ] },
+
+    // W2 chains: a card here plants a callback in deck-special.js.
+    { id: "asg_biscuit_tin", beat: "assignment", title: "THE TIN IS FULL", cast: "crewing", prop: "biscuit", cooldown: 99,
+      text: "A note on your pigeonhole, in {crewing.name}'s capitals: \"THE TIN IS FULL. 14:00. TELL NO ONE.\" The tin lives in the locked drawer.",
+      options: [
+        { label: "Go at 14:00, empty-handed", fx: { morale: 4, file: -3, regard: { crewing: 1 }, flag: ["in_the_tin"], plant: { card: "cb_biscuit_ledger", in: [2, 5] } },
+          out: "You get one biscuit and a stare. {crewing.name} writes something in a book you cannot see." },
+        { label: "Go at 14:00 with a packet from the shop", fx: { morale: 2, rest: -2, regard: { crewing: -1 }, plant: { card: "cb_biscuit_ledger", in: [2, 5] } },
+          out: "{crewing.name} looks at the packet, then at you, then closes the drawer a little." }
+      ] },
+
+    { id: "asg_kev_shades", beat: "assignment", title: "SUNGLASSES AT 07:00", cast: "fo", cooldown: 99,
+      text: "{fo.name} reports for duty in sunglasses, indoors, in January. Ops has asked whether it is a medical matter. You were the nearest pilot when they asked.",
+      options: [
+        { label: "Say it is a style choice", fx: { file: 2, friends: -3, morale: -1, plant: { card: "cb_shades_reveal", in: [2, 4] } },
+          out: "Ops writes \"style\" in the box marked \"medical\". {fo.name} is not told, and finds out." },
+        { label: "Say nothing and hold the coffee", fx: { rest: -2, friends: 3, flag: ["covered_for_fo"], plant: { card: "cb_shades_reveal", in: [2, 4] } },
+          out: "You say you did not see anything. {fo.name} does not take the sunglasses off, and looks grateful through them." }
+      ] },
+
+    { id: "asg_graph_frame", beat: "assignment", title: "THE SECTOR ON THE WALL", cast: "chief", prop: "fuelgraph", cooldown: 99,
+      text: "{chief.name} would like to frame one of your sectors in the fuel graph on the office wall. It is the one furthest under the line.",
+      options: [
+        { label: "Agree", fx: { file: 3, morale: -3, flag: ["on_the_wall"], plant: { card: "cb_graph_plaque", in: [3, 6] } },
+          out: "{chief.name} shakes your hand twice and sends a photographer. The photographer is also {chief.name}." },
+        { label: "Ask not to be named", fx: { rest: -2, file: 1, plant: { card: "cb_graph_plaque", in: [3, 6] } },
+          out: "The sector goes up as \"A PILOT\". Everyone in the building knows which one." }
+      ] },
+
   ];
 
   if (typeof module === "object" && module.exports) module.exports = DECK;
