@@ -25,14 +25,18 @@ test("the gate passes when favoured draws raise the meter more, and fails when c
 });
 
 const { sweep, violations } = require("./sweep.js");
+const { runOne } = require("./sim.js");
 
-test("violations flags a run with no ending, a meter out of range, or a cause that is not a known one", () => {
-  const ok = { ending: "plain", cause: "retired", cards: 5, trips: 2, years: 4, meters: { rest: 0, career: 100 } };
-  assert.deepEqual(violations(ok), []);
-  assert.match(violations({ ...ok, ending: null })[0], /no ending/);
-  assert.match(violations({ ...ok, meters: { rest: 101 } })[0], /rest 101 outside 0-100/);
-  assert.match(violations({ ...ok, cause: "boredom" })[0], /unknown cause boredom/);
-  assert.match(violations({ ...ok, cards: 0 })[0], /played no cards/);
+test("violations flags a run with no ending, a stat out of range, or a cause that is not a known one", () => {
+  const ok = { ending: "plain", cause: "retired", cards: 5, trips: 2, years: 4, meters: { rest: 0, career: 100, morale: 60 }, moraleCap: 80, seniority: 20 };
+  const limits = { seniorityMax: 100 };
+  assert.deepEqual(violations(ok, limits), []);
+  assert.match(violations({ ...ok, ending: null }, limits)[0], /no ending/);
+  assert.match(violations({ ...ok, meters: { rest: 101, morale: 60 } }, limits)[0], /rest 101 outside 0-100/);
+  assert.match(violations({ ...ok, meters: { morale: 81 } }, limits)[0], /morale 81 above its cap 80/);
+  assert.match(violations({ ...ok, seniority: 101 }, limits)[0], /seniority 101 outside 0-100/);
+  assert.match(violations({ ...ok, cause: "boredom" }, limits)[0], /unknown cause boredom/);
+  assert.match(violations({ ...ok, cards: 0 }, limits)[0], /played no cards/);
 });
 
 test("sweep plays every mode at every base, hidden ones included, and finds no violation in the real content", () => {
@@ -44,7 +48,19 @@ test("sweep plays every mode at every base, hidden ones included, and finds no v
   assert.deepEqual(res.failures, []);
 });
 
-test("sweep reports the base and mode of a crash instead of throwing", () => {
-  const res = sweep(require("./content/index.js"), { n: 1, simulate: () => { throw new Error("boom"); } });
-  assert.match(res.failures[0], /^frousse\/highlights: crashed: boom$/);
+test("a failing sweep run names the sim.js command that replays it, and that command's seed reproduces the run", () => {
+  const content = require("./content/index.js"), engine = require("./engine.js").createEngine(content), { POLICIES } = require("./sim.js");
+  const played = [];
+  const res = sweep(content, { n: 3, runOne: (c, e, p, seed, i, ...rest) => { const r = runOne(c, e, p, seed, i, ...rest); played.push({ seed, r, rest }); return i === 1 ? { ...r, ending: null } : r; } });
+  assert.equal(res.failures.length, 6);
+  assert.equal(res.failures[0], "frousse/highlights run 1: no ending. Replay: node pilot-life-v2/sim.js --policy random --base frousse --mode highlights --seed sweep-frousse-highlights --trace 1");
+  assert.equal(played[1].seed, "sweep-frousse-highlights:sim-1");
+  assert.deepEqual(runOne(content, engine, POLICIES.random, played[1].seed, 1, false, ...played[1].rest), played[1].r);
+});
+
+test("a crash in one run is reported with its index and the other runs still play", () => {
+  let played = 0;
+  const res = sweep(require("./content/index.js"), { n: 3, runOne: (c, e, p, seed, i) => { played++; if (i === 1) throw new Error("boom"); return runOne(c, e, p, seed, i, false, { mode: "highlights", base: "frousse" }); } });
+  assert.equal(played, 18);
+  assert.match(res.failures[0], /^frousse\/highlights run 1: crashed: boom\. Replay: node pilot-life-v2\/sim\.js .* --trace 1$/);
 });
