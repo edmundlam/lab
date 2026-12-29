@@ -46,6 +46,7 @@ const SCENARIOS = {
   "card-risk": (v) => v.screen.kind === "card" && v.screen.options.some((o) => o.risk && !o.locked),
   "result-risk-hit": (v, s) => riskRolls(v, s) === true,
   "result-risk-miss": (v, s) => riskRolls(v, s) === false,
+  "result-crossroads": (v) => v.screen.kind === "crossroads" && !v.screen.options.find((o) => !o.locked).check,
   "card-luck": (v) => v.screen.kind === "card" && v.screen.options.some((o) => o.risk && o.risk.good && !o.locked),
   "result-luck-hit": (v, s) => riskRolls(v, s, true) === true,
   "result-luck-miss": (v, s) => riskRolls(v, s, true) === false,
@@ -83,7 +84,7 @@ const CLICKS = { "setup-picked": (page) => page.click("#screen .opt >> nth=2"), 
     if (/TRIP ENDS/.test(await page.textContent(".receipt"))) bad("trip-ends: the result slip still lists trip-end changes");
     await page.screenshot({ path: path.join(OUT, "trip-ends-slip.png"), fullPage: true });
     await page.click("#cont");
-  }, "result-risk-hit": clickRisk, "result-risk-miss": clickRisk, "result-luck-hit": clickLuck, "result-luck-miss": clickLuck, "result": clickOption, "result-keys": clickOption, "result-print": clickOption, "result-long": clickOption, "result-bid": submitBid };
+  }, "result-risk-hit": clickRisk, "result-risk-miss": clickRisk, "result-crossroads": clickOption, "result-luck-hit": clickLuck, "result-luck-miss": clickLuck, "result": clickOption, "result-keys": clickOption, "result-print": clickOption, "result-long": clickOption, "result-bid": submitBid };
 // Long haul needs the A350 move at a crossroads, which random play rarely survives to: steer toward it and away from danger.
 const towardLong = (v) => {
   const opt = (a) => v.screen.options.find((o) => o.i === a.i);
@@ -227,6 +228,9 @@ const CHECKS = {
     if ((await pressed()) !== "true" || (await page.evaluate(() => localStorage.getItem("pilotlife2.sound"))) !== "true") bad(`${label}: the speaker button does not turn sound on and save it`);
     await page.click("#btnSound");
     if ((await pressed()) !== "false") bad(`${label}: the speaker button does not turn sound off again`);
+  },
+  async "result-crossroads"(page, label) {
+    if (await page.$("#hdr.shake")) bad(`${label}: a promotion or stay (CAREER reset) shakes the header like a big loss`);
   },
   async "result-luck-hit"(page, label) {
     if (!(await page.$(".receipt .luck-hit"))) bad(`${label}: a luck roll that paid prints no green line on the slip`);

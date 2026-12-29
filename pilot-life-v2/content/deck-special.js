@@ -265,8 +265,8 @@
           out: "{captain.name} takes it back and puts it in the cabinet with the seal. It has been a long week for both of you." }
       ] },
 
-    { id: "cb_fo_report", beat: "callback", title: "A LINE TRAINING REPORT", cast: "fo",
-      text: "{fo.name} has submitted a line training report on you. It is eleven lines long, and nine are compliments, which is worrying.",
+    { id: "cb_fo_report", beat: "callback", title: "A CRM FEEDBACK FORM", cast: "fo",
+      text: "{fo.name} has submitted a CRM feedback form on you. It is eleven lines long, and nine are compliments, which is worrying.",
       options: [
         { label: "Sign it with thanks", when: { flags: ["fo_trusted"] }, why: "Needs a landing you handed over.", fx: { friends: 3, file: -2, regard: { fo: 2 } },
           out: "You sign it. The two lines that are not compliments say you were right to let {fo.name} fly it, and that you forgot to say so at the time." },
@@ -354,7 +354,7 @@
     { id: "cb_hollis_paper", beat: "callback", title: "PARTICIPANT SEVEN", cast: "examiner",
       text: "{examiner.name}'s paper is out. It finds that \"line pilots frequently say fine\". Participant Seven is quoted, and has a footnote.",
       options: [
-        { label: "Cite it at your upgrade interview", when: { flags: ["study_subject"] }, why: "Needs a study you volunteered for.", fx: { career: 3, morale: -3, file: -2 },
+        { label: "Cite it at your next board", when: { flags: ["study_subject"] }, why: "Needs a study you volunteered for.", fx: { career: 3, morale: -3, file: -2 },
           out: "The board reads the footnote. It says \"fine\" nine times. They lean forward on the ninth." },
         { label: "Read the paper in full", fx: { rest: -5, morale: 3 },
           out: "The paper has 41 pages and a figure of you. You are the dot on the right." },
@@ -389,8 +389,8 @@
       options: [
         { label: "Walk the cabin and say hello", fx: { home: 4, file: -3, morale: 3 },
           out: "{parent.name} introduces you to row 3 as \"the one who flies\". Row 3 had assumed it was someone else." },
-        { label: "Upgrade {parent.name} quietly", when: { flags: ["parent_refused"] }, why: "Needs a ticket you refused.", fx: { home: 8, file: -5, rest: -2 },
-          out: "Gate staff move {parent.name} to 1A without a word. It is the first time you have given {parent.name} anything above row 12." },
+        { label: "Have {parent.name} moved up quietly", when: { flags: ["parent_refused"] }, why: "Needs a ticket you refused.", fx: { home: 8, file: -5, rest: -2 },
+          out: "The purser moves {parent.name} to row 1 and brings the crew biscuits. It is the first time you have given {parent.name} anything above row 12." },
         { label: "Stay on the flight deck", fx: { home: -4, rest: 2, file: 1 },
           out: "You stay in the left seat until the doors open. {parent.name} says that was a good use of the time, and means the opposite." }
       ] },

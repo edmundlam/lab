@@ -109,6 +109,9 @@
   const chooseAction = (i) => act((a) => a.t === "choose" && a.i === i);
   function flash(msg) { const e = $("#screen").appendChild(h("p", { class: "err", role: "alert", text: msg })); setTimeout(() => e.remove(), 4000); }
 
+  // True once per game state, so a re-render (PRINT toggle, MENU and back) does not replay a screen's stamp sound.
+  let shownFor = null;
+  const firstShow = () => shownFor !== G.state && !!(shownFor = G.state);
   const HOLD_MS = 300, RISK_PAUSE_MS = 700;
   const dots = (n) => "●".repeat(n) + "○".repeat(3 - n);
 
@@ -139,7 +142,7 @@
     const senD = was ? was.seniority.n - hd.seniority.n : 0;
     const [career] = hd.meters.filter((m) => m.id === "career");
     // A large single loss (past the three-dot size) shakes the header once, on the slip that shows it.
-    const big = !!(G.result && !onTripEnds && !G.result.shook && was && hd.meters.some((m) => pm[m.id] != null && pm[m.id] - m.value > P.CONTENT.tuning.dots[1]));
+    const big = !!(G.result && !onTripEnds && !G.result.shook && was && hd.meters.some((m) => m.id !== "career" && pm[m.id] != null && pm[m.id] - m.value > P.CONTENT.tuning.dots[1]));
     if (big) G.result.shook = true;
     el.classList.toggle("shake", big);
     el.replaceChildren(
@@ -200,7 +203,7 @@
   function tripEnds() {
     const text = `${P.CONTENT.tuning.yearsPerTrip} years go by.`, held = holdClick();
     const flips = G.view.perkFlips || [];
-    if (flips.some((f) => f.on)) G.timers.push(setTimeout(() => sfx.play("thunk"), 250));
+    if (flips.some((f) => f.on) && firstShow()) G.timers.push(setTimeout(() => sfx.play("thunk"), 250));
     $("#live").textContent = "Trip ends. " + [...G.view.header.meters.filter((m) => G.view.tripEnd[m.id]).map((m) => `${m.name} ${P.rules.signed(G.view.tripEnd[m.id])}`), ...flips.map((f) => f.text)].join(", ");
     return [h("h1", { class: "scr", id: "ttl", tabindex: "-1", text: "TRIP ENDS" }), h("p", { class: "ev", text }),
       ...flips.map((f) => h("p", { class: "flip-line " + (f.on ? "perk" : "bad"), text: (f.on ? "★ " : "") + f.text })),
@@ -334,7 +337,7 @@
     // A replay's ending counts on the stub, as its years count toward BEST there, without touching the book.
     const shown = G.sandbox ? EN.withCareer(G.book, G.state) : G.book;
     const best = Math.max(store.get("best", 0), sc.years), link = replayLink();
-    G.timers.push(setTimeout(() => sfx.play("thunk"), 250));
+    if (firstShow()) G.timers.push(setTimeout(() => sfx.play("thunk"), 250));
     return [
       h("h1", { class: "scr", id: "ttl", tabindex: "-1", text: "END OF CAREER" }),
       h("div", { class: "pass" },
@@ -463,10 +466,12 @@
   function printLabel() { $("#btnPrint").textContent = "PRINT: " + S.print.toUpperCase(); }
   $("#btnPrint").onclick = () => { setPrint(PRINTS[(PRINTS.indexOf(S.print) + 1) % PRINTS.length]); render(false); };
   // A small speaker toggle in the header, not in SETTINGS. The click that turns sound on also creates the AudioContext.
-  function soundLabel() { const b = $("#btnSound"); b.textContent = sfx.on ? "♪ ON" : "♪ OFF"; b.setAttribute("aria-pressed", String(sfx.on)); b.setAttribute("aria-label", "Sound " + (sfx.on ? "on" : "off")); }
+  function soundLabel() { const b = $("#btnSound"); b.textContent = sfx.on ? "♪ ON" : "♪ OFF"; b.setAttribute("aria-pressed", String(sfx.on)); b.setAttribute("aria-label", "Sound"); }
   $("#btnSound").onclick = () => { sfx.toggle(); soundLabel(); };
   soundLabel();
-  for (const ev of ["pointerdown", "keydown"]) document.addEventListener(ev, () => sfx.unlock(), { once: true, capture: true });
+  // Touch browsers grant audio only on touchend or click, so keep trying on every gesture until the context runs.
+  const unlockOn = ["click", "touchend", "keydown"], tryUnlock = () => { if (sfx.unlock()) unlockOn.forEach((ev) => document.removeEventListener(ev, tryUnlock, true)); };
+  unlockOn.forEach((ev) => document.addEventListener(ev, tryUnlock, true));
   $("#btnMenu").onclick = toMenu;
   document.addEventListener("keydown", (ev) => {
     if (onSlip() && ev.key === "Enter" && ev.repeat) return ev.preventDefault();

@@ -151,3 +151,7 @@ test("the engine counts a career's roster requests, Standby requests, stays and 
   s = e.replay("t", {}, [...SETUP_MOVES, "bid short rest"]);
   assert.deepEqual([s.stats.bids, s.stats.standbyBids], [1, 0]);
 });
+
+test("no visible endorsement's hint ends in two periods", () => {
+  for (const d of ENDORSEMENTS.filter((x) => x.hint)) assert.ok(!d.hint.endsWith(".."), `${d.id}: ${d.hint}`);
+});

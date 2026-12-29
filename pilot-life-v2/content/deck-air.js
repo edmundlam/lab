@@ -121,7 +121,7 @@
           out: "Six sectors of perfect read-backs. On the last one {captain.name} says \"better\", unprompted." },
         { label: "Push back on the nitpick", fx: { morale: 6, file: -2, regard: { captain: -1 } },
           risk: { p: 0.4, fx: { file: -8, regard: { captain: -1 } },
-            out: "The checker adds a line to the sheet, under \"attitude\"." },
+            out: "{captain.name} mentions it in the debrief, under \"attitude\"." },
           out: "You cite the manual and get the paragraph slightly wrong. {captain.name} reads you the right one, aloud." },
         { label: "Grey-rock them", fx: { morale: -6, rest: 3 },
           out: "You say \"checks\" for the rest of the day. In the crew room, someone asks why you keep saying it." }
@@ -253,7 +253,7 @@
           out: "The airport hotel has one room left, next to the snowplough depot." },
         { label: "Take a one-step spray and go", fx: { career: 10, file: -3 },
           risk: { p: 0.35, fx: { file: -14 },
-            out: "There is frost on the tail. Ops write it up, and you read the write-up." },
+            out: "The post-de-icing check finds frost on the tail. Back to the pad, second spray, slot gone." },
           out: "One coat, airborne with three minutes of duty to spare. The holdover table and Safety both have opinions." }
       ] },
 
@@ -275,7 +275,7 @@
           out: "The cabin groans once and settles. The two transfers' bags come out of the hold, you push back at 11:32, and nobody writes in." },
         { label: "PA: \"moving shortly\"", fx: { morale: 4, file: -2 },
           risk: { p: 0.4, fx: { file: -8 },
-            out: "Moving shortly was twelve minutes ago. A passenger in 4A has the CTOT on his phone." },
+            out: "Moving shortly was twelve minutes ago. A passenger in 4A has the flight tracker on his phone, and it says 12:40." },
           out: "You say \"shortly\" four times in 85 minutes. Row 14 has timed each one." },
         { label: "Hold the door for the transfers", fx: { morale: 3, rest: -5, file: -5 },
           out: "They board at 11:46. You reach the runway outside the slot window, and the new slot is 13:20." }
@@ -411,7 +411,7 @@
       text: "{fo.name} asks to fly the landing in the crosswind. \"It is within limits,\" says {fo.name}, \"and mine.\"",
       options: [
         { label: "Let {fo.name} fly it", fx: { rest: -3, file: -3, morale: 4, flag: ["fo_trusted"], plant: { card: "cb_fo_report", in: [2, 4] } },
-          out: "The landing is firm, straight and wrong by four knots of drift. {fo.name} says \"stable\" twice, once to you and once to the aircraft." },
+          out: "The landing is firm and straight, with four degrees of drift still on. {fo.name} says \"stable\" twice, once to you and once to the aircraft." },
         { label: "Take it yourself", fx: { rest: -4, file: 3, plant: { card: "cb_fo_report", in: [2, 4] } },
           out: "You land it. {fo.name} writes something on a knee-board and does not look up." }
       ] },

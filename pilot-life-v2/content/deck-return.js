@@ -41,7 +41,7 @@
       options: [
         { label: "Extend, after asking the crew", fx: { rest: -7, file: 3, career: 6, regard: { crewing: 1 } },
           risk: { p: 0.35, fx: { rest: -8, file: -4 },
-            out: "Nobody asked the crew in writing. The crew remember it as an order." },
+            out: "The discretion report says \"crew consulted\". Two crew fatigue reports say otherwise." },
           out: "The crew agree, some of them out loud. You file the discretion report from the crew room at 02:40." },
         { label: "Refuse", fx: { rest: 5, file: -3, regard: { crewing: -1 } },
           out: "{crewing.name} finds a standby crew, and a tone of voice." }
@@ -83,7 +83,7 @@
           out: "The flowers still have the price on. Whoever receives them reads it aloud." },
         { label: "Pretend you knew", fx: { home: -4, rest: 3, morale: -2 },
           risk: { p: 0.4, fx: { home: -8 },
-            out: "She knew. She has known since the airport. There is a list." },
+            out: "They knew. They have known since the airport. There is a list." },
           out: "Everyone pretends to believe you, which is worse." },
         { label: "Buy a weekday pill organiser", fx: { morale: 5, home: -4, rest: -2, flag: ["organiser"] },
           out: "It holds no pills. It is the only thing in your house that knows it is Thursday." }
@@ -250,7 +250,7 @@
       ] },
 
     // W2 chains: a card here plants a callback in deck-special.js.
-    { id: "ret_complete", beat: "return", title: "IT SAID COMPLETE", cast: "fo", when: { level: ["short", "long", "captain", "lhcaptain"] }, cooldown: 99,
+    { id: "ret_complete", beat: "return", title: "IT SAID COMPLETE", cast: "fo", when: { level: ["captain", "lhcaptain"] }, cooldown: 99,
       text: "The checklist says COMPLETE, in a clear voice, twice. {fo.name} asks whether the checklist is complete.",
       options: [
         { label: "Confirm it is complete", fx: { rest: -2, morale: -2, file: 2, plant: { card: "cb_checklist_wording", in: [2, 5] } },

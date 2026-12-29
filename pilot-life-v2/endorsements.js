@@ -13,7 +13,7 @@
   const retired = (state) => state.phase.cause === "retired";
   const EARLY_ENDS = ["grounded", "released", "burnout"];
   /** A visible endorsement's hint is the line's first sentence; the whole line is its payoff once earned. */
-  const visible = (id, name, line, earned) => ({ id, name, text: line, hint: line.split(". ")[0] + ".", earned });
+  const visible = (id, name, line, earned) => ({ id, name, text: line, hint: line.split(". ")[0].replace(/\.?$/, "."), earned });
   /** Each `earned(book, state, facts)` reads the book after this career is counted, the career's final state, and facts only the UI sees (`lockedTaps`).
    *  `text` is the payoff line once earned. An unearned one shows `hint` (else `text`) and its `progress(book)` as [n, goal] if it has one.
    *  A `hidden` one is CLASSIFIED on the list until it is earned. */

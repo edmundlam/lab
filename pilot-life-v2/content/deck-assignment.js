@@ -134,7 +134,7 @@
           out: "The call comes as the toast arrives. You eat it in the car on the way to the airport and report eleven minutes late." },
         { label: "Change into jeans and hope", fx: { morale: 6, rest: 2, file: -2 },
           risk: { p: 0.4, fx: { file: -10 },
-            out: "Crewing notes that jeans are not uniform. The note goes on your file." },
+            out: "You report in uniform trousers and the jeans' belt. Crewing notices the belt." },
           out: "Ten minutes later crewing calls with a Bilbao turn. You put the uniform back on with the buttons wrong." }
       ] },
 
@@ -280,7 +280,7 @@
       options: [
         { label: "Ten minutes of small talk first", fx: { friends: 3, morale: 3, file: -3 },
           risk: { p: 0.3, good: true, fx: { friends: 4, file: 2 },
-            out: "The FO flew with your old captain. By Bordeaux you are the story." },
+            out: "The other pilot flew with your old training captain. By Valencia you are the story." },
           out: "You learn about their allotment and their views on autobrake. You push back four minutes late and are friends by Valencia." },
         { label: "Straight to the flight pack", fx: { file: 3, friends: -3, morale: -2 },
           out: "You split the sectors in ninety seconds and say about forty words all day. Every one of them is on a checklist." },

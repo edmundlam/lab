@@ -166,3 +166,9 @@ test("a luck risk must raise a meter, and a bad risk still must lower one", () =
   assert.ok(withRisk({ good: true, fx: { morale: -5 } }).some((x) => /luck risk\.fx must move at least one header meter up/.test(x)));
   assert.ok(withRisk({ fx: { morale: 5 } }).some((x) => /must move at least one header meter down/.test(x)));
 });
+
+test("a risk with a stray key is caught, so a typo cannot turn a luck roll into a risk", () => {
+  const c = makeFixture();
+  c.decks.air[1].options[0].risk = { p: 0.3, fx: { morale: 5 }, out: "x", goood: true };
+  assert.ok(lintContent(c).some((x) => /unknown risk key "goood"/.test(x)));
+});

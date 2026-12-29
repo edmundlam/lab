@@ -262,7 +262,7 @@
       options: [
         { label: "Take the train", fx: { morale: 8, friends: 4, rest: -6, regard: { fo: 1 } },
           risk: { p: 0.3, fx: { rest: -10 },
-            out: "The earlier train does not exist. The later one has a ski group in it." },
+            out: "The 15:12 is cancelled. The next train has a ski group in it." },
           out: "Two runs, a hot chocolate and a sprint for the 15:12. You make pickup with snow in your crew bag." },
         { label: "Go, but catch the earlier train back", fx: { morale: 4, rest: -4 },
           out: "You leave after lunch. {fo.name} makes pickup with seven minutes to spare and does not mention it." },

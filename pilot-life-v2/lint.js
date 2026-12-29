@@ -121,6 +121,7 @@
     }
     /** A risk is a second roll on the run's rng after the option's own effect: `{ p, fx, out, good? }`. A `good` risk is luck: its fx pays out instead of costing. */
     function checkRisk(r, where) {
+      for (const k of Object.keys(r)) if (!RISK_KEYS.includes(k)) bad(where, `unknown risk key "${k}" (allowed: ${RISK_KEYS.join(", ")})`);
       if (!(typeof r.p === "number" && r.p > 0 && r.p < 1)) bad(where, "risk.p must be a number in (0,1)");
       if (!r.fx || typeof r.fx !== "object") return bad(where, "risk.fx must be an effect object");
       checkFx(r.fx, `${where}.risk.fx`);
@@ -132,6 +133,7 @@
     return { checkCond, checkOption, checkRisk };
   }
 
+  const RISK_KEYS = ["p", "fx", "out", "good"];
   /** Decks whose cards may carry `endTrip`: it skips the flying beats still to come, never the home beat (DAYS OFF), so a return or home card has nothing to skip. */
   const CAN_END_TRIP = ["assignment", "air", "ground"];
 

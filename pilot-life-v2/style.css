@@ -76,6 +76,7 @@ a{color:var(--hi)}
 .receipt .out{color:var(--ink);font-weight:bold;font-size:19px;line-height:1.4;margin:14px 0}
 .receipt .roll{font-size:12px;letter-spacing:.12em;color:var(--inkdim);margin:14px 0 6px}
 .receipt .out.risk-hit{color:var(--stamp)}
+.flip-line.perk{display:inline-block}
 .receipt .out.luck-hit{color:var(--stampok)}
 .receipt .stampline{margin:8px 0 14px}
 .receipt .dim{color:var(--inkdim)}
@@ -184,7 +185,7 @@ dialog h2{margin-bottom:10px}
   @keyframes fadein{from{opacity:0}to{opacity:1}}
   #hdr.shake{animation:shake .4s ease-out,flashred .6s ease-out}
   .receipt .stamp{animation:stampin .32s ease-out both}
-  .flip-line.perk{animation:popin .4s .15s ease-out both;display:inline-block}
+  .flip-line.perk{animation:popin .4s .15s ease-out both}
   .pass .main .stamp{animation:stampin .5s .25s ease-out both}
   .pass h2{animation:fadein .5s .7s both}
   .pass .verdict,.pass .main .lab,.pass .main ul{animation:fadein .6s 1s both}
