@@ -7,6 +7,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
+[ $# -le 1 ] || { echo "usage: gates.sh [--fast|--long]" >&2; exit 2; }
 mode=${1:-}
 case $mode in ""|--fast|--long) ;; *) echo "usage: gates.sh [--fast|--long]" >&2; exit 2 ;; esac
 sweep_n=300; [ "$mode" = --long ] && sweep_n=2000

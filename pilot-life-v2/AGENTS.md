@@ -8,8 +8,8 @@ Run all commands from the repo root. Work in a git worktree on a feature branch,
 
 - On each commit that changes code or content, run `gates.sh --fast`. It runs lint and the fast tests, then stops (about 3 s).
 - Before you push, before each review round and after your last change, run `gates.sh` (about 36 s).
-- `gates.sh --long` runs the full gates with `sweep.js --n 2000` (about 88 s). `pl-ship` runs it once after the last review change.
-- A commit that changes only `*.md` files or files under `.claude/` needs no gate, because no gate reads them.
+- `gates.sh --long` runs the full gates with `sweep.js --n 2000` (90 to 120 s). `pl-ship` runs it once after the last review change.
+- A commit that changes only `*.md` files or files under `.claude/` needs no gate, because no gate reads them. A push that adds only such commits needs no full gate either.
 - If the full gates fail at the end of a branch, find the commit with `git bisect run pilot-life-v2/gates.sh`.
 
 The full gates run these two steps in order and stop at the first failure:
@@ -21,7 +21,7 @@ Then they run the three slow steps at the same time, prefix each output line wit
 
 3. `node --test pilot-life-v2/test-balance.js`, the balance gate: it runs `checkParallel` (`sim.js` `check` on worker threads) at n=300 in both modes, so `gates.sh` does not call `sim.js --check` again.
 4. `node pilot-life-v2/ui-check.js --out <temp dir>`, which needs Playwright (see the header of `ui-check.js`)
-5. `node pilot-life-v2/sweep.js --n 300`, which plays every mode at every base (hidden ones too) and fails on a crash, a run with no ending, or a meter out of range
+5. `node pilot-life-v2/sweep.js --n 300` (`--n 2000` under `--long`), which plays every mode at every base (hidden ones too) and fails on a crash, a run with no ending, or a meter out of range
 
 To run the sim by hand, write `--mode full` literally. In zsh, a variable holding `"--mode full"` expands to one argument, so the sim silently runs highlights.
 
