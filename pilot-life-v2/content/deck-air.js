@@ -152,7 +152,7 @@
           out: "The stream's chat calls you a coward. Training sends a two-word email: \"Nice decision.\"" },
         { label: "Land it", fx: { morale: 7, career: 10, file: -3 },
           risk: { p: 0.3, fx: { file: -10, morale: -4 },
-            out: "The second bounce is the one the cabin remembers. The tower asks if you need assistance." },
+            out: "FDM's numbers show the float went well past the touchdown zone. The stream did not catch that part." },
           out: "It is the smoothest landing of your week. The stream gives it a seven. FDM gets the numbers, de-identified, and gives it a different one." }
       ] },
 
@@ -253,7 +253,7 @@
           out: "The airport hotel has one room left, next to the snowplough depot." },
         { label: "Take a one-step spray and go", fx: { career: 10, file: -3 },
           risk: { p: 0.35, fx: { file: -14 },
-            out: "The post-de-icing check finds frost on the tail. Back to the pad, second spray, slot gone." },
+            out: "On stand at the other end, the engineer finds frost residue on the tail. The tech log gets an entry, and so do you." },
           out: "One coat, airborne with three minutes of duty to spare. The holdover table and Safety both have opinions." }
       ] },
 

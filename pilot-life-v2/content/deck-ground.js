@@ -169,7 +169,7 @@
           out: "The SG is 0.80, so 5,250 litres is 4,200 kilos. You lose the slot by six minutes and keep a clean docket." },
         { label: "Sign it and go", fx: { career: 8, file: -2 },
           risk: { p: 0.4, fx: { file: -8 },
-            out: "Litres, not kilos. The load sheet is out by a tonne, and the ramp agent is polite about it." },
+            out: "A week later, someone audits the docket. Your sum used the wrong SG, and the load sheet was out by a tonne." },
           out: "The sum works out, this time. Fuel ops would like a word about \"this time\"." }
       ] },
 
@@ -262,7 +262,7 @@
       options: [
         { label: "Take the train", fx: { morale: 8, friends: 4, rest: -6, regard: { fo: 1 } },
           risk: { p: 0.3, fx: { rest: -10 },
-            out: "The 15:12 is cancelled. The next train has a ski group in it." },
+            out: "The 15:12 waits forty minutes outside the station. You make pickup in ski socks, with no rest before report." },
           out: "Two runs, a hot chocolate and a sprint for the 15:12. You make pickup with snow in your crew bag." },
         { label: "Go, but catch the earlier train back", fx: { morale: 4, rest: -4 },
           out: "You leave after lunch. {fo.name} makes pickup with seven minutes to spare and does not mention it." },

@@ -119,7 +119,7 @@
           out: "You download the contract. Page nine is mostly about the pool." },
         { label: "Use it as leverage", fx: { career: 14, file: -3, regard: { chief: -1 } },
           risk: { p: 0.3, fx: { file: -8, regard: { chief: -1 } },
-            out: "The chief calls the bluff and asks for a start date. Crewing has heard." },
+            out: "The chief signs off the slot, then asks for the other airline's start date on your way out. Crewing has heard." },
           out: "The fleet office finds a training slot that was not there yesterday, and a note for your file." },
         { label: "Delete it", fx: { file: 3, morale: -4 },
           out: "You delete it and feel principled. You check the deleted folder twice." }
