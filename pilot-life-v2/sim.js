@@ -123,6 +123,8 @@ function chase(content, endingId) {
   for (const m of BAL) if (w[m]) want[m] = (want[m] || 0) + (w[m][1] < 100 ? -1 : 1);
   for (const b of w.out || []) want[b] = -2;
   for (const b of w.notOut || []) want[b] = (want[b] || 0) + 1;
+  if (e.cause === "retired") for (const b of ["home", "friends"]) if (!(b in want)) want[b] = 1;
+  if (e.cause === "retired" && !w.strongest && !("morale" in want)) want.morale = -0.5;
   if (e.cause === "retired" && !e.when) { want.morale = 1; w.level = ["short"]; }
   const level = (w.level || [])[0];
   return {
