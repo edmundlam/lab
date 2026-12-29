@@ -416,6 +416,20 @@
           out: "You land it. {fo.name} writes something on a knee-board and does not look up." }
       ] },
 
+    // EU region (any European airline). DRAFT copy for the author.
+    { id: "air_eu_rest_turns", beat: "air", title: "THE BUNK, IN TURNS", cast: "fo", when: { region: ["EU"], level: ["long", "lhcaptain"] }, abs: 1, cooldown: 10,
+      text: "On an augmented crew each pilot's in-flight rest is at least ninety minutes, and the one at the controls for landing gets two hours. {fo.name} has just come back from a hundred and ten minutes and is reporting that nothing could be better. {airline}'s rest roster says it is your turn.",
+      options: [
+        { label: "Rest the full ninety", fx: { rest: 5, morale: 2, file: -2 },
+          out: "You sleep for exactly ninety minutes by a clock that is exactly right. Waking up is the hard part." },
+        { label: "Rest an hour, stay with {fo.name}", fx: { friends: 3, rest: -2, morale: 2 },
+          out: "You and {fo.name} swap crossword clues until top of descent. It is not what the roster had in mind." },
+        { label: "Skip it, you are fine", fx: { rest: -6, career: 3, file: 2 },
+          risk: { p: 0.35, fx: { rest: -6, file: -4 },
+            out: "By the descent briefing you are reading the checklist twice. {fo.name} points at the second pass." },
+          out: "You skip the rest. The flight deck coffee machine knows your name, and you know its failure modes." }
+      ] },
+
   ];
 
   if (typeof module === "object" && module.exports) module.exports = DECK;

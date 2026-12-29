@@ -47,7 +47,7 @@ const SCENARIOS = {
   "result-risk-hit": (v, s) => riskRolls(v, s) === true,
   "result-risk-miss": (v, s) => riskRolls(v, s) === false,
   "result-crossroads": (v) => v.screen.kind === "crossroads" && !v.screen.options.find((o) => !o.locked).check,
-  "result-check": (v, s) => v.screen.kind === "check" && v.screen.step === 3 && !!E.getView(E.act(s, firstChoice(v)).state).careerReset,
+  "result-check": (v, s) => v.screen.kind === "check" && v.screen.step === 3 && careerResetWithoutBigLoss(v, E.getView(E.act(s, firstChoice(v)).state)),
   "card-luck": (v) => v.screen.kind === "card" && v.screen.options.some((o) => o.risk && o.risk.good && !o.locked),
   "result-luck-hit": (v, s) => riskRolls(v, s, true) === true,
   "result-luck-miss": (v, s) => riskRolls(v, s, true) === false,
@@ -63,6 +63,8 @@ const PRINT = { "result-print": "normal" };
 // Scenarios played in a mode other than the default.
 const MODE = { "setup-mode": "full", "strip-full": "full" };
 // Result scenarios open on the screen before the choice; these clicks make it, the same way the player would.
+/** A check result that resets CAREER and loses no balance meter past the big-loss size (a failed check's -15 MORALE rightly shakes the header). */
+const careerResetWithoutBigLoss = (v, r) => !!r.careerReset && !r.header.meters.some((m) => m.id !== "career" && v.header.meters.find((b) => b.id === m.id).value - m.value > CONTENT.tuning.dots[1]);
 const firstChoice = (v) => v.actions.find((a) => a.t === "choose" && !v.screen.options.find((o) => o.i === a.i).locked);
 /** Clicks the first open choice on every screen until the end screen shows. */
 async function playToEnd(page) {

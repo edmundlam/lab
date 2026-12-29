@@ -406,6 +406,17 @@
           out: "The fridge has two layers of pen and a ghost of pencil. It looks like a very busy ancient map." }
       ] },
 
+    { id: "cb_fr_mediation", beat: "callback", title: "THE HEARING, THURSDAY 10:00", cast: "purser", when: { base: ["frousse"] },
+      text: "Management and HR sit on one side of the table, and a psychologist on the other, at the edge. Each side has met them separately first. {purser.name} has a typed statement. You have two paragraphs and a coffee.",
+      options: [
+        { label: "Read the two paragraphs", fx: { file: 2, morale: -3, rest: -2, friends: 2 },
+          out: "The two paragraphs say what happened. They do not say who is right, which is thought to be the point." },
+        { label: "Say you saw only the crew list", fx: { morale: 2, file: -2, friends: -2 },
+          out: "The crew list is entered as evidence. It is the neatest document in the room." },
+        { label: "Leave the coffee, and go", fx: { rest: 2, friends: -3, morale: -2, file: -1 },
+          out: "You go. The follow-up is confidential, and so, you notice, are you." }
+      ] },
+
   ];
 
   if (typeof module === "object" && module.exports) module.exports = DECK;
