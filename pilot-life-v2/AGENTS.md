@@ -4,12 +4,20 @@ Run all commands from the repo root. Work in a git worktree on a feature branch,
 
 ## Gates
 
-Run `pilot-life-v2/gates.sh` before every commit that changes code or content. It exits non-zero when any step fails. It runs these two steps in order and stops at the first failure:
+`pilot-life-v2/gates.sh` exits non-zero when any step fails. Choose the mode by the moment:
+
+- On each commit that changes code or content, run `gates.sh --fast`. It runs lint and the fast tests, then stops (about 3 s).
+- Before you push, before each review round and after your last change, run `gates.sh` (about 36 s).
+- `gates.sh --long` runs the full gates with `sweep.js --n 2000` (about 88 s). `pl-ship` runs it once after the last review change.
+- A commit that changes only `*.md` files or files under `.claude/` needs no gate, because no gate reads them.
+- If the full gates fail at the end of a branch, find the commit with `git bisect run pilot-life-v2/gates.sh`.
+
+The full gates run these two steps in order and stop at the first failure:
 
 1. `node pilot-life-v2/lint.js`
 2. `node --test` on every `pilot-life-v2/test*.js` except `test-balance*.js`
 
-Then it runs the three slow steps at the same time. It prefixes each output line with the step's name in brackets, and prints each step's time:
+Then they run the three slow steps at the same time. It prefixes each output line with the step's name in brackets, and prints each step's time:
 
 3. `node --test pilot-life-v2/test-balance.js`, the balance gate: it runs `checkParallel` (`sim.js` `check` on worker threads) at n=300 in both modes, so `gates.sh` does not call `sim.js --check` again.
 4. `node pilot-life-v2/ui-check.js --out <temp dir>`, which needs Playwright (see the header of `ui-check.js`)
@@ -19,7 +27,7 @@ To run the sim by hand, write `--mode full` literally. In zsh, a variable holdin
 
 ## Adding an airline
 
-Run `node pilot-life-v2/new-base.js <id> "<Airline name>" "<Sister name>"`. It writes hidden-base stubs in `content/airlines/`, registers the id in `content/index.js` and adds the script tags to `index.html`. Replace every TODO, add cards, and run `gates.sh`. Use `{airline}` and `{sister}` in cards, never the airline's own name, unless the card is gated to that base.
+Run `node pilot-life-v2/new-base.js <id> "<Airline name>" "<Sister name>"`. It writes hidden-base stubs in `content/airlines/`, registers the id in `content/index.js` and adds the script tags to `index.html`. Replace every TODO, add cards, and run `gates.sh`. No gate checks balance at a hidden base, so before you unhide one, run `node pilot-life-v2/sim.js --check --base <id>` in both modes (`--mode highlights` and `--mode full`). Use `{airline}` and `{sister}` in cards, never the airline's own name, unless the card is gated to that base.
 
 ## Cache-buster
 
@@ -38,6 +46,6 @@ Every `?v=` in `index.html` must be identical, and a publish needs a new value. 
 
 ## Publishing
 
-Publish only when the owner asks, because it ships to players. Follow step 9 of the `pl-ship` skill (`.claude/skills/pl-ship/SKILL.md`), which checks `?v=` against staging and then runs `publish-it`.
+Publish only when the owner asks, because it ships to players. Follow step 8 of the `pl-ship` skill (`.claude/skills/pl-ship/SKILL.md`), which checks `?v=` against staging and then runs `publish-it`.
 
 Every published HTML page keeps the Umami tag in its `<head>`. `index.html` has it today.
