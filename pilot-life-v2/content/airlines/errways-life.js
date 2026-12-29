@@ -1,9 +1,8 @@
-/* Pilot Life v2, British Errways life cards. DRAFT copy for the author.
-   Export { home, special }. Every card is gated to errways. */
+/* Pilot Life v2, British Errways life file. DRAFT copy for the author to rewrite. Contract: content/index.js. */
 (function () {
   const LIFE = {
     home: [
-      { id: "home_uk_flatrate", beat: "home", title: "FORM P87, AGAIN", cast: "partner", burner: "home", when: { base: ["errways"] }, abs: 1, cooldown: 99,
+      { id: "home_uk_flatrate", beat: "home", title: "FORM P87, AGAIN", cast: "partner", burner: "home", abs: 1, cooldown: 99,
         text: "{partner.name} has the tax paperwork out on the table in the one week you are home. There is a flat-rate allowance for the upkeep of your uniform, and you have never claimed it. The form asks for the year. You have a rough idea of the year.",
         options: [
           { label: "Fill in the form together", fx: { home: 5, rest: -3, morale: 2, plant: { card: "cb_uk_flatrate_audit", in: [2, 4] } },
@@ -14,7 +13,7 @@
             out: "{partner.name} points out that ironing is not on the form. You say it should be, and file it under a campaign." }
         ] },
 
-      { id: "home_uk_lasttrain", beat: "home", title: "THE LAST TRAIN NORTH", cast: "partner", burner: "home", when: { base: ["errways"], flags: ["commuter"] }, abs: 1, cooldown: 14,
+      { id: "home_uk_lasttrain", beat: "home", title: "THE LAST TRAIN NORTH", cast: "partner", burner: "home", when: { flags: ["commuter"] }, abs: 1, cooldown: 14,
         text: "You live a long way from base, which is called commuting, and the commute is your own time. Block-in is 23:10. The last train home leaves at 23:41, and the station is forty minutes from the gate. {partner.name} texts \"Are you on it?\" and the answer depends on the lifts.",
         options: [
           { label: "Run for the last train", fx: { home: 5, rest: -4, morale: 1 },
@@ -25,7 +24,7 @@
             out: "The taxi is cheaper than the hotel and dearer than the train. You do not look at the meter." }
         ] },
 
-      { id: "home_uk_crashpad", beat: "home", title: "THE BUNK BY THE BIN", cast: "friend", burner: "friends", when: { base: ["errways"], flags: ["commuter"] }, abs: 1, cooldown: 14,
+      { id: "home_uk_crashpad", beat: "home", title: "THE BUNK BY THE BIN", cast: "friend", burner: "friends", when: { flags: ["commuter"] }, abs: 1, cooldown: 14,
         text: "{friend.name} shares your crash pad near the airport, along with five others on a roster nobody has written down. There is a houseplant that has outlived two tenants and a whiteboard with the word RULES at the top and nothing else.",
         options: [
           { label: "Write the first rule", fx: { friends: 4, morale: 2, rest: -1 },
@@ -36,7 +35,7 @@
             out: "The plant has been dying for a year and has never done it. {friend.name} says you have taken on a responsibility." }
         ] },
 
-      { id: "home_uk_jumpseat", beat: "home", title: "THE JUMPSEAT FAVOUR", cast: "friend", burner: "friends", when: { base: ["errways"], level: ["short", "long", "captain", "lhcaptain"] }, abs: 1, cooldown: 14,
+      { id: "home_uk_jumpseat", beat: "home", title: "THE JUMPSEAT FAVOUR", cast: "friend", burner: "friends", when: { level: ["short", "long", "captain", "lhcaptain"] }, abs: 1, cooldown: 14,
         text: "{friend.name} is commuting in on tomorrow's first flight and wants the jumpseat on yours. The captain has to say yes, and the paperwork has to say the same. It is a small favour with two signatures.",
         options: [
           { label: "Ask the captain for her", fx: { friends: 5, file: -2, rest: -1 },
@@ -47,7 +46,7 @@
             out: "It does not get her to work. She says it is the thought, and then she eats it." }
         ] },
 
-      { id: "home_uk_union_pint", beat: "home", title: "THE REP BUYS THE ROUND", cast: "friend", burner: "friends", when: { base: ["errways"] }, abs: 2, cooldown: 14,
+      { id: "home_uk_union_pint", beat: "home", title: "THE REP BUYS THE ROUND", cast: "friend", burner: "friends", abs: 2, cooldown: 14,
         text: "{friend.name} has brought along the representative for your section of the union, who has a pint and a sheet of questions. The company wants to change the roster rules again, and the branch wants \"a feel for the mood\".",
         options: [
           { label: "Give the rep your honest view", fx: { friends: 4, morale: 2, file: -2, flag: ["union"] },
@@ -58,7 +57,7 @@
             out: "It is the best-attended meeting in months, and no one can recall what was decided." }
         ] },
 
-      { id: "home_uk_sunday", beat: "home", title: "THE SUNDAY ROAST, IN ABSENTIA", cast: "parent", burner: "home", when: { base: ["errways"] }, abs: 1, cooldown: 14,
+      { id: "home_uk_sunday", beat: "home", title: "THE SUNDAY ROAST, IN ABSENTIA", cast: "parent", burner: "home", when: { flags: ["uk_sunday_due"] }, abs: 1, cooldown: 14,
         text: "{parent.name} has booked the family roast for the first Sunday you have had free since March. It is the only Sunday they have had in March. Your roster has just published, and Sunday has an early report on it.",
         options: [
           { label: "Swap with a colleague", fx: { home: 6, friends: -3, rest: -2, flag: ["uk_owes_saturday"] },
@@ -69,7 +68,7 @@
             out: "The answer comes back by email on Monday: \"Noted.\" You have been noted before." }
         ] },
 
-      { id: "home_uk_bankholiday", beat: "home", title: "THE BANK HOLIDAY MONDAY", cast: "partner", burner: "home", when: { base: ["errways"], route: ["overtime", "reserve"] }, abs: 1, cooldown: 14,
+      { id: "home_uk_bankholiday", beat: "home", title: "THE BANK HOLIDAY MONDAY", cast: "partner", burner: "home", when: { route: ["overtime", "reserve"] }, abs: 1, cooldown: 14,
         text: "It is a bank holiday weekend, and the roster has you flying out on the Sunday and back on the Tuesday. {partner.name} has bought a pack of barbecue charcoal and a folding chair. The sun, according to the forecast, is also on a trip.",
         options: [
           { label: "Barbecue on Saturday instead", fx: { home: 5, rest: -2, morale: 2 },
@@ -82,7 +81,7 @@
     ],
 
     special: [
-      { id: "cb_uk_kss", beat: "callback", title: "THE FATIGUE REVIEW", cast: "chief", when: { base: ["errways"] },
+      { id: "cb_uk_kss", beat: "callback", title: "THE FATIGUE REVIEW", cast: "chief",
         text: "{chief.name} rings, in the careful voice of someone who has been told to. A fatigue report with your number on it has gone to the safety team, and they would like a conversation. It is not a disciplinary. They say so twice.",
         options: [
           { label: "Go in and explain", fx: { file: 3, morale: -2, friends: 2, rest: -2, flag: ["reports_filed"] },
@@ -93,7 +92,7 @@
             out: "It lies. By the next roster the same number is on it, in your name." }
         ] },
 
-      { id: "cb_uk_flatrate_audit", beat: "callback", title: "THE TAX LETTER", cast: "partner", when: { base: ["errways"] },
+      { id: "cb_uk_flatrate_audit", beat: "callback", title: "THE TAX LETTER", cast: "partner",
         text: "A brown envelope arrives for you, and {partner.name} puts it on the table without a word. The tax office would like to know about the uniform allowance. They have no problem with it. They would just like to be told how you laundered it.",
         options: [
           { label: "Reply with the receipts", fx: { file: -3, home: 2, rest: -2 },

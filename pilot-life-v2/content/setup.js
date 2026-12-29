@@ -53,9 +53,8 @@
       }
     ],
 
-    // The run's default base id (state.base). `bases` starts empty: content/index.js fills it from the airlines/<id>-base.js files.
-    base: "frousse",
-    bases: []
+    // The run's default base id (state.base). `bases` is added by content/index.js from the airlines.
+    base: "frousse"
   };
 
   if (typeof module === "object" && module.exports) module.exports = SETUP;

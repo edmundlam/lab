@@ -2,7 +2,7 @@
 /* Lint tests for Pilot Life v2: lintContent on the fixture, with one mutation per class of content mistake. Run: node --test pilot-life-v2/test*.js */
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { lintContent, lintWarnings, lintAirlines, loadAirlines } = require("./lint.js");
+const { lintContent, lintWarnings, lintAirlines, lintScripts } = require("./lint.js");
 const { makeFixture, card, o } = require("./test-fixture.js");
 const { start } = require("./test-support.js");
 
@@ -180,16 +180,37 @@ test("a risk with a stray key is caught, so a typo cannot turn a luck roll into 
   assert.ok(lintContent(c).some((x) => /unknown risk key "goood"/.test(x)));
 });
 
-test("airline files only hold their own airline's cards and cast", () => {
-  const real = loadAirlines();
-  assert.deepEqual(Object.keys(real).sort(), ["errways", "frousse", "lufthastig"]);
+test("airline files leave their airline gate to assembly", () => {
+  const real = require("./content/index.js").airlines;
+  assert.deepEqual(Object.keys(real), ["frousse", "lufthastig", "errways"]);
   assert.deepEqual(lintAirlines(real), []);
-  const part = (c) => ({ base: { base: null, cast: [] }, work: { air: [c] }, life: {} });
-  const air = (when) => lintAirlines({ lufthastig: part({ id: "x", beat: "air", when }) });
-  assert.match(air(undefined)[0], /card x must be gated with when.base: \["lufthastig"\]/);
-  assert.match(air({ base: ["frousse"] })[0], /card x must be gated/);
-  assert.match(air({ base: ["lufthastig", "errways"] })[0], /card x must be gated/);
-  assert.deepEqual(air({ base: ["lufthastig"], route: ["short"] }), []);
-  const cast = { lufthastig: { base: { base: null, cast: [{ id: "p" }] }, work: {}, life: {} } };
-  assert.match(lintAirlines(cast)[0], /cast p must have bases/);
+  const part = (c, deck = "air") => ({ base: { base: { id: "lufthastig" }, cast: [] }, work: { [deck]: [c] }, life: {} });
+  const air = (when, extra) => lintAirlines({ lufthastig: part({ id: "x", beat: "air", when, ...extra }) });
+  assert.match(air({ base: ["lufthastig"] })[0], /card x must not set when.base/);
+  assert.match(air({ base: ["frousse"] })[0], /card x must not set when.base/);
+  assert.deepEqual(air({ route: ["short"] }), []);
+  assert.deepEqual(air(undefined), []);
+  assert.match(lintAirlines({ lufthastig: part({ id: "x", beat: "ground" }) })[0], /card x has beat ground but sits in air/);
+  const life = { lufthastig: { base: { base: { id: "lufthastig" }, cast: [] }, work: {}, life: { home: [{ id: "h", beat: "air" }], special: [{ id: "s", beat: "callback" }] } } };
+  assert.match(lintAirlines(life)[0], /card h has beat air but sits in home/);
+  assert.equal(lintAirlines(life).length, 1);
+  const cast = { lufthastig: { base: { base: { id: "lufthastig" }, cast: [{ id: "p", bases: ["lufthastig"] }] }, work: {}, life: {} } };
+  assert.match(lintAirlines(cast)[0], /cast p must not set bases/);
+});
+
+test("every airline file has a script tag in index.html", () => {
+  const html = require("fs").readFileSync(require("path").join(__dirname, "index.html"), "utf8");
+  assert.deepEqual(lintScripts(html, Object.keys(require("./content/index.js").airlines)), []);
+  assert.deepEqual(lintScripts(html.replace("airlines/errways-life.js", "x.js"), ["errways"]), ["index.html: no script tag for airlines/errways-life.js"]);
+});
+
+test("lint rejects a plant into a card that is not special, and a default base that is hidden or missing", () => {
+  const c = makeFixture();
+  c.decks.air[0].options[0].fx = { ...c.decks.air[0].options[0].fx, plant: { card: c.decks.air[1].id, in: [1, 2] } };
+  assert.ok(lintContent(c).some((x) => /is not a special card/.test(x)), lintContent(c).join("\n"));
+  const h = makeFixture();
+  h.setup.bases[0].hidden = true;
+  assert.ok(lintContent(h).some((x) => /default base frousse is hidden/.test(x)));
+  h.setup.base = "nowhere";
+  assert.ok(lintContent(h).some((x) => /default base nowhere is not a base/.test(x)));
 });

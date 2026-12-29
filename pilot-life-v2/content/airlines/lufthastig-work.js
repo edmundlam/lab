@@ -1,9 +1,8 @@
-/* Pilot Life v2, Lufthastig work cards: assignment, air, ground and return decks. Data only. DRAFT copy for the author to rewrite.
-   Export { assignment, air, ground, return }: arrays of cards, each gated with when.base: ["lufthastig"]. lint.js fails a card here that is not gated to lufthastig. */
+/* Pilot Life v2, Lufthastig work file. DRAFT copy for the author to rewrite. Contract: content/index.js. */
 (function () {
   const WORK = {
     assignment: [
-      { id: "asg_de_dienstplan_pv", beat: "assignment", title: "A GENERAL RULE, AND YOUR OWN", cast: "crewing", when: { base: ["lufthastig"] }, abs: 1, cooldown: 12,
+      { id: "asg_de_dienstplan_pv", beat: "assignment", title: "A GENERAL RULE, AND YOUR OWN", cast: "crewing", abs: 1, cooldown: 12,
         text: "A notice says that from next month duty days are swapped through an app. {crewing.name} explains that a general rule on rostering needs the Personalvertretung's agreement under the tariff, while a change to your own Dienstplan does not. Yours has been changed twice since Monday, which {crewing.name} files under the second kind.",
         options: [
           { label: "Take the app to the Personalvertretung", fx: { morale: 3, friends: 3, rest: -3, file: -1, flag: ["de_pv"] },
@@ -13,7 +12,7 @@
           { label: "Ask which of the two this is", fx: { morale: 2, file: -2, rest: -1 },
             out: "{crewing.name} says it depends. You write \"depends\" in the margin." }
         ] },
-      { id: "asg_de_verdi", beat: "assignment", title: "ONE UNION FOR THE WHOLE AIRCRAFT", cast: "purser", when: { base: ["lufthastig"], level: ["sister"] }, abs: 1, cooldown: 99,
+      { id: "asg_de_verdi", beat: "assignment", title: "ONE UNION FOR THE WHOLE AIRCRAFT", cast: "purser", when: { level: ["sister"] }, abs: 1, cooldown: 99,
         text: "At {sister}, cockpit and cabin belong to the same union, and the tariffs have years left to run. The members' meeting is Thursday at 18:00. The agenda has one item. {purser.name} has brought a second, written in biro on the back of the first.",
         options: [
           { label: "Go, and speak to the second item", fx: { friends: 4, morale: 3, rest: -3, file: -2, flag: ["union"] },
@@ -23,7 +22,7 @@
           { label: "Read the minutes", fx: { rest: 3, friends: -3, morale: 1, file: -1 },
             out: "The minutes are accurate. They list you under \"apologies\", where the cabin has already put you." }
         ] },
-      { id: "asg_de_seniority", beat: "assignment", title: "THE OTHER LIST", when: { base: ["lufthastig"], level: ["sister"] }, abs: 1, cooldown: 99,
+      { id: "asg_de_seniority", beat: "assignment", title: "THE OTHER LIST", when: { level: ["sister"] }, abs: 1, cooldown: 99,
         text: "{airline} offers {sister} pilots a place on its own list. The conditions fit on one line: your years at {sister} count for the licence and not for the list, which you would join at the bottom. A colleague has already worked out how many people are above you. The number has a decimal in it, because of someone's maternity leave.",
         options: [
           { label: "Take the place", fx: { career: 6, home: -4, morale: -2, friends: -2 },
@@ -33,7 +32,7 @@
           { label: "Ask what the list does for you at forty", fx: { file: -2, morale: 2, rest: -1 },
             out: "Nobody can say what happens at forty. Someone offers to ask the Personalvertretung, who offer to ask." }
         ] },
-      { id: "asg_de_extension", beat: "assignment", title: "TWICE IN SEVEN DAYS", cast: "crewing", when: { base: ["lufthastig"], level: ["sister", "short", "captain"] }, abs: 1, cooldown: 10,
+      { id: "asg_de_extension", beat: "assignment", title: "TWICE IN SEVEN DAYS", cast: "crewing", when: { level: ["sister", "short", "captain"] }, abs: 1, cooldown: 10,
         text: "Your Dienstplan has planned extensions on Monday and Saturday: the duty day may run an hour longer, at most twice in any seven days. {crewing.name} has also pencilled one for Sunday, and explains that Sunday belongs to a different seven days. It is the same seven days.",
         options: [
           { label: "Fly all three", fx: { career: 4, file: 2, rest: -7, home: -2 },
@@ -47,7 +46,7 @@
         ] }
     ],
     air: [
-      { id: "air_de_briefings", beat: "air", title: "TWO BRIEFINGS, ONE UMLAUF", cast: "purser", when: { base: ["lufthastig"] }, abs: 1, cooldown: 10,
+      { id: "air_de_briefings", beat: "air", title: "TWO BRIEFINGS, ONE UMLAUF", cast: "purser", abs: 1, cooldown: 10,
         text: "{purser.name} briefs the cabin on safety, service and stations, and then you join for weather and flight time. Two briefings, one Umlauf. The word also means the turnaround, so the cabin has concluded that the rotation ended an hour ago and is now boarding for the next.",
         options: [
           { label: "Join the cabin briefing from the start", fx: { friends: 3, rest: -2, file: 2 },
@@ -57,7 +56,7 @@
           { label: "Use the word properly", fx: { morale: 2, file: -2, friends: -1 },
             out: "You explain both meanings of Umlauf. By the end the cabin knows both and is using neither." }
         ] },
-      { id: "air_de_aerodrome", beat: "air", title: "THE AIRLINE'S OWN LIST", cast: "captain", when: { base: ["lufthastig"], level: ["sister", "short", "captain"] }, abs: 1, cooldown: 12,
+      { id: "air_de_aerodrome", beat: "air", title: "THE AIRLINE'S OWN LIST", cast: "captain", when: { level: ["sister", "short", "captain"] }, abs: 1, cooldown: 12,
         text: "Today's alternate is on {airline}'s own list of special aerodromes. The operator's list, not a national one, says whether it takes a simulator session or a visit, and who may fly the approach. {captain.name} flew the visit. You flew the simulator, in March, in a good mood.",
         options: [
           { label: "Brief it twice, aloud", fx: { rest: -3, file: 3, skill: 1, morale: 1 },
@@ -69,7 +68,7 @@
         ] }
     ],
     ground: [
-      { id: "gnd_de_holdover", beat: "ground", title: "TWENTY MINUTES, GENEROUSLY", cast: "captain", when: { base: ["lufthastig"], level: ["sister", "short", "captain"] }, abs: 1, cooldown: 8,
+      { id: "gnd_de_holdover", beat: "ground", title: "TWENTY MINUTES, GENEROUSLY", cast: "captain", when: { level: ["sister", "short", "captain"] }, abs: 1, cooldown: 8,
         text: "Snow at the hub. De-icing is done, and the holdover time on the card can be under twenty minutes. The taxi queue is twenty-five long. {captain.name} says that holdover starts at the last application of anti-icing fluid, in the voice of someone reading a thing aloud to a wall.",
         options: [
           { label: "Go back for a second de-icing", fx: { rest: -2, home: -2, file: 2, morale: -1 },
@@ -81,7 +80,7 @@
           { label: "Ask ground to re-time the queue", fx: { friends: 1, file: -2, rest: -2 },
             out: "Ground tells you the queue is the queue. The snow tells you the same, with less patience." }
         ] },
-      { id: "gnd_de_yearly_fuel", beat: "ground", title: "A YEARLY FIGURE, TODAY", when: { base: ["lufthastig"], level: ["short", "long", "captain", "lhcaptain"] }, abs: 1, cooldown: 12,
+      { id: "gnd_de_yearly_fuel", beat: "ground", title: "A YEARLY FIGURE, TODAY", when: { level: ["short", "long", "captain", "lhcaptain"] }, abs: 1, cooldown: 12,
         text: "A dispatch note reminds you that the airline must take on at least ninety per cent of its yearly fuel needs at each airport in scope. The note is accurate, and it is yearly: it says nothing about what to take today, or about the reserve, which it does not mention.",
         options: [
           { label: "Take the planned fuel and a margin", fx: { file: -2, rest: -1, morale: 1 },
@@ -93,7 +92,7 @@
           { label: "Ask dispatch to read the rule aloud", fx: { morale: 2, file: -2, friends: -1 },
             out: "Dispatch reads it aloud and agrees that it is yearly. That is the whole of the debate." }
         ] },
-      { id: "gnd_de_coffee", beat: "ground", title: "COFFEE BY THE GRAM", when: { base: ["lufthastig"], level: ["short", "long"], flags: ["met_cpt_vogel"] }, abs: 1, cooldown: 99,
+      { id: "gnd_de_coffee", beat: "ground", title: "COFFEE BY THE GRAM", when: { level: ["short", "long"], flags: ["met_cpt_vogel"] }, abs: 1, cooldown: 99,
         text: "Kpt. Vogel has brought a kitchen scale to the crew room. The coffee is weighed by the gram, and the weather will be briefed at the same pace.",
         options: [
           { label: "Take the weighed cup", fx: { friends: 3, morale: 2, rest: -2 },
@@ -103,7 +102,7 @@
         ] }
     ],
     return: [
-      { id: "ret_de_fatigue", beat: "return", title: "THE FORM EXISTS", cast: "crewing", when: { base: ["lufthastig"] }, abs: 1, cooldown: 10,
+      { id: "ret_de_fatigue", beat: "return", title: "THE FORM EXISTS", cast: "crewing", abs: 1, cooldown: 10,
         text: "The inbound was late and tomorrow's report is 05:40. You have slept in short pieces for two nights. The fatigue report form exists, it takes ten minutes, and you are not certain that it exists for you. {crewing.name} is on the phone line and is not yet asking about tomorrow.",
         options: [
           { label: "File the fatigue report", fx: { rest: 5, file: -3, career: -2, regard: { crewing: -1 }, flag: ["reports_filed"] },
@@ -115,7 +114,7 @@
               out: "On the second sector you notice you have read the same line three times. You tell {crewing.name} afterwards, which is later than it should have been." },
             out: "You fly it. You do not write that you did, and nobody asks." }
         ] },
-      { id: "ret_de_discretion_fo", beat: "return", title: "THE COMMANDER ASKS YOU", cast: "captain", when: { base: ["lufthastig"], level: ["sister", "short", "long"] }, abs: 1, cooldown: 12,
+      { id: "ret_de_discretion_fo", beat: "return", title: "THE COMMANDER ASKS YOU", cast: "captain", when: { level: ["sister", "short", "long"] }, abs: 1, cooldown: 12,
         text: "The sector home would end past the limit. {captain.name} is considering commander's discretion: unforeseen circumstances, up to two more hours, and a report to the operator afterwards. It is the commander's decision, and {captain.name} asks what you think. They ask it as someone who has already been asked.",
         options: [
           { label: "Support it, with a rest plan", fx: { rest: -5, career: 4, file: 2, flag: ["reports_filed"] },

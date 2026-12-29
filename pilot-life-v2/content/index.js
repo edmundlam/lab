@@ -9,26 +9,30 @@
     lines: require("./lines.js"), endings: require("./endings.js")
   } : globalThis.PL2;
 
-  // One airline = three files in airlines/: base (setup entry and cast), work (assignment, air, ground, return cards), life (home, special cards).
-  // Listed order is the order bases are offered and cards are appended. A base of null means the airline is not offered.
-  const AIRLINES = ["frousse", "lufthastig", "errways"].map((id) => {
-    return node
-      ? { base: require(`./airlines/${id}-base.js`), work: require(`./airlines/${id}-work.js`), life: require(`./airlines/${id}-life.js`) }
-      : { base: P[id + "Base"], work: P[id + "Work"], life: P[id + "Life"] };
-  });
-  const added = (deck) => AIRLINES.flatMap((a) => a.work[deck] || a.life[deck] || []);
+  // Airline contract. One airline = three files in airlines/<id>-*.js; this list is the one registry (lint reads it, and checks index.html has a script tag per file).
+  //   <id>-base.js  { base, cast }: `base` is one setup.bases entry (id, name, sister, region, every rules.js BASE_SLOTS text, blurb; `hidden: true` ships it without offering it), `cast` is people only at this airline (roles and fields as in cast.js).
+  //   <id>-work.js  { assignment, air, ground, return }: arrays of cards, `beat` equal to the deck key.
+  //   <id>-life.js  { home, special }: arrays of cards, `beat` "home" or the special card's own beat.
+  // The files never name their airline: assembly adds when.base: [id] to every card and bases: [id] to every cast entry (lint rejects a file that sets either).
+  // Listed order is the order bases are offered and cards are appended. Worked example: frousse-*.js.
+  const AIRLINE_IDS = ["frousse", "lufthastig", "errways"];
+  const PARTS = Object.fromEntries(AIRLINE_IDS.map((id) => [id, node
+    ? { base: require(`./airlines/${id}-base.js`), work: require(`./airlines/${id}-work.js`), life: require(`./airlines/${id}-life.js`) }
+    : { base: P[id + "Base"], work: P[id + "Work"], life: P[id + "Life"] }]));
+  const gated = (id, c) => ({ ...c, when: { base: [id], ...c.when } });
+  const added = (deck) => AIRLINE_IDS.flatMap((id) => (PARTS[id].work[deck] || PARTS[id].life[deck] || []).map((c) => gated(id, c)));
 
   const freeze = (o) => {
     if (o && typeof o === "object" && !Object.isFrozen(o)) { Object.freeze(o); Object.values(o).forEach(freeze); }
     return o;
   };
 
-  const CONTENT = freeze({
+  const CONTENT = {
     v: 2,
     tuning: P.tuning,
-    setup: { ...P.setup, bases: [...P.setup.bases, ...AIRLINES.map((a) => a.base.base).filter(Boolean)] },
+    setup: { ...P.setup, bases: [...AIRLINE_IDS.map((id) => PARTS[id].base.base)] },
     ladder: P.ladder,
-    cast: [...P.cast, ...AIRLINES.flatMap((a) => a.base.cast)],
+    cast: [...P.cast, ...AIRLINE_IDS.flatMap((id) => PARTS[id].base.cast.map((m) => ({ ...m, bases: [id] })))],
     // A card's deck is its key here and its `beat` field; special holds check, out and skeleton cards.
     decks: {
       assignment: [...P.deckAssignment, ...added("assignment")], air: [...P.deckAir, ...added("air")], ground: [...P.deckGround, ...added("ground")],
@@ -36,7 +40,10 @@
     },
     lines: P.lines,
     endings: P.endings
-  });
+  };
+  // The parts as written, for lint; not enumerable, so nothing that walks the content sees it.
+  Object.defineProperty(CONTENT, "airlines", { value: PARTS });
+  freeze(CONTENT);
 
   if (node) module.exports = CONTENT;
   else globalThis.PL2.CONTENT = CONTENT;

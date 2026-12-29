@@ -1,9 +1,8 @@
-/* Pilot Life v2, Lufthastig life cards: home and special (callback) decks. Data only. DRAFT copy for the author to rewrite.
-   Export { home, special }: arrays of cards, each gated with when.base: ["lufthastig"]. lint.js fails a card here that is not gated to lufthastig. */
+/* Pilot Life v2, Lufthastig life file. DRAFT copy for the author to rewrite. Contract: content/index.js. */
 (function () {
   const LIFE = {
     home: [
-      { id: "home_de_bereitschaft", beat: "home", title: "BEREITSCHAFT, ON THE SOFA", cast: "partner", prop: "roster", burner: "home", when: { base: ["lufthastig"], homeSetup: ["partnered", "kids"] }, abs: 1, cooldown: 14,
+      { id: "home_de_bereitschaft", beat: "home", title: "BEREITSCHAFT, ON THE SOFA", cast: "partner", prop: "roster", burner: "home", when: { homeSetup: ["partnered", "kids"] }, abs: 1, cooldown: 14,
         text: "Your Bereitschaft began at 05:00 and the phone has been face-up on the sofa arm since. It is 13:00. {partner.name} has booked a table for 14:00 and has asked whether the phone is coming.",
         options: [
           { label: "Take the phone to lunch", fx: { home: 3, rest: -3, morale: -2 },
@@ -13,7 +12,7 @@
           { label: "Ask {crewing.name} to release you", fx: { home: 4, file: -3, career: -1 },
             out: "{crewing.name} says the standby is a standby. At 13:40 it is released, and you are twenty minutes late to a table you are now expected to enjoy." }
         ] },
-      { id: "home_de_dienstplan", beat: "home", title: "FOR THE MINUTES", cast: "friend", burner: "friends", when: { base: ["lufthastig"], flags: ["de_pv"] }, abs: 1, cooldown: 99,
+      { id: "home_de_dienstplan", beat: "home", title: "FOR THE MINUTES", cast: "friend", burner: "friends", when: { flags: ["de_pv"] }, abs: 1, cooldown: 99,
         text: "{friend.name} sits on the Personalvertretung and has taken your app to the table. The new Dienstplan rule moves report times for the whole fleet, and the tariff says the Personalvertretung must be heard first. It has been announced, not heard. She would like a pilot's reaction \"for the minutes\".",
         options: [
           { label: "Give her a quote", fx: { friends: 5, file: -3, morale: 2, flag: ["union"] },
@@ -23,7 +22,7 @@
           { label: "Ask what happens to the minutes", fx: { friends: 3, rest: -2, morale: 1 },
             out: "They are filed, she says, in the same cabinet as the app. You are reassured by the cabinet." }
         ] },
-      { id: "home_de_survey", beat: "home", title: "THE SURVEY, OVER BEER", cast: "friend", burner: "friends", when: { base: ["lufthastig"] }, abs: 1, cooldown: 14,
+      { id: "home_de_survey", beat: "home", title: "THE SURVEY, OVER BEER", cast: "friend", burner: "friends", abs: 1, cooldown: 14,
         text: "A European survey of seven thousand pilots has been going around the crew rooms. {friend.name} has read it twice. \"One in four say they fly tired anyway,\" she says. \"I would like to know which row you are in.\"",
         options: [
           { label: "Tell her the truth", fx: { friends: 5, morale: -2, rest: -2 },
@@ -33,7 +32,7 @@
           { label: "Talk about the cabin side instead", fx: { friends: 3, rest: -1, morale: 2 },
             out: "{friend.name} has a view on cabin fatigue and takes forty minutes to deliver it. You are glad you asked." }
         ] },
-      { id: "home_de_recovery", beat: "home", title: "TWO LOCAL NIGHTS", cast: "partner", prop: "roster", burner: "home", when: { base: ["lufthastig"], homeSetup: ["partnered", "kids"] }, abs: 1, cooldown: 14,
+      { id: "home_de_recovery", beat: "home", title: "TWO LOCAL NIGHTS", cast: "partner", prop: "roster", burner: "home", when: { homeSetup: ["partnered", "kids"] }, abs: 1, cooldown: 14,
         text: "{partner.name} has counted. Your recovery period is thirty-six hours, including two local nights, and you land at 23:40 on a Friday. \"So the first night is tonight,\" says {partner.name}, \"and the second one is Sunday's?\" You explain that the Saturday morning counts as a day and not a night.",
         options: [
           { label: "Plan a Saturday walk", fx: { home: 5, rest: -3, morale: 1 },
@@ -43,7 +42,7 @@
           { label: "Explain the rule at length", fx: { home: -4, file: 2, morale: 2 },
             out: "You give the whole rule, with the arithmetic. {partner.name} says that is very interesting, in a level voice." }
         ] },
-      { id: "home_de_reset", beat: "home", title: "FROM THE SISTER, IN WRITING", cast: "partner", prop: "roster", burner: "home", when: { base: ["lufthastig"], level: ["short"], homeSetup: ["partnered", "kids"] }, abs: 1, cooldown: 99,
+      { id: "home_de_reset", beat: "home", title: "FROM THE SISTER, IN WRITING", cast: "partner", prop: "roster", burner: "home", when: { level: ["short"], homeSetup: ["partnered", "kids"] }, abs: 1, cooldown: 99,
         text: "A letter from the sister airline offers you a {sister} transfer. The pay is better. The paragraph that matters is in the middle: your years of seniority begin again at zero. {partner.name} reads the letter twice, then reads the paragraph once more aloud.",
         options: [
           { label: "Say yes, on principle", fx: { career: 4, home: -4, morale: 2, flag: ["de_reset_yes"], plant: { card: "cb_de_reset_answer", in: [2, 4] } },
@@ -55,7 +54,7 @@
         ] }
     ],
     special: [
-      { id: "cb_de_reset_answer", beat: "callback", title: "AT THE NEW DESK", cast: "partner", prop: "roster", burner: "home", when: { base: ["lufthastig"] },
+      { id: "cb_de_reset_answer", beat: "callback", title: "AT THE NEW DESK", cast: "partner", prop: "roster", burner: "home",
         text: "A colleague who counted the seniority list and took the transfer anyway is on the phone. He is the most junior pilot on the fleet, and the most senior one at the pool. \"Come and see,\" he says. {partner.name} has already packed a lunch.",
         options: [
           { label: "Go and look", fx: { career: 3, home: 3, rest: -4 },

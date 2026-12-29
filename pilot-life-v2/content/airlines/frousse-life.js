@@ -1,10 +1,9 @@
-/* Pilot Life v2, Air Frousse life cards: home and special (check, callback, out, skeleton) decks. Data only.
-   Export { home, special }: arrays of cards, each gated with when.base: ["frousse"]. lint.js fails a card here that is not gated to frousse. */
+/* Pilot Life v2, Air Frousse life cards. Data only. Contract: content/index.js. */
 (function () {
   const LIFE = {
     home: [
       // Air Frousse: French home life and works council (base "frousse"). DRAFT copy for the author.
-      { id: "home_fr_cse", beat: "home", title: "THE WORKS COUNCIL DRAW", cast: "friend", burner: "friends", when: { base: ["frousse"] }, abs: 2, cooldown: 14,
+      { id: "home_fr_cse", beat: "home", title: "THE WORKS COUNCIL DRAW", cast: "friend", burner: "friends", abs: 2, cooldown: 14,
         text: "{friend.name} sits on the works council's social committee and has been given the Christmas draw: a weekend in the mountains and a regional gift basket of unknown origin. It is 22:00, and she has a drum and a conflict of interest.",
         options: [
           { label: "Help her count the baskets", fx: { friends: 5, rest: -4, morale: 2 },
@@ -17,7 +16,7 @@
             out: "{friend.name} gives you the cheese. It will be in your fridge until February, a quiet reproach." }
         ] },
 
-      { id: "home_fr_sensitive", beat: "home", title: "THE 18:00 CALL", cast: "friend", burner: "friends", when: { base: ["frousse"] }, abs: 1, cooldown: 14,
+      { id: "home_fr_sensitive", beat: "home", title: "THE 18:00 CALL", cast: "friend", burner: "friends", abs: 1, cooldown: 14,
         text: "{friend.name} is at your kitchen table with her phone in her hand. The company has called Wednesday's rotation sensitive, and cabin crew can withdraw from one by phoning production before 18:00, up to two days before. It is 17:52.",
         options: [
           { label: "Tell her to ring production", fx: { friends: 5, morale: 2, rest: -2 },
@@ -28,7 +27,7 @@
             out: "She rings at 17:57 and is decided before the kettle is. You hear only the first half." }
         ] },
 
-      { id: "home_fr_backtoback", beat: "home", title: "TWO ROTATIONS, ONE ROOM", cast: "friend", burner: "friends", when: { base: ["frousse"] }, abs: 1, cooldown: 14,
+      { id: "home_fr_backtoback", beat: "home", title: "TWO ROTATIONS, ONE ROOM", cast: "friend", burner: "friends", abs: 1, cooldown: 14,
         text: "{friend.name} has volunteered for a back-to-back: two long rotations with a short rest between, spent in company accommodation near the airport, once a month at most. She lives eleven minutes from the airport and has asked you for the spare key.",
         options: [
           { label: "Water her plants", fx: { friends: 5, rest: -3, home: -2 },
@@ -40,7 +39,7 @@
         ] },
     ],
     special: [
-      { id: "cb_fr_mediation", beat: "callback", title: "THE HEARING, THURSDAY 10:00", cast: "purser", when: { base: ["frousse"] },
+      { id: "cb_fr_mediation", beat: "callback", title: "THE HEARING, THURSDAY 10:00", cast: "purser",
         text: "Management and HR sit across the table. {purser.name} has a typed statement. You have two paragraphs and a coffee.",
         options: [
           { label: "Read the two paragraphs", fx: { file: 2, morale: -3, rest: -2, friends: 2 },
