@@ -1,6 +1,6 @@
 "use strict";
 /* Behaviour tests for Pilot Life v2. Mechanics run on test-fixture.js through createEngine; the real content only gets lint and a smoke run.
-   Run: node --test pilot-life-v2/test*.js. Engine draw and endTrip tests are in test-engine.js, lint tests in test-lint.js, and the slow n=300 balance gates in test-balance-highlights.js and test-balance-full.js. */
+   Run: node --test pilot-life-v2/test*.js. Engine draw and endTrip tests are in test-engine.js, lint tests in test-lint.js, and the slow n=300 balance gates in test-balance.js. */
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");

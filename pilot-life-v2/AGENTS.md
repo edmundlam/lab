@@ -11,7 +11,7 @@ Run `pilot-life-v2/gates.sh` before every commit that changes code or content. I
 
 Then it runs the three slow steps at the same time. It prefixes each output line with the step's name in brackets, and prints each step's time:
 
-3. `node --test pilot-life-v2/test-balance*.js`, the balance gate: it runs `sim.js` `check` at n=300 in both modes, so `gates.sh` does not call `sim.js --check` again.
+3. `node --test pilot-life-v2/test-balance.js`, the balance gate: it runs `checkParallel` (`sim.js` `check` on worker threads) at n=300 in both modes, so `gates.sh` does not call `sim.js --check` again.
 4. `node pilot-life-v2/ui-check.js --out <temp dir>`, which needs Playwright (see the header of `ui-check.js`)
 5. `node pilot-life-v2/sweep.js --n 300`, which plays every mode at every base (hidden ones too) and fails on a crash, a run with no ending, or a meter out of range
 
