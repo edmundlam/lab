@@ -230,10 +230,10 @@
 
   /** Each beat deck keeps lintMinDrawable cards on every route at every level it can be flown, and with each set of life burners out. */
   function checkCoverage({ content, T, levelIds, baseIds, bad }) {
-    const structural = (w) => Object.fromEntries(["level", "route", "base", "region", "out", "notOut"].filter((k) => k in w).map((k) => [k, w[k]]));
+    const structural = (w) => U.only(w, ["level", "route", "base", "region", "out", "notOut"]);
     for (const base of baseIds) for (const deck of BEATS) for (const l of levelIds) for (const r of content.ladder.routes.filter((x) => U.holds({ level: l }, x.when))) for (const outs of [[], ...OUT_SETS]) {
       if (deck === "home" && outs.length === 2) continue;
-      const fake = { base, region: content.setup.bases.find((b) => b.id === base).region, level: l, roster: { route: r.id }, ...lifeOut(outs) };
+      const fake = { ...U.atBase(content, base), level: l, roster: { route: r.id }, ...lifeOut(outs) };
       const count = content.decks[deck].filter((c) => {
         const w = c.when || {};
         return !(c.burner && fake.out[c.burner]) && !U.readsOut(fake, w) && U.holds(fake, structural(w)) && !(c.cast && !U.castFor(content, c.cast, l, base).length);

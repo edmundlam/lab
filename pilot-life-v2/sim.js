@@ -267,7 +267,7 @@ const inBand = (x, [lo, hi]) => x >= lo && x <= hi;
 function check(content, opts = {}) {
   const mode = opts.mode || content.tuning.defaultMode, T = content.tuning, base = opts.base || content.setup.base, B = bandsFor(T, mode, base), engine = createEngine(content);
   const n = opts.n || 300, seedPrefix = opts.seed ? opts.seed + ":" : "", chaseN = opts.chaseN || Math.max(20, Math.floor(n / 6)), simRuns = opts.simRuns || B.simRuns;
-  const atBase = (x) => U.holds({ base, region: content.setup.bases.find((b) => b.id === base).region }, Object.fromEntries(["base", "region"].filter((k) => (x.when || {})[k]).map((k) => [k, x.when[k]]))), endings = content.endings.filter(atBase);
+  const atBase = (x) => U.holds(U.atBase(content, base), U.only(x.when, ["base", "region"])), endings = content.endings.filter(atBase);
   const runsBy = {}, stats = {}, failures = [];
   const fail = (m) => failures.push(m);
   for (const [name, p] of Object.entries(POLICIES)) runsBy[name] = simulate(content, engine, p, n, seedPrefix + "sim", mode, base);
