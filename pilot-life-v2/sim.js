@@ -12,8 +12,8 @@ const U = require("./rules.js");
 const R = require("./rng.js");
 const { formatMove } = require("./moves.js");
 const os = require("os");
-const { Worker, parentPort, workerData } = require("worker_threads");
-const WORKER = "pilot-life-v2 sim worker";
+const path = require("path");
+const { Worker } = require("worker_threads");
 
 const BAL = U.BALANCE;
 const LEVELS = require("./content/ladder.js").levels.map((l) => l.id);
@@ -286,7 +286,7 @@ function check(content, opts = {}) {
 }
 
 /** check() on the real content (content/index.js), its runs split into chunks of `chunk` over `threads` worker threads. Same seeds, so the same result as check(). */
-async function checkParallel(opts = {}, { threads = os.availableParallelism(), chunk = 50, worker = __filename } = {}) {
+async function checkParallel(opts = {}, { threads = os.availableParallelism(), chunk = 50, worker = path.join(__dirname, "sim-worker.js") } = {}) {
   const content = require("./content/index.js"), plan = checkPlan(content, opts);
   const tasks = plan.jobs.flatMap((j, job) => Array.from({ length: Math.ceil(j.n / chunk) }, (_, c) => ({ job, policy: j.policy, seed: j.seed, from: c * chunk, to: Math.min(j.n, (c + 1) * chunk), run: plan.run })));
   const parts = await inWorkers(tasks, threads, worker), results = plan.jobs.map(() => []);
@@ -294,12 +294,12 @@ async function checkParallel(opts = {}, { threads = os.availableParallelism(), c
   return judge(content, plan, results);
 }
 
-/** Plays the tasks on `threads` worker threads running `file`: worker w takes every task i with i % threads === w and posts one list of run lists.
+/** Plays the tasks on `threads` worker threads running `file` (sim-worker.js): worker w takes every task i with i % threads === w and posts one list of run lists.
  *  Resolves to the run lists in task order; rejects when a worker throws or exits before it posts. */
 async function inWorkers(tasks, threads, file) {
   const n = Math.min(threads, tasks.length);
   const shares = await Promise.all(Array.from({ length: n }, (_, w) => new Promise((resolve, reject) => {
-    const worker = new Worker(file, { workerData: { role: WORKER, tasks: tasks.filter((_, i) => i % n === w) } });
+    const worker = new Worker(file, { workerData: tasks.filter((_, i) => i % n === w) });
     let sent = false;
     worker.once("message", (runs) => { sent = true; resolve(runs); });
     worker.once("error", reject);
@@ -398,8 +398,5 @@ function main(argv) {
   return 0;
 }
 
-module.exports = { bandsFor, lowDraws, favourGap, recoveryGate, POLICIES, chase, runOne, simulate, summarise, check, checkParallel, report };
-if (workerData && workerData.role === WORKER) {
-  const content = require("./content/index.js"), engine = createEngine(content);
-  parentPort.postMessage(workerData.tasks.map((t) => simulate(content, engine, policyOf(content, t.policy), t.to, t.seed, t.run, t.from)));
-} else if (require.main === module) Promise.resolve(main(process.argv.slice(2))).then((code) => process.exit(code));
+module.exports = { bandsFor, lowDraws, favourGap, recoveryGate, POLICIES, chase, policyOf, runOne, simulate, summarise, check, checkParallel, report };
+if (require.main === module) Promise.resolve(main(process.argv.slice(2))).then((code) => process.exit(code));

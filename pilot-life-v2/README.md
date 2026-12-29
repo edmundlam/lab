@@ -22,7 +22,7 @@ To play without a browser, `node pilot-life-v2/cli.js --seed 42 --moves "bg cade
 | `engine.js`, `rules.js`, `view.js`, `rng.js`, `moves.js` | The game rules, with no browser code, so Node runs them too. |
 | `content/` | All text and tuning: decks, ladder, endings, and `airlines/<id>-{base,work,life}.js` per base. |
 | `lint.js` | Content lint. |
-| `sim.js`, `cli.js` | The balance simulator and the stateless command-line player. |
+| `sim.js`, `sim-worker.js`, `cli.js` | The balance simulator, the worker thread its `--check` runs on, and the stateless command-line player. |
 | `test*.js`, `ui-check.js` | Node tests and the browser UI check. |
 | `gates.sh` | Runs every gate. |
 | `AGENTS.md` | Rules for agents working on the game. |
