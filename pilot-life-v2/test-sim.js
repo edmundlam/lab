@@ -52,7 +52,7 @@ test("a failing sweep run names the sim.js command that replays it, and that com
   const content = require("./content/index.js"), engine = require("./engine.js").createEngine(content), { POLICIES } = require("./sim.js");
   const played = [];
   const res = sweep(content, { n: 3, runOne: (c, e, p, seed, i, ...rest) => { const r = runOne(c, e, p, seed, i, ...rest); played.push({ seed, r, rest }); return i === 1 ? { ...r, ending: null } : r; } });
-  assert.equal(res.failures.length, 6);
+  assert.equal(res.failures.length, content.setup.bases.length * Object.keys(content.tuning.modes).length);
   assert.equal(res.failures[0], "frousse/highlights run 1: no ending. Replay: node pilot-life-v2/sim.js --policy random --base frousse --mode highlights --seed sweep-frousse-highlights --trace 1");
   assert.equal(played[1].seed, "sweep-frousse-highlights:sim-1");
   assert.deepEqual(runOne(content, engine, POLICIES.random, played[1].seed, 1, false, ...played[1].rest), played[1].r);
@@ -60,7 +60,8 @@ test("a failing sweep run names the sim.js command that replays it, and that com
 
 test("a crash in one run is reported with its index and the other runs still play", () => {
   let played = 0;
-  const res = sweep(require("./content/index.js"), { n: 3, runOne: (c, e, p, seed, i) => { played++; if (i === 1) throw new Error("boom"); return runOne(c, e, p, seed, i, false, { mode: "highlights", base: "frousse" }); } });
-  assert.equal(played, 18);
+  const content = require("./content/index.js");
+  const res = sweep(content, { n: 3, runOne: (c, e, p, seed, i) => { played++; if (i === 1) throw new Error("boom"); return runOne(c, e, p, seed, i, false, { mode: "highlights", base: "frousse" }); } });
+  assert.equal(played, 3 * content.setup.bases.length * Object.keys(content.tuning.modes).length);
   assert.match(res.failures[0], /^frousse\/highlights run 1: crashed: boom\. Replay: node pilot-life-v2\/sim\.js .* --trace 1$/);
 });
