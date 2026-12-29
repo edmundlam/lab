@@ -198,7 +198,7 @@
       const p = (content.setup.prompts || {})[step];
       if (!(p && p.title && p.text)) bad("setup.prompts", `missing title and text for ${step}`);
     }
-    for (const b of content.setup.bases) if (!(typeof b.region === "string" && b.region.trim())) bad(`setup base ${b.id}`, "needs a region");
+    for (const b of content.setup.bases) for (const k of ["region", ...U.BASE_SLOTS]) if (!(typeof b[k] === "string" && b[k].trim())) bad(`setup base ${b.id}`, `needs ${k}`);
     for (const e of [...content.setup.backgrounds, ...content.setup.homeSetups]) {
       for (const m of Object.keys(e.start || {})) U.METERS.includes(m) || bad(`setup ${e.id}`, `unknown meter ${m}`);
       for (const b of Object.keys(e.perks || {})) U.BURNERS.includes(b) || bad(`setup ${e.id}`, `unknown perk ${b}`);

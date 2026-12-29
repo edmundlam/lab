@@ -8,9 +8,10 @@ const { lintContent } = require("./lint.js");
 const { bandsFor } = require("./sim.js");
 const { makeFixture, card, o } = require("./test-fixture.js");
 
+const PLACES = Object.fromEntries(U.BASE_SLOTS.map((k) => [k, k]));
 const BASES = [
-  { id: "frousse", name: "Air Frousse", sister: "Transavachi", region: "EU", blurb: "French." },
-  { id: "nordic", name: "Nordair", sister: "Nordlet", region: "US", blurb: "Nordic." },
+  { id: "frousse", name: "Air Frousse", sister: "Transavachi", region: "EU", blurb: "French.", ...PLACES },
+  { id: "nordic", name: "Nordair", sister: "Nordlet", region: "US", blurb: "Nordic.", ...PLACES },
 ];
 const withBases = (over = {}) => makeFixture({
   setup: { ...makeFixture().setup, bases: BASES },
@@ -137,8 +138,24 @@ test("lint fails a `when.region` no base has, a base with no region, and a gate 
   delete c.setup.bases[1].region;
   const p = lintContent(c);
   assert.ok(p.some((x) => /card air_b.*unknown region MARS/.test(x)), p.join("\n"));
-  assert.ok(p.some((x) => /setup base nordic: needs a region/.test(x)), p.join("\n"));
+  assert.ok(p.some((x) => /setup base nordic: needs region/.test(x)), p.join("\n"));
   const t = withBases();
   t.decks.air.forEach((x) => (x.when = { ...x.when, region: ["EU"] }));
   assert.ok(lintContent(t).some((x) => /deck air: only 0 drawable cards .* at base nordic/.test(x)));
+});
+
+test("lint fails a base that leaves a text slot unfilled, and a card text that names a slot no base defines", () => {
+  const c = withBases();
+  delete c.setup.bases[1].dom3;
+  assert.ok(lintContent(c).some((p) => /setup base nordic: needs dom3/.test(p)));
+  const d = withBases();
+  d.decks.air[1].text = "Over {dom9}.";
+  assert.ok(lintContent(d).some((p) => /unknown text slot \{dom9\}/.test(p)));
+});
+
+test("a per-base slot fills from the run's base", () => {
+  const c = withBases();
+  c.setup.bases[1].dom1 = "Bergen";
+  const s = createEngine(c).newGame("s", { base: "nordic" });
+  assert.equal(U.fillText(s, "Over {dom1}.", c), "Over Bergen.");
 });

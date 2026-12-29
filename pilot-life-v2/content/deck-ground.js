@@ -130,10 +130,10 @@
       ] },
 
     { id: "gnd_boat_visit", beat: "ground", title: "THE BOAT, IN PERSON", when: { ...AWAY, flags: ["met_cpt_moreau"] }, cooldown: 99,
-      text: "Capt. Moreau keeps the boat in a marina near the Marseille layover and has invited the whole crew. She is not a big boat. That is rather the point of her.",
+      text: "{boatCaptain} keeps the boat in a marina near the {dom5} layover and has invited the whole crew. She is not a big boat. That is rather the point of her.",
       options: [
         { label: "Go sailing", fx: { friends: 6, morale: 4, rest: -6 },
-          out: "The boat is small, the engine is old and the afternoon is perfect. Moreau explains the insurance history at anchor." },
+          out: "The boat is small, the engine is old and the afternoon is perfect. {boatCaptainShort} explains the insurance history at anchor." },
         { label: "Plead jet lag", fx: { rest: 5, friends: -3, morale: -2 },
           out: "You sleep through the afternoon. The crew send forty photos of a boat that is not a big boat." }
       ] },

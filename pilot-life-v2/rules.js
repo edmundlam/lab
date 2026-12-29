@@ -146,7 +146,12 @@
   const nameOf = (list, id) => (list.find((x) => x.id === id) || { name: id }).name;
   const baseOf = (s, content) => content.setup.bases.find((x) => x.id === s.base);
   /** The non-role text slots, `{name}` -> value or undefined (slot stays as written). Lint reads the keys. */
+  /** The per-base text slots: each is a string field of every `setup.bases` entry that cards, lines, endings and the ladder name as `{field}`.
+   *  dom1..dom8 are home-country cities (a stag party flies over dom1, a nightstop is in dom7); `capital` is the capital; `demonym` fills "{demonym} air traffic control";
+   *  `memoGreeting` opens a company memo; `boatCaptain` is the captain with a boat, `boatCaptainShort` his or her surname. */
+  const BASE_SLOTS = ["dom1", "dom2", "dom3", "dom4", "dom5", "dom6", "dom7", "dom8", "capital", "demonym", "memoGreeting", "boatCaptain", "boatCaptainShort"];
   const SLOTS = {
+    ...Object.fromEntries(BASE_SLOTS.map((k) => [k, (s, c) => (baseOf(s, c) || {})[k]])),
     route: (s, c) => s.roster && nameOf(c.ladder.routes, s.roster.route),
     priority: (s, c) => s.roster && nameOf(c.ladder.priorities, s.roster.priority),
     airline: (s, c) => (baseOf(s, c) || {}).name,
@@ -189,7 +194,7 @@
   /** First label in tuning.oddsLabels (highest `min` first) whose min the chance reaches. */
   const oddsLabel = (p, tuning) => { const { id, label } = tuning.oddsLabels.find((l) => p >= l.min); return { id, label }; };
 
-  const api = { signed, dotGlyph, COND, rangeOk, castFor, resolveBase, bidOdds, passOdds, oddsLabel, settle, dotsFor, ENDERS, CAUSES, BURNERS, LIFE, METER_MAX, BALANCE, METERS, RANGE_KEYS, COND_KEYS, FX_KEYS, NAME, clamp, perksActive, strongest, holds, routeAt, readsOut, neverHolds, lockedText, applyFx, plantOnce, scaleFx, previewOf, fillText, nameOf, SLOTS };
+  const api = { signed, dotGlyph, COND, rangeOk, castFor, resolveBase, BASE_SLOTS, bidOdds, passOdds, oddsLabel, settle, dotsFor, ENDERS, CAUSES, BURNERS, LIFE, METER_MAX, BALANCE, METERS, RANGE_KEYS, COND_KEYS, FX_KEYS, NAME, clamp, perksActive, strongest, holds, routeAt, readsOut, neverHolds, lockedText, applyFx, plantOnce, scaleFx, previewOf, fillText, nameOf, SLOTS };
   if (typeof module === "object" && module.exports) module.exports = api;
   else (globalThis.PL2 = globalThis.PL2 || {}).rules = api;
 })();

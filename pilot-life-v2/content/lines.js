@@ -116,7 +116,7 @@
           "Short haul, as requested. The Tuesday Bilbao is on it, as it is on everything.",
           "Request granted: short haul. Your {priority} priority is noted on line 14 of a form nobody reads.",
           "Short haul, granted. Rostering adds a note: \"Mostly earlies. Sorry. Not very sorry.\"",
-          "Request granted: short haul, {priority} first. Three Nice turns and a Clermont-Ferrand to keep you humble.",
+          "Request granted: short haul, {priority} first. Three {dom6} turns and a {dom7} to keep you humble.",
           "Short haul, as requested. The roster has the shape of a good month, from a distance.",
           "Request granted: short haul. Your {priority} priority survived, mostly by being in the right colour."
         ],

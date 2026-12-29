@@ -56,6 +56,9 @@
     // The run's base id (state.base) and the bases on offer; the first build ships Air Frousse only.
     base: "frousse",
     bases: [{ id: "frousse", name: "Air Frousse", sister: "Transavachi", region: "EU",
+      // Text slots (rules.js BASE_SLOTS): the home-country cities, capital and names the content refers to.
+      dom1: "Lyon", dom2: "Nantes", dom3: "Bordeaux", dom4: "Toulouse", dom5: "Marseille", dom6: "Nice", dom7: "Clermont-Ferrand", dom8: "Reims",
+      capital: "Paris", demonym: "French", memoGreeting: "Chers collègues", boatCaptain: "Capt. Moreau", boatCaptainShort: "Moreau",
       blurb: "The French flag carrier. The name means fright, and the staff handbook does not argue." }]
   };
 

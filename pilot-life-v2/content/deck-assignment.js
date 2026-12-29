@@ -63,7 +63,7 @@
       text: "The union ballots for strike action over pensions. The company sends a video of the CEO in a cardigan.",
       options: [
         { label: "Vote yes", fx: { friends: 6, file: -5, flag: ["union"] },
-          out: "The vote is 94% yes. The company finds the result disappointing, in a memo that opens \"Chers collègues\"." },
+          out: "The vote is 94% yes. The company finds the result disappointing, in a memo that opens \"{memoGreeting}\"." },
         { label: "Vote no", fx: { file: 4, friends: -6, morale: -2 },
           out: "The ballot is secret. Your face is not." },
         { label: "Abstain", fx: { morale: -6, rest: 2 },
@@ -139,10 +139,10 @@
       ] },
 
     { id: "asg_overtime", beat: "assignment", title: "THE OVERTIME HOOVER", cast: "crewing", when: { route: ["overtime"] }, routes: ["overtime"], cooldown: 2,
-      text: "{crewing.name} has a trip nobody wanted: four sectors, a nightstop in Clermont-Ferrand and a 05:10 report, and a special voice for it.",
+      text: "{crewing.name} has a trip nobody wanted: four sectors, a nightstop in {dom7} and a 05:10 report, and a special voice for it.",
       options: [
         { label: "Take it", fx: { career: 12, rest: -8, home: -4 },
-          out: "You take it. The Clermont-Ferrand hotel has a kettle and a view of another hotel." },
+          out: "You take it. The {dom7} hotel has a kettle and a view of another hotel." },
         { label: "Take it, for the good biscuits", when: { regard: { crewing: [1, 99] } }, why: "Crewing does not like you enough yet.",
           fx: { career: 12, rest: -5, morale: 4 },
           out: "{crewing.name} produces the good biscuits from a locked drawer. Nobody in the crew room believes you." },
@@ -154,7 +154,7 @@
       text: "The calendar invite from the Bilbao swap has come due. Your colleague would like their Christmas, and has attached a photo of their turkey.",
       options: [
         { label: "Fly their Christmas", fx: { home: -10, morale: -3, file: 3, career: 4, unflag: ["owes_christmas"] },
-          out: "Christmas dinner is a crew-meal turkey over Lyon. Your colleague sends a photo of theirs, carved." },
+          out: "Christmas dinner is a crew-meal turkey over {dom1}. Your colleague sends a photo of theirs, carved." },
         { label: "Buy your way out with two earlies", fx: { rest: -10, home: 4, unflag: ["owes_christmas"] },
           out: "They take two of your earlies instead. You are home for Christmas, and asleep for most of it." },
         { label: "Pretend you never saw the invite", fx: { morale: 4, friends: -8, file: -3, unflag: ["owes_christmas"] },
