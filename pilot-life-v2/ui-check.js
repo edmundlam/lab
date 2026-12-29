@@ -427,9 +427,10 @@ async function playthrough(browser) {
     await rs.goto(`${base}?seed=picker&abs=2`);
     await rs.waitForSelector("#ttl");
     const airlines = await rs.$$eval("[data-base]", (bs) => bs.map((b) => b.dataset.base));
-    if (airlines.join() !== "frousse,lufthastig,errways") bad(`the AIRLINE picker shows ${airlines.join() || "nothing"}, not the three airlines`);
+    const offered = require("./rules.js").offeredBases(CONTENT).map((b) => b.id);
+    if (airlines.join() !== offered.join()) bad(`the AIRLINE picker shows ${airlines.join() || "nothing"}, not the offered ${offered.join()}`);
     await rs.click('[data-base="lufthastig"]');
-    await rs.waitForSelector('[data-base="lufthastig"][aria-pressed="true"]', { timeout: 2000 }).catch(() => bad("picking Lufthastig did not start a run there"));
+    await rs.waitForSelector('[data-base="lufthastig"][aria-pressed="true"]', { timeout: 2000 }).catch(() => bad("the AIRLINE picker did not mark Lufthastig as picked"));
     await rs.close();
 
     const mid = find(SCENARIOS["card-perk"]), midSave = JSON.stringify({ v: VER, seed: mid.seed, absurdity: 2, moves: mid.moves });
