@@ -3,7 +3,7 @@
 (function () {
   const WORK = {
     assignment: [
-      { id: "asg_uk_bidline", beat: "assignment", title: "THE BIDLINE OPENS AT NOON", when: { route: ["short", "overtime"] }, abs: 1, cooldown: 12,
+      { id: "asg_uk_bidline", beat: "assignment", title: "THE BIDLINE CLOSES AT NOON", when: { route: ["short", "overtime"] }, abs: 1, cooldown: 12,
         text: "Bids close at noon. Seniority decides who gets first pick of the lines, and the lines that are left are the ones nobody picked. Yours has a Saturday, a Sunday and a bank holiday on it, and the roster calls this \"balanced\".",
         options: [
           { label: "Bid for the weekends off, and lose the good flying", fx: { home: 4, friends: 3, career: -3, morale: -1 },
@@ -29,13 +29,13 @@
             out: "You swap in the crew room, in the old way." }
         ] },
 
-      { id: "asg_uk_recency", beat: "assignment", title: "THREE LANDINGS IN NINETY DAYS", cast: "fo", when: { level: ["sister", "short", "long"] }, abs: 1, cooldown: 12,
+      { id: "asg_uk_recency", beat: "assignment", title: "THREE LANDINGS IN NINETY DAYS", cast: "fo", when: { level: ["long"] }, abs: 1, cooldown: 12,
         text: "Recency says three take-offs and landings in the last ninety days, and your count is two, because the third was {fo.name}'s sector, while you watched, with a coffee. {fo.name} would like it known that the sector was excellent.",
         options: [
           { label: "Ask for a sector this week", fx: { skill: 1, career: 2, rest: -4, home: -2 },
             out: "Crewing finds a sector. It is a 05:50 and it is the one with the cargo door." },
           { label: "Book a sim session", fx: { skill: 2, rest: -3, file: 1, morale: -2 },
-            out: "The simulator counts for a different clock and a different box. You tick both." },
+            out: "The simulator session counts and restores the ninety days. You tick the box and are current." },
           { label: "Let it ride, you will be fine", fx: { rest: 2, morale: 1, file: -3 },
             risk: { p: 0.4, fx: { file: -6, career: -3, morale: -2 },
               out: "Day ninety-one arrives on the roster." },
@@ -44,7 +44,7 @@
     ],
 
     air: [
-      { id: "air_uk_steep", beat: "air", title: "FIVE POINT FIVE", cast: "fo", when: { level: ["sister", "short", "captain"] }, abs: 1, cooldown: 10,
+      { id: "air_uk_steep", beat: "air", title: "FIVE POINT FIVE", cast: "fo", when: { level: ["captain"] }, abs: 1, cooldown: 10,
         text: "The city airport at the end of the day has a 5.5 degree approach, which is nearly twice the usual three. Only crew who have been qualified, and who are current, are rostered to it. {fo.name} has done the sim and has not done the airport, and is wearing a look.",
         options: [
           { label: "Brief it twice, fly it by the book", fx: { rest: -3, skill: 1, file: 2, morale: -1 },
@@ -56,7 +56,7 @@
         ] },
 
       { id: "air_uk_alert", beat: "air", title: "MOSTLY ALERT", cast: "captain", when: { level: ["sister", "short", "long"] }, abs: 1, cooldown: 12, favour: { rest: [0, 45] },
-        text: "At top of climb {captain.name} asks how you are, and you say \"fine\" a half second too late. A Karolinska score of seven means \"sleepy, some effort to stay awake\", and you could do with a number that is less specific.",
+        text: "At top of climb {captain.name} asks how you are, and you say \"fine\" a half second too late. A Karolinska score of seven means \"sleepy, but no effort to stay awake\", and you could do with a number that is less specific.",
         options: [
           { label: "Say that you are at seven", fx: { rest: 3, file: 2, morale: -1, regard: { captain: 1 }, flag: ["uk_seven"] },
             out: "{captain.name} takes the next stretch and asks about your day in the voice of someone doing sums. You are not at risk, you are at seven." },
@@ -92,15 +92,15 @@
             out: "Tomorrow you remember you did not do it. By then the number has become a different number." }
         ] },
 
-      { id: "ret_uk_discretion", beat: "return", title: "THE TWENTY-EIGHT DAYS", cast: "captain", when: { level: ["short", "long", "captain"] }, abs: 1, cooldown: 14, burner: "home",
-        text: "You used commander's discretion to extend the duty by an hour and ten minutes, to land the aircraft where the passengers had a hotel. An extension over an hour must be reported to the authority within twenty-eight days. The process is meant to be non-punitive, and the form has twenty-four boxes.",
+      { id: "ret_uk_discretion", beat: "return", title: "THE TWENTY-EIGHT DAYS", when: { level: ["captain", "lhcaptain"] }, abs: 1, cooldown: 14, burner: "home",
+        text: "You used commander's discretion to extend the duty by an hour and ten minutes, to land the aircraft where the passengers had a hotel. An extension over an hour goes to the operator, who must report it to the authority within twenty-eight days. The process is meant to be non-punitive, and the form has twenty-four boxes.",
         options: [
-          { label: "File it today", fx: { file: 3, rest: -4, morale: -2, regard: { captain: 1 }, flag: ["reports_filed"] },
+          { label: "File it today", fx: { file: 3, rest: -4, morale: -2, regard: { chief: 1 }, flag: ["reports_filed"] },
             out: "The form comes back with a polite acknowledgement and a question about box seventeen." },
           { label: "File it on day twenty-seven", fx: { rest: 1, file: -2, morale: -1, home: -1 },
             out: "You file it with a day to spare." },
-          { label: "Ask the captain whether it is worth the paperwork", fx: { friends: 2, file: -3, rest: -1 },
-            out: "It is, says {captain.name}, who has twelve of them in a drawer, each one in its own envelope." }
+          { label: "Ask a colleague whether it is worth the paperwork", fx: { friends: 2, file: -3, rest: -1 },
+            out: "It is, says a colleague who has twelve of them in a drawer, each one in its own envelope." }
         ] }
     ]
   };

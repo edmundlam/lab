@@ -35,7 +35,7 @@
             out: "The plant has been dying for a year and has never done it. {friend.name} says you have taken on a responsibility." }
         ] },
 
-      { id: "home_uk_jumpseat", beat: "home", title: "THE JUMPSEAT FAVOUR", cast: "friend", burner: "friends", when: { level: ["short", "long", "captain", "lhcaptain"] }, abs: 1, cooldown: 14,
+      { id: "home_uk_jumpseat", beat: "home", title: "THE JUMPSEAT FAVOUR", cast: "friend", burner: "friends", when: { level: ["sister", "short", "long"] }, abs: 1, cooldown: 14,
         text: "{friend.name} is commuting in on tomorrow's first flight and wants the jumpseat on yours. The captain has to say yes, and the paperwork has to say the same. It is a small favour with two signatures.",
         options: [
           { label: "Ask the captain for her", fx: { friends: 5, file: -2, rest: -1 },
@@ -58,7 +58,7 @@
         ] },
 
       { id: "home_uk_sunday", beat: "home", title: "THE SUNDAY ROAST, IN ABSENTIA", cast: "parent", burner: "home", when: { flags: ["uk_sunday_due"] }, abs: 1, cooldown: 14,
-        text: "{parent.name} has booked the family roast for the first Sunday you have had free since March. It is the only Sunday they have had in March. Your roster has just published, and Sunday has an early report on it.",
+        text: "{parent.name} has booked the family roast for the first Sunday you have had free since March. Your roster has just published, and Sunday has an early report on it.",
         options: [
           { label: "Swap with a colleague", fx: { home: 6, friends: -3, rest: -2, flag: ["uk_owes_saturday"] },
             out: "You swap, and owe a Saturday. The roast is excellent, and you spend it working out which Saturday." },

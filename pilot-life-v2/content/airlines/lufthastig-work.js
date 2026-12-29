@@ -25,7 +25,7 @@
       { id: "asg_de_seniority", beat: "assignment", title: "THE OTHER LIST", when: { level: ["sister"] }, abs: 1, cooldown: 99,
         text: "{airline} offers {sister} pilots a place on its own list. The conditions fit on one line: your years at {sister} count for the licence and not for the list, which you would join at the bottom. A colleague has already worked out how many people are above you. The number has a decimal in it, because of someone's maternity leave.",
         options: [
-          { label: "Take the place", fx: { career: 6, home: -4, morale: -2, friends: -2 },
+          { label: "Take the place", fx: { career: 6, home: -4, morale: -2, friends: -2, flag: ["de_reset_yes"], plant: { card: "cb_de_reset_answer", in: [2, 4] } },
             out: "Your name goes on the new list at the bottom. The bottom, you learn, is roomy." },
           { label: "Stay at {sister}", fx: { home: 3, career: -3, morale: 1, plant: { card: "cb_de_reset_answer", in: [2, 4] } },
             out: "You stay. The colleague with the number sends it to you again, in case it is useful." },
@@ -56,7 +56,7 @@
           { label: "Use the word properly", fx: { morale: 2, file: -2, friends: -1 },
             out: "You explain both meanings of Umlauf. By the end the cabin knows both and is using neither." }
         ] },
-      { id: "air_de_aerodrome", beat: "air", title: "THE AIRLINE'S OWN LIST", cast: "captain", when: { level: ["sister", "short", "captain"] }, abs: 1, cooldown: 12,
+      { id: "air_de_aerodrome", beat: "air", title: "THE AIRLINE'S OWN LIST", cast: "captain", when: { level: ["sister", "short"] }, abs: 1, cooldown: 12,
         text: "Today's alternate is on {airline}'s own list of special aerodromes. The operator's list, not a national one, says whether it takes a simulator session or a visit, and who may fly the approach. {captain.name} flew the visit. You flew the simulator, in March, in a good mood.",
         options: [
           { label: "Brief it twice, aloud", fx: { rest: -3, file: 3, skill: 1, morale: 1 },
@@ -68,7 +68,7 @@
         ] }
     ],
     ground: [
-      { id: "gnd_de_holdover", beat: "ground", title: "TWENTY MINUTES, GENEROUSLY", cast: "captain", when: { level: ["sister", "short", "captain"] }, abs: 1, cooldown: 8,
+      { id: "gnd_de_holdover", beat: "ground", title: "TWENTY MINUTES, GENEROUSLY", cast: "captain", when: { level: ["sister", "short"] }, abs: 1, cooldown: 8,
         text: "Snow at the hub. De-icing is done, and the holdover time on the card can be under twenty minutes. The taxi queue is twenty-five long. {captain.name} says that holdover starts at the last application of anti-icing fluid, in the voice of someone reading a thing aloud to a wall.",
         options: [
           { label: "Go back for a second de-icing", fx: { rest: -2, home: -2, file: 2, morale: -1 },
