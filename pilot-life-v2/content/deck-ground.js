@@ -343,8 +343,8 @@
       ] },
 
     // Air Frousse: Paris nightstop (base "frousse"). DRAFT copy for the author, see events-draft-copy.md.
-    { id: "gnd_fr_orly", beat: "ground", title: "A NIGHTSTOP AT ORLY", cast: "crewing", when: { base: ["frousse"], route: ["overtime", "reserve"], level: ["sister", "short", "captain"] }, abs: 1, cooldown: 8,
-      text: "The roster has a programmed nightstop at Orly. The pilot agreement promises nine hours of actual hotel presence, twelve after a night sector, unless you agree to less. {crewing.name} has a form for agreeing to less. Presence is counted from the door closing.",
+    { id: "gnd_fr_orly", beat: "ground", title: "A NIGHTSTOP AT ORLY", cast: "crewing", when: { base: ["frousse"], route: ["overtime", "reserve"], level: ["short", "captain"] }, abs: 1, cooldown: 8,
+      text: "The roster has a programmed nightstop at Orly. The pilot agreement promises nine hours of actual hotel presence, twelve after a night sector, unless you agree to less. {crewing.name} has a form for agreeing to less.",
       options: [
         { label: "Agree to eight hours", fx: { career: 4, file: 2, rest: -8, morale: -2 },
           risk: { p: 0.4, fx: { rest: -6, morale: -2 },
@@ -358,7 +358,7 @@
 
     // EU region (any European airline). DRAFT copy for the author.
     { id: "gnd_eu_split", beat: "ground", title: "THREE HOURS IN THE MIDDLE", when: { region: ["EU"], route: ["short", "overtime"], level: ["sister", "short", "captain"] }, abs: 1, cooldown: 8,
-      text: "Your day has a split duty: a three-hour break in the middle that counts as duty and stretches the day by up to half of itself. A break this short needs no proper room. {airline}'s crew room has a sofa.",
+      text: "Your day has a split duty: a three-hour break in the middle that counts as duty and stretches the day by up to half of itself. The crew room has a sofa.",
       options: [
         { label: "Sleep on the sofa", fx: { rest: 4, file: -2, morale: -1 },
           risk: { p: 0.35, fx: { rest: -5, file: -3 },
@@ -371,7 +371,7 @@
       ] },
 
     { id: "gnd_eu_care", beat: "ground", title: "WHAT CARE COVERS", cast: "purser", when: { region: ["EU"] }, abs: 1, cooldown: 8,
-      text: "The flight is three hours late and the cause is weather. A passenger holds up a printout of the delay rules. Meals and a phone call are owed after a set wait that depends on the distance, a bed for the night if the departure slips to tomorrow, bad weather or not. {purser.name} looks at you. The ground agent has run out of vouchers.",
+      text: "The flight is three hours late and the cause is weather. A passenger holds up a printout of the delay rules. Meals and two calls are owed after a set wait that depends on the distance, a bed for the night if the departure slips to tomorrow, bad weather or not. {purser.name} looks at you. The ground agent has run out of vouchers.",
       options: [
         { label: "Announce the rules yourself", fx: { morale: 4, file: 2, rest: -4 },
           out: "You read out the care rules and the word \"compensation\" is not in them, which gets a second round of applause." },

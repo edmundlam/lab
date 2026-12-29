@@ -407,7 +407,7 @@
       ] },
 
     { id: "cb_fr_mediation", beat: "callback", title: "THE HEARING, THURSDAY 10:00", cast: "purser", when: { base: ["frousse"] },
-      text: "Management and HR sit on one side of the table, and a psychologist on the other, at the edge. Each side has met them separately first. {purser.name} has a typed statement. You have two paragraphs and a coffee.",
+      text: "Management and HR sit across the table. {purser.name} has a typed statement. You have two paragraphs and a coffee.",
       options: [
         { label: "Read the two paragraphs", fx: { file: 2, morale: -3, rest: -2, friends: 2 },
           out: "The two paragraphs say what happened. They do not say who is right, which is deliberate." },

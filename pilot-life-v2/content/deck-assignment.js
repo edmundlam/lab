@@ -366,7 +366,7 @@
 
     // Air Frousse: French agreements and law (base "frousse"). DRAFT copy for the author, see events-draft-copy.md.
     { id: "asg_fr_silence", beat: "assignment", title: "NOT BEFORE SEVEN", cast: "crewing", when: { base: ["frousse"], route: ["reserve"] }, abs: 2, cooldown: 8,
-      text: "Your réserve starts at 07:00. At 22:40 {crewing.name} rings to ask whether you are \"around tomorrow\". {airline}'s pilot agreement says nobody rings you about a réserve before it starts.",
+      text: "Your réserve starts at 07:00. At 22:40 {crewing.name} rings to ask whether you are \"around tomorrow\". The pilot agreement says nobody rings you between 22:00 and 07:00 about a réserve that has not started.",
       options: [
         { label: "Answer, and be helpful", fx: { file: 3, career: 3, rest: -5, morale: -3, regard: { crewing: 1 } },
           out: "You are helpful until 23:15. The roster you were helpful about is, at 07:00, exactly the same roster." },
@@ -403,7 +403,7 @@
       ] },
 
     { id: "asg_fr_nofly", beat: "assignment", title: "NO FLY WITH", cast: "purser", when: { base: ["frousse"] }, abs: 2, cooldown: 14,
-      text: "{purser.name} mentions over coffee that someone in the cabin crew has filed a No Fly With against a captain. It means mediation, then a quiet note in the planning software for up to two years. You have been on every crew list in between.",
+      text: "{purser.name} mentions over coffee that someone in the cabin crew has filed a No Fly With against a captain. It means mediation, then confidential follow-up for up to two years. You have been on every crew list in between.",
       options: [
         { label: "Stay out of it", fx: { morale: 2, friends: -3, file: -2 },
           out: "You stay out of it. The software does not stay out, and that captain is never on your crew again." },
@@ -465,7 +465,7 @@
       ] },
 
     { id: "asg_eu_fiveonfour", beat: "assignment", title: "FIVE ON, FOUR OFF", when: { region: ["EU"], level: ["sister"] }, abs: 1, cooldown: 99,
-      text: "{sister}'s recruiting page advertises five days on and four off, a roster four weeks ahead and no planned nights away. You live 600 km from the base. The page does not mention the 600 km.",
+      text: "The job at {sister} was sold to you as five days on and four off, a roster four weeks ahead and no planned nights away. You live 600 km from the base. The advert did not mention the 600 km.",
       options: [
         { label: "Rent a room near base", fx: { rest: 4, home: -6, morale: -2 },
           out: "Five nights a week you sleep in a room with a view of a car park. Four nights a week you do not sleep at home either." },
