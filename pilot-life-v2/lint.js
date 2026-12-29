@@ -205,10 +205,11 @@
     }
   }
 
-  /** Every cast member has a portrait and every card prop has its file. Skipped without `hasArt`, e.g. in the browser. */
+  /** Every cast member has a portrait and every card prop has its file. Skipped without `hasArt`, e.g. in the browser. Cast who appear only at hidden bases need no portrait yet. */
   function checkArt({ content, cards, bad, hasArt }) {
     if (!hasArt) return;
-    for (const m of content.cast) if (!hasArt(V.art.face(m.id))) bad(`cast ${m.id}`, `no portrait ${V.art.face(m.id)}`);
+    const hidden = new Set(content.setup.bases.filter((b) => b.hidden).map((b) => b.id));
+    for (const m of content.cast) if (!(m.bases && m.bases.length && m.bases.every((b) => hidden.has(b))) && !hasArt(V.art.face(m.id))) bad(`cast ${m.id}`, `no portrait ${V.art.face(m.id)}`);
     for (const { c } of cards) if (c.prop !== undefined && !hasArt(V.art.prop(c.prop))) bad(`card ${c.id}`, `no prop ${V.art.prop(c.prop)}`);
   }
 

@@ -160,6 +160,13 @@ test("with hasArt, lint reports a cast member without a portrait and a card prop
   assert.deepEqual(lintContent(c, { hasArt: () => true }), []);
 });
 
+test("a cast member who appears only at hidden bases needs no portrait", () => {
+  const c = makeFixture();
+  c.cast.find((m) => m.id === "cpt_moreau").bases = ["frousse"];
+  c.setup.bases[0].hidden = true;
+  assert.deepEqual(lintContent(c, { hasArt: () => false }).filter((x) => /cast cpt_moreau/.test(x)), []);
+});
+
 test("a luck risk must raise a meter, and a bad risk still must lower one", () => {
   const withRisk = (r) => { const c = makeFixture(); c.decks.air[1].options[0].risk = { p: 0.3, out: "x", ...r }; return lintContent(c); };
   assert.deepEqual(withRisk({ good: true, fx: { morale: 5 } }), []);
