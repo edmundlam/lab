@@ -7,12 +7,11 @@ Run all commands from the repo root. Work in a git worktree on a feature branch,
 Run `pilot-life-v2/gates.sh` before every commit that changes code or content. It stops at the first failure and runs, in order:
 
 1. `node pilot-life-v2/lint.js`
-2. `node --test pilot-life-v2/test*.js`
+2. `node --test pilot-life-v2/test*.js`. `test-balance.js` is the balance gate: it runs `sim.js` `check` at n=300 in both modes (about 100 s), so `gates.sh` does not call `sim.js --check` again.
 3. `node pilot-life-v2/ui-check.js --out <temp dir>`, which needs Playwright (see the header of `ui-check.js`)
-4. `node pilot-life-v2/sim.js --check --n 300`, then the same with `--mode full`
-5. `node pilot-life-v2/sweep.js --n 300`, which plays every mode at every base (hidden ones too) and fails on a crash, a run with no ending, or a meter out of range
+4. `node pilot-life-v2/sweep.js --n 300`, which plays every mode at every base (hidden ones too) and fails on a crash, a run with no ending, or a meter out of range
 
-Write `--mode full` literally. In zsh, a variable holding `"--mode full"` expands to one argument, so the sim silently runs highlights.
+To run the sim by hand, write `--mode full` literally. In zsh, a variable holding `"--mode full"` expands to one argument, so the sim silently runs highlights.
 
 ## Adding an airline
 

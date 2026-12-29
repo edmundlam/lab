@@ -13,10 +13,8 @@ step() {
 }
 
 step "lint" node pilot-life-v2/lint.js
-step "tests" node --test pilot-life-v2/test*.js
+step "tests (test-balance.js is the sim --check gate, both modes, n=300)" node --test pilot-life-v2/test*.js
 step "ui-check" node pilot-life-v2/ui-check.js --out "$(mktemp -d)"
-step "sim --check, highlights" node pilot-life-v2/sim.js --check --n 300
-step "sim --check, full" node pilot-life-v2/sim.js --check --n 300 --mode full
 
 step "invariant sweep, n=300" node pilot-life-v2/sweep.js --n 300
 
