@@ -25,11 +25,10 @@
     get(k, d) { try { return JSON.parse(localStorage.getItem("pilotlife2." + k)) ?? d; } catch (e) { return d; } },
     set(k, v) { try { localStorage.setItem("pilotlife2." + k, JSON.stringify(v)); } catch (e) { } },
   };
-  const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const sfx = P.sound.createSound(store, globalThis.AudioContext || globalThis.webkitAudioContext);
   const PRINTS = ["normal", "fast", "off"];
-  const S = { print: "normal", ...(reduced ? { print: "off" } : {}), ...store.get("settings", {}) };
-  if (!PRINTS.includes(S.print)) S.print = reduced ? "off" : "normal";
+  const S = { print: "normal", ...store.get("settings", {}) };
+  if (!PRINTS.includes(S.print)) S.print = "normal";
 
   function track(name, data) {
     if (G.sandbox) return;
