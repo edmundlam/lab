@@ -410,7 +410,7 @@
       text: "Management and HR sit on one side of the table, and a psychologist on the other, at the edge. Each side has met them separately first. {purser.name} has a typed statement. You have two paragraphs and a coffee.",
       options: [
         { label: "Read the two paragraphs", fx: { file: 2, morale: -3, rest: -2, friends: 2 },
-          out: "The two paragraphs say what happened. They do not say who is right, which is thought to be the point." },
+          out: "The two paragraphs say what happened. They do not say who is right, which is deliberate." },
         { label: "Say you saw only the crew list", fx: { morale: 2, file: -2, friends: -2 },
           out: "The crew list is entered as evidence. It is the neatest document in the room." },
         { label: "Leave the coffee, and go", fx: { rest: 2, friends: -3, morale: -2, file: -1 },

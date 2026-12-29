@@ -344,11 +344,11 @@
 
     // Air Frousse: Paris nightstop (base "frousse"). DRAFT copy for the author, see events-draft-copy.md.
     { id: "gnd_fr_orly", beat: "ground", title: "A NIGHTSTOP AT ORLY", cast: "crewing", when: { base: ["frousse"], route: ["overtime", "reserve"], level: ["sister", "short", "captain"] }, abs: 1, cooldown: 8,
-      text: "The roster has a programmed nightstop at Orly. The pilot agreement promises nine hours of actual hotel presence, twelve after a night sector, unless you agree to less. {crewing.name} has a form for agreeing to less. The hotel door closing is not the same as sleep.",
+      text: "The roster has a programmed nightstop at Orly. The pilot agreement promises nine hours of actual hotel presence, twelve after a night sector, unless you agree to less. {crewing.name} has a form for agreeing to less. Presence is counted from the door closing.",
       options: [
         { label: "Agree to eight hours", fx: { career: 4, file: 2, rest: -8, morale: -2 },
           risk: { p: 0.4, fx: { rest: -6, morale: -2 },
-            out: "Eight hours includes the lift, the corridor and the breakfast queue. You sleep for five." },
+            out: "Eight hours includes the lift and the breakfast queue. You sleep for five." },
           out: "You sign. Eight hours of hotel presence is eight hours of the hotel being around you." },
         { label: "Hold to the nine", fx: { rest: 4, file: -3, career: -2, regard: { crewing: -1 } },
           out: "{crewing.name} finds another crew for the early. Your name goes in a column headed \"firm\"." },
@@ -365,12 +365,12 @@
             out: "The vending machine restocks at 14:10, loudly, and the three hours turn out to be one and a half." },
           out: "Three hours on a sofa is a nap with a deadline. You wake up with the arm of the sofa written on your face." },
         { label: "Take the train into town", fx: { morale: 4, friends: 2, rest: -4 },
-          out: "You see a market, a cathedral and the inside of a pharmacy. The train back is the one you planned." },
+          out: "You see a market and the inside of a pharmacy. The train back is the one you planned." },
         { label: "Do the paperwork", fx: { file: 3, career: 2, rest: -3, morale: -2 },
           out: "Every form is up to date. For three hours you are the best-filed pilot in Europe." }
       ] },
 
-    { id: "gnd_eu_care", beat: "ground", title: "CARE IS NOT COMPENSATION", cast: "purser", when: { region: ["EU"] }, abs: 1, cooldown: 8,
+    { id: "gnd_eu_care", beat: "ground", title: "WHAT CARE COVERS", cast: "purser", when: { region: ["EU"] }, abs: 1, cooldown: 8,
       text: "The flight is three hours late and the cause is weather. A passenger holds up a printout of the delay rules. Meals and a phone call are owed after a set wait that depends on the distance, a bed for the night if the departure slips to tomorrow, bad weather or not. {purser.name} looks at you. The ground agent has run out of vouchers.",
       options: [
         { label: "Announce the rules yourself", fx: { morale: 4, file: 2, rest: -4 },
@@ -406,7 +406,7 @@
             out: "The corridor has opinions about the night. At 06:00 you are alert and writing a report about the wrong hotel." },
           out: "You sleep in your uniform shirt with the chain on. The morning report has a section for this, and it fills a page." },
         { label: "Take a taxi to the hotel you booked", fx: { rest: -3, file: -2, morale: 2 },
-          out: "The booked hotel has your name, your room and a lobby cat. You sleep from 00:50 to 06:00 and call it a result." },
+          out: "The booked hotel has your name on a room and a lobby cat. You sleep from 00:50 to 06:00 and call it a result." },
         { label: "Wake the rest of the crew", fx: { friends: 3, rest: -4, file: 2 },
           out: "Eleven crew members move to the right hotel in one taxi convoy. {crewing.name} says the van is \"on its way\" at 00:40." }
       ] },

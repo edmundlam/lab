@@ -289,7 +289,7 @@
 
     // Air Frousse: French home life and works council (base "frousse"). DRAFT copy for the author.
     { id: "home_fr_cse", beat: "home", title: "THE WORKS COUNCIL DRAW", cast: "friend", burner: "friends", when: { base: ["frousse"] }, abs: 2, cooldown: 14,
-      text: "{friend.name} sits on the works council's social committee and has been given the Christmas draw: a weekend in the mountains, cinema vouchers and one regional gift basket of unknown origin. It is 22:00, and she has a drum, a spreadsheet and a conflict of interest.",
+      text: "{friend.name} sits on the works council's social committee and has been given the Christmas draw: a weekend in the mountains and a regional gift basket of unknown origin. It is 22:00, and she has a drum and a conflict of interest.",
       options: [
         { label: "Help her count the baskets", fx: { friends: 5, rest: -4, morale: 2 },
           out: "There are forty baskets and thirty-nine tickets. The thirty-ninth person gets the cheese." },
@@ -320,7 +320,7 @@
         { label: "Talk her out of it", fx: { friends: -2, morale: 3, rest: -2 },
           out: "She says she has always wanted a company room with a view of the car park. You do not win." },
         { label: "Take the spare key and the cat", fx: { friends: 3, home: -3, morale: 2, rest: -2 },
-          out: "The cat takes the sofa, the key goes on the hook and you have a cat." }
+          out: "The key goes on the hook and the cat takes the sofa. You now have a cat." }
       ] },
 
   ];

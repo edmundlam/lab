@@ -373,9 +373,9 @@
         { label: "Let it ring", fx: { rest: 5, morale: 2, file: -3, regard: { crewing: -1 } },
           risk: { p: 0.3, fx: { file: -6, morale: -2 },
             out: "At 07:00 on the dot the phone rings again, which is allowed. {crewing.name} mentions the missed call, twice." },
-          out: "The phone rings out. You sleep, which the agreement had in mind." },
+          out: "The phone rings out. You sleep." },
         { label: "Quote the clause, politely", fx: { rest: 3, morale: 3, file: -2, regard: { crewing: -1 } },
-          out: "{crewing.name} apologises, notes the time of the call and reads the clause back to you. Both of you feel informed." }
+          out: "{crewing.name} apologises, notes the time of the call and reads the clause back to you." }
       ] },
 
     { id: "asg_fr_diard", beat: "assignment", title: "FORTY-EIGHT HOURS' NOTICE", cast: "crewing", when: { base: ["frousse"], level: ["short", "long", "captain", "lhcaptain"] }, abs: 1, cooldown: 12,
@@ -397,7 +397,7 @@
         { label: "Apply for 75%", fx: { home: 6, rest: 4, career: -6, file: -2 },
           out: "Approved. Three months are yours, from a list of windows that are everyone's second choice. You will learn what March is for." },
         { label: "Apply for 92%", fx: { home: 3, rest: 2, career: -2, morale: -1 },
-          out: "One month a year. You spend it on the boiler, the dentist and a long argument with a form." },
+          out: "One month a year. You spend it on the boiler and a long argument with a form." },
         { label: "Stay full-time", fx: { career: 4, home: -4, morale: -2 },
           out: "The portal thanks you for your continued availability, in the tone of someone filing it." }
       ] },
@@ -428,8 +428,8 @@
           out: "You pace yourself. At your own pace the deadline arrives, ahead of you, on the 30th." }
       ] },
 
-    { id: "asg_fr_cycle", beat: "assignment", title: "A CYCLE, NOT A RANK", cast: "chief", when: { base: ["frousse"], level: ["long", "captain", "lhcaptain"] }, abs: 1, cooldown: 99,
-      text: "{chief.name} invites you onto the instructor list. It is a cycle, not a rank: a selection valid for three years, six months' probation from your first lesson, and a list ordered by how few cycles you have done. You would be the first.",
+    { id: "asg_fr_cycle", beat: "assignment", title: "THE INSTRUCTOR CYCLE", cast: "chief", when: { base: ["frousse"], level: ["long", "captain", "lhcaptain"] }, abs: 1, cooldown: 99,
+      text: "{chief.name} invites you onto the instructor list. It is called a cycle: a selection valid for three years, six months' probation from your first lesson, and a list ordered by how few cycles you have done. You would be the first.",
       options: [
         { label: "Join the list", fx: { career: 8, rest: -6, home: -3, file: 2 },
           out: "You teach your first lesson in a simulator with a broken seat. The probation starts at the broken seat." },
@@ -483,7 +483,7 @@
         { label: "Ask {crewing.name} to show the duty day", fx: { rest: 3, file: -3, regard: { crewing: -1 } },
           out: "The sums come as a screenshot. It has a green tick, and the green tick is the argument." },
         { label: "Take it, and ask for the next day off", fx: { career: 2, rest: -3, home: 2, morale: -1 },
-          out: "{crewing.name} writes it down. The next day is, in the end, an available day, which is another word for waiting." }
+          out: "{crewing.name} writes it down. The next day is, in the end, an available day, meaning you wait." }
       ] },
 
   ];
