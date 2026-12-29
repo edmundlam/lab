@@ -92,7 +92,7 @@
           { label: "Ask dispatch to read the rule aloud", fx: { morale: 2, file: -2, friends: -1 },
             out: "Dispatch reads it aloud and agrees that it is yearly. That is the whole of the debate." }
         ] },
-      { id: "gnd_de_coffee", beat: "ground", title: "COFFEE BY THE GRAM", when: { level: ["short", "long"], flags: ["met_cpt_vogel"] }, abs: 1, cooldown: 99,
+      { id: "gnd_de_coffee", beat: "ground", title: "COFFEE BY THE GRAM", when: { level: ["sister", "short", "long"], flags: ["met_cpt_vogel"] }, abs: 1, cooldown: 99,
         text: "Kpt. Vogel has brought a kitchen scale to the crew room. The coffee is weighed by the gram, and the weather will be briefed at the same pace.",
         options: [
           { label: "Take the weighed cup", fx: { friends: 3, morale: 2, rest: -2 },

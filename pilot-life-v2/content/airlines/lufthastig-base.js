@@ -7,7 +7,7 @@
       names: { cpt_lindqvist: "Kpt. Lindner", cpt_okafor: "Kpt. Obermaier", fo_kev: "Kai", pur_bernadette: "Annegret", crw_gerald: "Gerhard in Crewing", exm_hollis: "Dr. Hollmann", frd_delphine: "Dörte", prt_camille: "Sabine" },
       blurb: "The German flag carrier. The name means hasty, and the roster is published with great thoroughness and no apparent hurry." },
     cast: [
-      { id: "cpt_vogel", role: "captain", name: "Kpt. Vogel", levels: ["short", "long"], regard: 0,
+      { id: "cpt_vogel", role: "captain", name: "Kpt. Vogel", levels: ["sister", "short", "long"], regard: 0,
         blurb: "Twenty-six years, and every Umlauf has been the same Umlauf. Briefs the weather by the minute and the coffee by the gram." },
       { id: "cpt_hartmann", role: "captain", name: "Kpt. Hartmann", levels: ["sister", "short"], regard: 0,
         blurb: "Reads the Dienstplan aloud at report, including the footnotes. Has never been late and considers it a hobby." },
