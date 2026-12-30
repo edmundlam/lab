@@ -149,6 +149,13 @@
 
   const nameOf = (list, id) => (list.find((x) => x.id === id) || { name: id }).name;
   const baseOf = (s, content) => content.setup.bases.find((x) => x.id === s.base);
+  /** A cast entry as the run's airline names it: `base.names[id]` replaces its name. */
+  const castEntry = (s, content, id) => {
+    const c = content.cast.find((x) => x.id === id), n = c && baseOf(s, content)?.names?.[id];
+    return n ? { ...c, name: n } : c;
+  };
+  /** The cast member bound to `role` in this run, as the run's airline names them; undefined when the role is unbound. */
+  const castOf = (s, content, role) => s.cast[role] && castEntry(s, content, s.cast[role]);
   /** The per-base text slots: a string field of every `setup.bases` entry, named `{field}` in cards, lines, endings and the ladder. Each name says the role the place plays:
    *  enRouteCity is a big city on the way to the Alps (a stag party flies over it); medicalDiversion a city to divert to for a medical case; wineAlternate an alternate with a river and a wine list;
    *  stormCity a city with storms near it; marinaCity a coastal layover with a marina and an ATC centre; sunnyTurn a sunny short turn; drabNightstop a dull nightstop, set against Cape Town;
@@ -173,7 +180,7 @@
     });
     function slot(whole, a, b) {
       if (b) {
-        const id = s.cast[a], c = id && content.cast.find((x) => x.id === id);
+        const c = castOf(s, content, a);
         return c ? c[b] : whole;
       }
       return (Object.hasOwn(SLOTS, a) && SLOTS[a](s, content)) || whole;
@@ -206,7 +213,7 @@
   /** The CAREER a trip-end step adds at `seniority` (the value after that step's own seniority gain). */
   const careerGain = (seniority, T) => T.careerPerTrip + seniority * T.careerFromSeniority;
 
-  const api = { atRetireAge, seniorityAfterTrip, careerGain, signed, dotGlyph, COND, rangeOk, castFor, offeredBases, atBase, only, BASE_SLOTS, bidOdds, passOdds, oddsLabel, settle, dotsFor, ENDERS, CAUSES, BURNERS, LIFE, METER_MAX, BALANCE, METERS, RANGE_KEYS, COND_KEYS, FX_KEYS, NAME, clamp, perksActive, strongest, holds, routeAt, readsOut, neverHolds, lockedText, applyFx, plantOnce, scaleFx, previewOf, fillText, nameOf, SLOTS };
+  const api = { atRetireAge, seniorityAfterTrip, careerGain, signed, dotGlyph, COND, rangeOk, castFor, offeredBases, atBase, only, BASE_SLOTS, bidOdds, passOdds, oddsLabel, settle, dotsFor, ENDERS, CAUSES, BURNERS, LIFE, METER_MAX, BALANCE, METERS, RANGE_KEYS, COND_KEYS, FX_KEYS, NAME, clamp, perksActive, strongest, holds, routeAt, readsOut, neverHolds, lockedText, applyFx, plantOnce, scaleFx, previewOf, fillText, castOf, nameOf, SLOTS };
   if (typeof module === "object" && module.exports) module.exports = api;
   else (globalThis.PL2 = globalThis.PL2 || {}).rules = api;
 })();

@@ -195,6 +195,10 @@
   }
 
   function checkSetup({ content, bad }) {
+    for (const b of content.setup.bases) for (const id of Object.keys(b.names || {})) {
+      const m = content.cast.find((x) => x.id === id);
+      if (!m || m.bases) bad(`setup base ${b.id}`, `names ${id}, which is not a cast entry shared by every airline`);
+    }
     for (const step of ["background", "home"]) {
       const p = (content.setup.prompts || {})[step];
       if (!(p && p.title && p.text)) bad("setup.prompts", `missing title and text for ${step}`);
@@ -304,27 +308,46 @@
     for (const [what, list] of named) for (const x of list) { slotsIn(x.name, `${what} ${x.id}.name`); slotsIn(x.blurb, `${what} ${x.id}.blurb`); }
   }
 
+  const strings = (x) => (typeof x === "string" ? [x] : x && typeof x === "object" ? Object.values(x).flatMap(strings) : []);
+
+  /** Every text a card, cast entry, the ladder, lines, endings or setup carries, with the airlines it is gated to (`gate` undefined: all of them). A `person` target is a cast entry, whose own name and `short` are not scanned. */
+  function textTargets({ content, cards }) {
+    return [
+      ...cards.map(({ c }) => ({ where: `card ${c.id}`, x: c, gate: c.when && c.when.base })),
+      ...content.cast.map((m) => ({ where: `cast ${m.id}`, x: m, gate: m.bases, person: true })),
+      ...["ladder", "lines", "endings"].map((k) => ({ where: k, x: content[k] })),
+      { where: "setup", x: { ...content.setup, bases: [] } },
+      ...content.setup.bases.map((b) => ({ where: `setup.bases ${b.id}`, x: b, gate: [b.id] })),
+    ];
+  }
+
   /** A base's name or sister name, in any case, belongs in text only where the text is gated to that base (`when.base` on a card, `bases` on a cast member, the base's own entry); everywhere else the text says {airline} or {sister}. */
-  function checkBaseNames({ content, cards, bad }) {
-    const strings = (x) => (typeof x === "string" ? [x] : x && typeof x === "object" ? Object.values(x).flatMap(strings) : []);
-    const scan = (where, x, gate) => {
+  function checkBaseNames({ content, bad, ...ctx }) {
+    for (const { where, x, gate } of textTargets({ content, ...ctx })) {
       const texts = strings(x).map((t) => t.toLowerCase());
       for (const b of content.setup.bases) if (!asList(gate).includes(b.id)) for (const n of [b.name, b.sister]) if (texts.some((t) => t.includes(n.toLowerCase()))) bad(where, `names ${n}; use {airline} or {sister}, or gate it to ${b.id}`);
-    };
-    for (const { c } of cards) scan(`card ${c.id}`, c, c.when && c.when.base);
-    for (const m of content.cast) scan(`cast ${m.id}`, m, m.bases);
-    for (const k of ["ladder", "lines", "endings"]) scan(k, content[k]);
-    for (const b of content.setup.bases) scan(`setup.bases ${b.id}`, b, [b.id]);
-    scan("setup", { ...content.setup, bases: [] });
+    }
+  }
+
+  /** A shared cast member a base renames (`names`), by full name or by the word that names them (`short`, else the last word), belongs in text only as {role.name}, at the bases that rename them.
+   *  A base whose new name keeps that word may write it. */
+  function checkSharedNames({ content, bad, ...ctx }) {
+    const word = (m) => m.short || m.name.split(" ").pop();
+    const hasWord = (text, w) => new RegExp(`\\b${w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`).test(text);
+    for (const { where, x, gate, person } of textTargets({ content, ...ctx })) {
+      const texts = strings(person ? { ...x, name: undefined, short: undefined } : x);
+      for (const b of content.setup.bases) if (gate === undefined || asList(gate).includes(b.id)) for (const [id, local] of Object.entries(b.names || {})) {
+        const m = content.cast.find((y) => y.id === id);
+        if (!m) continue;
+        const bare = !hasWord(local, word(m));
+        if (texts.some((t) => t.includes(m.name) || (bare && hasWord(t, word(m))))) bad(where, `names ${m.name}, whom ${b.id} calls ${local}; use {${m.role}.name}`);
+      }
+    }
   }
 
   /** A TODO left in any text is a warning: the new-base.js stubs are full of them, and they must not ship. */
-  function checkTodo({ content, cards, warn }) {
-    const strings = (x) => (typeof x === "string" ? [x] : x && typeof x === "object" ? Object.values(x).flatMap(strings) : []);
-    const scan = (where, x) => { if (strings(x).some((t) => /\bTODO\b/.test(t))) warn(where, "TODO left in text"); };
-    for (const { c } of cards) scan(`card ${c.id}`, c);
-    for (const m of content.cast) scan(`cast ${m.id}`, m);
-    for (const k of ["ladder", "lines", "endings", "setup"]) scan(k, content[k]);
+  function checkTodo({ content, warn, ...ctx }) {
+    for (const { where, x } of textTargets({ content, ...ctx })) if (strings(x).some((t) => /\bTODO\b/.test(t))) warn(where, "TODO left in text");
   }
 
   /** `hasArt(path)`, when given, says whether an art file exists relative to pilot-life-v2/; without it the art is not checked. */
@@ -340,7 +363,7 @@
       levelIds: content.ladder.levels.map((l) => l.id), baseIds: content.setup.bases.map((b) => b.id), roles: [...new Set(content.cast.map((c) => c.role))], cardIds: new Set(cards.map((x) => x.c.id)), specialIds: new Set(content.decks.special.map((c) => c.id)),
     };
     Object.assign(ctx, languageChecks(ctx));
-    for (const pass of [checkIds, checkBanned, checkCards, checkLadder, checkSetup, checkCast, checkArt, checkCoverage, checkEndings, checkLines, checkSlots, checkBaseNames, checkTodo]) pass(ctx);
+    for (const pass of [checkIds, checkBanned, checkCards, checkLadder, checkSetup, checkCast, checkArt, checkCoverage, checkEndings, checkLines, checkSlots, checkBaseNames, checkSharedNames, checkTodo]) pass(ctx);
     return { problems, warnings };
   }
   const lintContent = (content, opts) => lintAll(content, opts).problems;

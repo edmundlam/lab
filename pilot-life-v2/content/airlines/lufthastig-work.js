@@ -3,7 +3,7 @@
   const WORK = {
     assignment: [
       { id: "asg_de_dienstplan_pv", beat: "assignment", title: "A GENERAL RULE, AND YOUR OWN", cast: "crewing", abs: 1, cooldown: 12,
-        text: "A notice says that from next month duty days are swapped through an app. {crewing.name} explains that a general rule on rostering needs the Personalvertretung's agreement under the tariff, while a change to your own Dienstplan does not. Yours has been changed twice since Monday, which {crewing.name} files under the second kind.",
+        text: "A notice says that from next month duty days are swapped through an app. {crewing.name} explains that a general rule on rostering needs the Personalvertretung's consent under the collective agreement, while a change to your own Dienstplan does not. Yours has been changed twice since Monday, which {crewing.name} files under the second kind.",
         options: [
           { label: "Take the app to the Personalvertretung", fx: { morale: 3, friends: 3, rest: -3, file: -1, flag: ["de_pv"] },
             out: "The Personalvertretung meets on Thursday, reads the notice aloud and finds a paragraph nobody had signed." },
@@ -13,7 +13,7 @@
             out: "{crewing.name} says it depends. You write \"depends\" in the margin." }
         ] },
       { id: "asg_de_verdi", beat: "assignment", title: "ONE UNION FOR THE WHOLE AIRCRAFT", cast: "purser", when: { level: ["sister"] }, abs: 1, cooldown: 99,
-        text: "At {sister}, cockpit and cabin belong to the same union, and the tariffs have years left to run. The members' meeting is Thursday at 18:00. The agenda has one item. {purser.name} has brought a second, written in biro on the back of the first.",
+        text: "At {sister}, cockpit and cabin belong to the same union, and the collective agreements have years left to run. The members' meeting is Thursday at 18:00. The agenda has one item. {purser.name} has brought a second, written in biro on the back of the first.",
         options: [
           { label: "Go, and speak to the second item", fx: { friends: 4, morale: 3, rest: -3, file: -2, flag: ["union"] },
             out: "The second item takes forty minutes and comes with a vote. You are on a subcommittee before the biscuits." },
@@ -92,13 +92,22 @@
           { label: "Ask dispatch to read the rule aloud", fx: { morale: 2, file: -2, friends: -1 },
             out: "Dispatch reads it aloud and agrees that it is yearly. That is the whole of the debate." }
         ] },
-      { id: "gnd_de_coffee", beat: "ground", title: "COFFEE BY THE GRAM", when: { level: ["short", "long"], flags: ["met_cpt_vogel"] }, abs: 1, cooldown: 99,
+      { id: "gnd_de_coffee", beat: "ground", title: "COFFEE BY THE GRAM", when: { level: ["sister", "short", "long"], flags: ["met_cpt_vogel"] }, abs: 1, cooldown: 99,
         text: "Kpt. Vogel has brought a kitchen scale to the crew room. The coffee is weighed by the gram, and the weather will be briefed at the same pace.",
         options: [
           { label: "Take the weighed cup", fx: { friends: 3, morale: 2, rest: -2 },
             out: "It is eleven grams of very good coffee. Vogel writes the figure down, for the first time in twenty-six years, in pencil." },
           { label: "Bring your own", fx: { friends: -2, rest: 1, morale: 1, file: -1 },
             out: "Vogel weighs your cup as well and says nothing." }
+        ] },
+      // DRAFT copy for the author to rewrite: the payoff for Kpt. Hartmann, as gnd_de_coffee is for Vogel.
+      { id: "gnd_de_footnotes", beat: "ground", title: "THE FOOTNOTES, ALOUD", when: { level: ["sister", "short"], flags: ["met_cpt_hartmann"] }, abs: 1, cooldown: 99,
+        text: "Kpt. Hartmann has printed the Dienstplan for the whole month and would like to read the footnotes at report, since nobody has asked about them yet. He has never been late, and he is early for this.",
+        options: [
+          { label: "Follow along in your own copy", fx: { friends: 3, morale: 1, rest: -2 },
+            out: "There are nine footnotes. Hartmann reads the ninth twice, because it says the eighth still applies, and thanks you for not asking." },
+          { label: "Ask whether the footnotes are on the checkride", fx: { friends: -2, rest: 2, file: -1 },
+            out: "Hartmann says that everything is on the checkride, and that the checkride is the month. He is, by his own record, never wrong about this." }
         ] }
     ],
     return: [

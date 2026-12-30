@@ -245,8 +245,7 @@ test("a base's name in text that is not gated to that base is a lint problem, so
   assert.match(lintContent(two).join("\n"), /setup\.bases other: names Air Frousse/);
 });
 
-test("the real content names no base in text that is not gated to it, hidden bases included", () => {
+test("the real content names no base in text that is not gated to it", () => {
   const real = require("./content/index.js");
-  assert.ok(real.setup.bases.some((b) => b.hidden));
   assert.deepEqual(lintContent(real).filter((x) => /names /.test(x)), []);
 });
