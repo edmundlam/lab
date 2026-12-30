@@ -59,7 +59,7 @@
       { id: "air_de_aerodrome", beat: "air", title: "THE AIRLINE'S OWN LIST", cast: "captain", when: { level: ["sister", "short"] }, abs: 1, cooldown: 12,
         text: "Today's alternate is on {airline}'s own list of special aerodromes. The operator's list, not a national one, says whether it takes a simulator session or a visit, and who may fly the approach. {captain.name} flew the visit. You flew the simulator, in March, in a good mood.",
         options: [
-          { label: "Brief it twice, aloud", fx: { rest: -3, file: 3, skill: 1, morale: 1 },
+          { label: "Brief it twice, aloud", fx: { rest: -3, file: 3, career: 1, morale: 1 },
             out: "{captain.name} listens to both passes and corrects nothing." },
           { label: "Leave the approach to {captain.name}", fx: { friends: 2, file: -1, morale: -1 },
             out: "{captain.name} flies it and describes the hill as you go past it. You learn the hill's name." },

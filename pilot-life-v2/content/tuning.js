@@ -17,7 +17,7 @@
     // Game modes, picked per run like absurdity. Trip shape: of the five beats, cardsPerTrip [min, max] become cards;
     // the rest are one-liners from lines.js. On trip cards (out cards excepted) fxScale multiplies balance-meter
     // effects and careerScale CAREER effects, so a 5-card trip moves the meters about as much as a 2-3 card one.
-    // Skill, seniority and regard stay unscaled, so they build about twice as fast in FULL TRIP.
+    // Seniority and regard stay unscaled, so they build about twice as fast in FULL TRIP.
     // cooldownScale multiplies card cooldowns, counted in trips (rounded, never below 2). FULL TRIP draws five cards a trip from the same decks, so it scales up: below 1 a run replayed whole trips. A scaled cooldown can exceed a small deck, then the engine falls back to any drawable card.
     // careerScale also keeps the crossroads clock when the decks' cards carry less CAREER than they did. Raising
     // careerPerTrip instead would turn the crossroads into a timer; retune the scales after a content round.
@@ -40,7 +40,7 @@
 
     // One perk per burner, on while the burner is in play and at or above its threshold.
     perks: {
-      rest: { threshold: 70, skillMult: 1.5 },     // rested pilots learn faster: positive skill gains x1.5
+      rest: { threshold: 70, careerMult: 1.5 },    // rested pilots learn faster: positive CAREER from card options x1.5
       home: { threshold: 70, moraleRefill: 5 },    // MORALE +5 on the home beat
       friends: { threshold: 70 },                  // unlocks options gated by perk:['friends']
       file: { threshold: 70, bidBonus: 0.1 }       // +0.10 on bid grant odds
@@ -72,16 +72,16 @@
     // After "Stay put" CAREER is set to afterStay, so the fleet office asks again a few trips later.
     career: { afterStay: 50, afterMove: 30 },
 
-    // Upgrade check. score = skill + the sum of the `check` values picked on the three check cards + the pilot's record:
+    // Upgrade check. score = the sum of the `check` values picked on the three check cards + the pilot's record:
     //   FILE: (FILE - fileMid) * filePerPoint;
     //   regard: regardPerPoint for each point of examiner and chief regard together, kept within +-regardCap;
     //   skeletons: skeletonCost off for each skeleton card still waiting to come back.
-    // Pass odds = clamp(base + (score - pivot) * perPoint, min, max). Skill 45 plus a decent 15 from the cards: 0.65.
+    // Pass odds = clamp(base + (score - pivot) * perPoint, min, max). A decent 15 from the cards and an average record: 0.535.
     // pointDots: preview dots on a check option, [smallMax, mediumMax] in check points.
     // After a fail, CAREER is set to careerAfterFail first so the move that follows (stay, or the A350 course) can reset it.
     // A pass adds moraleOnPass MORALE: the upgrade is the run's big win.
     check: {
-      base: 0.46, pivot: 50, perPoint: 0.015, min: 0.1, max: 0.95, careerAfterFail: 50, moraleOnPass: 15, restOnPass: 10, moraleOnFail: -15,
+      base: 0.46, pivot: 10, perPoint: 0.015, min: 0.1, max: 0.95, careerAfterFail: 50, moraleOnPass: 15, restOnPass: 10, moraleOnFail: -15,
       fileMid: 50, filePerPoint: 0.2, regardPerPoint: 1.5, regardCap: 5, skeletonCost: 4, pointDots: [3, 5]
     },
 
@@ -122,8 +122,8 @@
       lifeFirstReleasedMax: 0.65,
       setupSpread: 0.3,                  // worst background/home combination vs the average early-end rate (balanced)
       kidsEarlyMax: 0.6,                 // kids setup is harder but not hopeless (balanced early-end rate below this)
-      // First crossroads trip over the player policies: pooled sd at least minSd, policy means at least minPolicyRange apart,
-      // so the crossroads comes from play, not a timer. Fix round, n=300: pooled sd 1.04, policy means 5.0 to 7.0.
+      // First crossroads that offers a real choice (the automatic sister move does not count), over the player policies: pooled sd at least minSd, policy means at least minPolicyRange apart,
+      // so the crossroads comes from play, not a timer. Skill-fold round, n=300: pooled sd about 1.2, policy means 3.1 to 4.1 (the automatic sister move comes first, at trip 1 or 2).
       crossroadsSpread: { minSd: 0.7, minPolicyRange: 1.0 },
       // Favour gate: a balance meter at or below lowAt (25, the header's warning line) is a low episode; it recovers when it reaches `to`
       // within `within` trips. 35 is 10 above the line, about one card's swing, so a bounce of one good option counts and a meter that

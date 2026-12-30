@@ -1,6 +1,7 @@
 /* Pilot Life v2 setup: backgrounds, home setups and the base. Data only.
    `start` holds deltas added to tuning.start. `drain` replaces tuning.drain per key. `perks` replaces fields of
-   tuning.perks per burner (e.g. { home: { moraleRefill: 8 } }). `seniority` and `skill` are absolute starting values.
+   tuning.perks per burner (e.g. { home: { moraleRefill: 8 } }). `seniority` is an absolute starting value.
+   Every background's life-meter deltas (rest, home, friends, file, morale) sum to +5; CAREER is a separate start delta.
    A background's `age` replaces tuning.startAge. The home setup's overrides apply after the background's. */
 (function () {
   const SETUP = {
@@ -13,19 +14,19 @@
       {
         id: "cadet", name: "Bonded Cadet",
         blurb: "{airline} paid for your training, and {airline} remembers. Your file starts clean and supervised.",
-        start: { file: 10, morale: -5 }, seniority: 12, skill: 42, flags: ["bonded"],
+        start: { file: 10, morale: -5 }, seniority: 12, flags: ["bonded"],
         perks: { file: { threshold: 65 } }
       },
       {
         id: "selfsponsored", name: "Self-Sponsored",
         blurb: "You paid for all of it. The loan has your name on it, and a very long tail.",
-        start: { morale: 10, file: -5, rest: -5 }, seniority: 5, skill: 45, flags: ["loan"],
+        start: { morale: 10, file: -5, career: 3 }, seniority: 5, flags: ["loan"],
         drain: { morale: 1 }
       },
       {
         id: "military", name: "Ex-Military",
         blurb: "You flew fast jets. You now fly 180 passengers who ask about the snacks. You start later, so fewer trips.",
-        start: { rest: 10, friends: -10, morale: -5 }, seniority: 0, skill: 58, flags: ["military"], age: 36,
+        start: { rest: 10, friends: -5, career: 16 }, seniority: 0, flags: ["military"], age: 36,
         perks: { rest: { threshold: 60 } }
       }
     ],

@@ -32,9 +32,9 @@
       { id: "asg_uk_recency", beat: "assignment", title: "THREE LANDINGS IN NINETY DAYS", cast: "fo", when: { level: ["long"] }, abs: 1, cooldown: 12,
         text: "Recency says three take-offs and landings in the last ninety days, and your count is two, because the third was {fo.name}'s sector, while you watched, with a coffee. {fo.name} would like it known that the sector was excellent.",
         options: [
-          { label: "Ask for a sector this week", fx: { skill: 1, career: 2, rest: -4, home: -2 },
+          { label: "Ask for a sector this week", fx: { career: 3, rest: -4, home: -2 },
             out: "Crewing finds a sector. It is a 05:50 and it is the one with the cargo door." },
-          { label: "Book a sim session", fx: { skill: 2, rest: -3, file: 1, morale: -2 },
+          { label: "Book a sim session", fx: { career: 2, rest: -3, file: 1, morale: -2 },
             out: "The simulator session counts and restores the ninety days. You tick the box and are current." },
           { label: "Let it ride, you will be fine", fx: { rest: 2, morale: 1, file: -3 },
             risk: { p: 0.4, fx: { file: -6, career: -3, morale: -2 },
@@ -47,7 +47,7 @@
       { id: "air_uk_steep", beat: "air", title: "FIVE POINT FIVE", cast: "fo", when: { level: ["captain"] }, abs: 1, cooldown: 10,
         text: "The city airport at the end of the day has a 5.5 degree approach, which is nearly twice the usual three. Only crew who have been qualified, and who are current, are rostered to it. {fo.name} has done the sim and has not done the airport, and is wearing a look.",
         options: [
-          { label: "Brief it twice, fly it by the book", fx: { rest: -3, skill: 1, file: 2, morale: -1 },
+          { label: "Brief it twice, fly it by the book", fx: { rest: -3, career: 1, file: 2, morale: -1 },
             out: "The nose is lower than the nose is used to being. The runway grows from a dash into a runway in eleven seconds." },
           { label: "Let {fo.name} fly it, you monitor", fx: { friends: 2, rest: -2, file: -2, morale: 2 },
             out: "{fo.name} flies it well, and then says \"that was lovely\" about a landing, which is rare." },
@@ -93,7 +93,7 @@
       { id: "ret_uk_kss", beat: "return", title: "THE SCORE AFTER DUTY", when: { rest: [0, 55] }, favour: { rest: [0, 45] }, abs: 2, cooldown: 12,
         text: "After a long duty, the union's app asks you to log a sleepiness score, and a short sentence about the sector. The review of the flight time rules is open, and the more scores arrive, the more the review has on its desk.",
         options: [
-          { label: "Log the score, honestly", fx: { file: 2, rest: -2, morale: -1, skill: 1 },
+          { label: "Log the score, honestly", fx: { file: 2, rest: -2, morale: -1, career: 1 },
             out: "A seven goes in, with a sentence. Somewhere at the regulator a spreadsheet gains a row." },
           { label: "Log the seven you said aloud", when: { flags: ["uk_seven"] }, why: "You did not say a number.", fx: { file: 2, rest: -2, morale: -1, unflag: ["uk_seven"], plant: { card: "cb_uk_kss", in: [2, 4] } },
             out: "The seven goes in, with a sentence. The seven you said in the cockpit is now also the seven in the app." },

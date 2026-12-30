@@ -79,14 +79,27 @@
     return texts[R.cyrb53(`${s.seed}:${s.level}:${s.trip}`) % texts.length];
   }
 
+  /** The level's `autoMove` ({ careerAt, byTrip }), if any: its crossroads opens at CAREER careerAt or trip byTrip and offers only the move, never a stay. */
+  const autoMoveOf = (content, s) => index(content).levels[s.level].autoMove;
+  /** True when the trip end just reached on `s` opens a crossroads: the level has a move, the stay clock has run out, and CAREER is full (100, or the level's `autoMove` thresholds). */
+  function crossroadsDue(content, s) {
+    if (s.trip <= s.noCrossroadsThrough || !content.ladder.moves.some((m) => m.from === s.level)) return false;
+    const auto = autoMoveOf(content, s);
+    return auto ? s.meters.career >= auto.careerAt || s.trip >= auto.byTrip : s.meters.career >= 100;
+  }
+  /** The moves that crossroads offers: the level's own, plus the "stay" moves (`from: '*'`) unless the level moves automatically. */
+  const crossroadsOptions = (content, s) => content.ladder.moves.filter((m) => (m.from === s.level || (m.from === "*" && !autoMoveOf(content, s))) && !m.failOnly);
+
   /** For `?debug=1`: each level move a crossroads can offer, with whether the trip end now ahead would offer it and, when not, the first reason (`why`).
    *  It projects what engine.js endTrip checks (CAREER after the trip-end gain, and the trip number after it advances), assuming the last card changes nothing. */
   function crossroadsStatus(content, s) {
     const T = content.tuning, career = Math.min(100, Math.round(s.meters.career + U.careerGain(U.seniorityAfterTrip(s, T), T)));
+    const ahead = { ...s, trip: s.trip + 1, meters: { ...s.meters, career } }, auto = autoMoveOf(content, s);
     return content.ladder.moves.filter((m) => !m.failOnly && !m.stay).map((m) => {
       const why = U.atRetireAge({ ...s, years: s.years + T.yearsPerTrip }, T) ? "retires at trip end" : m.from !== s.level ? `you are at level ${s.level}, it needs ${m.from}`
-        : career < 100 ? `CAREER ${career} of 100 at trip end`
-        : s.trip + 1 <= s.noCrossroadsThrough ? `skipped until trip ${s.noCrossroadsThrough + 1}` : "";
+        : crossroadsDue(content, ahead) ? ""
+        : s.trip + 1 <= s.noCrossroadsThrough ? `skipped until trip ${s.noCrossroadsThrough + 1}`
+        : auto ? `CAREER ${career} of ${auto.careerAt} and trip ${s.trip + 1} of ${auto.byTrip} at trip end` : `CAREER ${career} of 100 at trip end`;
       return { id: m.id, from: m.from, to: m.to, met: !why, why };
     });
   }
@@ -106,8 +119,9 @@
 
   const signed = U.signed;
   const seniorityNo = (T, sen) => T.seniorityListSize - Math.round((sen / T.seniorityMax) * (T.seniorityListSize - 1));
-  /** What picking setup entry `e` changes, as player-facing lines: meters, seniority, age, drain and perk differences against the state now.
-   *  Skill is left out on purpose: it stays hidden. */
+  /** What each burner's perk does, in a few words for the setup screen. */
+  const PERK_EFFECT = { rest: "CAREER gains x1.5", file: "better bid odds", friends: "unlocks favours", home: "MORALE refill" };
+  /** What picking setup entry `e` changes, as player-facing lines: meters, seniority, age, drain and perk differences against the state now. */
   function setupChanges(content, s, e) {
     const T = content.tuning, N = U.NAME, out = [];
     for (const m of U.METERS) if (e.start && e.start[m]) out.push({ text: `${N[m]} ${signed(e.start[m])}`, meter: m, delta: e.start[m] });
@@ -116,7 +130,7 @@
     for (const [b, n] of Object.entries(e.drain || {})) if (n !== s.drain[b]) out.push({ text: `${N[b]} drains ${n} a trip (was ${s.drain[b]})` });
     for (const [b, p] of Object.entries(e.perks || {})) for (const [k, n] of Object.entries(p)) {
       if (n === s.perks[b][k]) continue;
-      out.push({ text: k === "threshold" ? `${N[b]} perk starts at ${n} (was ${s.perks[b][k]})` : k === "moraleRefill" ? `${N[b]} perk refills MORALE +${n} (was +${s.perks[b][k]})` : `${N[b]} perk ${k} ${n} (was ${s.perks[b][k]})` });
+      out.push({ text: k === "threshold" ? `${N[b]} perk (${PERK_EFFECT[b]}) turns on at ${n} (was ${s.perks[b][k]})` : k === "moraleRefill" ? `${N[b]} perk refills MORALE +${n} (was +${s.perks[b][k]})` : `${N[b]} perk ${k} ${n} (was ${s.perks[b][k]})` });
     }
     return out;
   }
@@ -193,7 +207,7 @@
     return { header, outcome: s.outcome.slice(), ...(s.risk ? { risk: s.risk } : {}), ...(s.careerReset ? { careerReset: true } : {}), beats: s.beats.slice(), beatOf: s.beatOf.slice(), tripEnd: s.tripEnd, ...(headerBefore ? { headerBefore } : {}), ...(perkFlips.length ? { perkFlips } : {}), beatLabels, screen, actions: legalActions(content, s) };
   }
 
-  const api = { BEATS, art, special, index, current, optionFx, riskFx, recordPoints, checkOdds, crossroadsStatus, visible, visibleRoutes, openPriorities, legalActions, getView };
+  const api = { BEATS, art, special, index, current, optionFx, riskFx, recordPoints, checkOdds, crossroadsStatus, visible, visibleRoutes, openPriorities, crossroadsDue, crossroadsOptions, legalActions, getView };
   if (typeof module === "object" && module.exports) module.exports = api;
   else (globalThis.PL2 = globalThis.PL2 || {}).view = api;
 })();

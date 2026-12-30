@@ -53,8 +53,6 @@
       verdict: "You never got the fourth stripe. You did get every Cape Town in February you ever bid for." },
     { id: "retired_required_reading", cause: "retired", priority: 72, when: { strongest: "file", file: [65, 100], noFlags: ["skeleton_hit"] }, name: "Required Reading",
       verdict: "Your reports are taught at three airlines. Safety keeps a binder with your name on the spine, and lends it out." },
-    { id: "retired_lifer", cause: "retired", priority: 55, when: { level: ["sister"] }, name: "{sister} Lifer",
-      verdict: "Loyal to {sister}. They named a crew-room mug after you. It's chipped." },
     { id: "retired_content", cause: "retired", priority: 50, when: { strongest: "morale" }, name: "Still Likes the Job",
       verdict: "Last trip, and you still look out of the window on the climb. The crew room assumes you are on something. You are on a Tuesday off." },
     { id: "retired_home", cause: "retired", priority: 40, when: { strongest: "home" }, name: "Home for Dinner",

@@ -164,7 +164,7 @@
     { id: "asg_ccq", beat: "assignment", title: "VOLUNTEERS WANTED", when: { level: ["short"] }, cooldown: 99,
       text: "Training wants volunteers for an early A321neo differences course. Two days, starting Monday.",
       options: [
-        { label: "Volunteer", fx: { career: 14, rest: -8, home: -4, skill: 2 },
+        { label: "Volunteer", fx: { career: 16, rest: -8, home: -4 },
           out: "Two days of differences training. The main difference is where the cupholders are." },
         { label: "Not now", fx: { rest: 4, career: -4 },
           out: "Training finds a keener volunteer and thanks you for not wasting the slot." }
@@ -214,7 +214,7 @@
       options: [
         { label: "Mouth the answer at them", fx: { friends: 5, file: -3, regard: { purser: -1 } },
           out: "They get it, word for word, half a second late. {purser.name} looks at you for longer than the answer took." },
-        { label: "Study your paperwork", fx: { skill: 3, file: 2, friends: -4, morale: -3 },
+        { label: "Study your paperwork", fx: { career: 3, file: 2, friends: -4, morale: -3 },
           out: "{purser.name} asks again, slower. The new one gets there on the second go and says nothing to anyone until the top of descent." },
         { label: "Say you will cover smoke drills in your brief", when: { level: ["captain", "lhcaptain"] }, why: "Needs the fourth stripe: only the captain can take over the brief.",
           fx: { friends: 6, file: -4, regard: { purser: -2 } },
@@ -381,7 +381,7 @@
     { id: "asg_eu_adaptation", beat: "assignment", title: "LINE ADAPTATION, SECTOR ONE OF MANY", cast: "purser", when: { region: ["EU"], level: ["sister"] }, abs: 1, cooldown: 99,
       text: "Line adaptation starts with half a day on the jumpseat, then a run of sectors flown beside an instructor, the number printed on your schedule like a verdict. {purser.name} brings the instructor coffee and you a look.",
       options: [
-        { label: "Fly every sector, take every debrief", fx: { career: 6, rest: -5, morale: -3, skill: 1 },
+        { label: "Fly every sector, take every debrief", fx: { career: 7, rest: -5, morale: -3 },
           out: "Each debrief is polite and has a heading. By the last one you know which of the headings is you." },
         { label: "Ask for the debrief in writing", fx: { file: 3, rest: -3, morale: -1 },
           out: "The instructor writes it down. It takes longer to write than the sector took to fly." },

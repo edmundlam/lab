@@ -4,6 +4,8 @@
   // The content version is the `?v=` on this script's own tag. Saves and replay links carry it, so a run made on other content is flagged instead of replaying into a different story.
   const VER = (document.currentScript && new URL(document.currentScript.src).searchParams.get("v")) || "";
   const P = globalThis.PL2, E = P.engine.createEngine(P.CONTENT), M = P.moves, V = P.view, EN = P.endorsements;
+  /** Endings in the book that still exist, so a book from before an ending was removed never reads more than all of them. */
+  const endingsReached = (book) => P.CONTENT.endings.filter((e) => book.tally["ending:" + e.id]).length;
   const $ = (s) => document.querySelector(s);
   // This page without its query or hash: where replay links point and where the menu sends a replay.
   const BASE = location.href.split(/[?#]/)[0];
@@ -356,7 +358,7 @@
           h("h2", { text: sc.ending.name }), h("p", { class: "verdict" }, rich(sc.ending.verdict)),
           h("span", { class: "lab", text: "LOGBOOK" }), h("ul", {}, sc.logbook.map((l) => h("li", { text: l })))),
         h("div", { class: "stub" },
-          h("div", {}, h("span", { class: "lab", text: "YEARS FLOWN" }), h("div", { class: "big", text: String(sc.years) }), h("div", { class: "rank", text: G.newBest ? "NEW BEST" : `BEST ${best}` }), h("div", { class: "rank", text: `ENDINGS ${EN.distinctEndings(shown)} OF ${P.CONTENT.endings.length}` })),
+          h("div", {}, h("span", { class: "lab", text: "YEARS FLOWN" }), h("div", { class: "big", text: String(sc.years) }), h("div", { class: "rank", text: G.newBest ? "NEW BEST" : `BEST ${best}` }), h("div", { class: "rank", text: `ENDINGS ${endingsReached(shown)} OF ${P.CONTENT.endings.length}` })),
           h("div", {}, h("span", { class: "lab", text: "SEED" }), h("div", { class: "seed", text: sc.seed })),
           h("a", { class: "replay", href: link, text: "REPLAY LINK" }))),
       G.slip && G.slip.endorsements.length ? endorsementSlips(G.slip) : null,
@@ -427,7 +429,7 @@
       h("picture", { class: "cover" }, h("source", { media: "(min-width:641px)", srcset: "art/crewtrak-og-1200x630.png", width: 1200, height: 630 }),
         h("img", { src: "art/crewtrak-square-1080.png", width: 1080, height: 1080, alt: "Pixel art: a small jet climbing away over a runway toward a setting sun, under the title CREWTRAK/87: A PILOT LIFE" })),
       h("h1", { class: "sr", id: "ttl", tabindex: "-1", text: "CREWTRAK/87: A Pilot Life" }),
-      G.book.careers ? h("p", { class: "stats", text: `BEST ${best} · ENDINGS ${EN.distinctEndings(G.book)} OF ${P.CONTENT.endings.length} · CAREERS ${G.book.careers}` }) : null,
+      G.book.careers ? h("p", { class: "stats", text: `BEST ${best} · ENDINGS ${endingsReached(G.book)} OF ${P.CONTENT.endings.length} · CAREERS ${G.book.careers}` }) : null,
       crewingNote(),
       h("div", { class: "opts menu" }, menu.map(({ label, run, dialog }, i) => h("button", { class: "opt", type: "button", "data-i": i, onclick: run, "aria-haspopup": dialog && "dialog" },
         h("span", { class: "k", "aria-hidden": "true", text: String(i + 1) }), h("span", { class: "t", text: label })))),

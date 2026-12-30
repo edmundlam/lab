@@ -45,7 +45,7 @@ test("lintContent catches each class of content mistake", () => {
   bad((c) => (c.decks.air[1].id = "air_c"), /duplicate id air_c/);
   bad((c) => (c.decks.air[1].text = "Hello {pilot.name}"), /unknown text slot/);
   bad((c) => (c.ladder.levels[0].name = "FO, {airlne}"), /level sister\.name: unknown text slot \{airlne\}/);
-  bad((c) => (c.endings[0].name = "{sistr} Lifer"), /unknown text slot \{sistr\}/);
+  bad((c) => (c.endings[0].name = "{sistr} Mug"), /unknown text slot \{sistr\}/);
   bad((c) => (c.setup.backgrounds[0].blurb = "{airlin} paid"), /setup background pilot_kid\.blurb: unknown text slot/);
   bad((c) => (c.ladder.priorities[0].name = "{rout}"), /priority rest\.name: unknown text slot/);
   bad((c) => (c.cast[0].blurb = "{pilot.name}"), /cast cpt_moreau\.blurb: unknown text slot/);
@@ -61,7 +61,8 @@ test("lintContent catches each class of content mistake", () => {
   bad((c) => delete c.ladder.moves.find((m) => m.check).to, /move to_captain: a check move needs `to`/);
   bad((c) => delete c.lines.check.logFail, /lines\.check: missing logFail/);
   bad((c) => delete c.lines.failCard.short, /lines\.failCard: needs a title and text for level short/);
-  bad((c) => (c.lines.skillGain = []), /lines\.skillGain: must be a non-empty list/);
+  bad((c) => (c.ladder.levels[0].autoMove = { careerAt: 70 }), /level sister\.autoMove: needs careerAt/);
+  bad((c) => (c.ladder.levels[2].autoMove = { careerAt: 70, byTrip: 2 }), /level long\.autoMove: needs a plain move/);
   bad((c) => (c.ladder.moves = c.ladder.moves.filter((m) => m.check || m.stay || !m.failOnly)), /level short has no failOnly move to offer after a fail/);
   bad((c) => delete c.tuning.check.skeletonCost, /tuning: missing check\.skeletonCost/);
   bad((c) => (c.decks.air[1].when = { absurdity: 7 }), /unknown absurdity level 7/);

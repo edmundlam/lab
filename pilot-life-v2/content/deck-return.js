@@ -7,7 +7,7 @@
     { id: "ret_long_landing", beat: "return", title: "A LONG LANDING", when: { noFlags: ["hid_long_landing"] },
       text: "Tired, late, wet runway. You touch down past the markers. Nobody in the back noticed.",
       options: [
-        { label: "File it", fx: { file: 2, rest: -3, morale: -2, skill: 1, regard: { chief: 1 }, flag: ["reports_filed"] }, log: "Filed a long landing nobody had noticed.",
+        { label: "File it", fx: { file: 2, rest: -3, morale: -2, career: 1, regard: { chief: 1 }, flag: ["reports_filed"] }, log: "Filed a long landing nobody had noticed.",
           out: "Twenty minutes of forms at 01:00. Safety thanks you in a template, and the report sits on your file as a good mark." },
         { label: "Let it go", fx: { rest: 4, file: -3, morale: -1, flag: ["hid_long_landing"], plant: { card: "skel_long_landing", in: [2, 5] } },
           out: "You are home by 00:40. The data recorder is not." }
@@ -20,7 +20,7 @@
           out: "The other pilot admits to two minutes of their own. The report has two authors and takes an hour." },
         { label: "Coffee, say nothing", fx: { rest: 4, morale: -1, flag: ["hid_microsleep"], plant: { card: "skel_microsleep", in: [2, 5] } },
           out: "The coffee lasts twenty minutes. The four minutes last longer." },
-        { label: "Brief controlled rest, by the book", when: { skill: [55, 999] }, why: "Needs the training to know the procedure cold.",
+        { label: "Brief controlled rest, by the book", when: { years: [10, 99] }, why: "Needs ten years on the line to know the procedure cold.",
           fx: { rest: 8, morale: -2 },
           out: "You take forty minutes, briefed and timed, and wake at the agreed minute to a coffee." }
       ] },
@@ -50,7 +50,7 @@
     { id: "ret_holding", beat: "return", title: "HOLDING AT THE HUB", cooldown: 8,
       text: "Thunderstorms at the hub. You are holding with fuel at the planned minimum, and the approach is not getting any shorter.",
       options: [
-        { label: "Declare minimum fuel and divert", fx: { rest: -6, home: -5, skill: 2, file: 4 },
+        { label: "Declare minimum fuel and divert", fx: { rest: -6, home: -5, career: 2, file: 4 },
           out: "You land in Brussels with your reserve intact and 180 people who wanted {capital}." },
         { label: "One more lap", fx: { career: 8, rest: -4, morale: -4 },
           risk: { p: 0.3, fx: { file: -6, rest: -3 },
@@ -123,7 +123,7 @@
     { id: "ret_deadhead", beat: "return", title: "POSITIONING IN 2A", abs: 1,
       text: "You are positioning home as a passenger, in uniform, bag on your knees. 2B asks if you are the pilot.",
       options: [
-        { label: "Answer every question", fx: { rest: -5, skill: 2, morale: 3, file: 2 },
+        { label: "Answer every question", fx: { rest: -5, career: 2, morale: 3, file: 2 },
           out: "2B learns about crosswinds, crew meals and your pension. They give the flight five stars and name you." },
         { label: "Say you are an accountant", fx: { rest: 5, morale: -3 },
           out: "2B wants your view on their tax return. You give it, badly, for an hour." }
@@ -132,7 +132,7 @@
     { id: "ret_bird_strike", beat: "return", title: "PIGEON, SMUG", when: { level: ["sister", "short", "captain"] }, cooldown: 99,
       text: "On the last sector home, a pigeon, looking smug, meets the radome. The bird strike form is four pages.",
       options: [
-        { label: "Fill in all four pages", fx: { file: 2, rest: -4, skill: 2, morale: -2, regard: { chief: 1 }, flag: ["reports_filed"] },
+        { label: "Fill in all four pages", fx: { file: 2, rest: -4, career: 2, morale: -2, regard: { chief: 1 }, flag: ["reports_filed"] },
           out: "Engineering finds a dent, a feather and no pigeon. Safety files your form under COMPLETE." },
         { label: "Write NIL FURTHER", fx: { rest: 4, morale: -1, plant: { card: "skel_nil_further", in: [1, 4] } },
           out: "One line, signed, in the tray by 23:10. Safety will want a second line." },
@@ -204,7 +204,7 @@
     { id: "ret_paperwork", beat: "return", favour: { file: [0, 40] }, title: "AFTER THE CHOCKS", abs: 1, burner: "home",
       text: "On blocks at 23:05. The flight duty period stops here, and the duty does not. There is the tech log, a cabin defect, the voyage report and a handover to the night engineer.",
       options: [
-        { label: "Write it all properly", fx: { file: 3, home: -4, skill: 2 },
+        { label: "Write it all properly", fx: { file: 3, home: -4, career: 2 },
           out: "It takes forty minutes. The night engineer reads your defect entry once and fixes the reading light before you reach the staff bus." },
         { label: "Three lines, and go home", fx: { home: 4, file: -3 },
           out: "You write READING LIGHT U/S and leave. Engineering rings you at 07:10 to ask which of the 180." }
@@ -231,11 +231,11 @@
     { id: "ret_rusty", beat: "return", title: "RUSTY", when: { rest: [88, 100] }, favour: { rest: [88, 100] }, cooldown: 8,
       text: "After eleven days off and ten hours of sleep a night, you float the landing 600 metres past the aiming point. The other pilot says \"rested\" the way other people say \"drunk\".",
       options: [
-        { label: "Hand-fly the next sector", fx: { skill: 3, rest: -6, home: -2 },
+        { label: "Hand-fly the next sector", fx: { career: 3, rest: -6, home: -2 },
           out: "You fly the next sector by hand, in the rain. By the third approach you can feel your hands again." },
         { label: "Blame the autoland setting", fx: { morale: 3, file: -3 },
           out: "Engineering looks into the autoland logic and finds a pilot." },
-        { label: "Book a simulator slot, unasked", fx: { skill: 4, rest: -5, home: -3 },
+        { label: "Book a simulator slot, unasked", fx: { career: 4, rest: -5, home: -3 },
           out: "The instructor asks what you want to practise. You say \"being tired\"." }
       ] },
 
@@ -245,7 +245,7 @@
         { label: "Do not read it", fx: { career: 8, morale: -3, flag: ["captain_letter"] },
           out: "You do not read it. It says \"ready\" in a captain's handwriting, and the fleet office reads it for you.",
           log: "{captain.name} put a line in your training file." },
-        { label: "Read it anyway", fx: { career: 6, skill: 2, morale: -4, flag: ["captain_letter"] },
+        { label: "Read it anyway", fx: { career: 8, morale: -4, flag: ["captain_letter"] },
           out: "It says \"ready, and knows it\". You spend the taxi deciding which half to believe." }
       ] },
 

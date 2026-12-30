@@ -2,12 +2,12 @@
 (function () {
   "use strict";
   const GLOSSARY = {
-    rest: { title: "REST", text: "How rested you are. It runs out on its own each trip, and at 0 you are grounded. A high REST makes you learn faster (a perk).", match: ["REST"] },
+    rest: { title: "REST", text: "How rested you are. It runs out on its own each trip, and at 0 you are grounded. A high REST makes your CAREER gains from cards half as big again (a perk).", match: ["REST"] },
     home: { title: "HOME", text: "Your life on the ground. High HOME refills MORALE (a perk). If it hits 0 it goes OUT for good: no more home cards, and a lasting cap on MORALE.", match: ["HOME"] },
     friends: { title: "FRIENDS", text: "Who still picks up the phone. High FRIENDS unlocks options that need a favour. At 0 it goes OUT for good.", match: ["FRIENDS"] },
     file: { title: "FILE", text: "Your record with the airline: high is a clean file, low means you are close to being released. Cutting corners and getting caught lowers it. High FILE improves your odds in roster requests (a perk). At 0 you are released.", match: ["FILE"] },
     morale: { title: "MORALE", text: "How you feel about all of it. It slips a little every trip; good choices on cards raise it, and a high HOME tops it up each trip (a perk). HOME or FRIENDS going OUT lowers the most it can reach. At 0 you burn out.", match: ["MORALE"] },
-    career: { title: "CAREER", text: "Progress toward your next move. It fills a little every trip, faster with more seniority, and some cards push it. At 100 a crossroads opens: take a move (CAREER restarts partway up on the new rung) or stay put and keep part of it. Seniority is one factor in it, not the same thing.", match: ["CAREER"] },
+    career: { title: "CAREER", text: "Progress toward your next move. It fills a little every trip, faster with more seniority, and some cards push it. Your first move, from the sister airline to the main one, comes on its own after a trip or two: sooner if CAREER reaches 65. After that, at 100 a crossroads opens: take a move (CAREER restarts partway up on the new rung) or stay put and keep part of it. Seniority is one factor in it, not the same thing.", match: ["CAREER"] },
     seniority: { title: "SENIORITY", text: "Your place on the airline's list, No. 1 being the most senior. A lower number wins more roster requests and fills CAREER faster.", match: ["seniority", "Seniority", "SENIORITY"] },
     years: { title: "YEARS", text: "Years flown: the clock, and your score. The run ends at retirement age.", match: ["YEARS"] },
     perk: { title: "PERK", text: "A star next to a meter means its perk is active: the meter is high enough to pay you back.", match: ["PERK", "perk"] },
@@ -33,7 +33,7 @@
     v1: { title: "V1", text: "The speed past which a takeoff is no longer aborted. An engine fire here means you go.", match: ["V1"] },
     deadhead: { title: "Positioning", text: "Travelling as a passenger to get to your next flight, also called deadheading. It counts as duty, not rest, and as flight duty when you fly after it, but not as a sector.", match: ["positioning", "Positioning", "deadhead", "Deadhead"] },
     fdm: { title: "Flight data monitoring", text: "The airline reads the flight recorder for anything the crew did not report.", match: ["Flight Data Monitoring", "FLIGHT DATA MONITORING"] },
-    upgrade: { title: "Upgrade check", text: "The command course for promotion to captain: a simulator check from the left seat, then line training and a final line check. Your odds depend on your skill and the choices you make during it.", match: ["upgrade", "command upgrade", "COMMAND UPGRADE"] },
+    upgrade: { title: "Upgrade check", text: "The command course for promotion to captain: a simulator check from the left seat, then line training and a final line check. Your odds depend on your record and the choices you make during it.", match: ["upgrade", "command upgrade", "COMMAND UPGRADE"] },
   };
   // HOW TO PLAY on the title screen, one paragraph a line. Draft copy for the author to rewrite.
   const HOW_TO_PLAY = [
@@ -42,7 +42,7 @@
     "You have five meters: REST, HOME, FRIENDS, FILE and MORALE. They drain a little every trip, and cards move them. The run ends when REST, FILE or MORALE reaches 0. When HOME or FRIENDS reaches 0, it goes OUT for good and the run goes on.",
     "A card gives you options. Pick one with its number key or a tap. The dots under an option show which meters it touches and by how much. A meter kept high turns on its perk, marked with a star. A dashed RISK line means a second roll: its label says how likely it is to bite, and the dots on that line show what it costs. A miss is a close call. A LUCK line is the same roll in your favour, and a miss costs nothing.",
     "Before the first trip and every four trips after, you make roster requests: a route, and one meter to protect. Seniority and FILE decide your odds.",
-    "CAREER fills as the years go by. At 100 a crossroads opens, where you take the next move or stay put. To become captain, you must pass a three-part upgrade check.",
+    "CAREER fills as the years go by. Your first move, to the main airline, comes on its own within two trips. After that, at 100 a crossroads opens, where you take the next move or stay put. To become captain, you must pass a three-part upgrade check.",
     "Tap any dotted word for a short explanation. GLOSSARY in the top bar lists them all. SETTINGS on the main menu turns sound on; it starts off.",
   ];
   const labelKey = (label) => Object.keys(GLOSSARY).find((k) => GLOSSARY[k].title.toUpperCase() === label);

@@ -96,7 +96,9 @@ const towardLong = (v) => {
     : v.actions.filter((a) => a.t === "choose" && !opt(a).danger);
   return prefer.length ? prefer : v.actions;
 };
-const STEER = { "result-long": towardLong };
+// The ground-job and union cards need a meter at 88 or more, which random play seldom holds: steer with the sim's lifeFirst policy.
+const towardPeak = (v, s, rnd) => (s.phase.kind === "setup" ? v.actions : [require("./sim.js").POLICIES.lifeFirst.pick(v, v.actions, { content: CONTENT, state: s, rnd })]);
+const STEER = { "result-long": towardLong, "card-retire": towardPeak };
 function find(want, steer = (v) => v.actions, mode) {
   for (let k = 1; k < 400; k++) {
     let s = E.newGame("ui" + k, { absurdity: 2, mode }), x = k * 7919, mv = [];
@@ -105,7 +107,7 @@ function find(want, steer = (v) => v.actions, mode) {
       const v = E.getView(s);
       if (want(v, s)) return { seed: "ui" + k, mode: s.mode, moves: mv };
       if (v.screen.kind === "end") break;
-      const acts = steer(v), a = acts[Math.floor(rr() * acts.length)];
+      const acts = steer(v, s, rr), a = acts[Math.floor(rr() * acts.length)];
       mv.push(E.formatMove(a)); s = E.act(s, a).state;
     }
   }
@@ -125,7 +127,7 @@ async function titleChecks(ctx, size) {
   const mid = find(SCENARIOS["card-perk"]), page = await ctx.newPage(), label = `title@${size.name}`;
   await page.addInitScript(([v, s]) => {
     localStorage.setItem("pilotlife2.save", JSON.stringify({ v, seed: s.seed, absurdity: 2, mode: s.mode, moves: s.moves }));
-    localStorage.setItem("pilotlife2.endorsements", JSON.stringify({ careers: 3, earned: [], tally: { "ending:x": 1 } }));
+    localStorage.setItem("pilotlife2.endorsements", JSON.stringify({ careers: 3, earned: [], tally: { "ending:grounded_wrong_thursday": 1, "ending:retired_lifer": 1 } }));
     localStorage.setItem("pilotlife2.best", "24");
   }, [VER, mid]);
   await page.goto(URL0);
