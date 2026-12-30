@@ -120,7 +120,7 @@
   const signed = U.signed;
   const seniorityNo = (T, sen) => T.seniorityListSize - Math.round((sen / T.seniorityMax) * (T.seniorityListSize - 1));
   /** What each burner's perk does, in a few words for the setup screen. */
-  const PERK_EFFECT = { rest: "faster career", file: "better bid odds", friends: "unlocks favours", home: "MORALE refill" };
+  const PERK_EFFECT = { rest: "CAREER gains x1.5", file: "better bid odds", friends: "unlocks favours", home: "MORALE refill" };
   /** What picking setup entry `e` changes, as player-facing lines: meters, seniority, age, drain and perk differences against the state now. */
   function setupChanges(content, s, e) {
     const T = content.tuning, N = U.NAME, out = [];

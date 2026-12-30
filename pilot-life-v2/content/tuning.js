@@ -76,7 +76,7 @@
     //   FILE: (FILE - fileMid) * filePerPoint;
     //   regard: regardPerPoint for each point of examiner and chief regard together, kept within +-regardCap;
     //   skeletons: skeletonCost off for each skeleton card still waiting to come back.
-    // Pass odds = clamp(base + (score - pivot) * perPoint, min, max). A decent 15 from the cards and an average record: 0.65.
+    // Pass odds = clamp(base + (score - pivot) * perPoint, min, max). A decent 15 from the cards and an average record: 0.535.
     // pointDots: preview dots on a check option, [smallMax, mediumMax] in check points.
     // After a fail, CAREER is set to careerAfterFail first so the move that follows (stay, or the A350 course) can reset it.
     // A pass adds moraleOnPass MORALE: the upgrade is the run's big win.

@@ -127,7 +127,7 @@ async function titleChecks(ctx, size) {
   const mid = find(SCENARIOS["card-perk"]), page = await ctx.newPage(), label = `title@${size.name}`;
   await page.addInitScript(([v, s]) => {
     localStorage.setItem("pilotlife2.save", JSON.stringify({ v, seed: s.seed, absurdity: 2, mode: s.mode, moves: s.moves }));
-    localStorage.setItem("pilotlife2.endorsements", JSON.stringify({ careers: 3, earned: [], tally: { "ending:x": 1 } }));
+    localStorage.setItem("pilotlife2.endorsements", JSON.stringify({ careers: 3, earned: [], tally: { "ending:grounded_wrong_thursday": 1, "ending:retired_lifer": 1 } }));
     localStorage.setItem("pilotlife2.best", "24");
   }, [VER, mid]);
   await page.goto(URL0);

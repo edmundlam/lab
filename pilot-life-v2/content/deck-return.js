@@ -20,7 +20,7 @@
           out: "The other pilot admits to two minutes of their own. The report has two authors and takes an hour." },
         { label: "Coffee, say nothing", fx: { rest: 4, morale: -1, flag: ["hid_microsleep"], plant: { card: "skel_microsleep", in: [2, 5] } },
           out: "The coffee lasts twenty minutes. The four minutes last longer." },
-        { label: "Brief controlled rest, by the book", when: { career: [60, 100] }, why: "Needs the standing to know the procedure cold.",
+        { label: "Brief controlled rest, by the book", when: { years: [10, 99] }, why: "Needs ten years on the line to know the procedure cold.",
           fx: { rest: 8, morale: -2 },
           out: "You take forty minutes, briefed and timed, and wake at the agreed minute to a coffee." }
       ] },
