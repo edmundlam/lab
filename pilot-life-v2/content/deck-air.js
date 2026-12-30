@@ -97,15 +97,15 @@
           out: "At the gate {captain.name} says \"good flight\". It is the warmest thing you hear all month." },
         { label: "Make conversation", fx: { morale: -6, rest: -2, regard: { captain: -1 } },
           out: "You ask about their weekend. {captain.name} answers it fully, in one word." },
-        { label: "Study the QRH", fx: { skill: 3, rest: -4, morale: 3 },
+        { label: "Study the QRH", fx: { career: 3, rest: -4, morale: 3 },
           out: "{captain.name} watches you read it and at last speaks: \"Page four.\"" }
       ] },
 
     { id: "air_legend", beat: "air", title: "A LEGEND IN THE LEFT SEAT", cast: "captain", when: { level: FO_LEVELS },
       text: "{captain.name} is a legend. The purser brings their coffee without asking how they take it.",
       options: [
-        { label: "Ask for advice", fx: { skill: 4, morale: 2, rest: -3, regard: { captain: 1 } },
-          risk: { p: 0.35, good: true, fx: { morale: 6, skill: 1 },
+        { label: "Ask for advice", fx: { career: 4, morale: 2, rest: -3, regard: { captain: 1 } },
+          risk: { p: 0.35, good: true, fx: { morale: 6, career: 1 },
             out: "He tells the Innsbruck story. It has a second half, and you were not told about it." },
           out: "\"Fly the aircraft, then the passengers, then the company.\" You write it on the back of the loadsheet." },
         { label: "Ask about the command course", fx: { career: 10, rest: -4, regard: { captain: 1 }, flag: ["napkin"] },
@@ -130,7 +130,7 @@
     { id: "air_checklist", beat: "air", favour: { file: [0, 40] }, title: "SKIP A CHECKLIST ITEM", cast: "captain", prop: "checklist", when: { level: FO_LEVELS }, cooldown: 99,
       text: "{captain.name} wants to skip a checklist item \"to save the slot\".",
       options: [
-        { label: "Read it anyway", fx: { file: 5, morale: -4, skill: 2, regard: { captain: -2 } },
+        { label: "Read it anyway", fx: { file: 5, morale: -4, career: 2, regard: { captain: -2 } },
           out: "{captain.name} answers through their teeth, and you still make the slot." },
         { label: "Comply", fx: { career: 12, morale: -3, regard: { captain: 1 }, plant: { card: "skel_checklist", in: [2, 5] } },
           out: "Nothing happens. That is the trouble with nothing happening." }
@@ -139,7 +139,7 @@
     { id: "air_eng_fire", beat: "air", title: "ENG 2 FIRE",
       text: "ENG 2 FIRE on climb-out. It is probably a sensor, and you do not find out by guessing.",
       options: [
-        { label: "Full drill and return", fx: { rest: -8, file: 6, skill: 2 },
+        { label: "Full drill and return", fx: { rest: -8, file: 6, career: 2 },
           out: "It was a sensor. You found out properly, and the fire service enjoyed the outing." },
         { label: "Nearest suitable: {wineAlternate}", fx: { rest: -5, morale: 6, home: -4 },
           out: "It was a sensor. The crew hotel in {wineAlternate} has a wine list and a river, and you are not home tonight." }
@@ -209,7 +209,7 @@
           risk: { p: 0.35, fx: { file: -8, morale: -3 },
             out: "The bow is on video, and the video is on the company's internal channel." },
           out: "Row 12 asks for a selfie. Row 13 asks if the bump was normal." },
-        { label: "Debrief it honestly", fx: { skill: 3, morale: -4, file: 3 },
+        { label: "Debrief it honestly", fx: { career: 3, morale: -4, file: 3 },
           out: "You both agree it was firm. A week later the FDM gatekeeper rings, and agrees more firmly." }
       ] },
 
@@ -220,7 +220,7 @@
           out: "{fo.name} relaxes by the second sector. By the fourth they are telling you which captains to avoid." },
         { label: "Strict SOP", fx: { file: 5, friends: -4, morale: -2 },
           out: "Everything is flawless and nobody speaks. You have become a captain first officers tell stories about." },
-        { label: "Walk them through the Innsbruck brief", fx: { rest: -4, skill: 2, morale: 5, career: 4, regard: { fo: 2 } },
+        { label: "Walk them through the Innsbruck brief", fx: { rest: -4, morale: 5, career: 6, regard: { fo: 2 } },
           out: "{fo.name} takes notes in two colours. You remember someone doing this for you." }
       ] },
 
@@ -284,11 +284,11 @@
     { id: "air_tankering", beat: "air", title: "FUEL FOR THE WAY BACK", cast: "captain", when: { level: ["sister", "short"] },
       text: "{captain.name} wants 3.4 tonnes over the flight plan. To you it looks like a lot of fuel to carry to Agadir.",
       options: [
-        { label: "Ask why before engine start", fx: { rest: -2, morale: 3, file: -2, skill: 3, regard: { captain: 1 } },
+        { label: "Ask why before engine start", fx: { rest: -2, morale: 3, file: -2, career: 3, regard: { captain: 1 } },
           out: "Fuel in Agadir is dear and the bowser is slow. The push is four minutes late while {captain.name} shows you the tankering sum on the back of the OFP." },
         { label: "Challenge the figures in front of ops", fx: { file: 3, friends: -4, morale: -3, regard: { captain: -2 } },
           out: "You were right to ask and wrong to ask there. {captain.name} explains the return fuel slowly, for ops as well." },
-        { label: "Accept it and look it up tonight", fx: { rest: -3, file: 2, skill: 2 },
+        { label: "Accept it and look it up tonight", fx: { rest: -3, file: 2, career: 2 },
           out: "The ops manual has a tankering table. Since 2025 it also has a page on the rule against tankering fuel into Europe. This fuel is bought in Europe and carried out, which the rule allows, and the table agrees with {captain.name}." }
       ] },
 
@@ -301,7 +301,7 @@
           out: "{captain.name} agrees it is your leg and points out it is their aircraft. You divert to {wineAlternate} and discuss it on the ground, at length." },
         { label: "Fly the diversion, raise it later", fx: { morale: -4, file: 4, career: 5, regard: { captain: 1 } },
           out: "A tidy diversion. In the debrief {captain.name} says they should have asked first, and you should have said so first." },
-        { label: "\"What are you seeing?\"", fx: { rest: -3, morale: 2, career: 4, skill: 3, regard: { captain: 1 } },
+        { label: "\"What are you seeing?\"", fx: { rest: -3, morale: 2, career: 7, regard: { captain: 1 } },
           out: "{captain.name} points at the cell over the field and asks what you would do. You would go to {wineAlternate} too." }
       ] },
 
@@ -359,7 +359,7 @@
     { id: "air_after_divert", beat: "air", title: "HALF A DIVERSION", cast: "crewing", when: { level: ["captain"] },
       text: "The medical is off in {marinaCity} and in an ambulance. Still to do: fuel, her bag out of the hold, a new slot in 70 minutes, and an FDP that runs out 40 minutes after it.",
       options: [
-        { label: "Ask the crew, then use discretion", fx: { rest: -8, skill: 2, file: 2, career: 4 },
+        { label: "Ask the crew, then use discretion", fx: { rest: -8, file: 2, career: 6 },
           out: "Everyone says they are fine, and two of them mean it. You land with 25 minutes of discretion left and a report to write." },
         { label: "Ask {crewing.name} for a fresh crew", fx: { rest: 3, morale: -4, file: -2 },
           out: "{crewing.name} positions a fresh crew in on the next flight. They arrive after the new slot, and the passengers stop being patient at hour three." },

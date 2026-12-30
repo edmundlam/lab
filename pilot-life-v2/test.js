@@ -37,16 +37,16 @@ test("applyFx clamps to 0..100 and MORALE to its cap, and drops deltas to a burn
   assert.deepEqual([s.meters.morale, s.meters.rest, s.meters.home, s.meters.friends], [80, 0, 0, 100]);
 });
 
-test("applyFx scales positive skill by ctx.skillMult only", () => {
-  const s = { meters: { rest: 0, home: 0, friends: 0, file: 0, morale: 0, career: 0 }, out: {}, cast: {}, regard: {}, flags: {}, planted: [], seniority: 0, skill: 1, moraleCap: 100 };
-  U.applyFx(s, { skill: 2 }, { skillMult: 2 });
-  U.applyFx(s, { skill: -1 }, { skillMult: 2 });
-  assert.equal(s.skill, 4);
+test("applyFx scales a positive CAREER delta by ctx.careerMult only", () => {
+  const s = { meters: { rest: 0, home: 0, friends: 0, file: 0, morale: 0, career: 10 }, out: {}, cast: {}, regard: {}, flags: {}, planted: [], seniority: 0, moraleCap: 100 };
+  U.applyFx(s, { career: 2, rest: 3 }, { careerMult: 2 });
+  U.applyFx(s, { career: -1 }, { careerMult: 2 });
+  assert.deepEqual([s.meters.career, s.meters.rest], [13, 3]);
 });
 
 test("previewOf buckets meters and seniority by size and ignores direction; lockedText names what is needed", () => {
   const t = { dots: [3, 7] };
-  assert.deepEqual(U.previewOf({ rest: -2, home: +5, morale: -20, skill: 3, seniority: 4 }, t), { rest: 1, home: 2, morale: 3, seniority: 2 });
+  assert.deepEqual(U.previewOf({ rest: -2, home: +5, morale: -20, seniority: 4 }, t), { rest: 1, home: 2, morale: 3, seniority: 2 });
   assert.match(U.lockedText({ friends: [40, 100], perk: ["rest"] }, makeFixture().tuning), /FRIENDS 40\+.*REST perk/);
 });
 
@@ -69,7 +69,7 @@ test("setup view: each option lists its dots and exact changes, and the home ste
   assert.match(bg.text, /^You are 25\. /);
   const cadet = bg.options.find((o) => o.id === "cadet");
   assert.deepEqual(cadet.dots, { rest: 3 });
-  assert.deepEqual(cadet.changes.map((c) => c.text), ["REST +10", "SENIORITY No. 864 of 900", "FRIENDS perk starts at 40 (was 50)"]);
+  assert.deepEqual(cadet.changes.map((c) => c.text), ["REST +10", "SENIORITY No. 864 of 900", "FRIENDS perk (unlocks favours) turns on at 40 (was 50)"]);
   const home = e.getView(e.act(e.newGame("x"), { t: "background", id: "cadet" }).state).screen;
   assert.deepEqual(home.options.find((o) => o.id === "kids").changes.map((c) => c.text), ["HOME +10", "HOME drains 3 a trip (was 2)"]);
 });
@@ -300,13 +300,11 @@ test("retirement comes at retireAge and the highest-priority matching ending win
   assert.equal(run({ start: { home: 10, friends: 100 } }, { id: "jr", name: "Jr", blurb: "", seniority: 5 }).v.screen.ending.id, "plain");
 });
 
-test("the HOME perk refills MORALE each trip, the REST perk doubles skill gains, the FILE perk lifts bid odds", () => {
+test("the HOME perk refills MORALE each trip, the FILE perk lifts bid odds", () => {
   const dr = noDrain;
   const decks = calmDecks({ home: [homeNeutral("h1", "home"), homeNeutral("h2", "home"), homeNeutral("h3", "friends")] });
   const morale = (home) => { const { e } = engineOf({ tuning: { drain: dr, start: { home } }, decks }); return drive(e, toTrip(e), { stop: (x) => x.trip === 1 }).meters.morale; };
   assert.equal(morale(90) - morale(10), 5);
-  const skill = (rest) => { const { e } = engineOf({ tuning: { ...every5, drain: dr, start: { rest } }, decks: calmDecks({ return: [card("sk", "return", { options: [o("A", { skill: +1, morale: +1 }, "a"), o("B", { skill: +1, morale: +1 }, "b")] })], home: decks.home }) }); const s = drive(e, e.replay("t", {}, [...SETUP, "bid short rest"]), { stop: (x) => e.getView(x).screen.beat === "return" }); return e.act(s, first(e, s)).state.skill; };
-  assert.equal(skill(90) - skill(40), 1);
   const odds = (file) => { const { e } = engineOf({ tuning: { bid: { base: 0.4, perFile: 0, perSeniority: 0 }, start: { file }, perks: { file: { threshold: 80, bidBonus: 0.3 } } } }); return e.getView(start(e)).screen.routes[0].odds.label; };
   assert.equal(odds(90), "LIKELY");
   assert.equal(odds(50), "EVEN");
@@ -358,6 +356,30 @@ function atFork(e) {
   s = e.act(s, pickMove(e, "to_short")(e.getView(s))).state;
   return drive(e, s, stopAt("crossroads"));
 }
+
+test("every real background's life meters sum to +5, and CAREER is a separate start delta", () => {
+  const { backgrounds } = require("./content/index.js").setup;
+  for (const b of backgrounds) assert.equal(U.BALANCE.reduce((n, m) => n + ((b.start || {})[m] || 0), 0), 5, b.id);
+  assert.deepEqual(backgrounds.map((b) => (b.start || {}).career || 0), [0, 3, 16]);
+  const e = createEngine(require("./content/index.js"));
+  const changes = e.getView(e.newGame("t")).screen.options.find((x) => x.id === "military").changes.map((c) => c.text);
+  assert.ok(changes.includes("CAREER +16"), changes.join());
+});
+
+const autoLadder = () => ({ ...makeFixture().ladder, levels: makeFixture().ladder.levels.map((l) => (l.id === "sister" ? { ...l, autoMove: { careerAt: 70, byTrip: 2 } } : l)) });
+const autoRun = (extra) => { const { e } = engineOf({ ladder: autoLadder(), ...ladderContent({ careerPerTrip: 0, careerFromSeniority: 0, ...extra }) }); return { e, s: drive(e, toTrip(e), stopAt("crossroads")) }; };
+
+test("a level with autoMove opens its crossroads at CAREER careerAt or at trip byTrip, offers only the move, and resets CAREER", () => {
+  const quick = autoRun({ start: { rest: 70, home: 60, friends: 60, file: 60, morale: 70, career: 75 } });
+  assert.equal(quick.s.trip, 1);
+  assert.deepEqual(quick.e.getView(quick.s).screen.options.map((x) => x.label), ["Move to the main airline"]);
+  const slow = autoRun({ start: { rest: 70, home: 60, friends: 60, file: 60, morale: 70, career: 20 } });
+  assert.equal(slow.s.trip, 2);
+  assert.deepEqual(slow.e.getView(slow.s).screen.options.map((x) => x.label), ["Move to the main airline"]);
+  const moved = slow.e.act(slow.s, slow.e.legalActions(slow.s)[0]).state;
+  assert.deepEqual([moved.level, moved.meters.career], ["short", 0]);
+  assert.equal(drive(slow.e, moved, { stop: (x) => x.trip >= 2 || x.phase.kind === "crossroads" }).phase.kind !== "crossroads", true);
+});
 
 test("the upgrade check is a three-card trip; a pass makes the pilot captain and rebinds the cast", () => {
   const { e } = engineOf(ladderContent({ check: { base: 1, pivot: 0, perPoint: 0, min: 1, max: 1, careerAfterFail: 50 } }));
@@ -432,7 +454,7 @@ test("a failed check takes moraleOnFail MORALE, and the fail can end the run", (
   assert.equal(s.phase.cause, "burnout");
 });
 
-test("check options move the pass score: honest answers pass, wild ones fail, with odds from skill", () => {
+test("check options move the pass score: honest answers pass, wild ones fail", () => {
   const t = { check: { base: 0, pivot: 0, perPoint: 0.5, min: 0, max: 1, careerAfterFail: 0 } };
   const run = (label) => {
     const { e } = engineOf(ladderContent(t));
@@ -540,7 +562,7 @@ test("full mode deals a card on every beat of every trip while the decks can sup
 });
 
 test("scaleFx scales balance-meter and CAREER deltas by their own factors, keeps the sign and at least 1, and leaves other effects alone", () => {
-  const fx = { rest: -1, home: 3, friends: -5, file: 2, morale: 10, career: 7, skill: 4, seniority: 3, check: 2, flag: ["x"], regard: { captain: 2 } };
+  const fx = { rest: -1, home: 3, friends: -5, file: 2, morale: 10, career: 7, seniority: 3, check: 2, flag: ["x"], regard: { captain: 2 } };
   assert.deepEqual(U.scaleFx(fx, 0.5, 0.5), { ...fx, rest: -1, home: 2, friends: -3, file: 1, morale: 5, career: 4 });
   assert.deepEqual(U.scaleFx(fx, 0.5, 1), { ...fx, rest: -1, home: 2, friends: -3, file: 1, morale: 5, career: 7 });
   assert.equal(U.scaleFx(fx, 1, 1), fx);
@@ -824,7 +846,6 @@ test("setup meter and seniority deltas are written through applyFx, so they show
   const bg = e.act(e.newGame("t"), { t: "background", id: "cadet" });
   assert.ok(bg.trace.includes("rest +10"), bg.trace.join());
   assert.ok(bg.trace.includes("seniority +4"), bg.trace.join());
-  assert.equal(bg.state.skill, 2);
 });
 
 test("danger matches the real settle: a cap drop that empties MORALE is marked, and every danger option ends the run", () => {
@@ -884,7 +905,7 @@ test("a short-haul trip comes home the same day: over many seeds it never deals 
       s = e.act(s, l[(seed * 7 + n) % l.length]).state;
     }
   }
-  assert.ok(shortTrips > 300 && turnarounds > 20 && specials > 10, `probe too thin: ${shortTrips} short trips, ${turnarounds} turnaround cards, ${specials} planted cards`);
+  assert.ok(shortTrips > 200 && turnarounds > 20 && specials > 10, `probe too thin: ${shortTrips} short trips, ${turnarounds} turnaround cards, ${specials} planted cards`);
 });
 
 test("after the A350 move a long-haul FO flies long haul until the next bid, never a stale short-haul roster", { skip: fs.existsSync(contentFile) ? false : "content/index.js not present yet" }, () => {

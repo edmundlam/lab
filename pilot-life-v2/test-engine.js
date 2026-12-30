@@ -7,7 +7,7 @@ const { makeFixture, card, o, noDrain } = require("./test-fixture.js");
 const { SETUP, engineOf, start, kind, first, toTrip, calm, calmDecks, cardCount, every5, homeNeutral } = require("./test-support.js");
 
 test("applyFx plants a card once: a second plant of a card still pending changes nothing", () => {
-  const s = { meters: { rest: 0, home: 0, friends: 0, file: 0, morale: 0, career: 0 }, out: {}, cast: {}, regard: {}, flags: {}, planted: [], seniority: 0, skill: 0, moraleCap: 100, trip: 1, seed: "p", rng: 1 };
+  const s = { meters: { rest: 0, home: 0, friends: 0, file: 0, morale: 0, career: 0 }, out: {}, cast: {}, regard: {}, flags: {}, planted: [], seniority: 0, moraleCap: 100, trip: 1, seed: "p", rng: 1 };
   U.applyFx(s, { plant: { card: "cb", in: [2, 2] } });
   U.applyFx(s, { plant: { card: "cb", in: [5, 5] } });
   U.applyFx(s, { plant: { card: "other", in: [2, 2] } });
@@ -284,13 +284,18 @@ test("check options carry check dots, bucketed by tuning.check.pointDots", () =>
   assert.deepEqual(big.e.getView(t).screen.options.map((x) => x.dots.check), [3, 3]);
 });
 
-test("a choice that raises skill prints a skill line, and the skill number is never in the view", () => {
-  const sk = card("sk", "assignment", { options: [o("Study", { skill: +2, rest: -3 }, "You study."), o("Skip", { rest: +3, morale: -1 }, "You skip.")] });
-  const { e } = engineOf({ tuning: every5, decks: calmDecks({ assignment: [sk, sk, sk].map((c, i) => ({ ...c, id: "sk" + i })) }) });
-  const s = e.replay("t", {}, [...SETUP, "bid short rest"]);
-  const { state } = e.act(s, e.legalActions(s)[0]);
-  assert.deepEqual(state.outcome, ["You study.", "You feel sharper."]);
-  assert.ok(!JSON.stringify(e.getView(state)).includes('"skill"'));
+test("the REST perk multiplies the CAREER a card option gives, and not the trip-end fill", () => {
+  const study = card("study", "assignment", { options: [o("Study", { career: +4, rest: -1 }, "You study."), o("Skip", { rest: +3 }, "You skip.")] });
+  const decks = calmDecks({ assignment: [study, study, study].map((c, i) => ({ ...c, id: "study" + i })) });
+  const careerAfter = (rest) => {
+    const { e } = engineOf({ tuning: { ...every5, careerPerTrip: 0, careerFromSeniority: 0, start: { rest, career: 0 } }, decks });
+    const s = e.replay("t", {}, [...SETUP, "bid short rest"]);
+    return e.act(s, e.legalActions(s)[0]).state.meters.career;
+  };
+  assert.equal(careerAfter(90), 8);
+  assert.equal(careerAfter(40), 4);
+  const { e } = engineOf({ tuning: { ...every5, careerPerTrip: 10, careerFromSeniority: 0, drain: noDrain, start: { rest: 90, career: 0 } }, decks: calmDecks() });
+  assert.equal(drive(e, toTrip(e), { stop: (x) => x.trip === 1 }).meters.career, 10);
 });
 
 const favourDecks = (favour) => calmDecks({ assignment: [

@@ -4,11 +4,13 @@
    gives REST and MORALE (the `out` text says why), a failed check does not. The engine sets CAREER to
    tuning.career.afterMove after a move (and after a passed check), and to tuning.career.afterStay after the stay, so a pilot who waits gets another chance soon. The one `from:'*'` stay
    move is offered at every crossroads. `crossroads` on a level with moves lists the card texts; the view picks one
-   per run and crossroads. */
+   per run and crossroads. A level's `autoMove: { careerAt, byTrip }` opens its crossroads at CAREER careerAt or at trip byTrip,
+   whichever comes first, and offers only that level's own moves (no stay), so the move is a story beat. */
 (function () {
   const LADDER = {
     levels: [
       { id: "sister", name: "FO, {sister}",
+        autoMove: { careerAt: 65, byTrip: 2 },
         crossroads: [
           "{airline} is hiring from its sister airline again. The letter says \"exciting\" twice and \"seniority\" once, in small print.",
           "A first officer two years junior to you has just joined {airline}. They send a photo of the better hat.",

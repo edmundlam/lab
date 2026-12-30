@@ -91,7 +91,7 @@ const POLICIES = {
 
   careerist: scored({
     name: "careerist", bid: bidWith(["long", "short", "overtime", "reserve"], fixedPriority("file")),
-    score: (o) => 2 * fx(o, "career") + 3 * fx(o, "skill") + fx(o, "seniority") + 4 * fx(o, "check") + 0.3 * fx(o, "file") + 0.2 * fx(o, "morale"),
+    score: (o) => 2 * fx(o, "career") + fx(o, "seniority") + 4 * fx(o, "check") + 0.3 * fx(o, "file") + 0.2 * fx(o, "morale"),
     crossroads: climb,
   }),
 
@@ -103,7 +103,7 @@ const POLICIES = {
 
   cornerCutter: scored({
     name: "cornerCutter", bid: bidWith(["overtime", "long", "short", "reserve"], fixedPriority("rest")), guard: 5,
-    score: (o) => 2 * fx(o, "career") + 3 * fx(o, "skill") + 4 * fx(o, "check") + fx(o, "seniority") + 0.5 * fx(o, "rest"),
+    score: (o) => 2 * fx(o, "career") + 4 * fx(o, "check") + fx(o, "seniority") + 0.5 * fx(o, "rest"),
     crossroads: climb,
   }),
 
@@ -199,7 +199,8 @@ function runOne(content, engine, policy, seed, idx, trace, run = {}) {
       lastSeen[id] = s.trip;
     }
     if (ph.kind === "trip") { r.tripCards++; lowDraws(content, s, a, content.tuning.lowAt, r.lowDraws); }
-    if (ph.kind === "crossroads") { if (!r.crossroads) r.firstCrossroads = s.trip; r.crossroads++; }
+    // The automatic sister move offers one option, so only a crossroads with a real choice counts as the first.
+    if (ph.kind === "crossroads") { if (r.firstCrossroads === undefined && view.screen.options.length > 1) r.firstCrossroads = s.trip; r.crossroads++; }
     if (trace) r.trace.push(`${String(r.cards).padStart(3)} ${ph.kind.padEnd(9)} ${view.screen.title || view.screen.text || ""} -> ${formatMove(a)}${view.screen.options && a.i !== undefined ? " [" + view.screen.options[a.i].label + "]" : ""} | ${U.METERS.map((m) => m[0] + ":" + s.meters[m]).join(" ")} L:${s.level}`);
     const level = s.level;
     s = engine.act(s, a).state;

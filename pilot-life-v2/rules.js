@@ -11,9 +11,9 @@
   const CAUSES = [...Object.values(ENDERS), "retired"];
   const BALANCE = [...BURNERS, "morale"];
   const METERS = [...BALANCE, "career"];
-  const RANGE_KEYS = [...METERS, "seniority", "skill", "years"];
-  const FX_KEYS = [...METERS, ..."seniority skill regard flag unflag plant check endTrip retire".split(" ")];
-  const NAME = Object.fromEntries([["rest", "REST"], ["home", "HOME"], ["friends", "FRIENDS"], ["file", "FILE"], ["morale", "MORALE"], ["career", "CAREER"], ["check", "CHECK"], ["seniority", "SENIORITY"], ["skill", "SKILL"], ["years", "YEARS"]]);
+  const RANGE_KEYS = [...METERS, "seniority", "years"];
+  const FX_KEYS = [...METERS, ..."seniority regard flag unflag plant check endTrip retire".split(" ")];
+  const NAME = Object.fromEntries([["rest", "REST"], ["home", "HOME"], ["friends", "FRIENDS"], ["file", "FILE"], ["morale", "MORALE"], ["career", "CAREER"], ["check", "CHECK"], ["seniority", "SENIORITY"], ["years", "YEARS"]]);
 
   const inRange = (v, [lo, hi]) => v >= lo && v <= hi;
   const clamp = (x, lo, hi) => Math.min(hi, Math.max(lo, x));
@@ -104,16 +104,16 @@
     if (!s.planted.some((p) => p.card === card)) s.planted.push({ card, dueTrip });
   }
 
-  /** Writes meters, seniority, skill, regard, flags and planted on `s`. ctx: { skillMult, seniorityMax }. Returns trace lines. */
+  /** Writes meters, seniority, regard, flags and planted on `s`. ctx: { careerMult, seniorityMax }; careerMult multiplies a positive CAREER delta. Returns trace lines. */
   function applyFx(s, fx, ctx = {}) {
     const trace = [];
     for (const m of METERS) {
       if (!fx[m] || s.out[m]) continue;
-      s.meters[m] += fx[m];
-      trace.push(`${m} ${fx[m] > 0 ? "+" : ""}${fx[m]}`);
+      const d = m === "career" && fx[m] > 0 ? Math.round(fx[m] * (ctx.careerMult || 1)) : fx[m];
+      s.meters[m] += d;
+      trace.push(`${m} ${d > 0 ? "+" : ""}${d}`);
     }
     if (fx.seniority) { s.seniority += fx.seniority; trace.push(`seniority ${fx.seniority > 0 ? "+" : ""}${fx.seniority}`); }
-    if (fx.skill) s.skill += fx.skill > 0 ? fx.skill * (ctx.skillMult || 1) : fx.skill;
     for (const [role, d] of Object.entries(fx.regard || {})) {
       const id = s.cast[role];
       if (id) s.regard[id] = (s.regard[id] || 0) + d;
@@ -123,7 +123,6 @@
     if (fx.plant) { const [lo, hi] = fx.plant.in; plantOnce(s, fx.plant.card, s.trip + (lo === hi ? lo : R.int(s, lo, hi))); }
     for (const m of METERS) s.meters[m] = Math.round(clamp(s.meters[m], 0, m === "morale" ? s.moraleCap : METER_MAX));
     s.seniority = Math.round(clamp(s.seniority, 0, ctx.seniorityMax === undefined ? Infinity : ctx.seniorityMax));
-    s.skill = Math.max(0, s.skill);
     return trace;
   }
 
@@ -202,7 +201,7 @@
     const b = tuning.bid, bonus = perksActive(s).includes("file") ? s.perks.file.bidBonus : 0;
     return clamp(b.base + s.seniority * b.perSeniority + s.meters.file * b.perFile + bonus + (route.oddsAdj || 0), b.min, b.max);
   }
-  const passOdds = (s, tuning, score) => { const c = tuning.check; return clamp(c.base + (s.skill + score - c.pivot) * c.perPoint, c.min, c.max); };
+  const passOdds = (s, tuning, score) => { const c = tuning.check; return clamp(c.base + (score - c.pivot) * c.perPoint, c.min, c.max); };
   /** First label in tuning.oddsLabels (highest `min` first) whose min the chance reaches. */
   const oddsLabel = (p, tuning) => { const { id, label } = tuning.oddsLabels.find((l) => p >= l.min); return { id, label }; };
 

@@ -26,8 +26,9 @@
   function createEngine(content, opts = {}) {
     const T = content.tuning, ix = V.index(content), special = V.special(content);
 
-    const ctxOf = (s) => ({ skillMult: U.perksActive(s).includes("rest") ? s.perks.rest.skillMult : 1, seniorityMax: T.seniorityMax });
-    const fx = (s, tr, effect) => tr.push(...U.applyFx(s, effect, ctxOf(s)));
+    const fx = (s, tr, effect, ctx = {}) => tr.push(...U.applyFx(s, effect, { seniorityMax: T.seniorityMax, ...ctx }));
+    // The REST perk multiplies the CAREER a card option gives, not the trip-end fill or a crossroads reset.
+    const cardCtx = (s) => ({ careerMult: s.phase.kind !== "crossroads" && U.perksActive(s).includes("rest") ? s.perks.rest.careerMult : 1 });
     const fill = (s, t) => U.fillText(s, t, content);
 
     function bindCast(s) {
@@ -56,7 +57,7 @@
         v: 2, seed: String(seed), rng: R.seedOf(String(seed), absurdity), absurdity, mode,
         phase: { kind: "setup", step: "background" }, background: null, homeSetup: null, ...U.atBase(content, base),
         meters: { rest: 0, home: 0, friends: 0, file: 0, morale: 0, career: 0, ...T.start }, moraleCap: U.METER_MAX, out: { home: false, friends: false },
-        startAge: T.startAge, seniority: 0, skill: 0, years: 0, trip: 0, level: content.ladder.levels[0].id, checkFails: 0, roster: null, lastBid: 0, noCrossroadsThrough: 0,
+        startAge: T.startAge, seniority: 0, years: 0, trip: 0, level: content.ladder.levels[0].id, checkFails: 0, roster: null, lastBid: 0, noCrossroadsThrough: 0,
         cast: {}, regard: Object.fromEntries(content.cast.map((c) => [c.id, c.regard || 0])), flags: {}, planted: [], seen: {}, used: {},
         stats: { bids: 0, standbyBids: 0, stays: 0, redCommand: false }, outcome: [], careerReset: false, risk: null, beats: [], beatOf: [], tripEnd: null, tripBefore: null, logbook: [], personalLogs: 0, logged: {}, ending: null, drain: clone(T.drain), perks: clone(T.perks),
       };
@@ -65,8 +66,8 @@
     }
 
     function applySetup(s, tr, e) {
-      const set = (k) => (e[k] === undefined ? 0 : e[k] - s[k]);
-      tr.push(...U.applyFx(s, { ...e.start, seniority: set("seniority"), skill: set("skill"), flag: e.flags }, { seniorityMax: T.seniorityMax }));
+      const seniority = e.seniority === undefined ? 0 : e.seniority - s.seniority;
+      tr.push(...U.applyFx(s, { ...e.start, seniority, flag: e.flags }, { seniorityMax: T.seniorityMax }));
       if (e.age !== undefined) s.startAge = e.age;
       Object.assign(s.drain, e.drain);
       for (const [b, p] of Object.entries(e.perks || {})) s.perks[b] = { ...s.perks[b], ...p };
@@ -232,8 +233,8 @@
       s.tripEnd = Object.fromEntries([...U.METERS, "seniority"].map((m) => [m, (m === "seniority" ? s.seniority : s.meters[m]) - before[m]]).filter(([, d]) => d));
       if (ended) return;
       if (U.atRetireAge(s, T)) return end(s, "retired");
-      if (s.meters.career >= 100 && s.trip > s.noCrossroadsThrough && content.ladder.moves.some((m) => m.from === s.level)) {
-        s.phase = { kind: "crossroads", options: content.ladder.moves.filter((m) => (m.from === s.level || m.from === "*") && !m.failOnly).map((m) => m.id) };
+      if (V.crossroadsDue(content, s)) {
+        s.phase = { kind: "crossroads", options: V.crossroadsOptions(content, s).map((m) => m.id) };
         return;
       }
       nextTrip(s, tr);
@@ -243,18 +244,17 @@
     function chooseOption(s, tr, action) {
       const cur = V.current(content, s), it = V.visible(content, s, cur.list)[action.i];
       const applied = V.optionFx(content, s, it.o);
-      fx(s, tr, applied);
+      fx(s, tr, applied, cardCtx(s));
       const line = fill(s, it.o.out);
       s.outcome.push(line);
       // A risk rolls the run's own rng after the option's effect, so a replay rolls the same dice.
       if (it.o.risk) {
         const hit = R.next(s) < it.o.risk.p;
         s.risk = { hit, ...(it.o.risk.good ? { good: true } : {}) };
-        if (hit) { fx(s, tr, V.riskFx(content, s, it.o)); s.risk.at = s.outcome.length; s.outcome.push(fill(s, it.o.risk.out)); }
+        if (hit) { fx(s, tr, V.riskFx(content, s, it.o), cardCtx(s)); s.risk.at = s.outcome.length; s.outcome.push(fill(s, it.o.risk.out)); }
       }
       // A move (it has an id) logs once a run, so a repeated "Stayed put" does not fill the personal-log cap.
       if (it.o.log && s.personalLogs < T.log.cap && !(it.o.id && s.logged[it.o.id])) { s.personalLogs++; if (it.o.id) s.logged[it.o.id] = true; s.logbook.push(`Year ${s.years}: ${fill(s, it.o.log)}`); }
-      if (applied.skill > 0) s.outcome.push(fill(s, fresh(s, "skillGain", content.lines.skillGain)));
       if (cur.card && cur.card.cast && s.cast[cur.card.cast]) fx(s, tr, { flag: ["met_" + s.cast[cur.card.cast]] });
       return { it, line };
     }

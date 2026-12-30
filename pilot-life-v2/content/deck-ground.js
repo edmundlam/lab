@@ -70,7 +70,7 @@
           out: "You run 40 km on a treadmill facing a beige wall. You know the wall well now." },
         { label: "Crew-room cinema", fx: { friends: 5, morale: 3, rest: -3 },
           out: "Twelve crew watch the same film as last trip. Nobody admits it." },
-        { label: "An audiobook on human factors", fx: { skill: 3, morale: 3, friends: -4, rest: -2 },
+        { label: "An audiobook on human factors", fx: { career: 3, morale: 3, friends: -4, rest: -2 },
           out: "You finish a book about human factors in aviation. You recognise every captain in it." }
       ] },
 
@@ -156,7 +156,7 @@
     { id: "gnd_turn_fuel", beat: "ground", title: "LITRES OR KILOS", when: SHORT,
       text: "The fuel docket says 5,250 litres. You asked for 4,200 kilos. The specific gravity box on the docket is blank.",
       options: [
-        { label: "Check the uplift line by line", fx: { rest: -5, skill: 2, file: 5 },
+        { label: "Check the uplift line by line", fx: { rest: -5, career: 2, file: 5 },
           out: "The SG is 0.80, so 5,250 litres is 4,200 kilos. You lose the slot by six minutes and keep a clean docket." },
         { label: "Sign it and go", fx: { career: 8, file: -2 },
           risk: { p: 0.4, fx: { file: -8 },

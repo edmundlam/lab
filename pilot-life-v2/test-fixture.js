@@ -22,7 +22,7 @@
       seniorityMax: 100, seniorityPerTrip: 2, careerPerTrip: 30, careerFromSeniority: 0.2, lintMinDrawable: 2,
       start: { rest: 70, home: 60, friends: 60, file: 60, morale: 70, career: 0 },
       drain: { rest: 2, home: 2, friends: 2, file: 1, morale: 1, priorityMult: 0.5 },
-      perks: { rest: { threshold: 70, skillMult: 2 }, home: { threshold: 70, moraleRefill: 5 }, friends: { threshold: 50 }, file: { threshold: 70, bidBonus: 0.1 } },
+      perks: { rest: { threshold: 70, careerMult: 2 }, home: { threshold: 70, moraleRefill: 5 }, friends: { threshold: 50 }, file: { threshold: 70, bidBonus: 0.1 } },
       bid: { base: 0.5, perSeniority: 0.005, perFile: 0.003, min: 0.05, max: 0.95, routeBias: 3 },
       check: { base: 0.2, pivot: 0, perPoint: 0.05, min: 0, max: 1, careerAfterFail: 50, moraleOnPass: 0, restOnPass: 0, moraleOnFail: 0, fileMid: 50, filePerPoint: 0, regardPerPoint: 0, regardCap: 0, skeletonCost: 0, pointDots: [1, 2] },
       out: { moraleHit: 10, capDrop: 10 }, favour: { mult: [3, 4.5, 6], minSpan: 35, lowMax: 40 }, log: { cap: 5 },
@@ -35,9 +35,9 @@
       base: "frousse",
       bases: [{ id: "frousse", name: "Air Frousse", sister: "Transavachi", region: "EU", blurb: "The French flag carrier.", ...PLACES }],
       backgrounds: [
-        { id: "pilot_kid", name: "Pilot's kid", blurb: "Grew up on airfields.", start: { friends: 10 }, seniority: 10, skill: 5, flags: ["airfield_kid"] },
-        { id: "plain", name: "Plain", blurb: "No edge.", seniority: 10, skill: 0 },
-        { id: "cadet", name: "Cadet", blurb: "Straight from school.", start: { rest: 10 }, seniority: 4, skill: 2, perks: { friends: { threshold: 40 } } },
+        { id: "pilot_kid", name: "Pilot's kid", blurb: "Grew up on airfields.", start: { friends: 10 }, seniority: 10, flags: ["airfield_kid"] },
+        { id: "plain", name: "Plain", blurb: "No edge.", seniority: 10 },
+        { id: "cadet", name: "Cadet", blurb: "Straight from school.", start: { rest: 10 }, seniority: 4, perks: { friends: { threshold: 40 } } },
       ],
       homeSetups: [
         { id: "single", name: "Single", blurb: "Parents, siblings, dating.", flags: [] },
@@ -85,7 +85,7 @@
       ground: [card("gr_a", "ground", {}), card("gr_b", "ground", {}), card("gr_c", "ground", {})],
       return: [
         card("ret_long_landing", "return", { options: [
-          o("File it", { file: -4, rest: -4, skill: +1 }, "Filed."),
+          o("File it", { file: -4, rest: -4, career: +1 }, "Filed."),
           o("Let it go", { rest: +4, file: -2, plant: { card: "skel_long_landing", in: [1, 2] } }, "Home by 00:40.")] }),
         card("ret_b", "return", {}), card("ret_c", "return", {}),
       ],
@@ -102,7 +102,6 @@
     },
     lines: {
       failCard: { short: { title: "NOT YET", text: "The board says try again later." }, long: { title: "NOT YET", text: "The board says try again later." } },
-      skillGain: ["You feel sharper."],
       beatLabels: Object.fromEntries(["short", "long", "reserve"].map((r) => [r, { assignment: "REPORT", air: "OUTBOUND", ground: r === "short" ? "TURNAROUND" : "LAYOVER", return: "INBOUND", home: "DAYS OFF" }])),
       check: { pass: "Cleared for command.", fail: "Try again later.", logPass: "passed the check.", logFail: "failed the check." },
       beats: {

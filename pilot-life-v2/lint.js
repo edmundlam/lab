@@ -16,7 +16,7 @@
     start: { rest: n, home: n, friends: n, file: n, morale: n, career: n },
     drain: { rest: n, home: n, friends: n, file: n, morale: n, priorityMult: n },
     bid: { base: n, perSeniority: n, perFile: n, min: n, max: n, routeBias: n },
-    perks: { rest: { threshold: n, skillMult: n }, home: { threshold: n, moraleRefill: n }, friends: { threshold: n }, file: { threshold: n, bidBonus: n } },
+    perks: { rest: { threshold: n, careerMult: n }, home: { threshold: n, moraleRefill: n }, friends: { threshold: n }, file: { threshold: n, bidBonus: n } },
     out: { moraleHit: n, capDrop: n },
     seniorityPerTrip: n, seniorityMax: n, seniorityListSize: n, careerPerTrip: n, careerFromSeniority: n, career: { afterStay: n, afterMove: n },
     favour: { mult: "list", minSpan: n, lowMax: n }, log: { cap: n },
@@ -188,6 +188,11 @@
       if (m.fx.retire) bad(w, "retire is read only on trip cards, so a ladder move cannot carry it");
     }
     for (const l of ladder.levels) if ((l.crossroads !== undefined || ladder.moves.some((m) => m.from === l.id)) && !textList(l.crossroads)) bad(`level ${l.id}`, "crossroads must be a non-empty list of non-empty strings");
+    for (const l of ladder.levels.filter((x) => x.autoMove)) {
+      const a = l.autoMove, w = `level ${l.id}.autoMove`;
+      if (!(a && Number.isFinite(a.careerAt) && a.careerAt > 0 && a.careerAt <= 100 && Number.isInteger(a.byTrip) && a.byTrip >= 1)) bad(w, "needs careerAt (1-100) and byTrip (whole trips, at least 1)");
+      if (!ladder.moves.some((m) => m.from === l.id && !m.stay && !m.check && !m.failOnly)) bad(w, "needs a plain move from the level, which is all it offers");
+    }
     for (const l of levelIds) if (ladder.moves.some((m) => m.from === l) && !ladder.moves.some((m) => (m.from === l || m.from === "*") && m.stay && !m.when)) bad("ladder", `level ${l} has moves but no unconditional stay move`);
     if (!ladder.routes.some((r) => r.id === "reserve" && !r.when)) bad("ladder", "needs a reserve route with no `when`");
     ladder.routes.forEach((r) => checkCond(r.when, `route ${r.id}.when`));
@@ -270,7 +275,6 @@
       ls.forEach((l) => checkCond(l.when, `lines.${b}.when`));
     }
     for (const k of ["pass", "fail", "logPass", "logFail"]) if (!(content.lines.check && typeof content.lines.check[k] === "string")) bad("lines.check", `missing ${k}`);
-    if (!textList(content.lines.skillGain)) bad("lines.skillGain", "must be a non-empty list of non-empty strings");
     for (const m of content.ladder.moves.filter((x) => x.check)) {
       const f = (content.lines.failCard || {})[m.from];
       if (!(f && typeof f.title === "string" && f.title.trim() && typeof f.text === "string" && f.text.trim())) bad("lines.failCard", `needs a title and text for level ${m.from}`);
@@ -301,7 +305,6 @@
     [...asList(bid.refused), ...Object.values(bid.granted || {}).flatMap(asList)].forEach((t) => slotsIn(t, "lines.bid"));
     Object.values(content.lines.check || {}).forEach((t) => slotsIn(t, "lines.check"));
     Object.values(content.lines.failCard || {}).forEach((f) => { slotsIn(f.title, "lines.failCard"); slotsIn(f.text, "lines.failCard"); });
-    asList(content.lines.skillGain).forEach((t) => slotsIn(t, "lines.skillGain"));
     content.endings.forEach((e) => { slotsIn(e.name, `ending ${e.id}.name`); slotsIn(e.verdict, `ending ${e.id}`); });
     for (const l of content.ladder.levels) slotsIn(l.name, `level ${l.id}.name`);
     const named = [["setup background", content.setup.backgrounds], ["setup home", content.setup.homeSetups], ["route", content.ladder.routes], ["priority", content.ladder.priorities], ["cast", content.cast]];
